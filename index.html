@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>风起地 · 元素守卫战</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="prism" x2="0" y2="1"><stop stop-color="#f7a0da"/><stop offset=".5" stop-color="#c4dbff"/><stop offset="1" stop-color="#398bff"/></linearGradient>
+<symbol id="gem" viewBox="0 0 48 48">
+<path d="M24 1L32 16 47 24 32 32 24 47 16 32 1 24 16 16Z" fill="url(#prism)" stroke="#fff" stroke-linejoin="round" stroke-width="1.5"/>
+<path d="M24 2V24L16 16M46 24H24L32 16" fill="#fff5fe"/><path d="M2 24H24L16 32M24 46V24L32 32" fill="#83f2ff"/>
+<path d="M24 10L28 20 38 24 28 28 24 38 20 28 10 24 20 20Z" fill="#fff"/>
+</symbol>
+<symbol id="heart" viewBox="0 0 32 32"><path fill="currentColor" stroke="#fff1d6" stroke-width="1.8" d="M16 28C11 23 2 18 2 11A7.8 7.8 0 0116 7.5 7.8 7.8 0 0130 11Q30 18 16 28Z"/><path d="M6 12Q6 8 10 8" fill="none" stroke="#fff6e6" stroke-width="2.5" stroke-linecap="round"/></symbol>
+<symbol id="crest" viewBox="0 0 70 70"><path d="M4 15L24 22 35 6 46 22 66 15 61 34Q58 50 35 64 12 50 9 34Z" stroke="#ffdf91" stroke-width="3" fill="#39739c"/><path d="M35 10V61Q56 47 58 32L62 19 45 25Z" fill="#234873"/><path fill="#fff0b6" d="M35 15L40 29 56 26 43 37 48 45 39 41 35 55 31 41 22 45 27 37 14 26 30 29Z"/><path fill="#52ceec" d="M35 26L39 35 35 43 31 35Z"/></symbol>
+</defs></svg>
+<canvas id="field" width="2304" height="1296" aria-label="五行九列战场"></canvas>
+<header>
+<button id="level" class="panel" title="切换关卡" aria-label="切换关卡"><svg><use href="#crest"/></svg><div><h1></h1><div id="lives"></div></div><span>选关 ▾</span></button>
+<div id="wave" class="panel"><strong id="phase"></strong><div id="track"><div id="fill"></div></div><span id="count"></span></div>
+<nav>
+<button id="codex">✦ 图鉴</button>
+<button id="book" title="作战手册" aria-label="作战手册"><svg viewBox="0 0 32 32"><path d="M16 9Q10 4 3 6V25Q10 23 16 27Q22 23 29 25V6Q22 4 16 9V27M7 11L12 12M7 16L12 17M20 12L25 11M20 17L25 16"/></svg></button>
+<button id="sound" title="音效" aria-label="音效"><svg viewBox="0 0 32 32"><path d="M4 12H9L17 5V27L9 20H4ZM22 11Q26 16 22 21M26 6Q34 16 26 26"/><path id="mute" d="M3 3L29 29" stroke="#ff8b69" stroke-width="4"/></svg></button>
+<button id="speed" title="切换速度">1×</button>
+<button id="pause" title="暂停 / 空格" aria-label="暂停"><svg viewBox="0 0 32 32"><path d="M10 7V25M22 7V25" style="stroke-width:6"/></svg></button>
+</nav>
+</header>
+<div id="notice"></div>
+<div id="dock" class="panel">
+<div id="wallet"><svg><use href="#gem"/></svg><div>原石<b id="money"></b></div><i><span id="incomeBar"></span></i></div>
+<div id="regions" title="按 Q 切换卡组"><button id="mond">蒙德</button><button id="liyue">璃月</button></div>
+<section id="cards"></section>
+<button id="remove" title="移除角色，不返还原石 (R)"><svg viewBox="0 0 32 32"><path d="M4 8H28M12 8V4H20V8M7 8L9 28H23L25 8M13 13V23M19 13V23"/></svg>移除</button>
+<button id="start"><svg viewBox="0 0 28 28"><path fill="currentColor" d="M6 3L25 14L6 25Z"/></svg>开始战斗</button>
+</div>
+<section id="overlay" hidden><div class="panel" id="modal"><h2></h2><div id="content"></div><footer></footer></div></section>
+</main>
+<script src="rules.js"></script><script src="engine.js"></script><script src="scene.js"></script><script src="codex.js"></script><script src="game.js"></script>
+</body></html>

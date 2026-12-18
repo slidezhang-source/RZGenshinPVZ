@@ -1,0 +1,138 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {levels}=require('./rules')
+const {planFor,play}=require('./tests/round.cjs')
+;(async()=>{
+ const browser=await chromium.launch()
+ try{
+  const page=await browser.newPage({viewport:{width:1536,height:864}})
+  page.setDefaultTimeout(4500)
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+  await page.goto('file://'+process.cwd()+'/风起地.html')
+  const snapshot=async name=>page.screenshot({path:'/private/tmp/guard-'+name+'.png'})
+  await page.click('#level')
+  assert.equal(await page.locator('.choice:disabled').count(),0)
+  await snapshot('menu')
+  await page.click('.choice:last-child')
+  assert.equal(await page.locator('.card').count(),8)
+  assert.equal(await page.evaluate(()=>stage.protection),true)
+  await page.click('#level')
+  await page.click('.choice:first-child')
+  await page.click('#liyue')
+  assert.equal(await page.locator('.card').count(),5)
+  await page.click('[data-kind=xingqiu]')
+  await page.mouse.click(256,450)
+  await page.click('[data-kind=ganyu]')
+  await page.mouse.click(384,450)
+  await page.click('#start')
+  await page.evaluate(()=>{
+    game.money=999
+    game.spawn(2,'rock')
+    game.mobs[0].x=6
+    game.place('baizhu',2,2)
+    game.place('keqing',1,5)
+    game.place('zhongli',2,4)
+  })
+  await page.waitForTimeout(350)
+  await snapshot('liyue')
+  await page.keyboard.press('q')
+  assert.equal(await page.locator('.card').count(),1)
+  await page.reload()
+  await page.click('#codex')
+  for(const [i,count] of [9,5,4].entries()){
+    await page.locator('.tabs button').nth(i).click()
+    const entries=page.locator('.entries button')
+    assert.equal(await entries.count(),count)
+    for(const entry of await entries.all()){
+      await entry.click()
+      assert.equal(await page.locator('article strong').textContent(),await entry.textContent())
+      assert.ok(await page.locator('article p').textContent())
+      assert.ok(await page.evaluate(()=>content.scrollHeight<=content.clientHeight))
+    }
+    await snapshot('codex'+i)
+  }
+  await page.keyboard.press('Escape')
+  await page.click('.card')
+  await page.mouse.click(1280,624)
+  assert.equal(await page.evaluate(()=>game.at(4,8).kind),'ember')
+  await page.click('#remove')
+  await page.mouse.click(1280,624)
+  assert.equal(await page.evaluate(()=>game.money),200)
+  await page.click('#start')
+  await page.click('#codex')
+  const frozen=await page.evaluate(()=>game.time)
+  await page.waitForTimeout(130)
+  assert.equal(await page.evaluate(()=>game.time),frozen)
+  await page.click('footer button')
+  await page.click('#speed')
+  await page.keyboard.press('Space')
+  await page.getByText('重新开始',{exact:true}).click()
+  // Drive the same legal placements as the combat tests through the live engine.
+  for(const [i,level] of levels.entries()){
+    assert.equal(await page.locator('.card').count(),level.roster.length)
+    assert.equal(await page.evaluate(()=>levelIndex),i)
+    const data=planFor(level)
+    await page.evaluate(()=>{
+      sound=false
+      let seed=2
+      game.rng=()=>((seed=seed*16807%2147483647)/2147483647)
+    })
+    await page.addScriptTag({content:play.toString()})
+    const result=await page.evaluate(plan=>{
+      play(game,plan,stage)
+      fx.length=0
+      return game.state
+    },data)
+    assert.equal(result,'won')
+    await page.waitForSelector('.reward')
+    if(i===0){
+      await page.reload()
+      await page.waitForSelector('[data-kind=gold]')
+    }else if(i<8)await page.getByText('进入下一关',{exact:true}).click()
+  }
+  await page.getByText('再来一局',{exact:true}).click()
+  await page.click('#book')
+  await page.click('.tabs button:last-child')
+  assert.match(await page.locator('.manual:visible').textContent(),/迪卢克/)
+  await page.click('footer button')
+  await page.evaluate(()=>{
+    game.place('noelle',2,3)
+    game.place('ember',2,1)
+    start()
+    game.spawn(2,'brute')
+    game.mobs[0].x=5
+    game.spawn(3,'brute')
+    game.mobs[1].x=6
+    game.hit(game.mobs[1],{damage:370})
+    game.spawn(1,'scout')
+    game.mobs[2].x=0
+  })
+  await page.waitForTimeout(380)
+  await snapshot('live')
+  await page.click('#level')
+  assert.equal(await page.locator('.choice:disabled').count(),0)
+  await snapshot('clear')
+  await page.click('.choice:first-child')
+  await page.setViewportSize({width:844,height:390})
+  await page.click('[data-kind=noelle]')
+  await page.mouse.click(260,279)
+  assert.equal(await page.evaluate(()=>game.money),250)
+  await page.evaluate(()=>{
+    localStorage.removeItem(saveKey)
+    localStorage.setItem('starwatch.chapter1.cleared','2')
+  })
+  await page.reload()
+  await page.click('#level')
+  assert.equal(await page.evaluate(()=>levelIndex),2)
+  await page.click('.choice:last-child')
+  await page.evaluate(()=>{game.state='won'})
+  await page.waitForSelector('.reward')
+  await page.reload()
+  await page.click('#level')
+  assert.deepEqual(await page.evaluate(()=>[...cleared]),['1-1','1-2','1-9'])
+  assert.equal(await page.evaluate(()=>levelIndex),2)
+  assert.deepEqual(errors,[])
+  console.log('All nine stages, rewards, saved progress, replay, controls and landscape passed.')
+ }finally{await browser.close()}
+})()
