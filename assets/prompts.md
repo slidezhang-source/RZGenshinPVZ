@@ -160,6 +160,10 @@ Column 3 PLANT only: reference 3, cream and vivid spring green leafy flaps with 
 
 LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one isolated sprite centered in each cell, same character twice vertically aligned. Every sprite including weapon tips, energy effects and feet fits INSIDE the middle 84% of its cell. Leave generous crystal clear transparent gutters between columns and rows. Equal visual weight; no overlap, floating extras, missing or cropped body parts. Absolutely no labels, no letters, no numbers, no outlines around cells, no swatches, no background or ground shadows or reflections, no checkerboard. Clean alpha transparency around each figure.
 
+## sakura.png · 杀生樱
+
+参考用户提供的杀生樱形象图与 `assets/crane.png` 的清透赛璐璐道具画风生成（`199×320` 透明 RGBA PNG），朝右立于晶柱之上，保留紫光灵狐、双环粉白光晕与勾玉花瓣，用于八重神子召唤物渲染。
+
 ## 角色战斗姿态单图
 
 [27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [195 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)

@@ -1,12 +1,12 @@
 (function(root) {
   const heroes = {
     ember: {name:'安柏', type:'shot', role:'单体', price:100, hp:300, cooldown:8, period:2.0, windup:0.65, speed:6, damage:20, element:'fire', amount:1, range:Infinity, color:'#ff8654'},
-    gold: {name:'阿贝多', type:'mint', role:'产石', price:50, hp:300, cooldown:8, first:6, second:12, period:24, yield:25, doubleChance:0.25, color:'#ffc443'},
+    gold: {name:'阿贝多', type:'mint', role:'产石', price:50, hp:300, cooldown:8, first:6, second:12, period:24, yield:25, doubleChance:0.25, bonusRegion:'mond', color:'#ffc443'},
     frost: {name:'凯亚', type:'cleave', role:'群攻', price:125, hp:750, cooldown:8, period:4.5, damage:40, element:'ice', amount:1, range:2, color:'#72deff'}
   }
   heroes.lisa = {
     name:'丽莎', type:'lightning', price:150, hp:heroes.ember.hp, cooldown:8,
-    period:heroes.ember.period, damage:20, element:'electro', amount:1, range:Infinity, color:'#ce92ff'
+    period:heroes.ember.period, damage:20, element:'electro', amount:0.5, icd:3, range:Infinity, color:'#ce92ff'
   }
   heroes.klee = {
     name:'可莉', type:'bomb', price:150, hp:750, cooldown:50, first:0.8,
@@ -14,22 +14,22 @@
   }
   heroes.jean = {
     name:'琴', type:'cleave', price:150, hp:heroes.frost.hp, cooldown:7.5,
-    period:heroes.frost.period, damage:80, element:'wind', amount:1, range:2,
+    period:heroes.frost.period, damage:40, skillDamage:80, element:'wind', amount:1, range:2,
     rest:7.5, push:0.5, color:'#82ecd8'
   }
   heroes.venti = {
     name:'温迪', type:'shot', price:300, hp:heroes.ember.hp, cooldown:50, limit:2,
-    period:3, windup:0, speed:5, damage:10, element:'wind', amount:1, range:Infinity,
-    duration:1.5, width:1.5, interval:0.5, color:'#59e9a5'
+    period:8, windup:0, speed:5, damage:10, element:'wind', amount:1, range:Infinity,
+    duration:2, width:1.5, interval:0.4, pulses:5, behind:0.2, color:'#59e9a5'
   }
-  heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1500,shield:1500,first:20,period:20,cooldown:30,color:'#ffd88a'}
+  heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1200,shield:1200,first:30,period:30,cooldown:30,color:'#ffd88a'}
   const ranged={type:'shot',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,range:Infinity,speed:6,amount:.5}
   const liyue={
-    ningguang:{name:'凝光',price:50,type:'mint',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,color:'#ffce62'},
-    xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',color:'#54bcff'},
-    ganyu:{...ranged,name:'甘雨',price:200,period:3,windup:1,damage:60,element:'ice',splash:.5,color:'#99eaff'},
-    zhongli:{name:'钟离',price:200,type:'meteor',hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:4,jade:1500,first:1,range:3,color:'#ffc65d'},
-    baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:2,first:2,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
+    ningguang:{name:'凝光',price:50,type:'mint',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
+    xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',icd:3,color:'#54bcff'},
+    ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.5,color:'#99eaff'},
+    zhongli:{name:'钟离',price:200,type:'meteor',hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:6,jade:750,first:1,range:3,color:'#ffc65d'},
+    baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
     keqing:{name:'刻晴',price:150,type:'combo',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,period:2,range:2,damage:20,element:'electro',amount:.5,every:4,bonus:60,color:'#d09aff'},
     hutao:{name:'胡桃',price:175,type:'cleave',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,
       period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b'},
@@ -39,27 +39,27 @@
   const {sara,...islanders}={
     thoma:{name:'托马',color:'#ec7341',cooldown:30,price:125,hp:750,type:'flame',first:0,period:10,barrier:600,burst:60,element:'fire',amount:1,range:2,
       title:'烈火护盾',description:'部署时为同路最前排（含自己）套上 600 点烈火盾，此后每 10 秒重新选人并刷新。盾被击破时，向持盾者同路前方 2 格喷火，对所有敌人造成 60 点火伤，附火 1 单位。同路限 1 名托马。',tip:'站在一斗身后，让一斗扛伤并触发反击。面对零散小怪时，护盾可能一直不破，换诺艾尔能省 50 原石。'},
-    yoimiya:{name:'宵宫',color:'#fd9432',cooldown:8,price:175,hp:300,type:'shot',period:1,windup:0,speed:6,range:Infinity,damage:15,element:'fire',amount:.5,every:3,bonus:30,
-      title:'焰硝连射',description:'每秒向同路前方射出一支烟花箭，命中首个敌人，造成 15 点火伤，附火 0.5 单位。连续 3 箭命中同一目标时引爆烟花，单体追加 30 点火伤，不附火，计数归零。换目标从第 1 箭重新计数。',tip:'优先放在岩盾和暴徒出现的路上。安柏适合低成本铺开火力，宵宫点杀一个耐打的目标收益更高。'},
-    ayaka:{name:'神里绫华',color:'#79c2f4',cooldown:50,price:200,hp:750,type:'snow',first:1,range:Infinity,speed:3,damage:400,element:'ice',amount:1,root:3,once:true,
-      title:'霜见雪关扉',description:'部署 1 秒后放出雪暴并退场。雪暴从原格中心沿本路向右推进，每秒 3 格，抵达右边界消散。沿途每名敌人只受 1 次 400 点冰伤，附冰 1 单位，并被定身 3 秒。定身期间仍能攻击。',tip:'留给同一路前后拉开的敌群。放在队尾能覆盖更长的路段，放在前排身后可以立刻拦住冲锋。'},
-    ayato:{name:'神里绫人',color:'#439be4',cooldown:8,price:175,hp:750,type:'torrent',period:3,range:2,damage:15,element:'water',amount:.5,interval:.2,finish:20,
-      title:'瞬水剑',description:'每 3 秒对同路前方 2 格连斩 3 次，段间隔 0.2 秒。前两斩各对最近一名敌人造成 15 点水伤，末斩对范围内全体造成 20 点水伤。首斩和末斩各附水 0.5 单位。',tip:'把绫人放在拦截位后方，用末斩为聚在一起的敌人挂水。凯亚可以接冻结，八重神子可以接感电。'},
-    yae:{name:'八重神子',color:'#c682dd',cooldown:30,price:250,hp:300,type:'shrine',period:2.5,interval:4,range:Infinity,damage:20,element:'electro',amount:.5,limit:2,
-      title:'杀生樱',description:'部署 1.2 秒后在本路召唤第一株杀生樱，再每隔 4 秒依次在上、下相邻路各召一株。每株出现即可落雷，之后每 2.5 秒攻击所在路最靠左的已入场敌人，造成 20 点雷伤，附雷 0.5 单位。',tip:'适合提前布在中间三路，保护已经被突破的邻路。与闲云不同，杀生樱只守自己的路，空路的火力无法转移。'},
-    itto:{name:'荒泷一斗',color:'#dba531',cooldown:30,price:175,hp:1500,type:'club',period:3,range:2,damage:30,element:'geo',amount:0,threshold:300,capacity:2,sweep:60,shred:60,
+    yoimiya:{name:'宵宫',color:'#fd9432',cooldown:8,price:175,hp:300,type:'shot',period:1,windup:0,speed:6,range:Infinity,damage:10,element:'fire',amount:.5,every:4,bonus:40,
+      title:'焰硝连射',description:'每秒向同路前方射出一支烟花箭，命中首个敌人，造成 10 点火伤，附火 0.5 单位。连续 4 箭命中同一目标时引爆烟花，单体追加 40 点火伤，不附火，计数归零。换目标从第 1 箭重新计数。',tip:'优先放在岩盾、暴徒和雷腾出现的路上。安柏适合低成本铺开火力，宵宫持续集火单个目标收益更高。'},
+    ayaka:{name:'神里绫华',color:'#79c2f4',cooldown:50,price:200,hp:750,type:'snow',first:1,range:Infinity,speed:3,damage:40,element:'ice',amount:.5,hits:20,interval:.4,icd:3,radius:.75,once:true,
+      title:'霜见雪关扉',description:'部署 1 秒后放出球形雪暴并退场。雪暴沿本路向右推进，命中敌人时停下直至将其击败，或达到 20 次攻击后消散。每 0.4 秒造成 40 点冰伤，第 1、4、7…次攻击附冰 0.5 单位，不造成定身。',tip:'留给同路前排有阻挡或重甲敌人的路线，让球形雪暴停在敌群上打满 20 段冰伤。'},
+    ayato:{name:'神里绫人',color:'#439be4',cooldown:8,price:175,hp:750,type:'torrent',period:.7,rest:4.5,range:2,damage:20,element:'water',amount:.5,maxStrikes:10,icd:3,
+      title:'瞬水剑',description:'召唤残留水影，每 0.7 秒对同路前方 2 格最近一名敌人斩击，造成 20 点水伤，第 1、4、7、10 斩附水 0.5 单位。第 10 斩攻击范围内全体敌人，达上限后休息 4.5 秒。攻击间隔超过 4.5 秒重置水影计数。',tip:'把绫人放在拦截位后方，持续触发水影斩击并在第 10 斩对敌群挂水，配合凯亚冻结或八重神子感电。'},
+    yae:{name:'八重神子',color:'#c682dd',cooldown:30,price:250,hp:300,type:'shrine',period:2.5,interval:4,charge:9,burstDamage:80,burstAmount:1,burstRadius:.5,range:Infinity,damage:20,element:'electro',amount:.5,limit:2,
+      title:'杀生樱',description:'部署 1.2 秒后在本路召唤第一株杀生樱，再每隔 4 秒依次在上、下相邻路各召一株，每株每 2.5 秒落雷造成 20 点雷伤、附雷 0.5 单位。招齐后蓄力超过 9 秒时收回全部杀生樱，在本行和上下两行最近一格召唤大型落雷，造成 80 点雷伤、附雷 1 单位，随后重新召唤。',tip:'适合布在中间三路，集齐三株杀生樱后既能覆盖三路日常落雷，也能周期性召唤大型落雷清场。'},
+    itto:{name:'荒泷一斗',color:'#dba531',cooldown:30,price:175,hp:1200,type:'club',period:3,range:2,damage:30,element:'geo',amount:0,threshold:300,capacity:2,sweep:60,shred:60,
       title:'乱神之怪力',description:'每 3 秒挥棒攻击同路前方 2 格内最近的敌人，造成 30 点岩伤。每累计承受 300 点伤害（含护盾吸收）获得 1 层怪力，最多 2 层。有怪力时消耗 1 层，改为对范围内全体造成 60 点岩伤，再各削减最多 60 点实体护甲。',tip:'让一斗站在最前排。托马的烈火盾既能保住他的生命，又能把敌人的攻击转化为下一棒的群体伤害。'},
-    sara:{name:'九条裟罗',color:'#9e85ec',cooldown:6,uses:2,range:4,damage:450,element:'electro',amount:1,adjacent:120,
-      title:'天狗咒雷',description:'敌人抵达守护线时，向身后 1 格至前方 4 格落雷。本路全体受到 450 点雷伤，附雷 1 单位。上下相邻路同范围各受 120 点雷伤，不附雷。每路独立触发 2 次，间隔至少 6 秒，不击退。',tip:'相邻两路同时漏怪时，先触发的一路可以支援另一侧。对重甲单路缺少魈的击退，需提前安排破甲。'},
-    raiden:{name:'雷电影',color:'#9965eb',cooldown:50,price:350,hp:750,type:'resolve',period:2.5,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:600,burstAmount:2,
-      title:'愿力与无想一刀',description:'每 2.5 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。满 6 层后可继续驻场，或点选本人释放无想一刀，对本路及上下相邻路全部已入场敌人造成 600 点雷伤，附雷 2 单位，随后退场。场上限 1 名。',tip:'先把她放在持续接敌的前线积攒愿力。终结技可以留到大波越过右边界再释放，代价是这一路失去驻场输出。'},
-    kirara:{name:'绮良良',color:'#85bc60',cooldown:30,price:100,hp:750,type:'parcel',first:.6,range:3,speed:5,damage:250,element:'grass',amount:0,mark:4,bonus:100,once:true,
-      title:'猫箱急件',description:'部署 0.6 秒后变为猫箱，沿同路向右冲刺最多 3 格。撞到首名敌人、抵达终点或右边界时，在落点 3×3 内造成 250 点草伤并退场。命中者留下 4 秒猫草印，首次受到带附着量的雷击时消耗印记，单体追加 100 点草伤。',tip:'用较低费用处理普通怪和雷莹。想炸到后排就要绕开前面的拦截目标，也可以让八重神子的落雷引爆猫草印。'}
+    sara:{name:'九条裟罗',color:'#9e85ec',cooldown:6,uses:1,range:4,damage:750,element:'electro',amount:1,adjacent:120,
+      title:'天狗咒雷',description:'敌人抵达守护线时，从左至右向身后 1 格至前方 4 格依次落雷。本路全体受到 750 点雷伤，附雷 1 单位；上下相邻路同范围各受 120 点雷伤，不附雷。每路守护 1 次，可对空，不击退。',tip:'单次本路爆发极高且可拦截飘浮灵。因为每路仅守护一次，需把握防线缺口。'},
+    raiden:{name:'雷电影',color:'#9965eb',cooldown:50,price:350,hp:750,type:'resolve',period:2.5,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1800,burstAmount:2,
+      title:'愿力与无想一刀',description:'每 2.5 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位，并积 1 层愿力。满 6 层后，在阵亡或主动移除时无需确认，直接释放无想一刀，对本行前方 2 格内所有已入场地面敌人造成 1800 点雷伤，附雷 2 单位，随后退场。场上限 1 名。',tip:'放在持续接敌的前线积攒愿力。满愿力后既可硬扛到牺牲自动收割，也可随时用移除直接斩杀前方重甲敌群。'},
+    kirara:{name:'绮良良',color:'#85bc60',cooldown:30,price:50,hp:750,type:'parcel',first:.6,range:3,speed:5,damage:0,element:'grass',amount:0,slow:.5,slowDuration:6,once:true,
+      title:'猫箱急件',description:'部署 0.6 秒后变为猫箱，沿同路向右冲刺最多 3 格。撞到首名地面敌人、抵达终点或右边界时，在落点 3×3 范围内施加 6 秒减速（移速减半）并退场，不造成伤害。',tip:'只需 50 原石即可大范围减速控场，拖延冲锋敌人与重甲推进，为输出争取时间。'}
   }
   Object.assign(heroes,islanders)
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
-    if(h.damage&&h.period)h.first=firstAttackDelay
+    if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
   }
   const breachX=-1 // The guard triggers at x=0, one cell before a breach.
   const guardians={
@@ -95,9 +95,9 @@
     'kikou':{island:true,sprite:'kikou',name:'野伏·机巧番',family:'野伏',debut:'3-2',hp:300,armor:90,critical:1,dps:65,secondsPerCell:[5,5],cast:2.4,cd:7,
       reach:4,strike:120,hits:2,stun:2,seal:3,skill:'封弦弩',description:'同路前方 4 格内有持弓或法器的攻击角色时，停步瞄准最近一名，2.4 秒后射出弩箭，造成 120 点伤害并封住其攻击 3 秒。技能冷却 7 秒。',counter:'瞄准时受到 2 段直接攻击，弩机卡住，取消射击并停步 2 秒。铠甲吸收的命中也计数。伤害被护盾完全吸收时不封攻。',tip:'紫色准星亮起后，第一段命中会打灭一个刻度。若攻击者在瞄准时已经部署好，行秋与宵宫的每秒一击都足以打断。目标消失则本次射击落空。'},
     'enwai':{island:true,sprite:'enwai',name:'海乱鬼·炎威',family:'海乱鬼',debut:'3-8',hp:850,armor:180,critical:1,dps:115,secondsPerCell:[6.5,6.5],cast:2.5,cd:8,
-      reach:2,strike:450,stun:3,water:1,skill:'焚刃横扫',description:'同路前方 2 格内出现角色时举起火刀。2.5 秒后横扫该段内所有角色，各受 450 点伤害，冷却 8 秒。红色扇形标出危险区。',counter:'举刀时累计命中 1 单位水，立即熄刃并硬直 3 秒。只计算该次蓄力内的水附着量，不需要水元素留在身上。',tip:'绫人三连斩的首段和末段各附水 0.5，在 0.4 秒内便能熄刃。没有水系时可把诺艾尔顶到前面，让输出站在横扫范围外。'},
+      reach:2,strike:450,stun:3,water:1,skill:'焚刃横扫',description:'同路前方 2 格内出现角色时举起火刀。2.5 秒后横扫该段内所有角色，各受 450 点伤害，冷却 8 秒。红色扇形标出危险区。',counter:'举刀时累计命中 1 单位水，立即熄刃并硬直 3 秒。只计算该次蓄力内的水附着量，不需要水元素留在身上。',tip:'绫人第 1、4 斩各附水 0.5，在 2.1 秒内便能熄刃。没有水系时可把诺艾尔顶到前面，让输出站在横扫范围外。'},
     'raikou':{island:true,sprite:'raikou',name:'海乱鬼·雷腾',family:'海乱鬼',debut:'3-8',hp:780,armor:240,critical:1,dps:100,secondsPerCell:[6,6],cast:4,cd:8,steps:1,
-      threshold:40,marks:3,strike:100,stun:2,skill:'雷刃格挡',description:'走满 1 格后亮起紫刃，格挡 4 秒。每挡下一次不足 40 点的直接攻击，存 1 枚雷印，最多 3 枚。结束时对同路最前排造成每枚 100 点伤害，冷却 8 秒。',counter:'一次基础伤害达到 40 点的直接命中就会破势，照常结算该击，清空雷印并使他硬直 2 秒。被格挡的弱击也不会附着元素。',tip:'宵宫的 15 点箭会被挡，即使烟花引爆，追加的 30 点也会被挡。甘雨单箭 60 点能直接打破格挡。雷印结算时本路没有角色则消散。'},
+      threshold:40,marks:3,strike:100,stun:2,skill:'雷刃格挡',description:'走满 1 格后亮起紫刃，格挡 4 秒。每挡下一次不足 40 点的直接攻击，存 1 枚雷印，最多 3 枚。结束时对同路最前排造成每枚 100 点伤害，冷却 8 秒。',counter:'一次基础伤害达到 40 点的直接命中就会破势，照常结算该击，清空雷印并使他硬直 2 秒。被格挡的弱击也不会附着元素。',tip:'宵宫的 10 点箭会被挡，但连续第 4 箭触发的 40 点烟花或甘雨单箭 60 点能直接打破格挡。雷印结算时本路没有角色则消散。'},
     'scout-machine':{island:true,sprite:'scout-machine',name:'遗迹机兵·侦察者',family:'遗迹机兵',debut:'3-7',hp:320,armor:120,critical:1,dps:60,secondsPerCell:[5.5,5.5],cast:2,cd:8,delay:2,
       links:2,duration:6,stun:2,protection:.5,skill:'协同护场',description:'入场 2 秒后展开伞盖，扫描 2 秒。成功后用光线连接周围 1 格内最多 2 名其他地面敌人，使其减伤 50%，持续 6 秒。冷却 8 秒。',counter:'带雷附着量的攻击命中侦察者，会打断扫描或立即切断全部连线，使其瘫痪 2 秒。侦察者贴地悬行，近战也能命中。',tip:'优先连接最靠左的敌人，包含斜角，不连接另一台侦察者。目标离开范围或本机倒下即断线，减伤不叠加。丽莎的传导不附雷，须让主击命中。'},
     'destroyer':{island:true,sprite:'destroyer',name:'遗迹机兵·歼击者',family:'遗迹机兵',debut:'3-7',hp:420,armor:100,critical:1,dps:0,secondsPerCell:[6,6],cast:3,cd:7,steps:1,
@@ -105,7 +105,7 @@
     'defender':{island:true,sprite:'defender',name:'遗迹机兵·防卫者',family:'遗迹机兵',debut:'3-6',hp:480,armor:480,critical:1,dps:80,secondsPerCell:[7,7],
       cap:20,melee:2,stun:3,skill:'合拢盾扇',description:'入场时合拢双盾。实体护甲尚在时，弓箭和法器每段直接伤害最多削去 20 点护甲。近战武器的贴身斩击、横扫和冲刺对护甲造成双倍伤害。',counter:'击破护甲后盾扇脱落，露出核心并瘫痪 3 秒。双盾是机械装甲，钟离的天星可石化它，但无法直接拆盾。',tip:'一斗强化横扫先削 120 点甲，再额外削 60 点。胡桃每枪削 80 点。近战加成只作用于护甲，溢出回到原倍率。行秋的飞剑按普通伤害结算。'},
     'pyro':{island:true,sprite:'pyro',name:'火飘浮灵',family:'飘浮灵',debut:'3-3',hp:100,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'fire',cast:2.5,cd:0,
-      strike:220,skill:'余火俯冲',description:'首次降至半血且仍存活时，眼核变红，悬停 2.5 秒后向同路最近的角色投下火球，造成 220 点伤害，随后继续飞行。',counter:'蓄力时受到带冰附着量的命中，火球立即熄灭。直接击败也可阻止投弹。每只最多投弹一次。',tip:'甘雨首箭造成 60 点伤害后，火灵才开始蓄力。第二箭需要等 3 秒，单靠一名甘雨来不及阻止火球。直接击败不会留下火球。'},
+      strike:220,skill:'余火俯冲',description:'首次降至半血且仍存活时，眼核变红，悬停 2.5 秒后向同路最近的角色投下火球，造成 220 点伤害，随后继续飞行。',counter:'蓄力时受到带冰附着量的命中，火球立即熄灭。直接击败也可阻止投弹。每只最多投弹一次。',tip:'甘雨首箭造成 60 点伤害后，火灵才开始蓄力。第二箭需要等 4.5 秒，单靠一名甘雨来不及阻止火球。直接击败不会留下火球。'},
     'hydro':{island:true,sprite:'hydro',name:'水飘浮灵',family:'飘浮灵',debut:'3-3',hp:120,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'water',cast:2,cd:8,delay:5,
       heal:100,skill:'回潮水珠',description:'入场 5 秒后，寻找周围 1 格内损失生命最多的另一名敌人，悬停凝聚水珠 2 秒，为其恢复 100 点生命。冷却 8 秒。',counter:'水珠形成期间受到带冰附着量的命中，水珠立即冻结碎裂，取消本次治疗。它不会治疗自己，也不能恢复护甲。',tip:'没有受伤目标时继续前进，保留治疗机会。目标倒下或离开范围时水珠消散。被地面敌人挡住时，可用甘雨命中点前后 0.5 格的绽放触及它。'},
     'electro':{island:true,sprite:'electro',name:'雷飘浮灵',family:'飘浮灵',debut:'3-5',hp:120,armor:0,critical:1,dps:0,secondsPerCell:[4,4],air:'electro',cast:2,cd:7,delay:5,
@@ -115,7 +115,7 @@
     'anemo':{island:true,sprite:'anemo',name:'风飘浮灵',family:'飘浮灵',debut:'3-4',hp:100,armor:0,critical:1,dps:0,secondsPerCell:[3.5,3.5],air:'wind',cast:2,cd:0,steps:2,
       reach:2,boost:1.5,duration:4,skill:'顺风急行',description:'每主动飞行 2 格，双翼张开并悬停 2 秒。随后让同路身后 2 格内的地面敌人加速 50%，持续 4 秒。加速只刷新时间。',counter:'展翼时受到弓箭直接命中，气流立即消散，本次加速取消。单次攻击无需达到伤害门槛。',tip:'身后指靠近右边界的一侧。被温迪拖动的距离不计入行程。若加速已经发出，击败风灵不会提前清除这次加速。'},
     'geo':{island:true,sprite:'geo',name:'岩飘浮灵',family:'飘浮灵',debut:'3-6',hp:110,armor:120,critical:1,dps:0,secondsPerCell:[5.5,5.5],air:'geo',
-      plate:20,reflect:15,stun:2,skill:'六瓣岩壳',description:'外壳分 6 瓣，每瓣 20 点。每次可对空的直接命中固定震碎 1 瓣。破壳前不受元素附着和牵引。每破一瓣向同路最近角色反射 15 点碎石伤害。',counter:'每一段攻击都能震碎一瓣，多段攻击比单次爆发更快。外壳不向本体溢出伤害，最后一瓣脱落后停飞 2 秒。',tip:'岩壳上的直接命中也能累积宵宫的连射计数。烟花追加伤害同样破壳。温迪的 3 段风伤可拆 3 瓣。可莉爆炸只能破一瓣，钟离和一斗无法对空。'},
+      plate:20,reflect:15,stun:2,skill:'六瓣岩壳',description:'外壳分 6 瓣，每瓣 20 点。每次可对空的直接命中固定震碎 1 瓣。破壳前不受元素附着和牵引。每破一瓣向同路最近角色反射 15 点碎石伤害。',counter:'每一段攻击都能震碎一瓣，多段攻击比单次爆发更快。外壳不向本体溢出伤害，最后一瓣脱落后停飞 2 秒。',tip:'岩壳上的直接命中也能累积宵宫的连射计数。烟花追加伤害同样破壳。温迪的 5 段风伤可拆 5 瓣。可莉爆炸只能破一瓣，钟离和一斗无法对空。'},
     'dendro':{island:true,sprite:'dendro',name:'草飘浮灵',family:'飘浮灵',debut:'3-5',hp:130,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'grass',cast:2,cd:0,delay:5,
       duration:8,drain:25,skill:'寄生花苞',description:'入场 5 秒后向同路最近的产石角色落下花苞，预警 2 秒后寄生 8 秒。期间下一次产石减少 25 ，花苞随即消失。每只限 1 次。',counter:'预警期或寄生期间，带火附着量的直接命中可烧掉花苞。击败草灵同样可以解救生产者。草灵不会持续给其他怪物挂草。',tip:'无产石角色则继续飞行，直到出现目标。每次产出最多被扣 25，双倍产出仍能获得 25。多个花苞只刷新时间，不会叠扣。'}
   })
@@ -307,8 +307,8 @@
     ['生产者分散站位。火箭烧花苞，风伤切断雷灵连线。','yoimiya','yae','xianyun'],
     ['宵宫连射拆岩壳，一斗贴身破盾，托马护住前排。','yoimiya','itto','thoma'],
     ['雷击断开护场，甘雨瞄准炮口。前排护盾能截停射线。','yoimiya','yae','noelle'],
-    ['炎威举刀时用水熄刃，甘雨破雷腾格挡。影满愿力可点选施放。','ayato','raiden','noelle'],
-    ['末两波双鬼结对。同步压血，猫箱接雷击，争取在 4 秒内双杀。','yae','kirara','raiden']
+    ['炎威举刀时用水熄刃，甘雨破雷腾格挡。影满愿力后阵亡或移除即释放无想一刀。','ayato','raiden','noelle'],
+    ['末两波双鬼结对。猫箱减速控场，同步压血，争取在 4 秒内双杀。','yae','kirara','raiden']
   ]
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,

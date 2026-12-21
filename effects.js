@@ -12,7 +12,7 @@ const durations={
   break:.74,breach:.74,push:.51,income:1.22,
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
   crane:.42,windDrop:.56,xiaoDash:.48,
-  flame:.6,flare:.44,plant:.55,firework:.46,snow:.5,thunder:.69,musou:.76,parcel:.57,sprout:.48,
+  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:.76,parcel:.57,sprout:.48,
   cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
 }
 const reactionColors={
@@ -916,6 +916,97 @@ function castPoint(kind,action){
   const [x,y]=releaseOffset(kind,action)
   return [x*unitScale,7+(41+y)*unitScale]
 }
+function drawYaeBolt(x0,y0,x1,y1,t,major=false){
+  const dx=x1-x0,dy=y1-y0
+  ctx.save()
+  // Brief fox-fire link from the totem or caster
+  if(!major&&t<.45){
+    ctx.save()
+    ctx.globalAlpha=clamp((.45-t)*3)*.7
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo((x0+x1)/2,Math.min(y0,y1)-36,x1,y1-28)
+    stroke('#f59bff',3)
+    ctx.restore()
+  }
+  ctx.translate(x1,y1)
+  const height=major?340:230
+  const beamW=major?36:14
+  const flash=clamp(1-t*1.15)
+  // Descending sakura-lightning pillar (distinct from Lisa's horizontal chain arc)
+  const grad=ctx.createLinearGradient(0,-height,0,28)
+  grad.addColorStop(0,'#ff8cf400')
+  grad.addColorStop(.35,major?'#e962ffbb':'#f48cff99')
+  grad.addColorStop(1,'#fff4ff')
+  ctx.beginPath()
+  ctx.moveTo(-beamW*.4,-height);ctx.lineTo(beamW*.4,-height)
+  ctx.lineTo(beamW*.7*flash,24);ctx.lineTo(-beamW*.7*flash,24);ctx.closePath()
+  ctx.fillStyle=grad;ctx.fill()
+  // Crisp sakura-violet vertical core zigzag
+  let seed=731+Math.floor(t*10)+(major?99:0)
+  const noise=()=>((seed=seed*16807%2147483647)/2147483647)
+  ctx.beginPath()
+  ctx.moveTo(0,-height)
+  const steps=major?9:6
+  for(let i=1;i<steps;i++){
+    const py=-height+height*i/steps
+    const px=(noise()-.5)*(major?26:14)
+    ctx.lineTo(px,py)
+  }
+  ctx.lineTo(0,18)
+  stroke(major?'#c83bff':'#e166ff',major?11:5.5)
+  stroke('#fff5ff',major?4:2)
+  // Ground kitsune seal + sakura petals
+  const r=(major?72:36)*ease(t*1.8)
+  seal(0,20,r,major?'#ff8cf6':'#f0a0ff',t*4,.36)
+  arc(0,20,r*1.1,r*.4,0,tau,'#ffd2ff',major?5*(1-t):2.5*(1-t))
+  glow(0,12,major?78*(1-t*.5):36*(1-t*.5),'#f17bff')
+  for(let i=0;i<(major?12:6);i++){
+    const a=i*2.4+t*2.8
+    const d=(.2+.85*ease(t))*(major?82:42)
+    leaf(Math.cos(a)*d,14+Math.sin(a)*d*.45-t*(major?58:32),a+1.4,(major?12:7)*(1-t*.6),i%2?'#ffc4f9':'#e68cff')
+  }
+  if(major)burst(t,92,'#f27dff',16)
+  ctx.restore()
+}
+function fireworkExplosion(t){
+  // Multi-layered Japanese hanabi chrysanthemum burst
+  const r=82*ease(t*1.5)
+  glow(0,0,r*.85*(1-t*.5),'#ff8f2e')
+  arc(0,0,r,r*.78,0,tau,'#ffe78a',6*(1-t))
+  arc(0,0,r*.66,r*.52,t*3,tau,'#ff5e3a',4*(1-t))
+  const petalsCount=14
+  for(let i=0;i<petalsCount;i++){
+    const a=i*tau/petalsCount+.15
+    const dist=(.18+.88*ease(t*1.3))*r*(i%2?1:.72)
+    const px=Math.cos(a)*dist,py=Math.sin(a)*dist*.82+24*t*t
+    const tail=(1-t)*(i%2?30:20)
+    ray(px,py,a+Math.PI,tail,(1-t)*4.5,i%3===0?'#fff39c':i%3===1?'#ff7834':'#ff5a8b')
+    star(px,py,(i%2?11:8)*(1-t*.85),i%2?'#fffbe0':'#ffd04d')
+  }
+  if(t<.35)star(0,0,34*(1-t/.35),'#ffffff')
+}
+function drawSnowSphere(x,y,clock){
+  ctx.save()
+  ctx.translate(x,y-8)
+  const r=46+Math.sin(clock*10)*3
+  // Outer frosty sphere aura
+  const grad=ctx.createRadialGradient(-10,-12,6,0,0,r)
+  grad.addColorStop(0,'#ffffffeb')
+  grad.addColorStop(.4,'#9fefffcc')
+  grad.addColorStop(.78,'#3eb7ff7a')
+  grad.addColorStop(1,'#2990f000')
+  oval(0,0,r,r,grad)
+  // Swirling blizzard shells & crystal rim
+  arc(0,0,r*.88,r*.88,clock*5,4.2,'#d9fbff',3)
+  arc(0,0,r*.72,r*.34,clock*8,4.6,'#ffffffde',3,.45)
+  arc(0,0,r*.72,r*.34,-clock*7+1.4,4.4,'#8ce7ff',2.6,-.45)
+  arc(0,0,r*.52,r*.24,clock*11+2.1,3.8,'#ffffff',2,.15)
+  for(let i=0;i<6;i++){
+    const a=clock*5.5+i*tau/6
+    gemShard(Math.cos(a)*r*.78,Math.sin(a)*r*.78,10,a+Math.PI/2,i%2?'#e8ffff':'#7ad9ff')
+  }
+  star(0,0,15+Math.sin(clock*14)*3,'#ffffff')
+  ctx.restore()
+}
 function paintEffects(){
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
@@ -936,30 +1027,62 @@ function paintEffects(){
         ray(0,0,Math.PI,x-X(data),31*(1-t),'#ff662e')
         ray(0,0,Math.PI,x-X(data),14*(1-t),'#fff3a8')
         break
-      case 'thunder':case 'musou':{
-        const sara=type==='thunder'
-        const from=X(sara?-1:0)-x,to=X(sara?4:stage.cols)-x
+      case 'thunder':{
+        const from=X(-1)-x,to=X(4)-x
         ctx.save()
         ctx.beginPath();ctx.rect(from,topY-y+7,to-from,stage.rows*ch);ctx.clip()
         for(let i=-1;i<=1;i++){
+          const main=i===0
           ctx.save();ctx.translate(from,i*ch)
-          box(0,-ch/2,to-from,ch,0,'#aa71ff39')
-          if(sara){
-            for(let k=0;k<5;k++){
-              ctx.save();ctx.translate((k+.5)*cw,-64)
-              drawBolt(0,104,t);ctx.restore()
+          box(0,-ch/2,to-from,ch,0,main?'#aa71ff45':'#aa71ff1c')
+          for(let k=0;k<5;k++){
+            const start=k*.13,span=.42
+            const lt=(t-start)/span
+            if(lt<=0||lt>=1)continue
+            ctx.save()
+            ctx.translate((k+.5)*cw,0)
+            ctx.globalAlpha*=clamp((1-lt)*3)
+            if(main){
+              ctx.save();ctx.translate(0,-130);ctx.scale(1.45,1.45)
+              drawBolt(0,112,lt)
+              ctx.restore()
+              arc(0,22,52*ease(lt),19*ease(lt),0,tau,'#e6b8ff',5*(1-lt))
+              burst(lt,56,'#c67aff',10)
+            }else{
+              ctx.save();ctx.translate(0,-58);ctx.scale(.65,.65)
+              drawBolt(0,95,lt)
+              ctx.restore()
+              arc(0,18,24*ease(lt),9*ease(lt),0,tau,'#d8b4ff',2*(1-lt))
             }
-          }else{
-            drawBolt(to-from,0,t)
-            ray(0,37,-.06,to-from,22*(1-t),'#e2bdff')
-            ray(to-from,-37,Math.PI-.06,to-from,9*(1-t),'#ffffff')
+            ctx.restore()
           }
           ctx.restore()
         }
         ctx.restore()
-        if(!sara)lastPose(f,BattlePoses.special(type,t))
         break
       }
+      case 'musou':{
+        const span=cw*heroes.raiden.range
+        ctx.save()
+        box(0,-ch*.56,span,ch*1.12,12,'#5e24b854','#e3bcff',2)
+        drawBolt(span,0,t)
+        ray(0,28,-.08,span,28*(1-t),'#cfa0ff')
+        ray(0,-8,0,span,16*(1-t),'#ffffff')
+        ray(span,-24,Math.PI-.08,span,12*(1-t),'#f6dcff')
+        for(let i=0;i<5;i++){
+          const px=span*(i+.5)/5
+          star(px,Math.sin(i*3.1+t*9)*24,18*(1-t),'#fff2ff')
+        }
+        shards(t,span*.62,'#b873ff',14)
+        ctx.restore()
+        lastPose(f,BattlePoses.special(type,t))
+        break
+      }
+      case 'tenko':
+        for(const s of data.strikes){
+          drawYaeBolt(0,-20,X(s.x)-x,Y(s.row)-y,t,true)
+        }
+        break
       case 'snow':
         iceFlower(t,60)
         lastPose(f,BattlePoses.special(type,t))
@@ -971,7 +1094,7 @@ function paintEffects(){
         break
       case 'restore':case 'sprout':petals(t,50,'#a3ff86');break
       case 'flare':ray(0,0,0,data*cw,39*(1-t),'#ff7c36');break
-      case 'firework':burst(t,64,'#ffbe2b',16);burst(t,43,'#ff6850',10);break
+      case 'firework':fireworkExplosion(t);break
       case 'cancel':case 'parry':
         burst(t,38,'#ffe2a7',6)
         label(type==='cancel'?'打断':'格挡',0,-53-t*24,20,'#ffdd97')
@@ -1028,7 +1151,11 @@ function paintEffects(){
         burst(t,31,heroes[kind].color,5)
         break
       case 'bolt': {
-        const [sx,sy]=kind==='lisa'?castPoint(kind,f.action):kind==='yae'?[41,-11]:[0,0]
+        if(kind==='yae'){
+          drawYaeBolt(41,-18,X(data.x)-x,Y(data.row)-y,t,false)
+          break
+        }
+        const [sx,sy]=kind==='lisa'?castPoint(kind,f.action):[0,0]
         ctx.translate(sx,sy)
         drawBolt(X(data.x)-x-sx,Y(data.row)-y-sy,t)
         break
@@ -1167,17 +1294,18 @@ function islandField(g){
     box(X(f.col)+2,Y(f.row)-ch/2+2,cw-4,ch-4,7,'#ff671167','#ffd166',2)
     for(let i=0;i<6;i++)star(X(f.x)+38*Math.sin(i),Y(f.row)-28*Math.cos(clock*5+i),10,'#ffde67')
   }
-  for(const s of g.snow){
-    ctx.save();ctx.translate(X(s.x),Y(s.row))
-    for(let i=0;i<3;i++)crescent(-i*16,0,27,50,Math.sin(clock*17+i)*.36,i===0?'#eefaff':'#7adcff')
-    ctx.restore()
-  }
+  for(const s of g.snow)drawSnowSphere(X(s.x),Y(s.row),clock)
   for(const u of g.units)if(u.flowers)for(const f of u.flowers){
+    const fxPos=X(f.x)+42,fyPos=Y(f.row)+20+Math.sin(clock*3+f.row)*4
     ctx.save()
-    ctx.translate(X(f.x)+41,Y(f.row)-18+Math.sin(clock*3+f.row)*4)
-    glow(0,0,28,'#db83fa')
-    for(let i=0;i<5;i++){ctx.rotate(tau/5);diamond(0,-11,8,'#68267d');diamond(0,-11,6,'#ffb9f8')}
-    star(0,0,10,'#ffffe5')
+    ctx.translate(fxPos,fyPos)
+    oval(0,12,24,6,'#3c165c4d')
+    glow(0,-24,34,'#e380ff')
+    sprite(ctx,'sakura',0,16,86)
+    for(let i=0;i<2;i++){
+      const p=(clock*.55+i*.5+f.row*.2)%1
+      leaf(Math.sin(p*tau+f.row)*26,-8-p*52,p*4+i,6*Math.sin(p*Math.PI),'#ffd1fb')
+    }
     ctx.restore()
   }
   for(const m of g.mobs){

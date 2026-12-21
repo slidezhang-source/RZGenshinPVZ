@@ -22,6 +22,8 @@ const xianyunArt=new Image()
 xianyunArt.src='assets/xianyun.png'
 const craneArt=new Image()
 craneArt.src='assets/crane.png'
+const sakuraArt=new Image()
+sakuraArt.src='assets/sakura.png'
 const xiaoArt=new Image()
 xiaoArt.src='assets/xiao.png'
 const fatuiAtlas=new Image()
@@ -130,6 +132,7 @@ function sprite(c,key,x,y,h,flip=false){
   else if(key==='hutao')sheet=hutaoArt
   else if(key==='xianyun')sheet=xianyunArt
   else if(key==='crane')sheet=craneArt
+  else if(key==='sakura')sheet=sakuraArt
   else if(key==='xiao')sheet=xiaoArt
   else if(liyueArt[key])sheet=liyueAtlas
   else if(guardianArt[key])sheet=guardianAtlas
@@ -139,7 +142,7 @@ function sprite(c,key,x,y,h,flip=false){
     : sheet===hutaoArt?[5,5,615,875]
     : sheet===xianyunArt?[112,29,457,703]
     : sheet===xiaoArt?[64,44,549,689]
-    : sheet===keqingArt||sheet===craneArt?[0,0,sheet.naturalWidth,sheet.naturalHeight]
+    : sheet===keqingArt||sheet===craneArt||sheet===sakuraArt?[0,0,sheet.naturalWidth,sheet.naturalHeight]
     : liyueArt[key]||guardianArt[key]||newArt[key]||art[key]
   const w=h*box[2]/box[3]
   const pivot=key==='xianyun'?.56:key==='xiao'?.55:.5
@@ -213,7 +216,7 @@ function board(g,selected,hover){
       const end=melee?Math.min(1,hero.range+.5-offset):1
       box(x+cw*start+1,y+1,cw*(end-start)-2,ch-2,8,hero.color+'60')
     }
-    if(hero?.rearRate&&c<2)box(x+2,y+2,cw-4,ch-4,8,'#ffc44138','#ffedac',2)
+    if(hero?.rearRate&&c<2&&(!hero.bonusRegion||g.stage.region===hero.bonusRegion))box(x+2,y+2,cw-4,ch-4,8,'#ffc44138','#ffedac',2)
     if(active)box(x+2,y+2,cw-4,ch-4,9,selected==='remove'?'#e5404985':'#ffffc768','#fff7ca',4)
     if(r&&c)diamond(x,y,3,'#fff5c0ca')
   }
@@ -391,6 +394,23 @@ function drawHero(u,g,poseTime){
       else if(i===u.stored)diamond(x,16,6*progress,h.color)
     }
   }
+  if(u.kind==='ayato'&&u.strikes>0){
+    // Shimmering water illusion clone accompanying Ayato's active strike sequence.
+    const ripple=Math.sin(poseTime*7)
+    ctx.save()
+    ctx.translate(-34+ripple*2,41-lift+Math.cos(poseTime*5)*2)
+    ctx.globalAlpha=.46
+    seal(0,-4,44,'#53c6ff',poseTime*2.4,.3)
+    battlePose('ayato',action==='收势'?'警戒':action,108)
+    ctx.restore()
+    bar(27,u.strikes/h.maxStrikes,'#58cfff')
+  }
+  if(u.kind==='yae'&&u.chargeStart!=null){
+    const pct=clamp((g.time-u.chargeStart)/h.charge)
+    seal(0,36,48+pct*10,'#f48cff',poseTime*2.6,.28)
+    bar(27,pct,'#f28dff')
+    if(pct>=1)label('落雷就绪',0,-69,16,'#ffd9ff')
+  }
   if(u.kind==='keqing' && u.count){
     for(let i=0;i<u.count;i++){
       const x=(i-(u.count-1)/2)*13
@@ -495,6 +515,10 @@ function drawEnemy(m,g){
     if(m.partner&&!m.partner.dead)label('结',-42,-34,18,'#ffd695')
     if(m.heldUntil>g.time)label('硬直',0,-65,16,'#ffdf88')
     else if(m.hasteUntil>g.time)label('疾行',0,-65,16,'#9cffed')
+  }
+  if(m.slowUntil>g.time){
+    seal(0,35,43,'#85e870',phase,.26)
+    label('减速',0,-65,16,'#b8ff9c')
   }
   if(m.markUntil>g.time)label('印',36,-20,19,'#d1ff87')
   if(m.rootUntil>g.time)seal(0,35,43,'#90dfff',phase,.25)

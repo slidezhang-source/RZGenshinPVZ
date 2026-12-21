@@ -24,14 +24,14 @@ function sample(kind,guard=null){
 test('甘雨只在入场后拉弓，目标离开时卸力，封攻不会继续瞄准',()=>{
   const {g,u,target,advance,pose}=sample('ganyu')
   target.x=g.stage.cols+.01
-  advance(75)
+  advance(180)
   assert.equal(pose(),'待机')
   target.x=g.stage.cols
   advance(1)
   assert.equal(pose(),'起手')
-  advance(20)
+  advance(30)
   assert.equal(pose(),'蓄力')
-  advance(23)
+  advance(35)
   assert.equal(pose(),'满弓')
   target.x+=.1
   advance(1)
@@ -42,15 +42,15 @@ test('甘雨只在入场后拉弓，目标离开时卸力，封攻不会继续�
   assert.equal(pose(),'待机')
   assert.equal(g.arrows.length,0)
 })
-test('绫人三段姿态跟随三次实际出手，收势后回到警戒',()=>{
+test('绫人水影姿态跟随十段斩击与末斩收势',()=>{
   const {advance,pose}=sample('ayato')
   advance(71)
   assert.equal(pose(),'起手')
   advance(1)
   assert.equal(pose(),'一段斩')
-  advance(12)
+  advance(42)
   assert.equal(pose(),'二段斩')
-  advance(12)
+  advance(42*8)
   assert.equal(pose(),'三段斩')
   advance(14)
   assert.equal(pose(),'收势')

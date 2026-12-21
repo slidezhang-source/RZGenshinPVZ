@@ -76,15 +76,24 @@
     ...iz.actions,
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
-      u.next+=h.period
+      const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
+      if(!lane.length)return
       const ratio=a=>a.hp/heroes[a.kind].hp
-      const target=g.units.filter(a=>a.row===u.row&&a.hp>0)
-        .sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
-      const restored=Math.min(h.heal,heroes[target.kind].hp-target.hp)
-      target.hp+=restored
-      const added=h.barrierCap!=null?Math.max(0,Math.min(h.barrier,h.barrierCap-target.shield)):h.barrier
-      target.shield+=added
-      g.emit('heal',target,{restored,shield:added,source:u})
+      const injured=lane.filter(a=>a.hp<heroes[a.kind].hp-epsilon)
+      if(injured.length){
+        const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
+        const restored=Math.min(h.heal,heroes[target.kind].hp-target.hp)
+        target.hp+=restored
+        u.next=g.time+h.period
+        g.emit('heal',target,{restored,shield:0,source:u})
+        return
+      }
+      const front=lane.sort((a,b)=>b.col-a.col)[0]
+      const added=h.barrierCap!=null?Math.max(0,Math.min(h.barrier,h.barrierCap-front.shield)):h.barrier
+      if(added<=epsilon)return
+      front.shield+=added
+      u.next=g.time+h.period
+      g.emit('heal',front,{restored:0,shield:added,source:u})
     },
     meteor(g,u,h){
       if(g.time+epsilon<u.next)return
@@ -133,12 +142,13 @@
     },
     mint(g,u,h){
       if(g.time+epsilon<u.next)return
-      let amount=h.doubleChance&&g.rng()<h.doubleChance?h.yield*2:h.yield
+      const canDouble=h.doubleChance&&(!h.bonusRegion||g.stage.region===h.bonusRegion)
+      let amount=canDouble&&g.rng()<h.doubleChance?h.yield*2:h.yield
       if(u.bud?.until>g.time&&!u.bud.source.dead)amount=Math.max(0,amount-enemies.dendro.drain)
       u.bud=null
       g.money+=amount
       u.cycle=u.next===u.firstAt ? (h.second??h.period) : h.period
-      if(h.rearRate&&u.col<2)u.cycle/=h.rearRate
+      if(h.rearRate&&u.col<2&&(!h.bonusRegion||g.stage.region===h.bonusRegion))u.cycle/=h.rearRate
       u.next+=u.cycle
       g.emit('income',u,amount)
     },
@@ -151,13 +161,18 @@
       if(g.time+epsilon<u.charge+h.windup)return
       u.next=g.time+h.period
       u.charge=null
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u})
+      const shotIndex=u.shots||0
+      u.shots=shotIndex+1
+      const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
       const charged=h.rest!=null&&g.rested(u)
-      const hit=h.rest!=null&&!charged?{damage:h.damage,amount:0,weapon:h.weapon}:h
+      const hit=h.rest!=null
+        ?(charged?{...h,damage:h.skillDamage??h.damage}:{damage:h.damage,amount:0,weapon:h.weapon})
+        :h
       u.lastAttack=g.time
       u.next=g.time+h.period
       for(const m of targets)g.hit(m,hit)
@@ -167,9 +182,12 @@
     lightning(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
       u.next=g.time+h.period
+      const shotIndex=u.shots||0
+      u.shots=shotIndex+1
+      const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
       const first=targets.reduce((a,b)=>a.x<=b.x?a:b)
       g.emit('bolt',u,{x:first.x,row:first.row})
-      g.hit(first,h)
+      g.hit(first,{...h,amount})
       const nearby=g.near(first).filter(m=>m!==first&&g.entered(m))
       if(!nearby.length)return
       const second=nearby[Math.floor(g.rng()*nearby.length)]
@@ -258,6 +276,7 @@
       const u=this.at(row,col)
       if(kind==='remove'){
         if(!u)return '请选择要移除的角色'
+        if(u.kind==='raiden'&&u.wishes===heroes.raiden.capacity&&this.state==='running'&&iz.burst(this,u))return
         iz.detach(u)
         this.units.splice(this.units.indexOf(u),1)
         this.emit('removed',u)
@@ -359,7 +378,10 @@
       const jade=Math.min(u.jade,damage-blocked)
       u.jade-=jade
       u.hp-=damage-blocked-jade
-      if(u.hp<epsilon){u.hp=0;iz.detach(u);this.emit('fallen',u)}
+      if(u.hp<epsilon){
+        if(u.kind==='raiden'&&u.wishes===heroes.raiden.capacity&&!u.bursted&&iz.burst(this,u))return
+        u.hp=0;iz.detach(u);this.emit('fallen',u)
+      }
       else if(!continuous)this.emit('hurt',u)
     }
     shootRifle(m,rifle){
@@ -405,7 +427,8 @@
       // Count only voluntary walking, never pull or knockback displacement.
       const before=m.walked
       if(m.rootUntil>this.time)return
-      const distance=before+dt*m.speed*(m.hasteUntil>this.time?enemies.anemo.boost:1)
+      const slow=m.slowUntil>this.time?heroes.kirara.slow:1
+      const distance=before+dt*m.speed*(m.hasteUntil>this.time?enemies.anemo.boost:1)*slow
       m.walked=rifle&&distance+epsilon>=rifle.steps?rifle.steps:distance
       const oldX=m.x
       m.x-=m.walked-before
@@ -538,12 +561,13 @@
         const m=this.mobs.filter(m=>!m.dead&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)[0]
         a.x=end
         if(m){
-          if(h.duration)this.vortex(m,h)
+          const hit=a.amount!=null?{...h,amount:a.amount}:h
+          if(h.duration)this.vortex({row:m.row,x:Math.min(this.stage.cols,m.x+(h.behind||0))},hit)
           else if(h.splash){
             this.emit('bloom',m)
-            for(const target of this.near(m,h.splash))this.hit(target,h)
+            for(const target of this.near(m,h.splash))this.hit(target,hit)
           }else{
-            this.hit(m,h)
+            this.hit(m,hit)
             if(a.kind==='yoimiya')iz.firework(this,a,m,h)
           }
         }
@@ -575,7 +599,8 @@
       this.vortices=this.vortices.filter(v=>{
         const {h,targets}=v
         const elapsed=this.time-v.start
-        while(v.pulses*h.interval<h.duration && elapsed+epsilon>=v.pulses*h.interval){
+        const maxPulses=h.pulses??Math.ceil(h.duration/h.interval)
+        while(v.pulses<maxPulses && elapsed+epsilon>=v.pulses*h.interval){
           const hit={...h,amount:v.pulses===0?h.amount:0}
           for(const m of targets)this.hit(m,hit)
           v.pulses++
@@ -609,7 +634,7 @@
         if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
       if(this.fires.length)iz.burn(this)
-      for(const u of this.units){
+      for(const u of this.units.slice()){
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
         const h=heroes[u.kind]
         const targets=this.mobs.filter(m=>this.inRange(m,u,h))

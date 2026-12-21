@@ -43,7 +43,8 @@ function unlock(){
 document.addEventListener('pointerdown',unlock)
 function say(msg,ms=1600){toast=msg;until=performance.now()+ms}
 function onBattleEvent(type,u,data){
-  if(type==='thunder'||type==='musou')tone(1200,.65,72,.13)
+  if(type==='thunder'||type==='musou'||type==='tenko')tone(1200,.65,72,.13)
+  if(type==='firework')tone(980,.26,240,.08)
   if(type==='alert')tone(480,.22,760,.035)
   if(type==='cancel')tone(1320,.21,720,.055)
   if(type==='phoenix')tone(660,.7,62,.15)
@@ -80,8 +81,8 @@ function onBattleEvent(type,u,data){
   if(type==='wardUp')tone(300,.48,670)
   if(type==='wardHit'&&data.broken)tone(1250,.36,210)
   if(type==='blast')tone(175,.48,30,.13)
-  if(type==='bolt'&&u.kind==='lisa'){
-    tone(1300,.17,145)
+  if(type==='bolt'&&(u.kind==='lisa'||u.kind==='yae')){
+    tone(u.kind==='yae'?1560:1300,.17,u.kind==='yae'?260:145)
   }
   if(type==='shoot'||type==='slash'){
     type==='shoot'?tone(540,.16,130):tone(1180,.25,290)
@@ -128,33 +129,33 @@ function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
   if(h===heroes.hutao)return '每 '+h.period+' 秒持枪冲刺，攻击同路前方 '+h.range+' 格内所有敌人，造成 '+h.damage+' 火伤并返回原位'
   if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌齐射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
-  if(h.type==='heal')return '每 '+h.period+' 秒为同路生命比例最低者回复 '+h.heal+' 生命并增加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）'
+  if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
   if(h.type==='meteor')return '蓄力 '+h.first+' 秒，以自身为中心 3×3 破岩盾、造成 '+h.damage+' 岩伤并石化 '+h.stone+' 秒，各路最前排获得 '+h.jade+' 玉璋护盾'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
-  if(h.splash)return '蓄力 '+h.windup+' 秒，每 '+h.period+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'
+  if(h.splash)return '每次歇 '+Number((h.period-h.windup).toFixed(1))+' 秒、蓄力 '+h.windup+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'
   if(h.type==='shield')return '初始护盾 '+h.shield+'，每 '+h.period+' 秒恢复至满盾'
   if(h.type==='mint'){
     const second=h.second?'，再过 '+h.second+' 秒产出第二次':''
     const timing='首次 '+h.first+' 秒'+second+'，之后每 '+h.period+' 秒产出 '+h.yield+' 原石'
-    if(h.rearRate)return timing+'，最左两列后续生产速度 +'+Math.round((h.rearRate-1)*100)+'%，间隔 '+Number((h.period/h.rearRate).toFixed(2))+' 秒'
-    return h.doubleChance?timing+'，每次有 '+h.doubleChance*100+'% 概率产出 '+h.yield*2:timing
+    if(h.rearRate)return timing+'，在璃月最左两列后续生产速度 +'+Math.round((h.rearRate-1)*100)+'%，间隔 '+Number((h.period/h.rearRate).toFixed(2))+' 秒'
+    return h.doubleChance?timing+'，在蒙德每次有 '+h.doubleChance*100+'% 概率产出 '+h.yield*2:timing
   }
-  if(h.type==='lightning')return '每 '+h.period+' 秒对前方单体造成 20 雷伤，向附近一名敌人传导 20 雷伤，传导不附雷'
+  if(h.type==='lightning')return '每 '+h.period+' 秒对前方单体造成 20 雷伤（每 '+h.icd+' 击附雷 '+h.amount+'），向附近一名敌人传导 20 雷伤，传导不附雷'
   if(h.type==='bomb')return '部署后 '+h.first+' 秒引爆，3×3 范围造成 '+h.damage+' 火伤并退场'
-  if(h.rest)return '每 '+h.period+' 秒攻击同路前方 '+h.range+' 格，造成 '+h.damage+' 点伤害。普攻无元素，连续 '+h.rest+' 秒未攻击后，下一击附带 '+h.amount+' 单位风并击退 '+h.push+' 格'
-  if(h.duration)return '限 '+h.limit+' 名，每 '+h.period+' 秒发射旋风，3 行 × '+h.width+' 列聚怪 '+h.duration+' 秒，每 '+h.interval+' 秒造成 '+h.damage+' 风伤，首段附风'
-  return (h.type==='shot'?'远程单体':'前方 '+h.range+' 格群攻')+' / 每 '+h.period+' 秒造成 '+h.damage+' '+elements[h.element].name+'伤'
+  if(h.rest&&h.skillDamage)return '每 '+h.period+' 秒攻击同路前方 '+h.range+' 格，普攻 '+h.damage+' 伤无元素，连续 '+h.rest+' 秒未攻击后下一击造成 '+h.skillDamage+' 风伤、附带 '+h.amount+' 单位风并击退 '+h.push+' 格'
+  if(h.duration)return '限 '+h.limit+' 名，每 '+h.period+' 秒发射旋风，命中后在目标身后 '+h.behind+' 格聚怪 '+h.duration+' 秒，每 '+h.interval+' 秒造成 '+h.damage+' 风伤共 '+h.pulses+' 段，首段附风'
+  return (h.type==='shot'?'远程单体':'前方 '+h.range+' 格群攻')+' / 每 '+h.period+' 秒造成 '+h.damage+' '+elements[h.element].name+'伤'+(h.icd?'（每 '+h.icd+' 击附着 '+h.amount+'）':'')
 }
 let draft,guardChoice,editingTeam=false
 const fieldHints={
   thoma:'立即给本路最前排 600 点盾，每 10 秒刷新，破盾喷火。同路限 1 名',
-  yoimiya:'每秒一箭，连续命中同一目标 3 次追加 30 点火伤',
-  ayaka:'1 秒后沿本路向右释放雪暴并退场，400 冰伤，定身 3 秒',
-  ayato:'前方 2 格连斩三次，末段群攻，首末两段附水',
-  yae:'依次在本路和上下路召唤杀生樱，每株独立落雷，可对空',
-  itto:'前方 2 格。每承伤 300 积 1 层怪力，强化横扫并额外破甲',
-  raiden:'前方 2 格群攻。满 6 层愿力后点选本人，确认释放三路斩击',
-  kirara:'向右冲刺最多 3 格，落点 3×3 草伤。4 秒内附雷可引爆猫草印'
+  yoimiya:'每秒一箭 10 火伤，连续命中同一目标 4 次引爆烟花追加 40 火伤',
+  ayaka:'1 秒后放出球形雪暴，遇敌停驻每 0.4 秒 40 冰伤，最多 20 次',
+  ayato:'水影每 0.7 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
+  yae:'招齐杀生樱后蓄力 9 秒回收，三路最近一格大型落雷 80 雷伤',
+  itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
+  raiden:'前方 2 格群攻。满 6 层愿力后阵亡或移除直接释放 1800 雷伤无想一刀',
+  kirara:'50 原石，向右冲刺最多 3 格，落点 3×3 范围减速 6 秒，不造成伤害'
 }
 $('editTeam').onclick=()=>{
   if(modal||game.state!=='ready'||game.units.length)return
@@ -218,7 +219,7 @@ $('level').onclick=()=>openModal('levels')
 function manual(){
   const guide=game.pool.map(k=>{
     const h=heroes[k]
-    const amount=h.element&&!h.rest?'，'+elements[h.element].name+'元素量 '+h.amount:''
+    const amount=h.element&&!h.skillDamage&&!h.description&&!h.icd?'，'+elements[h.element].name+'元素量 '+h.amount:''
     return '<p><b>'+h.name+'</b>　'+skill(h)+amount+'。生命 '+h.hp+'，冷却 '+h.cooldown+' 秒。</p>'
   }).join('')
   const extra=[
@@ -384,15 +385,6 @@ function openModal(mode){
     button('返回选人',closeModal)
     return
   }
-  if(mode==='burst'){
-    const u=game.units.find(u=>u.kind==='raiden')
-    const h=heroes.raiden
-    document.querySelector('h2').textContent='无想一刀'
-    $('content').innerHTML='<div class="stageName">雷电影　·　愿力已满</div><p>对第 '+Math.max(1,u.row)+' 至 '+Math.min(stage.rows,u.row+2)+' 路所有已入场地面敌人造成 '+h.finisher+' 点雷伤。施放后雷电影退场。</p>'
-    button('继续驻场',closeModal,'secondary')
-    button('确认施放',()=>{game.burst(u);closeModal();update()})
-    return
-  }
   if(mode==='team')return showTeam(button)
   if(mode==='codex'){
     showCodex($('content'))
@@ -488,7 +480,7 @@ function showTeam(button){
     for(const b of guardBtns)b.setAttribute('aria-pressed',guardChoice===b.dataset.guard)
     const info=guardChoice==='diluc'?'已选迪卢克　·　每路一次，火凤凰从身后 1 格起对整行造成 900 火伤'
       : guardChoice==='xiao'?'已选魈　·　每路 3 次，抵线触发，冷却 1 秒。身后 1 格至前方 3 格造成 400 风伤，击退 3 格'
-      : guardChoice==='sara'?'九条裟罗 · 可对空。每路 2 次，间隔 6 秒，本路 450 雷伤，邻路 120 雷伤。'
+      : guardChoice==='sara'?'九条裟罗 · 可对空。每路 1 次，从左至右落雷，本路 750 雷伤，邻路 120 雷伤。'
       : stage.guardians.map(id=>Rules.guardians[id].name+' 可选').join('　·　')
     const hasAir=draft.some(id=>['bow','catalyst'].includes(heroes[id].weapon))
     write('guardInfo',air&&!hasAir&&draft.length===size?'本关有飘浮灵，请带上标有「对空」的弓箭或法器角色。':info)
@@ -514,8 +506,7 @@ field.onclick=e=>{
   if(!p){selected=null;return}
   if(!selected){
     const u=game.at(p.row,p.col)
-    if(u?.kind==='raiden'&&u.wishes===heroes.raiden.capacity)return openModal('burst')
-    if(u)say(heroes[u.kind].name+(u.kind==='raiden'?'  ·  愿力 '+(u.wishes||0)+' / 6':'')+(u.flame?'  ·  烈火盾 '+Math.ceil(u.flame):'')+'  ·  生命 '+Math.ceil(u.hp)+' / '+heroes[u.kind].hp+(u.shield?'  ·  普通护盾 '+Math.ceil(u.shield):'')+(u.jade?'  ·  玉璋护盾 '+Math.ceil(u.jade):''))
+    if(u)say(heroes[u.kind].name+(u.kind==='raiden'?'  ·  愿力 '+(u.wishes||0)+' / 6'+(u.wishes===heroes.raiden.capacity?'（移除或阵亡直接释放无想一刀）':''):'')+(u.flame?'  ·  烈火盾 '+Math.ceil(u.flame):'')+'  ·  生命 '+Math.ceil(u.hp)+' / '+heroes[u.kind].hp+(u.shield?'  ·  普通护盾 '+Math.ceil(u.shield):'')+(u.jade?'  ·  玉璋护盾 '+Math.ceil(u.jade):''))
     else say('先选择下方角色，再点击空地部署')
     return
   }
@@ -530,7 +521,7 @@ document.addEventListener('keydown',e=>{
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
   if(e.code==='Space'||e.key==='Escape'){
     e.preventDefault()
-    if(modal){if(['pause','book','levels','codex','burst','intel'].includes(modal))closeModal()}
+    if(modal){if(['pause','book','levels','codex','intel'].includes(modal))closeModal()}
     else if(e.code==='Space')start()
     else if(selected){selected=null;until=0}
     else openModal('pause')
