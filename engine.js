@@ -1,5 +1,6 @@
 (function(root){
-  const {heroes,enemies,stage,reactions,phoenix}=typeof module!=='undefined'?require('./rules.js'):root.Rules
+  const {heroes,guardians,enemies,revenge,stage,reactions,breachX,teamSize}=typeof module!=='undefined'?require('./rules.js'):root.Rules
+  const iz=typeof module!=='undefined'?require('./islandbattle.js'):root.IslandBattle
   const epsilon=1e-8
   function setAura(target,element,amount){
     target.stacks=amount>epsilon?Math.min(stage.cap,amount):0
@@ -7,6 +8,16 @@
   }
   function resolve(target,hit,now=0){
     const {element,amount=0}=hit
+    // Wards spend elemental units only. Even the breaking hit is fully blocked.
+    if(target.ward>0){
+      const shield=enemies[target.kind].ward.element
+      const rule=amount>0 && reactions[element]?.[shield]
+      const before=target.ward
+      const spent=rule?.effect==='swirl'?before:amount*(rule?.consume??0)
+      target.ward=Math.max(0,before-spent)
+      if(target.ward<epsilon)target.ward=0
+      return {damage:0,shield,spent:before-target.ward,broken:!target.ward}
+    }
     const aura=target.aura
     let reaction=null
     if(element && amount>0){
@@ -30,13 +41,13 @@
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
-      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction})
+      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon})
     }
     const raw=hit.damage*(reaction?.multiplier??1)
     // Only the fraction spent on armor is amplified. Overflow hits HP at base strength.
-    const factor=1+(target.armorBonus??0)
-    const absorbed=Math.min(target.armor,raw*factor)
-    const direct=Math.max(0,raw-absorbed/factor)
+    const factor=hit.exactPlate?1:(1+(target.armorBonus??0))*(hit.armorFactor??1)
+    const absorbed=Math.min(target.armor,raw*factor,hit.armorCap??Infinity)
+    const direct=target.armor>absorbed?0:Math.max(0,raw-absorbed/factor)
     target.armor-=absorbed
     if(target.armor<epsilon){
       target.armor=0
@@ -45,7 +56,24 @@
     target.hp-=direct
     return {damage:absorbed+direct,reaction,aura}
   }
+  function isRanged(h){
+    return h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'
+  }
+  // Count both previous hits and pending flights when distributing a volley.
+  function craneTarget(mobs,from,volley){
+    let best=null,load=Infinity,distance=Infinity
+    for(const m of mobs){
+      const n=volley.assigned.get(m)||0
+      const d=Math.hypot(m.x-from.x,m.row-from.row)
+      if(n<load||n===load&&d<distance){
+        best=m;load=n;distance=d
+      }
+    }
+    if(best)volley.assigned.set(best,load+1)
+    return best
+  }
   const actions={
+    ...iz.actions,
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
       u.next+=h.period
@@ -54,13 +82,16 @@
         .sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
       const restored=Math.min(h.heal,heroes[target.kind].hp-target.hp)
       target.hp+=restored
-      target.shield+=h.barrier
-      g.emit('heal',target,{restored,shield:h.barrier})
+      const added=h.barrierCap!=null?Math.max(0,Math.min(h.barrier,h.barrierCap-target.shield)):h.barrier
+      target.shield+=added
+      g.emit('heal',target,{restored,shield:added,source:u})
     },
     meteor(g,u,h){
-      const center={row:u.row,x:u.x+2}
+      if(g.time+epsilon<u.next)return
+      const center={row:u.row,x:u.x}
       g.emit('meteor',u,center)
       for(const m of g.area(center)){
+        if(!iz.canHit(m,h))continue
         if(m.kind==='rock'&&m.armor){
           m.armor=0
           g.emit('break',m)
@@ -72,17 +103,26 @@
       for(let row=0;row<g.stage.rows;row++){
         const front=g.units.filter(a=>a.row===row&&a.hp>0&&a.kind!==u.kind)
           .sort((a,b)=>b.col-a.col)[0]
-        if(front)front.jade=h.jade
+        if(front){
+          front.jade=h.jade
+          g.emit('jade',front)
+        }
       }
     },
     combo(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
       u.next=g.time+h.period
       u.count=((u.count||0)+1)%h.every
+      const focus=targets.reduce((a,b)=>Math.hypot(a.x-u.x,a.row-u.row)<=Math.hypot(b.x-u.x,b.row-u.row)?a:b)
+      g.emit('combo',u,{burst:!u.count,x:focus.x,row:focus.row})
+      g.hit(focus,h)
+      if(u.count){
+        g.emit('cut',focus,false)
+        return
+      }
       for(const m of targets){
-        g.hit(m,h)
-        if(!u.count)g.hit(m,{damage:h.bonus,element:h.element,amount:0})
-        g.emit('cut',m,!u.count)
+        g.hit(m,{...h,damage:h.bonus,amount:0})
+        g.emit('cut',m,true)
       }
     },
     shield(g,u,h){
@@ -93,9 +133,12 @@
     },
     mint(g,u,h){
       if(g.time+epsilon<u.next)return
-      const amount=g.rng()<(h.doubleChance??0)?h.yield*2:h.yield
+      let amount=h.doubleChance&&g.rng()<h.doubleChance?h.yield*2:h.yield
+      if(u.bud?.until>g.time&&!u.bud.source.dead)amount=Math.max(0,amount-enemies.dendro.drain)
+      u.bud=null
       g.money+=amount
       u.cycle=u.next===u.firstAt ? (h.second??h.period) : h.period
+      if(h.rearRate&&u.col<2)u.cycle/=h.rearRate
       u.next+=u.cycle
       g.emit('income',u,amount)
     },
@@ -108,24 +151,18 @@
       if(g.time+epsilon<u.charge+h.windup)return
       u.next=g.time+h.period
       u.charge=null
-      g.arrows.push({id:++g.id,x:u.x,row:u.row,kind:u.kind})
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
-      const push=h.push && g.time-u.lastAttack>h.rest+epsilon
+      const charged=h.rest!=null&&g.rested(u)
+      const hit=h.rest!=null&&!charged?{damage:h.damage,amount:0,weapon:h.weapon}:h
       u.lastAttack=g.time
       u.next=g.time+h.period
-      for(const m of targets)g.hit(m,h)
-      if(push){
-        for(const m of targets){
-          if(m.dead)continue
-          g.move(m,Math.min(g.stage.cols+.5,m.x+h.push),m.row,.24)
-          m.heldUntil=Math.max(m.heldUntil,g.time+.24)
-          g.emit('push',m)
-        }
-      }
-      g.emit('slash',u,h.range)
+      for(const m of targets)g.hit(m,hit)
+      if(charged)for(const m of targets)g.knockback(m,h.push)
+      g.emit('slash',u,{range:h.range,element:hit.element})
     },
     lightning(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
@@ -133,11 +170,29 @@
       const first=targets.reduce((a,b)=>a.x<=b.x?a:b)
       g.emit('bolt',u,{x:first.x,row:first.row})
       g.hit(first,h)
-      const nearby=g.near(first).filter(m=>m!==first)
+      const nearby=g.near(first).filter(m=>m!==first&&g.entered(m))
       if(!nearby.length)return
       const second=nearby[Math.floor(g.rng()*nearby.length)]
       g.emit('bolt',first,{x:second.x,row:second.row})
       g.hit(second,{...h,amount:0})
+    },
+    crane(g,u,h,targets){
+      while(u.stored<h.capacity&&g.time+epsilon>=u.next){
+        u.stored++
+        u.next+=h.period
+      }
+      if(!u.stored||!targets.length)return
+      const volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set()}
+      const picked=[]
+      for(let i=0;i<u.stored;i++){
+        const m=craneTarget(targets,u,volley)
+        picked.push(m)
+        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
+      }
+      // A full bank pauses generation. Partial banks keep their current progress.
+      if(u.stored===h.capacity)u.next=g.time+h.period
+      u.stored=0
+      g.emit('crane',u,picked)
     },
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
@@ -151,25 +206,48 @@
       this.emit=emit
       this.rng=rng
       this.stage=level
-      this.id=this.time=this.wave=this.spawned=this.kills=this.melts=0
+      this.id=this.time=this.wave=this.spawned=this.summoned=this.kills=this.melts=0
+      this.nextWaveAt=null
       this.reactionCount=0
       this.lives=level.lives
       this.money=level.budget
       this.incomeAt=level.incomePeriod
-      this.units=[];this.mobs=[];this.arrows=[];this.cool={}
-      this.vortices=[]
-      this.protection=Array(level.rows).fill(!!level.protection)
+      this.units=[];this.mobs=[];this.arrows=[];this.cranes=[];this.cool={}
+      this.vortices=[];this.snow=[];this.fires=[]
+      this.pool=level.roster.slice()
+      this.team=this.pool.length<=teamSize?this.pool.slice():null
+      this.setGuardian(level.guardians[0]??null)
       this.state='ready'
+    }
+    setGuardian(kind){
+      this.guardian=kind
+      const remaining=guardians[kind]?.uses??0
+      this.guardRows=Array.from({length:this.stage.rows},()=>({remaining,readyAt:0}))
+    }
+    get protection(){return this.guardRows.map(g=>g.remaining>0)}
+    chooseTeam(ids,guardian=null){
+      if(this.state!=='ready'||this.units.length)return '已部署，无法更换阵容'
+      if(ids.length!==Math.min(teamSize,this.pool.length)||new Set(ids).size!==ids.length||
+         ids.some(id=>!this.pool.includes(id)))return '请选择完整且不重复的阵容'
+      const unlocked=this.stage.guardians??[]
+      if(guardian!==null&&!unlocked.includes(guardian))return '守护尚未解锁'
+      this.team=ids.slice()
+      this.setGuardian(guardian)
     }
     add(kind,row,col){
       const h=heroes[kind]
-      const firstAt=this.time+(h.first??0)
-      this.units.push({id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null})
+      const firstAt=this.time+h.first
+      const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
+      if(h.type==='crane')unit.stored=0
+      this.units.push(unit)
+      if(h.type==='flame')actions.flame(this,unit,h)
     }
+    burst(u){return iz.burst(this,u)}
     at(row,col){return this.units.find(u=>u.col===col&&u.row===row)}
     available(kind){
       const h=heroes[kind]
-      if(!this.stage.roster.includes(kind)&&!this.stage.reserves?.includes(kind))return '本关未开放此角色'
+      if(!this.pool.includes(kind))return '本关未开放此角色'
+      if(!this.team?.includes(kind))return '本局未选择此角色'
       if(h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return '场上最多部署 '+h.limit+' 名'+h.name
       if(this.cool[kind]>this.time+epsilon)return '部署冷却中'
       if(h.price>this.money)return '原石不足'
@@ -180,23 +258,23 @@
       const u=this.at(row,col)
       if(kind==='remove'){
         if(!u)return '请选择要移除的角色'
+        iz.detach(u)
         this.units.splice(this.units.indexOf(u),1)
+        this.emit('removed',u)
         return
       }
       const h=heroes[kind]
       const error=this.available(kind)
       if(error)return error
       if(u)return '该位置已有单位'
+      if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路只能部署一名托马'
       this.money-=h.price
-      if(this.state==='running'||h.type==='meteor')this.cool[kind]=this.time+h.cooldown
+      if(this.state==='running'||h.type==='meteor'||h.once)this.cool[kind]=this.time+h.cooldown
       this.add(kind,row,col)
-      if(h.type==='meteor'){
-        actions.meteor(this,this.units.pop(),h)
-        this.mobs=this.mobs.filter(m=>!m.dead)
-      }
+      this.emit('deploy',this.units.at(-1))
     }
     start(){
-      if(this.state!=='ready')return
+      if(this.state!=='ready'||!this.team)return
       this.state='running'
       for(const u of this.units){
         const h=heroes[u.kind]
@@ -206,22 +284,150 @@
     get preparationLeft(){return Math.max(0,this.stage.firstWaveDelay-this.time)}
     beginWave(){
       if(this.wave>0)this.money+=this.stage.waveBonus
-      this.since=this.time;this.spawned=0;this.wave++
+      this.spawned=0;this.wave++
+      this.nextWaveAt=null
+      this.nextSpawnAt=this.time
+      this.waveHealth=0
+      const p=this.stage.pacing
+      const roll=([lo,hi])=>lo+(hi-lo)*this.rng()
+      this.healthFraction=roll(p.remaining)
+      this.naturalDelay=roll(p.natural)
       this.emit('wave',null,this.wave)
     }
-    spawn(row,kind){
+    get warningLeft(){
+      return this.wave===this.stage.waves.length-1 && this.nextWaveAt!=null
+        ?Math.max(0,this.nextWaveAt-this.time):0
+    }
+    spawnNext(wave){
+      const [offset,row,kind,group]=wave[this.spawned++]
+      const m=this.spawn(row,kind)
+      m.wave=this.wave
+      m.group=group
+      if(this.stage.paired&&kind==='raikou'){
+        const partner=this.mobs.find(t=>t.wave===m.wave&&t.group===group&&t.kind==='enwai')
+        if(partner){m.partner=partner;partner.partner=m}
+        else m.revenge=revenge.duration
+      }
+      this.waveHealth+=m.hp+m.armor
+      this.lastSpawnAt=this.time
+      const next=wave[this.spawned]
+      if(!next){
+        if(this.wave<this.stage.waves.length-1)this.nextWaveAt=this.time+this.naturalDelay
+        return
+      }
+      // Lock the next gap at entry. A delay shifts the rest of the queue too.
+      const {cycle,rushLimit}=this.stage.pacing
+      // Finish short groups on defended lanes, then restore the normal recovery threshold.
+      const limit=group!=null&&next[3]===group?rushLimit:this.stage.rows
+      const defended=this.units.some(u=>u.row===next[1]&&heroes[u.kind].damage>0)
+      const recover=!defended||this.mobs.length>=limit
+      this.nextSpawnAt=this.time+Math.max(next[0]-offset,recover?cycle:0)
+    }
+    scheduleWave(){
+      const p=this.stage.pacing
+      const elapsed=this.time-this.lastSpawnAt
+      if(this.wave===this.stage.waves.length-1){
+        if(this.nextWaveAt!=null||(this.mobs.length&&elapsed+epsilon<p.finalTimeout))return
+        this.nextWaveAt=this.time+p.warning
+        this.emit('warning')
+        return
+      }
+      // Only scripted enemies from this wave count, including physical armor.
+      if(elapsed+epsilon<p.checkAfter||this.time+p.buffer>=this.nextWaveAt)return
+      const left=this.mobs.reduce((sum,m)=>sum+(m.wave===this.wave?m.hp+m.armor:0),0)
+      if(left<this.waveHealth*this.healthFraction){
+        this.nextWaveAt=Math.max(this.lastSpawnAt+p.cycle,this.time+p.buffer)
+      }
+    }
+    spawn(row,kind,source){
       const e=enemies[kind], [lo,hi]=e.secondsPerCell
-      this.mobs.push({id:++this.id,kind,row,x:this.stage.cols+.5,hp:e.hp,armor:e.armor,stacks:0,aura:null,
-        speed:(e.pace??1)/(lo+(hi-lo)*this.rng()),biting:false,heldUntil:0})
-      if(kind==='rock')this.emit('rock',this.mobs.at(-1))
+      if(e.summonedBy && (!source||source.dead||source.kind!==e.summonedBy))return
+      const x=source?source.x+enemies[source.kind].summon.behind:this.stage.cols+.5
+      const m={id:++this.id,kind,row,x,hp:e.hp,armor:e.armor,stacks:0,aura:null,
+        speed:(e.pace??1)/(lo+(hi-lo)*this.rng()),biting:false,heldUntil:0,
+        walked:0,ward:0,actionIn:e.summon?.period??e.rifle?.period}
+      this.mobs.push(m)
+      if(source)this.summoned++
+      if(kind==='rock')this.emit('rock',m)
+      return m
+    }
+    damageHero(u,damage,continuous=false){
+      if(u.hp<=0)return
+      damage=iz.absorb(this,u,damage)
+      const blocked=Math.min(u.shield,damage)
+      u.shield-=blocked
+      const jade=Math.min(u.jade,damage-blocked)
+      u.jade-=jade
+      u.hp-=damage-blocked-jade
+      if(u.hp<epsilon){u.hp=0;iz.detach(u);this.emit('fallen',u)}
+      else if(!continuous)this.emit('hurt',u)
+    }
+    shootRifle(m,rifle){
+      m.actionIn=rifle.period
+      let target
+      for(const u of this.units){
+        if(u.row===m.row&&u.hp>0&&u.x<=m.x+epsilon&&(!target||u.x>target.x))target=u
+      }
+      if(!target)return
+      this.emit('rifle',m,target)
+      this.damageHero(target,rifle.damage)
+    }
+    entered(m){
+      return m.x<=this.stage.cols+epsilon
+    }
+    craneInRange(m,row,h){
+      return !m.dead&&this.entered(m)&&Math.abs(m.row-row)<=h.rowRange
+    }
+    // The anticipation pose and the combat step must agree on eligible targets.
+    inRange(m,u,h){
+      if(h.type==='crane')return this.craneInRange(m,u.row,h)
+      return !m.dead&&iz.canHit(m,h)&&(!isRanged(h)||this.entered(m))&&
+        Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range
+    }
+    advanceEnemy(m,dt){
+      const {rifle,ward,dps,island,air}=enemies[m.kind]
+      // A defender in the last column must not pin an enemy outside the board.
+      const defender=!air&&this.entered(m)&&this.units.find(u=>u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=.63)
+      if(island&&iz.advance(this,m,dt,defender))return
+      m.biting=!!defender&&!rifle
+      if(m.biting){
+        this.damageHero(defender,(dps+(island&&m.enraged?revenge.bonus:0))*dt,true)
+        return
+      }
+      if(rifle){
+        m.stationary=!!defender||m.walked>=rifle.steps
+        if(m.stationary){
+          m.actionIn-=dt
+          if(m.actionIn<=epsilon)this.shootRifle(m,rifle)
+          return
+        }
+      }
+      // Count only voluntary walking, never pull or knockback displacement.
+      const before=m.walked
+      if(m.rootUntil>this.time)return
+      const distance=before+dt*m.speed*(m.hasteUntil>this.time?enemies.anemo.boost:1)
+      m.walked=rifle&&distance+epsilon>=rifle.steps?rifle.steps:distance
+      const oldX=m.x
+      m.x-=m.walked-before
+      if(island&&oldX>this.stage.cols)m.walked=before+Math.max(0,this.stage.cols-m.x)
+      if(rifle&&m.walked===rifle.steps)m.x=Math.round(m.x*1e9)/1e9
+      if(rifle&&Math.floor(m.walked+epsilon)>Math.floor(before+epsilon)){
+        m.stationary=m.walked===rifle.steps
+        this.shootRifle(m,rifle)
+      }
+      if(ward&&before+epsilon<ward.after&&m.walked+epsilon>=ward.after){
+        m.ward=ward.amount
+        setAura(m,null,0)
+        this.emit('wardUp',m,ward.element)
+      }
     }
     // Nearby reactions use one unit of horizontal reach including diagonals.
     near(center,radius=1){
       return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=radius && Math.abs(m.x-center.x)<=radius+epsilon)
     }
     // A 3 by 3 footprint extends 1.5 cells from the center to its outer edges.
-    area(center){
-      return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=1.5)
+    area(center,width=3){
+      return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=width/2+epsilon)
     }
     move(m,x,row,duration){
       m.motion={x:m.x,row:m.row,start:this.time,duration}
@@ -229,62 +435,142 @@
       m.row=row
       m.biting=false
     }
-    hit(m,h){
-      if(m.dead)return
+    breakArmor(m){
+      const e=enemies[m.kind]
+      m.armorBonus=0
+      if(e.rage){
+        m.speed*=e.rage/e.pace
+        m.enraged=true
+      }
+      iz.breakArmor(this,m)
+      this.emit('break',m)
+    }
+    hit(m,h,ranged=isRanged(h)){
+      const e=enemies[m.kind]
+      if(m.dead||!iz.canHit(m,h)||((ranged||e.air)&&!this.entered(m)))return
+      if(e.island||this.mobs.some(s=>s.links?.includes(m))){
+        h=iz.modified(this,m,h)
+        if(!h||m.dead)return
+      }
       const armor=m.armor
       const result=resolve(m,h,this.time)
-      const {reaction,aura}=result
-      if(armor&&!m.armor){
-        const e=enemies[m.kind]
-        if(e.rage){
-          m.speed*=e.rage/e.pace
-          m.enraged=true
-        }
-        this.emit('break',m)
+      if(result.shield){
+        this.emit('wardHit',m,result)
+        return
       }
-      this.emit('hit',m,result)
+      const {reaction,aura}=result
+      if(armor&&!m.armor)this.breakArmor(m)
+      this.emit('hit',m,{...result,element:h.element})
       if(m.hp<enemies[m.kind].critical){
         m.dead=true;this.kills++;this.emit('death',m)
       }
+      if(e.island||m.markUntil)iz.afterHit(this,m,h)
       if(!reaction)return
       this.reactionCount++
       if(!reaction.effect){if(reaction.name==='融化')this.melts++;return}
-      const nearby=this.near(m)
+      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(!ranged||this.entered(t)))
+      const secondary={weapon:h.weapon,indirect:true,damage:reaction.damage}
       if(reaction.effect==='conduct'){
         for(const target of nearby){
           if(target.armor>0)target.armorBonus=reaction.bonus
         }
       }else if(reaction.effect==='overload'){
-        for(const target of nearby)this.hit(target,{damage:reaction.damage})
+        for(const target of nearby)this.hit(target,secondary,ranged)
       }else if(reaction.effect==='swirl'){
         // The source loses its aura. Only neighbors receive a new, reactive unit.
         for(const target of nearby){
-          this.hit(target,{damage:reaction.damage,element:aura,amount:target===m?0:1})
+          this.hit(target,{...secondary,element:aura,amount:target===m?0:1},ranged)
         }
       }
     }
     vortex(center,h){
-      const targets=this.area(center)
+      const targets=this.area(center,h.width).filter(m=>this.entered(m))
       const {row,x}=center
       for(const m of targets){
+        if(m.rooted||m.kind==='geo'&&m.armor)continue
         this.move(m,x,row,.32)
         m.heldUntil=this.time+h.duration
       }
       this.vortices.push({row,x,targets,h,start:this.time,pulses:0})
     }
+    rested(u){
+      return this.time+epsilon>=u.lastAttack+heroes[u.kind].rest
+    }
+    knockback(m,distance){
+      if(m.dead||m.rooted)return
+      if(m.kind==='jintou'&&m.cast)iz.interrupt(this,m)
+      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,.24)
+      m.heldUntil=Math.max(m.heldUntil,this.time+.24)
+      this.emit('push',m)
+    }
+    triggerGuard(row,trigger){
+      const guard=this.guardRows[row]
+      if(!guard.remaining||this.time+epsilon<guard.readyAt)return
+      const rule=guardians[this.guardian]
+      if(trigger&&!iz.canHit(trigger,rule))return
+      if(this.guardian==='sara'&&trigger){
+        if(trigger.calledSara)return
+        trigger.calledSara=true
+      }
+      guard.remaining--
+      guard.readyAt=this.time+(rule.cooldown??0)
+      const origin={row,x:breachX,kind:this.guardian}
+      if(this.guardian==='xiao'){
+        this.emit('xiaoDash',origin,{reach:rule.range,index:rule.uses-guard.remaining,total:rule.uses})
+      }else if(this.guardian==='sara'){
+        this.emit('thunder',origin)
+        for(const m of this.mobs){
+          if(m.x<breachX-epsilon||m.x>rule.range+epsilon||Math.abs(m.row-row)>1)continue
+          this.hit(m,m.row===row?rule:{...rule,damage:rule.adjacent,amount:0})
+        }
+        return
+      }else this.emit('phoenix',origin)
+      for(const m of this.mobs){
+        if(m.dead||!iz.canHit(m,rule)||m.row!==row||m.x<breachX-epsilon||m.x>rule.range+epsilon)continue
+        this.hit(m,rule)
+        if(rule.push)this.knockback(m,rule.push)
+      }
+    }
     updateProjectiles(dt){
+      if(this.snow.length)iz.advanceSnow(this,dt)
       this.arrows=this.arrows.filter(a=>{
         const h=heroes[a.kind],end=a.x+h.speed*dt
-        const m=this.mobs.filter(m=>!m.dead&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)[0]
+        const m=this.mobs.filter(m=>!m.dead&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)[0]
         a.x=end
         if(m){
           if(h.duration)this.vortex(m,h)
           else if(h.splash){
             this.emit('bloom',m)
             for(const target of this.near(m,h.splash))this.hit(target,h)
-          }else this.hit(m,h)
+          }else{
+            this.hit(m,h)
+            if(a.kind==='yoimiya')iz.firework(this,a,m,h)
+          }
         }
-        return !m&&end<this.stage.cols+1
+        return !m&&end<this.stage.cols
+      })
+      this.cranes=this.cranes.filter(c=>{
+        const h=heroes[c.kind]
+        const {volley}=c
+        if(!this.craneInRange(c.target,volley.row,h)){
+          volley.assigned.set(c.target,volley.assigned.get(c.target)-1)
+          const targets=this.mobs.filter(m=>this.craneInRange(m,volley.row,h))
+          c.target=craneTarget(targets,c,volley)
+          if(!c.target)return false
+        }
+        const m=c.target
+        const dx=m.x-c.x,dy=m.row-c.row,dist=Math.hypot(dx,dy),step=h.speed*dt
+        if(dist>epsilon){c.vx=dx/dist;c.vy=dy/dist}
+        if(dist<=step+.12){
+          const damage=volley.hits.has(m)?h.damage/2:h.damage
+          volley.hits.add(m)
+          this.emit('windDrop',m,{x:m.x,row:m.row})
+          this.hit(m,{...h,damage,amount:c.slot===0?h.amount:0})
+          return false
+        }
+        c.x+=dx/dist*step
+        c.row+=dy/dist*step
+        return true
       })
       this.vortices=this.vortices.filter(v=>{
         const {h,targets}=v
@@ -305,17 +591,15 @@
         this.incomeAt+=level.incomePeriod;this.money+=level.income
         this.emit('income',null,level.income)
       }
-      if(!this.wave&&this.preparationLeft<=epsilon)this.beginWave()
+      if((!this.wave&&this.preparationLeft<=epsilon)||
+         (this.nextWaveAt!=null&&this.time+epsilon>=this.nextWaveAt))this.beginWave()
       const wave=level.waves[this.wave-1]??[]
-      while(this.spawned<wave.length&&this.time-this.since+epsilon>=wave[this.spawned][0]){
-        const [,row,kind]=wave[this.spawned++]
-        this.spawn(row,kind)
-      }
+      if(this.spawned<wave.length&&this.time+epsilon>=this.nextSpawnAt)this.spawnNext(wave)
       for(const m of this.mobs){
         if(m.shocks?.length){
           m.shocks=m.shocks.filter(dot=>{
             while(dot.left && dot.next<=this.time+epsilon && !m.dead){
-              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0})
+              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,indirect:true})
               dot.left--
               dot.next+=dot.rule.interval
             }
@@ -324,38 +608,39 @@
         }
         if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
+      if(this.fires.length)iz.burn(this)
       for(const u of this.units){
+        if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
         const h=heroes[u.kind]
-        const targets=this.mobs.filter(m=>!m.dead&&Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range)
+        const targets=this.mobs.filter(m=>this.inRange(m,u,h))
         actions[h.type](this,u,h,targets)
       }
       this.updateProjectiles(dt)
-      for(const m of this.mobs){
+      // Summoned units start at the exact spawn position until the next tick.
+      for(let i=0,n=this.mobs.length;i<n;i++){
+        const m=this.mobs[i]
         if(m.dead)continue
         if(Math.max(m.heldUntil,m.frozenUntil||0,m.stoneUntil||0)>this.time+epsilon){
           m.biting=false
           continue
         }
-        const u=this.units.find(u=>u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=.63)
-        m.biting=!!u
-        if(u){
-          const damage=enemies[m.kind].dps*dt
-          const blocked=Math.min(u.shield,damage)
-          u.shield-=blocked
-          const jade=Math.min(u.jade,damage-blocked)
-          u.jade-=jade
-          u.hp-=damage-blocked-jade
-          if(u.hp<epsilon){u.hp=0;this.emit('fallen',u)}
-        }else m.x-=dt*m.speed
-        if(m.x<=0 && this.protection[m.row]){
-          this.protection[m.row]=false
-          this.emit('phoenix',{row:m.row,x:-.55,kind:'diluc'})
-          for(const enemy of this.mobs){
-            if(enemy.row===m.row)this.hit(enemy,phoenix)
+        this.advanceEnemy(m,dt)
+        const summon=enemies[m.kind].summon
+        if(summon&&m.x>breachX+epsilon){
+          m.actionIn-=dt
+          if(m.actionIn<=epsilon){
+            m.actionIn+=summon.period
+            for(let j=0;j<summon.count;j++)this.spawn(m.row,summon.kind,m)
+            this.emit('summon',m,{row:m.row,x:m.x+summon.behind})
           }
-          if(m.dead)continue
         }
-        if(m.x<0){
+      }
+      // Resolve all movement first. Only an enemy at or past the guard line
+      // can trigger a strike, regardless of attack reach or cooldown expiry.
+      for(const m of this.mobs){
+        if(m.dead||m.x>epsilon)continue
+        if(m.x>=breachX-epsilon)this.triggerGuard(m.row,m)
+        if(!m.dead&&m.x<=breachX+epsilon){
           m.dead=true;this.lives--;this.emit('breach',m)
           if(!this.lives){this.state='lost';return}
         }
@@ -365,7 +650,7 @@
       if(this.wave&&this.spawned===wave.length){
         if(this.wave===level.waves.length){
           if(!this.mobs.length)this.state='won'
-        }else if(!this.mobs.length||this.time-this.since>=wave.at(-1)[0]+20)this.beginWave()
+        }else this.scheduleWave()
       }
     }
   }

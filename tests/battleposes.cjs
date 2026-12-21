@@ -1,0 +1,97 @@
+// This function runs inside Playwright. Use actual combat events and verify the
+// image and source rectangle that reached canvas, without forcing a pose name.
+module.exports=function checkBattlePoses(){
+  const before=animationTime,drawImage=ctx.drawImage
+  const sheets=new Map(),seen=new Set()
+  for(const [id,{frames}] of Object.entries(poseAtlas.sheets)){
+    const regions=new Map()
+    for(const [action,[x,y]] of Object.entries(frames))regions.set(x+','+y,id+'/'+action)
+    sheets.set(battleImage(id),regions)
+  }
+  ctx.drawImage=function(image,x,y,...args){
+    const regions=sheets.get(image)
+    if(regions){
+      const frame=regions.get(x+','+y)
+      if(!frame)throw Error('Unexpected combat cel '+x+','+y)
+      seen.add(frame)
+    }
+    drawImage.call(ctx,image,x,y,...args)
+  }
+  const level=Rules.levels.at(-1)
+  const gameFor=(id,guard=null)=>{
+    fx.length=0
+    const g=new Engine.Game(effect,()=>.5,level)
+    const team=[...new Set([id,...g.pool])].slice(0,Rules.teamSize)
+    const error=g.chooseTeam(team,guard)
+    if(error)throw Error(error)
+    return g
+  }
+  const advance=(g,n=1)=>{
+    for(let i=0;i<n;i++){
+      animationTime+=1/60
+      g.tick(1/60)
+      advanceEffects(1/60)
+    }
+  }
+  const dummy=g=>Object.assign(g.spawn(2,'scout'),{hp:50000,x:3.9,speed:0})
+  try{
+    for(const id of Object.keys(heroes)){
+      const g=gameFor(id)
+      const error=g.place(id,2,2)
+      if(error)throw Error(id+' '+error)
+      const u=g.units[0]
+      // Keep an idle period in the deployment phase, even for consumables.
+      actors(g)
+      advance(g,45)
+      actors(g)
+      const m=dummy(g)
+      g.start()
+      let last
+      for(let frame=0;frame<21*60;frame++){
+        if(id==='jean'&&frame===120)m.x=8
+        if(id==='jean'&&frame===576)m.x=3.9
+        // Leave Xianyun's three lanes empty for a generation cycle, then return.
+        if(id==='xianyun'&&frame===120)m.row=0
+        if(id==='xianyun'&&frame===390)m.row=2
+        if(id==='itto'&&frame===136)g.damageHero(u,300)
+        if(id==='raiden'&&frame===960&&!g.burst(u))throw Error('Missing burst')
+        if(id==='noelle'&&frame===175)g.damageHero(u,u.shield)
+        if(frame===33&&!['klee','zhongli','ayaka','kirara'].includes(id))g.damageHero(u,1)
+        advance(g)
+        if(!g.units.length){
+          paintEffects()
+          advance(g,id==='zhongli'?34:20)
+          paintEffects()
+          break
+        }
+        const action=BattlePoses.hero(g,u,motionOf(u),animationTime,poseAtlas.sheets[id].frames)
+        if(last!==action){
+          actors(g)
+          if(!seen.has(id+'/'+action))throw Error(id+' failed to render '+action)
+          last=action
+        }
+      }
+      if(g.units.length){g.damageHero(u,1e5);advance(g);paintEffects()}
+    }
+    for(const id of Object.keys(Rules.guardians)){
+      const g=gameFor('ember',id)
+      g.start()
+      const m=dummy(g)
+      for(const x of [3,1,.35,.1,0]){
+        m.x=x
+        advance(g)
+        actors(g)
+        paintEffects()
+      }
+      advance(g,id==='xiao'?19:Math.round(durations[id==='sara'?'thunder':'phoenix']*25))
+      actors(g)
+      paintEffects()
+    }
+    return [...seen].sort()
+  }finally{
+    ctx.drawImage=drawImage
+    animationTime=before
+    fx.length=0
+    preparePoses(keys,game.guardian)
+  }
+}

@@ -22,4 +22,144 @@ Adapt the five uploaded reference images faithfully into a single finished game 
 Adapt the three uploaded reference images faithfully to a polished Japanese anime chibi game sprite atlas. Landscape 3:2 transparent PNG, exactly 3 equal columns by 2 equal rows, SIX isolated separate game sprites each fully contained in one square with 5% padding all sides, clear gaps between cells, no text, no borders, no shadows, transparent alpha. Rich cel shading, bold dark fine ink outlines, tiny feet, giant head 60% of height, glossy highlights, bright colors, high quality cute chibi emote art. TOP LEFT Noelle from #3, short silver bob with white maid headdress, red roses, green eyes, silver plate armor, dark red skirt, holding silver claymore upright ready facing RIGHT in 3/4 view. TOP MIDDLE Diluc from #2 red long ponytail hair, red eyes, black coat gold trim, holding big dark claymore in a battle stance facing RIGHT. TOP RIGHT a standalone large fiery orange and gold phoenix spell projectile from #2 soaring to the RIGHT with wings up and tail of fire, no people. BOTTOM LEFT mitachurl brute from #1, powerful broad black furry body, white tribal skull mask with red horns, holds large brown wooden shield as reference facing RIGHT in 3/4 view. BOTTOM MIDDLE exact same brute but enraged, with NO SHIELD AT ALL, sprinting with both fists forward facing RIGHT, glowing red eyes, fiery scarlet aura sparks. BOTTOM RIGHT Diluc from #2 swinging mighty claymore in horizontal attack facing RIGHT, sword ablaze. Fit each sprite completely in its square. No other objects.
 
 ## 璃月
-assets/liyue.png 使用本次上传的甘雨、行秋、钟离、白术立绘生成。透明 2×2 图集，按上述顺序从左至右、从上至下排列。两头身、全身入画、朝右、清晰描边，保留冰弓、水剑、天星和白蛇。刻晴单独使用 scene.js 绘制的原创双剑徽记。
+assets/liyue.png 使用本次上传的甘雨、行秋、钟离、白术立绘生成。透明 2×2 图集，按上述顺序从左至右、从上至下排列。两头身、全身入画、朝右、清晰描边，保留冰弓、水剑、天星和白蛇。
+
+assets/keqing.png 根据刻晴立绘单独绘制。两头身、透明背景、朝右持剑，保留浅紫双马尾、尖发髻、金色花饰、紫色裙装与雷光剑。
+
+## 战斗动作
+
+根据现有 Q 版图集绘制透明 4 列 × 3 行动作帧，保持两头身、深色轮廓和赛璐璐上色。原图朝右，敌人在绘制时翻转。scene.js 的 casts 与 strikes 按脚底位置对齐。
+
+- assets/casts.png 包含安柏、阿贝多、凯亚、丽莎、可莉、琴、温迪、诺艾尔、行秋、甘雨、白术、刻晴各自的出招姿势。
+- assets/strikes.png 的前两排依次是普通、棍棒、岩盾、暴徒的迈步与攻击。第三排为狂暴冲刺、狂暴重拳、钟离施法和迪卢克持剑守卫。
+
+## fatui.png
+
+参考用户上传的愚人众火枪、雷莹、冰胖、雷锤四张形象图。雷莹小怪取自第二张图中围绕召唤者飞行的紫色双翼生物。五列依次为火枪、召唤者、冰胖、雷锤、雷莹。三行依次为待机、迈步或振翅、攻击或施法。原画已朝左，绘制时不翻转。边界、支点和动作缩放见 scene.js 的 fatuiFrames。
+
+Transform the four supplied enemy models into ONE production-quality transparent 2D game sprite atlas. A LANDSCAPE wide sheet 5:3 ratio with EXACTLY FIVE equally spaced columns and THREE rows, 15 isolated full-body adorable enemy chibi sprites, a clean invisible regular grid, even transparent margins/gutters around each sprite, all fully INSIDE cells, no overlap or clipping. All face towards screen LEFT in readable 3/4 view, side-scrolling game. Like premium anime chibi character sticker art with bold clean dark contours, big head about half height, cute short legs, vivid polished cel shading, highlights, expressive poses, detailed identifiable costumes, high contrast. No white sticker border, no writing, no lines or frames, no shadow, no ground, absolutely transparent outside silhouettes, no stars, no background, no glow outside weapons.
+Every column is ONE same character repeated vertically in three different animation poses, identical costume and proportions. Column order left to right is exactly A B C D E:
+A = Ref 1 red-coated gunner, dark feather red band hat, white masked face glowing amber eye, pale fur collar, red-black long musket rifle pointing LEFT.
+B = Ref 2 purple Cicin Mage alone, long swept rabbit-ear shaped purple headpiece, green bangs and dark eye mask, holding a glowing violet lantern, no pets in this column.
+C = Ref 3 very round stout blue armored cryo gunner with indigo top hat, steel mask with cyan dot eyes, blue cannon and tank backpack.
+D = Ref 4 burly purple electrohammer warrior, dark peaked military cap, visor mask showing lilac light, white fur collar, angular violet chunky warhammer.
+E = just ONE separate flying tiny monster from ref 2 (one of the little cicin familiars, no mage). Round dark purple spiky ball body, two vertical glowing pink eyes and two outstretched narrow purple bat-like wings with delicate spikes.
+Row 1: all five in idle battle-ready stance holding weapons, insect wings spread horizontally.
+Row 2: same 5 in same order, walking energetically toward LEFT with one knee up, arms and weapon position different, insect wings swept UP.
+Row 3: same 5 in same order each in dynamic ATTACK pose leaning LEFT. Red gunner aiming rifle horizontally toward LEFT, mage raising lantern casting, blue fat gunner pointing cannon to left, hammer soldier swinging down toward LEFT, insect charging with wings flapped DOWN. Keep everything separate, regular clear transparent space around all 15 sprites including weapons.
+
+## harbor.png
+
+璃月独立战斗背景。参考项目 meadow.png 的棋盘留白和高地平线构图，港口、建筑、山水、灯笼与场地重新绘制。格子、落叶和所有战斗元素由程序绘制。
+
+Repaint the attached 16:9 landscape game board background into an entirely new Chinese fantasy port terrace landscape. Preserve ONLY the exact spatial composition and the clean empty playing surface of this reference. Full bleed, bright and enchanting, very high quality polished hand-painted anime game environment concept art, clear afternoon light, striking autumn golden ginkgo and red maple against vivid aquamarine. In the TOP QUARTER only, the beautiful bustling terraced Chinese harbor town with dozens of detailed red wooden pagoda buildings with upturned dark turquoise tiled roofs, a tall red & gold pagoda left of center, a golden-sailed junk on the jade bay, little stone arches, tall golden limestone karst pinnacles and distant mountains drifting into mist under blue sky, painterly white clouds. Narrow red timber railing across horizon at 23% height. Very far left edge, a Chinese red gate post with ornate gold detailing and a couple hanging red tasselled paper lanterns. Far right edge is a stone path and low shrubs of autumn leaves. Foreground extreme lower corners are framed by ginkgo leaves, lanterns, little ivory flowers and stones.
+CRITICAL: the huge perfectly level open playable court fills the center and lower portion of the entire image just like in the reference, unobstructed uninterrupted from 10% to 90% width and from 25% all the way down to 87% height, no architecture, trees or shadows intruding. Replace green lawn with warm honey-ochre aged sandstone terrace, subtle mottled pale gold and sandy texture, soft diffuse hints of stone seams, a few tiny scattered maple leaves. Keep playing surface evenly lit and visually very quiet. No markings, no characters, no text, no lettering or symbols, no checkerboard, no grid, no prominent paving lines, no interface, no border. The mountain skyline and port are a narrow panorama across the very TOP. Wide 16:9 canvas, keep the exact original high horizon and perspective.
+
+## ningguang.png
+
+使用用户指定下载目录中的凝光立绘。透明横向双帧，左侧待机，右侧抬手产石，按各自的脚底锚点绘制。
+
+Adapt the supplied Ningguang art into two separate full-body chibi sprites facing right on one row. Match the silver hair, golden ornament, white and gold outfit, bright red eyes and black ribbon. Crisp brown outlines and cel shading for readability at 86 pixels. Left, calm idle pose. Right, a raised palm summoning a golden faceted gem. Keep the same scale and baseline, transparent background and no text.
+
+## xianyun.png
+
+参考用户上传的闲云立绘，结合 `ningguang.png`、`liyue.png` 的两头身赛璐璐风格生成 16:9 透明横向双帧（`1344×756`），朝右同基线。左侧为从容扶红框眼镜的待机站姿（`[112, 29, 457, 703]`），右侧为抬手凝聚青绿色风元素涡流与浮羽的施法姿势（`[678, 30, 569, 698]`）。
+
+## crane.png
+
+参考用户上传的鹤形机关（竹星）截图与 `xianyun.png` 配色，生成单独透明飞行素材（`892×758`），朝右滑翔，保留金铜云纹双翼、青蓝鹤颈与发光眼眸、莲苞晶石及三枚青光云纹符箓。
+
+## xiao.png
+
+参考用户上传的魈立绘，结合 `xianyun.png`、`guardians.png` 风格生成 16:9 透明横向双帧（`1344×756`），朝右同基线。左侧为未戴面具、持青绿长枪与夜叉面具的备战站姿（`[64, 44, 549, 689]`），右侧为戴上夜叉面具化身靖妖魔舞、持枪前刺冲锋的战斗姿势（`[674, 84, 644, 637]`）。
+
+## hutao.png
+
+根据用户提供的《胡桃_立绘.png》，参考 keqing.png 的 Q 版比例和描边，生成透明双帧图集（1774×887）。保留梅花帽、符纸、红瞳、渐变双马尾与黑金衣摆。左侧手持红黑护魔长枪站立待机（[5,5,615,875]），右侧俯身向右持枪突刺（[644,150,1130,712]）。冲刺位移、火光与蝶形粒子在战斗中绘制。
+
+## 稻妻角色双帧图集（均 1344×756 透明 RGBA，两头身赛璐璐，朝右同基线，左待机右动作）
+
+均参考用户本次上传的稻妻角色立绘，延续 `xianyun.png`、`xiao.png`、`hutao.png`、`ningguang.png` 的两头身 Q 版比例、深色暖墨描边与横向双帧规范，白底初稿经外缘漫水抠图与半透明光效去底色处理为透明 PNG。
+
+- `assets/thoma.png`（托马 · 火系护盾）：保留金发马尾红绳、额前黑角饰、绿瞳、红黑武士甲裙与喜多院十文字长枪。左侧持枪站立待机（`[68, 52, 458, 682]`），右侧收枪抬手在前方展开炽火武士甲护盾（`[613, 68, 704, 663]`）。
+- `assets/yoimiya.png`（宵宫 · 火系弓箭手）：保留高发髻花饰、金瞳、绷带橙红祭典服、背后粗红白注连绳结与反曲弓。左侧持弓轻笑待机（`[140, 40, 415, 690]`），右侧拉满长弓向右射出炽焰烟花箭（`[751, 50, 529, 679]`）。
+- `assets/ayaka.png`（神里绫华 · 冰系）：保留浅冰蓝姬发高马尾与金冠、蓝黑武士铠裙、粉绳腰结与折扇。左侧轻持蓝金折扇优雅待机（`[121, 49, 433, 685]`），右侧挥斩寒冰太刀带起霜雪弧光与樱瓣（`[709, 49, 569, 681]`）。
+- `assets/ayato.png`（神里绫人 · 水系）：保留浅天蓝短发、紫蓝瞳、白蓝宽袖礼服、黑手套与水蓝太刀。左侧持刀端立待机（`[44, 85, 523, 650]`），右侧参考瞬水剑实机姿态，大步分脚居合收握剑柄并迸发青白闪光，两侧伴随半透明冰蓝横向残影与速度线（`[612, 114, 666, 618]`）。
+- `assets/yae.png`（八重神子 · 雷系召唤师）：保留淡粉长发、下垂狐耳与雷神之眼耳坠、金色狐冠、红白巫女服与御币。左侧执御币浅笑待机（`[65, 33, 472, 702]`），右侧挥动御币向前召唤紫色雷灵狐（杀生樱）（`[696, 37, 607, 697]`）。
+- `assets/itto.png`（荒泷一斗 · 岩系前排）：保留红尖银白刺发、红鬼角、赤瞳、身纹与紫白粗绳、黑金带刺岩元素狼牙棒。左侧扛棒张扬待机（`[135, 60, 502, 677]`），右侧前冲猛挥巨棒伴随金色岩晶雷光（`[643, 86, 667, 638]`）。
+- `assets/sara.png`（九条裟罗 · 雷系守护角色）：保留深蓝短发、侧戴红天狗面具、金瞳、黑白军装与黄腰结、绒球裙饰、红木高齿天狗木屐与漆黑天狗双翼。左侧收翼持弓警戒待机（`[124, 43, 484, 690]`），右侧展翼前踏拉弓蓄发紫电雷矢与落羽（`[684, 60, 609, 672]`）。
+- `assets/raiden.png`（雷电影 · 神明角色）：保留深紫长麻花辫、蓝金花扇发饰、紫瞳、紫白雷纹宽袖和服与长袜。左侧端立神姿、掌心浮现雷巴纹光环（`[140, 74, 450, 660]`），右侧双瞳绽放紫光、挥出炽亮雷电梦想一心太刀（`[696, 73, 572, 661]`）。
+- `assets/kirara.png`（绮良良 · 草系）：保留米金双猫耳发髻与青黑蝴蝶结、翠绿猫瞳与小虎牙、青金和风短裙、猫脸邮包、双条猫又尾巴与肉球猫爪脚。左侧举爪俏皮待机（`[111, 52, 406, 670]`），右侧参考猫箱急件实机截图，化身狛荷屋猫猫盒（头顶绑带小包裹、额头交叉胶带与花饰、荧光竖瞳猫眼、黄白条纹蝴蝶结、底部露爪、身后双尾）并环绕草元素半透明护盾光弧（`[634, 166, 647, 488]`）。
+
+## inazuma.png · 鸣神岛「樱庭暮雷」
+
+稻妻第三章战场。内置 Imagegen 生成，参考项目已有的 `assets/harbor.png` 构图。原画 1672 × 941，不含网格、角色或 HUD。预览中的 5 路 × 9 列沿用 1536 × 864 画布上从 (192, 218) 开始的 1152 × 464 战场。在第三章使用该场景。
+
+Use case: style-transfer. Repaint this supplied empty landscape game background into a completely different setting, a Japanese island shrine court at violet blue hour, called “Sakura Court Before Thunder”. Preserve ONLY the input’s very specific framing, clean negative space for the gameplay, proportions and detailed hand-painted anime environment finish. Full bleed ultra-wide 16:9 LANDSCAPE. This is an EXQUISITE premium production-ready background plate for a lane defense game. No characters, creatures, letters, symbols, interface, grid, lanes, cards or text.
+Hard composition rule: preserve the exact high horizon and horizontal ground line one quarter down the picture from the top. The enormous EMPTY flat level playing court fills the lower 76% of the canvas edge to edge, seen slightly from above. Inside x=10% to 90%, y=24% to 82% there must be ONLY understated luminous silvery pale lavender stone with gently mottled, softly brushed subtle natural texture, almost seamless, no visible tiles, lines, paths, center markings, blossoms or hard shadows. This central court is even mid-light cool periwinkle grey, bright enough for gameplay and completely free. Keep high contrast detail only on the extreme edges. No perspective lines across the court, no grid.
+Upper 24% only: layered panoramic sense of wonder. A thin carved vermilion shrine railing at the far horizontal edge of the platform, amber pinpricks of stone lamps; beyond, an island strait of vivid turquoise-blue sea reflecting purple sunset and warm windows. Just left of center on its own layered sea cliff, an elegant, memorable many-tiered white and indigo Japanese castle keep with golden finials, dark sweeping gables and lit amber windows. To the right an iconic great scarlet torii rising out of misty water before a deep violet mountain island. A distant fine fork of lightning in luminous blue-violet storm clouds over the island; one narrow coral horizon glow. A long low town of tiled Japanese roofs and lanterns. Distant tiny details with depth, crisp silhouettes. Against this cool evening, a sense of luminous festival lights, beautifully painterly, clean, atmospheric, nuanced, a fresh vibrant yet serene spring setting. No Chinese pagodas or junk boats.
+Only at extreme left edge a cropped dark red shrine post with braided gold rope, folded white paper streamers, a softly glowing cylindrical Japanese paper lantern, partially framed by an arch of pink sakura. At upper right a gracefully sweeping black cherry tree branch thick with pale rose blossoms; sparse petals in the sky and around outermost edges only. Only bottom corners: richly detailed violet hydrangeas, grass, little fox-shaped carved stone lantern and glowing honey lights. Keep the right edge clear where enemies enter. Center of image stays totally empty, soft and calm. Sophisticated anime background art, sharp cel and gouache shapes, detailed brush painting. No central decorations, NO checkerboard, no human or animal figures, no HUD.
+
+## 稻妻怪物图集 · 第三章
+
+使用内置 Imagegen 将用户提供的 15 张稻妻怪物参考图改编为 5 张透明双帧图集。每组依次输入下列对应的原图，最后附项目的 `assets/fatui.png` 作为画风、尺寸比例和朝向参考。完整生成提示词由以下通用前缀、各组正文及通用后缀依次组成。
+
+图集原件保留在 `assets/inazuma-enemies/`。同目录的 `draft.json` 记录每个怪物的两帧裁框（原图像素，依次为左、上、宽、高）、必要时的动作轮廓裁切路径、拟定机制及对应角色。汇总页内嵌 WebP 副本用于离线展示。第三章已接入全部 15 种怪物，实战裁框与动作支点由 scene.js 中的 islandArt 管理。
+
+### 通用前缀
+
+Use case: style-transfer. A finished, genuine transparent PNG sprite atlas of the enemies for a polished 2D lane-defense game, using the supplied enemy designs in order. The LAST reference with many tiny soldiers is purely a rendering/style and scale guide, do NOT draw any of those soldiers. Adapt the other provided character(s) faithfully with their silhouettes, costume details, masks and elemental colors, discard the starry background, reflections, ground effects and all UI. Match the last reference's exquisite crisp chibi anime/tactics game sprites, bold dark aubergine contour lines, controlled saturated palette, compact two-head proportions, cel painted hard shadows, crisp highlights, luminous focal points and strong silhouettes recognizable at 75 pixels. Facing and attacking to the viewer's LEFT as enemies walking left, clear side or left 3/4 view. Standalone orthographic full bodies with NO backdrop.
+ATLAS CONTENT:
+
+### nobushi.png
+
+按列从左到右参考 `野伏_阵刀番.png`、`野伏_火付番.png`、`野伏_机巧番.png`。上排为行进或悬停，下排为攻击或发动技能。
+
+EXACTLY 3 columns and 2 rows, SIX individual full body sprites. Landscape 3:2 canvas. Top row: the THREE DIFFERENT masked bandits in grounded left-facing walking stance, all with oversized hats casting shadows over their eyes. Only one of each. Bottom row mirrors the same column order with dramatic different attack poses.
+Column 1 ONLY: indigo-blue samurai bandit with a distinctive VERY TALL pointed slanted conical straw hat like reference 1, katana resting across shoulder, indigo jacket and baggy trousers, red rope trim on boots. In his lower frame he is crouched, dashing left with a strong horizontal silver katana slash towards the left.
+Column 2 ONLY: rust-orange sleeveless fire bandit, flat slatted broken beige straw hat with lattice rim like reference 2, orange tattoo and sash, brown baggy pants. In his lower frame he leans left tossing a round orange firecracker bomb, lit fuse and compact orange flame in LEFTWARD outstretched hand, clearly readable.
+Column 3 ONLY: purple-and-white trickster, broad dark purple circular disk hat, black arm sleeves, rope and katana at belt like reference 3. In his lower frame he kneels aiming a beautiful small mechanical wood-and-steel CROSSBOW to the LEFT with a bright violet tipped bolt.
+
+### kairagi.png
+
+按列从左到右参考 `海乱鬼_炎威.png`、`海乱鬼_雷腾.png`。上排为行进或悬停，下排为攻击或发动技能。
+
+EXACTLY 2 columns and 2 rows. Square canvas. FOUR INDIVIDUAL full body chibi mighty armored samurai sprites in a 2 by 2 grid. Oversized detailed fierce demon samurai kabuto helmets, masks, long white hair, no exposed faces. Bulky 2.3 heads tall, imposing compact silhouette. Both face LEFT.
+Left column, BOTH rows: the fire samurai of ref 1; crimson red lacquered plating, golden crescent horns, ivory hair, flaring scarlet spiked pauldron and dark trousers, red katana. Top left: heavy stoic forward marching pose carrying a long sword low to the left. Bottom left: crouch into a powerful two handed sword slash lunging LEFT with a compact golden flame arc curling along the katana to the left; a few ember sparks.
+Right column, BOTH rows: the electro samurai from ref 2; purple black, ivory and silver armoured helmet with angular antlers and a white electro motif, violet shoulder armor, thick striped rope. Top right: torso turned to the left, forward walking guard stance holding purple katana diagonally close. Bottom right: low, elongated thrust stance sliding towards the LEFT, crackling violet lightning wrapped closely along horizontal blade extended left. Do not mix the two armors.
+
+### sentinels.png
+
+按列从左到右参考 `遗迹机兵_侦察者.png`、`遗迹机兵_歼击者.png`、`遗迹机兵_防卫者.png`。上排为行进或悬停，下排为攻击或发动技能。
+
+EXACTLY 3 columns and 2 rows, SIX individual full-body inorganic mechanical monster sprites. Landscape 3:2 canvas. Rust-dark bronze and sand colored beveled segmented levitating stone, luminous tangerine cores and bright fine amber joint lines. A family of almost toy-like compact chunky ancient constructs, NOT humanoids and absolutely no human faces, no arms/hands unless specified. Top row = calm advancing. Bottom row = same three types same column order in battle stance, cores fully lit.
+Column 1 ONLY: the floating mechanical jellyfish scout of ref 1, a wide glowing inverted bronze umbrella mushroom cap, orange eye looking LEFT under its rim, short hanging segmented spine and several thin angular trailing tendrils. Bottom pose: bell lifts, orange core beneath it shines, feelers splay toward left in a scanning pulse.
+Column 2 ONLY: ref 2, a rearing long serpentine mechanical turret made of separated angular stone segments, flared grounded base, no legs, triangular jackal-like three pronged split jaw head with orange core pointing to left. Bottom pose: bends forward to left, mouth opens in three parts with a bright small concentrated horizontal beam of orange light shooting LEFT, fully inside its cell.
+Column 3 ONLY: ref 3, a low heavy mechanical crab on four short armored articulated legs with massive twin fan-shaped orange-inlaid bronze shield claws and glowing orange one-eyed central core, marching left. Bottom pose: both huge shield plates snap together to form one large vertically oriented circular shield on the LEFT with an orange star at hub, crab legs visible on right.
+
+### specters-a.png
+
+按列从左到右参考 `火飘浮灵.png`、`水飘浮灵.png`、`雷飘浮灵.png`、`冰飘浮灵.png`。上排为行进或悬停，下排为攻击或发动技能。
+
+EXACTLY 4 columns and 2 rows, EIGHT individual flying spirit sprites. Wide landscape 2:1 canvas. Each of the FIRST FOUR reference sheets shows two views of one species. Draw ONE per cell, same species in both rows of a column. Rounded plump, floating, legless magical seed-like creatures. A single luminous featureless circular eye with a colored rim, looking LEFT; no mouth, no human face, no arms or feet. Colored curling wing flaps, small crest above head and single tiny tail crystal below. Do NOT add horns, arms, legs, weapons or people. Top row: resting hover pose, wings lifted. Bottom row: the same species in the same order attacking left, wings swept open, body angled forward, eye shines intensely with a small bright matching element effect extending a little to the left, still completely inside its own cell.
+Column 1 FIRE only: reference 1, fiery vermilion and orange, flame scroll flaps, tiny red horns, leaf sprout, red droplet. Bottom action throws a tiny flame.
+Column 2 WATER only: reference 2, cyan and teal draping water flaps, pearl droplet crest and blue water drop below. Bottom action releases bubbles.
+Column 3 ELECTRO only: reference 3, violet and mauve spiraled flaps, curled ornament, small flame-like light above, dangling lightning spark. Bottom action emits a tiny violet lightning arc.
+Column 4 ICE only: reference 4, glacial sky blue, white snowy flaps with snowflake flecks, pointed crystal crown, diamond icicle. Bottom action emits small ice shards.
+
+### specters-b.png
+
+按列从左到右参考 `风飘浮灵.png`、`岩飘浮灵.png`、`草飘浮灵.png`。上排为行进或悬停，下排为攻击或发动技能。
+
+EXACTLY 3 columns and 2 rows, SIX individual flying spirit sprites. Landscape 3:2 canvas. Each of the FIRST THREE reference sheets shows two views of one species. Draw ONE per cell, same species in both rows of a column. Rounded plump floating, legless magical seed-like creatures. A single luminous featureless circular eye with a colored rim, looking LEFT; no mouth, no faces, no arms or feet. Distinct expressive wing flaps, small crest above head and single tiny tail crystal below. Top row: resting hover pose, wings lifted. Bottom row: the SAME three species in the SAME ORDER attacking left, wing flaps swept open, body angled forward, eye shines intensely with a compact matching elemental effect extending to its left, fully within cell.
+Column 1 WIND only: reference 1, mint green and ivory, pale upturned air-scroll wing tips, soft yellow crest nubs, small seed sprout, teal kite pendant. Bottom action releases a little seafoam wind curl to the left.
+Column 2 ROCK only: reference 2, golden bronze, stone armor plated petal wings with ornate brown seams, diamond up top and amber gem below. Bottom action releases a handful of sharp golden pebbles.
+Column 3 PLANT only: reference 3, cream and vivid spring green leafy flaps with yellow curl stripe, tiny orange fruit crown and lime teardrop leaf pendant. Bottom action releases small green leaves.
+
+### 通用后缀
+
+LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one isolated sprite centered in each cell, same character twice vertically aligned. Every sprite including weapon tips, energy effects and feet fits INSIDE the middle 84% of its cell. Leave generous crystal clear transparent gutters between columns and rows. Equal visual weight; no overlap, floating extras, missing or cropped body parts. Absolutely no labels, no letters, no numbers, no outlines around cells, no swatches, no background or ground shadows or reflections, no checkerboard. Clean alpha transparency around each figure.
+
+## 角色战斗姿态单图
+
+[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [195 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)

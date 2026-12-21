@@ -1,0 +1,412 @@
+// Chapter III. All timers use simulation time. A cast owns its target until interrupted.
+(function(root){
+  const {heroes,enemies,revenge}=typeof module!=='undefined'?require('./rules.js'):root.Rules
+  const eps=1e-8
+  const leftmost=(a,b)=>a.x-b.x
+  const nearest=m=>(a,b)=>Math.hypot(m.x-a.x,m.row-a.row)-Math.hypot(m.x-b.x,m.row-b.row)
+  const adjacent=(a,b)=>Math.abs(a.x-b.x)<=1+eps&&Math.abs(a.row-b.row)<=1
+  const sameLane=(g,m)=>g.units.filter(u=>u.hp>0&&m.row===u.row)
+  const shielded=u=>u.flame>0||u.shield>0||u.jade>0
+  const airWeapon=h=>h.weapon==='bow'||h.weapon==='catalyst'
+  function canHit(m,h){
+    return !enemies[m.kind].air||airWeapon(h)
+  }
+  function detach(u){
+    if(u.holder){u.holder.flame=0;u.holder=null}
+  }
+  function flame(g,u,h){
+    if(g.time+eps<u.next)return
+    detach(u)
+    u.holder=sameLane(g,u).sort(leftmost).at(-1)
+    u.holder.flame=h.barrier
+    u.next=g.time+h.period
+    g.emit('flame',u,u.holder)
+  }
+  function absorb(g,u,damage){
+    if(u.kind==='itto'){
+      const h=heroes.itto
+      u.strain=(u.strain||0)+damage
+      while(u.strain+eps>=h.threshold){
+        u.strain-=h.threshold
+        u.power=Math.min(h.capacity,(u.power||0)+1)
+      }
+    }
+    if(!u.flame)return damage
+    const spent=Math.min(damage,u.flame)
+    u.flame-=spent
+    if(u.flame<eps){
+      const h=heroes.thoma
+      u.flame=0
+      g.emit('flare',u,h.range)
+      for(const m of g.mobs)if(m.row===u.row&&m.x>=u.x&&m.x<=u.x+h.range)
+        g.hit(m,{damage:h.burst,element:h.element,amount:h.amount})
+    }
+    return damage-spent
+  }
+  function firework(g,a,m,h){
+    const u=a.source
+    u.streak=u.focus===m?u.streak+1:1
+    u.focus=m
+    if(u.streak===h.every){
+      u.streak=0
+      g.hit(m,{...h,damage:h.bonus,amount:0})
+      g.emit('firework',m)
+    }
+  }
+  const actions={
+    flame,
+    snow(g,u,h){
+      if(g.time+eps<u.next)return
+      g.snow.push({x:u.x,row:u.row,hit:new Set()})
+      u.hp=0
+      g.emit('snow',u)
+    },
+    torrent(g,u,h,targets){
+      if(g.time+eps<u.next||!u.step&&!targets.length)return
+      const step=u.step||0
+      u.step=(step+1)%3
+      u.next=g.time+(u.step?h.interval:h.period-2*h.interval)
+      g.emit('slash',u,{range:h.range,element:h.element,step:step+1})
+      for(const m of step===2?targets:targets.sort(leftmost).slice(0,1))
+        g.hit(m,{...h,damage:step===2?h.finish:h.damage,amount:step===1?0:h.amount})
+    },
+    shrine(g,u,h){
+      u.flowers??=[]
+      const rows=[u.row,u.row-1,u.row+1].filter(r=>r>=0&&r<g.stage.rows)
+      if(u.flowers.length<rows.length&&g.time+eps>=u.next){
+        u.flowers.push({kind:u.kind,row:rows[u.flowers.length],x:u.x,next:g.time})
+        u.next=g.time+h.interval
+        g.emit('plant',u,u.flowers.at(-1))
+      }
+      for(const f of u.flowers){
+        if(g.time+eps<f.next)continue
+        const m=g.mobs.filter(m=>!m.dead&&g.entered(m)&&m.row===f.row).sort(leftmost)[0]
+        if(!m)continue
+        f.next=g.time+h.period
+        g.emit('bolt',f,{row:m.row,x:m.x})
+        g.hit(m,h)
+      }
+    },
+    club(g,u,h,targets){
+      if(!targets.length||g.time+eps<u.next)return
+      const sweep=u.power>0
+      if(sweep)u.power--
+      u.next=g.time+h.period
+      g.emit('slash',u,{range:h.range,element:h.element,sweep})
+      for(const m of sweep?targets:targets.sort(leftmost).slice(0,1)){
+        const ward=m.ward
+        g.hit(m,sweep?{...h,damage:h.sweep}:h)
+        if(sweep&&!ward&&m.armor&&!m.dead){
+          m.armor=Math.max(0,m.armor-h.shred)
+          if(!m.armor)g.breakArmor(m)
+        }
+      }
+    },
+    resolve(g,u,h,targets){
+      if(!targets.length||g.time+eps<u.next)return
+      u.next=g.time+h.period
+      u.wishes=Math.min((u.wishes||0)+1,h.capacity)
+      g.emit('slash',u,{range:h.range,element:h.element})
+      for(const m of targets)g.hit(m,h)
+    },
+    parcel(g,u,h){
+      if(g.time+eps<u.next)return
+      const end=Math.min(g.stage.cols,u.x+h.range)
+      const x=Math.min(end,u.x+(g.time-u.next)*h.speed)
+      const m=g.mobs.filter(m=>!m.dead&&!enemies[m.kind].air&&m.row===u.row&&m.x>=u.x&&m.x<=x+eps).sort(leftmost)[0]
+      u.boxX=m?.x??x
+      if(!m&&x<end-eps)return
+      const center={x:u.boxX,row:u.row}
+      g.emit('parcel',u,center)
+      u.hp=0
+      for(const t of g.area(center)){
+        if(!canHit(t,h))continue
+        if(!t.ward)t.markUntil=g.time+h.mark
+        g.hit(t,h)
+      }
+    }
+  }
+  function burst(g,u){
+    const h=heroes.raiden
+    if(g.state!=='running'||u?.kind!=='raiden'||u.hp<=0||!g.units.includes(u)||u.wishes!==h.capacity)return false
+    g.emit('musou',u)
+    u.hp=0
+    g.units.splice(g.units.indexOf(u),1)
+    for(const m of g.mobs)if(g.entered(m)&&Math.abs(m.row-u.row)<=1)
+      g.hit(m,{damage:h.finisher,element:h.element,amount:h.burstAmount})
+    return true
+  }
+  function advanceSnow(g,dt){
+    const h=heroes.ayaka
+    g.snow=g.snow.filter(s=>{
+      const end=Math.min(g.stage.cols,s.x+dt*h.speed)
+      for(const m of g.mobs){
+        if(m.dead||m.row!==s.row||m.x<s.x-eps||m.x>end+eps||s.hit.has(m)||!canHit(m,h))continue
+        s.hit.add(m)
+        if(!m.ward)m.rootUntil=g.time+h.root
+        g.hit(m,h)
+      }
+      s.x=end
+      return end<g.stage.cols-eps
+    })
+  }
+
+  function halt(g,m,seconds){
+    m.heldUntil=Math.max(m.heldUntil,g.time+seconds)
+    m.biting=false
+  }
+  function endCast(g,m,stun=0){
+    m.cast=null
+    m.readyAt=g.time+enemies[m.kind].cd
+    if(stun)halt(g,m,stun)
+  }
+  function interrupt(g,m,stun=0){
+    endCast(g,m,stun)
+    g.emit('cancel',m)
+  }
+  function begin(g,m,target){
+    m.cast={left:enemies[m.kind].cast,target,count:0}
+    m.biting=false
+    g.emit('alert',m)
+  }
+  function connect(g,m){
+    if(!m.links)return
+    m.links=m.linkUntil>g.time&&!m.dead?m.links.filter(t=>!t.dead&&adjacent(m,t)):[]
+    if(!m.links.length)m.links=null
+  }
+  function modified(g,m,h){
+    const e=enemies[m.kind],c=m.cast
+    const direct=!h.indirect
+    let damage=h.damage,armorFactor=1,armorCap=Infinity
+    const imbued=h.amount>0&&direct?h.element:null
+    if(m.kind==='geo'&&m.armor){
+      if(!direct)return null
+      const target=sameLane(g,m).sort(nearest(m))[0]
+      if(target)g.damageHero(target,e.reflect)
+      return {damage:e.plate,exactPlate:true,amount:0}
+    }
+    if(c&&direct){
+      switch(m.kind){
+        case 'hitsuke':
+          if(imbued==='water'){interrupt(g,m);g.hit(m,{damage:e.backfire,indirect:true})}
+          break
+        case 'kikou': if(++c.count>=e.hits)interrupt(g,m,e.stun);break
+        case 'enwai':
+          if(imbued==='water'&&(c.count+=h.amount)>=e.water)interrupt(g,m,e.stun)
+          break
+        case 'raikou':
+          if(damage<e.threshold){
+            c.count=Math.min(e.marks,c.count+1)
+            g.emit('parry',m)
+            return null
+          }
+          interrupt(g,m,e.stun)
+          break
+        case 'destroyer':
+          if(h.weapon==='bow'){
+            damage*=2
+            if((c.count+=damage)>=e.threshold)interrupt(g,m,e.stun)
+          }
+          break
+        case 'pyro':case 'hydro':if(imbued==='ice')interrupt(g,m);break
+        case 'cryo':case 'dendro':if(imbued==='fire')interrupt(g,m);break
+        case 'electro':if(h.element==='wind')interrupt(g,m);break
+        case 'anemo':if(h.weapon==='bow')interrupt(g,m);break
+      }
+    }
+    if(m.kind==='scout-machine'&&imbued==='electro'&&(m.cast||m.links)){
+      m.links=null
+      interrupt(g,m,e.stun)
+    }
+    if(m.kind==='dendro'&&imbued==='fire'&&m.host?.bud?.source===m)m.host.bud=null
+    if(m.kind==='defender'&&m.armor&&direct){
+      if(airWeapon(h))armorCap=e.cap
+      if(h.weapon==='melee')armorFactor=e.melee
+    }
+    if(e.air&&h.element===e.air)damage/=2
+    if(g.mobs.some(s=>s.links?.includes(m)&&!s.dead&&s.linkUntil>g.time&&adjacent(s,m)))damage*=enemies['scout-machine'].protection
+    return {...h,damage,armorFactor,armorCap}
+  }
+  function afterHit(g,m,h){
+    if(m.dead){
+      if(m.partner&&!m.partner.dead){
+        m.partner.revenge=revenge.duration
+        m.partner.biting=false
+        g.emit('alert',m.partner)
+      }
+      return
+    }
+    if(m.kind==='pyro'&&m.hp<=enemies.pyro.hp/2&&!m.used){
+      m.used=true
+      begin(g,m)
+    }
+    if(m.markUntil>g.time&&h.element==='electro'&&h.amount>0){
+      m.markUntil=0
+      g.hit(m,{element:'grass',damage:heroes.kirara.bonus,indirect:true})
+      g.emit('sprout',m)
+    }
+  }
+  function breakArmor(g,m){
+    if(m.kind==='defender'||m.kind==='geo')halt(g,m,enemies[m.kind].stun)
+  }
+  function sealed(g,u){
+    if(u.locks)u.locks=u.locks.filter(s=>s.until>g.time+eps&&(!s.source||!s.source.dead))
+    return !!u.locks?.length
+  }
+  function seal(g,u,duration,source){
+    u.locks??=[]
+    u.locks.push({until:g.time+duration,source})
+    u.charge=null
+  }
+  function impact(g,m,u,damage){
+    if(!u||u.hp<=0)return
+    g.emit('impact',m,u)
+    g.damageHero(u,damage)
+  }
+  function finish(g,m,units){
+    const e=enemies[m.kind]
+    const {target:t,count}=m.cast
+    endCast(g,m)
+    const valid=t&&t.hp>0&&g.units.includes(t)
+    const front=units.filter(u=>u.x<=m.x+eps).sort((a,b)=>b.x-a.x)
+    m.strikeUntil=g.time+.38
+    switch(m.kind){
+      case 'jintou':{
+        const end=Math.max(0,m.x-e.reach)
+        const u=front.find(u=>u.x>=end-eps)
+        if(m.rootUntil>g.time)break
+        g.move(m,u?Math.min(m.x,u.x+.35):end,m.row,.22)
+        if(u&&shielded(u))interrupt(g,m,e.stun)
+        else impact(g,m,u,e.strike)
+        break
+      }
+      case 'hitsuke':
+        g.fires.push({...t,next:g.time+1,ticks:e.ticks})
+        g.emit('impact',m,t)
+        if(g.at(t.row,t.col))g.damageHero(g.at(t.row,t.col),e.strike)
+        break
+      case 'kikou':
+        if(valid){
+          const before=t.hp
+          impact(g,m,t,e.strike)
+          if(t.hp<before)seal(g,t,e.seal)
+        }
+        break
+      case 'enwai':for(const u of front)if(m.x-u.x<=e.reach+eps)impact(g,m,u,e.strike);break
+      case 'raikou':if(count)impact(g,m,units.sort(leftmost).at(-1),e.strike*count);break
+      case 'scout-machine':
+        m.links=g.near(m).filter(t=>t.kind!==m.kind&&!enemies[t.kind].air).sort(leftmost).slice(0,e.links)
+        m.linkUntil=g.time+e.duration
+        connect(g,m)
+        break
+      case 'destroyer':
+        g.emit('beam',m,front.find(shielded)?.x??0)
+        for(const u of front){
+          const stop=shielded(u)
+          g.damageHero(u,e.strike)
+          if(stop)break
+        }
+        break
+      case 'pyro':impact(g,m,units.sort(nearest(m))[0],e.strike);break
+      case 'hydro':
+        if(!t.dead&&adjacent(m,t)){
+          t.hp=Math.min(enemies[t.kind].hp,t.hp+e.heal)
+          g.emit('restore',t)
+        }
+        break
+      case 'electro':
+        if(valid){
+          impact(g,m,t,e.strike)
+          impact(g,m,g.units.filter(u=>u!==t&&u.hp>0&&adjacent(t,u)).sort(nearest(t))[0],e.jump)
+        }
+        break
+      case 'cryo':if(valid)seal(g,t,e.seal,m);break
+      case 'anemo':
+        for(const ally of g.mobs)if(!enemies[ally.kind].air&&m.row===ally.row&&ally.x>=m.x&&ally.x<=m.x+e.reach)ally.hasteUntil=g.time+e.duration
+        break
+      case 'dendro':
+        if(valid){m.host=t;t.bud={source:m,until:g.time+e.duration}}
+        break
+    }
+  }
+  function advance(g,m,dt,blocker){
+    const e=enemies[m.kind]
+    if(!g.entered(m))return false
+    m.readyAt??=g.time+(e.delay||0)
+    m.biting=false
+    connect(g,m)
+    if(m.revenge>0){
+      m.revenge-=dt
+      if(m.revenge<=eps){
+        m.revenge=0
+        m.hp=Math.min(e.hp,m.hp+revenge.heal)
+        m.enraged=true
+        g.emit('restore',m)
+      }
+      return true
+    }
+    if(m.cast){
+      m.cast.left-=dt
+      if(m.cast.left<eps)finish(g,m,sameLane(g,m))
+      return true
+    }
+    if(m.used||!e.cast||g.time+eps<m.readyAt)return !!m.rooted
+    if(e.steps&&m.walked+eps<e.steps&&!(m.kind==='destroyer'&&blocker))return false
+    const units=sameLane(g,m)
+    const front=units.filter(u=>u.x<=m.x+eps).sort((a,b)=>b.x-a.x)
+    let t
+    switch(m.kind){
+      case 'jintou':m.used=true;break
+      case 'hitsuke':
+        t=units.sort(leftmost)[0]
+        if(!t)return false
+        m.used=true
+        t={row:t.row,col:t.col,x:t.x}
+        break
+      case 'kikou':
+        t=front.find(u=>airWeapon(heroes[u.kind])&&m.x-u.x<=e.reach+eps)
+        if(!t)return false
+        break
+      case 'enwai':if(!front.length||m.x-front[0].x>e.reach+eps)return false;break
+      case 'destroyer':
+        m.rooted=true
+        if(!front.length)return true
+        break
+      case 'hydro':{
+        const missing=t=>enemies[t.kind].hp-t.hp
+        t=g.near(m).filter(t=>t!==m&&missing(t)>0).sort((a,b)=>missing(b)-missing(a))[0]
+        if(!t)return false
+        break
+      }
+      case 'electro':t=units.sort(nearest(m))[0];if(!t)return false;break
+      case 'cryo':t=units.filter(u=>heroes[u.kind].damage).sort(leftmost)[0];if(!t)return false;break
+      case 'anemo':
+        m.nextGust??=e.steps
+        if(m.walked+eps<m.nextGust)return false
+        m.nextGust+=e.steps
+        break
+      case 'dendro':
+        t=units.filter(u=>heroes[u.kind].type==='mint').sort(nearest(m))[0]
+        if(!t)return false
+        m.used=true
+        break
+      case 'pyro':return false
+    }
+    begin(g,m,t)
+    return true
+  }
+  function burn(g){
+    g.fires=g.fires.filter(f=>{
+      while(f.ticks&&g.time+eps>=f.next){
+        const u=g.at(f.row,f.col)
+        if(u?.hp>0)g.damageHero(u,enemies.hitsuke.burn)
+        f.next++
+        f.ticks--
+      }
+      return f.ticks
+    })
+  }
+  const api={actions,advance,advanceSnow,burst,firework,absorb,detach,canHit,modified,afterHit,breakArmor,sealed,interrupt,burn}
+  if(typeof module!=='undefined')module.exports=api
+  else root.IslandBattle=api
+})(globalThis)

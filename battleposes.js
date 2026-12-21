@@ -1,0 +1,120 @@
+// Read the combat clock for anticipation and the event clock for follow-through.
+// No timers, damage, projectiles or target changes are scheduled by this module.
+(function(root){
+  const node=typeof module!=='undefined'
+  const {heroes,guardians}=node?require('./rules.js'):root.Rules
+  const {canHit}=node?require('./islandbattle.js'):root.IslandBattle
+
+  function release(type,u,data){
+    switch(type){
+      case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
+      case 'slash':
+        if(data.step)return ['一段斩','二段斩','三段斩'][data.step-1]
+        if(data.sweep)return '强化横扫'
+        return u.kind==='jean'&&data.element?'技能释放':'普攻'
+      case 'combo':return data.burst?'技能释放':'普攻'
+      case 'bolt':return u.kind==='lisa'?'普攻':null
+      case 'income':return '产石'
+      case 'heal':return '治疗'
+      case 'refresh':return '护盾刷新'
+      case 'crane':return '机关齐射'
+      case 'plant':return '召唤'
+      case 'flame':return '赋盾'
+    }
+    return null
+  }
+  function recovering(kind,action,elapsed){
+    if(!action||elapsed>=.75)return null
+    if(kind==='hutao')return elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null
+    if(kind==='ayato'&&action!=='三段斩')return elapsed<.2?action:null
+    if(elapsed<.18)return action
+    if(kind==='keqing'&&action==='技能释放')return elapsed<.44?'技能收势':null
+    if(kind==='venti'&&elapsed>=.36)return '演奏'
+    return elapsed<.4?'收势':null
+  }
+  function preparing(g,u,h,left){
+    switch(h.type){
+      case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
+      case 'snow':case 'meteor':return left>.54?'起手':'蓄力'
+      case 'parcel':return u.boxX!=null?'猫箱冲刺':left>.24?'起手':'变身'
+      case 'mint':case 'heal':
+        if(left<.32)return h.type==='heal'?'聚气':'聚晶'
+        return left<.67?'准备':'待机'
+      case 'shrine':{
+        const rows=1+Number(u.row>0)+Number(u.row<g.stage.rows-1)
+        if((u.flowers?.length||0)>=rows)return '待机'
+        return left<.34?'结印':left<.72?'警戒':'待机'
+      }
+      case 'flame':return left<.26?'起手':left<.68?'警戒':'待机'
+      case 'shield':return g.mobs.some(m=>!m.dead&&m.row===u.row&&m.x>=u.x&&m.x-u.x<=1.55&&canHit(m,h))?'警戒':'待机'
+      case 'crane':
+        if(u.stored<h.capacity&&left<.35)return '装配'
+        if(u.stored)return '蓄力就绪'
+        return g.mobs.some(m=>g.inRange(m,u,h))?'警戒':'待机'
+    }
+    if(u.charge!=null&&h.windup){
+      const progress=(g.time-u.charge)/h.windup
+      if(progress<.22)return '起手'
+      return u.kind==='ganyu'&&progress<.67?'蓄力':'满弓'
+    }
+    const target=g.mobs.some(m=>g.inRange(m,u,h))
+    if(u.kind==='jean'){
+      if(g.rested(u))return '蓄力就绪'
+      if(g.time-u.lastAttack>=h.rest-.18)return '技能起手'
+    }
+    if(target&&left<=.23){
+      if(u.kind==='itto'&&u.power)return '强化起手'
+      if(u.kind==='keqing'&&u.count===h.every-1)return '强化起手'
+      if(h.weapon==='bow'&&!h.windup&&left<=.11)return '满弓'
+      if(!h.windup)return '起手'
+    }
+    if(u.kind==='itto'&&u.power)return '怪力就绪'
+    if(u.kind==='raiden'&&u.wishes===h.capacity)return '愿力已满'
+    return target?'警戒':'待机'
+  }
+  function hero(g,u,m,now,frames){
+    const age=now-m.cast
+    const recovery=recovering(u.kind,m.action,age)
+    // Always show the release event, even if the last target died this tick.
+    if(recovery&&age<.18)return recovery
+    if(now-m.entry<.21&&frames.部署)return '部署'
+    if(now-m.hit<.2&&frames.受击)return u.kind==='noelle'&&u.shield?'格挡':'受击'
+    if(recovery)return recovery
+    if(g.state!=='running'||u.locks?.some(s=>s.until>g.time&&!s.source?.dead))return '待机'
+    return preparing(g,u,heroes[u.kind],u.next-g.time)
+  }
+  function exit(kind,frames){
+    if(frames.退场)return '退场'
+    if(frames.受击)return '受击'
+    return kind==='kirara'?'起手':'待机'
+  }
+  // A guardian can prepare only on its own lane. Its actual attack is event-driven.
+  function guard(g,row){
+    const kind=g.guardian
+    if(!kind||g.guardRows[row].readyAt>g.time)return '驻守'
+    let nearest=Infinity
+    for(const m of g.mobs){
+      if(m.row!==row||m.dead||m.x<0||!canHit(m,guardians[kind])||kind==='sara'&&m.calledSara)continue
+      nearest=Math.min(nearest,m.x)
+    }
+    if(nearest>1.8)return '驻守'
+    if(nearest>.68)return '警戒'
+    if(kind==='diluc')return nearest>.16?'起手':'举剑'
+    if(kind==='xiao')return nearest>.16?'戴面具':'守护起手'
+    return nearest>.16?'展翼':'引弓'
+  }
+  function special(type,t){
+    switch(type){
+      case 'phoenix':case 'thunder':return t<.27?'守护攻击':'收势'
+      case 'xiaoDash':return t<.59?'守护攻击':'折返'
+      case 'meteor':return t<.49?'天星':'退场'
+      case 'blast':return '退场'
+      case 'snow':return t<.51?'技能释放':'退场'
+      case 'parcel':return '开箱'
+      case 'musou':return t<.15?'奥义起手':'无想一刀'
+    }
+  }
+  const api={release,hero,guard,special,exit}
+  if(node)module.exports=api
+  else root.BattlePoses=api
+})(globalThis)

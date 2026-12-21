@@ -4,60 +4,91 @@ function codexEntry(key){
   if(enemy){
     const e=enemy
     const first=Rules.levels.find(l=>l.waves.some(w=>w.some(spawn=>spawn[2]===key)))
+    if(e.island){
+      const rule=e.air?'飞越拦截，弓箭、法器可命中，同属性减伤 50%。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
+      return {name:e.name,art:key,enemy:true,source:'首次出现 · '+first.code+'　'+e.skill,
+        stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',冷却:e.cd?e.cd+' 秒':'—'},
+        text:e.description+' <b>'+e.counter+'</b> '+rule,compact:true}
+    }
     const details={
       scout:'沿当前路线前进，接触角色时停下攻击。可用安柏在后排持续射击。',
       guard:'棍棒护甲优先吸收伤害。护甲耗尽后变为普通丘丘人，移速不变。',
       rock:'岩盾能抵挡大量伤害。先用冰和雷触发超导，再集中火力破盾。',
-      brute:'举盾缓慢推进，破盾后立即狂暴。提前在后排布置火力，留出拦截距离。'
+      brute:'举盾缓慢推进，破盾后立即狂暴。提前在后排布置火力，留出拦截距离。',
+      musketeer:`每走一格射击同路前方最近的角色，走满 ${e.rifle?.steps} 格后驻足，每 ${e.rifle?.period} 秒开火。用护盾保护前排。`,
+      cicinMage:`每 ${e.summon?.period} 秒在身后一格召唤 ${e.summon?.count} 只雷莹。优先击倒她，已召出的雷莹仍会继续进攻。`,
+      cicin:'仅通过愚人众雷莹召唤登场。成对飞行，速度快、生命低。用甘雨的霜华箭同时击落两只。',
+      hammer:'走完一格开启雷盾一次。盾在时本体免伤，用火、冰或水等量消耗，或以风一次清空。破盾后再集火。',
+      cryoGunner:'走完一格开启冰盾一次。盾在时本体免伤。1 单位火削去 2 单位冰盾，水、雷等量消耗，风可一次清空。'
     }
-    return {name:e.name,art:e.sprite,enemy:true,source:first?'首次出现 · '+first.code:'尚未出场',text:details[key],
-      stats:{本体生命:e.hp,护甲:e.armor,每秒伤害:e.dps,倒下条件:'生命 < '+e.critical,
-        基础步速:e.secondsPerCell.join('～')+' 秒/格',移速倍率:e.rage?e.pace+' → '+e.rage:'1 倍'}}
+    const source=e.summonedBy?'仅由'+enemies[e.summonedBy].name+'召唤':first?'首次出现 · '+first.code:'尚未出场'
+    const shield=e.ward?{元素护盾:elements[e.ward.element].name+'盾 '+e.ward.amount+' 单位'}:{物理护盾:e.armor}
+    const attack=e.rifle?{每枪伤害:e.rifle.damage}:{接触秒伤:e.dps}
+    return {name:e.name,art:e.sprite,enemy:true,source,text:details[key],
+      stats:{本体生命:e.hp,...shield,...attack,倒下条件:'生命 < '+e.critical,
+        基础步速:e.secondsPerCell.join('～')+' 秒/格',移速倍率:e.rage?e.pace+' → '+e.rage:(e.pace??1)+' 倍'}}
   }
-  const reward=Rules.levels.find(l=>l.reward===key)
-  const source=Rules.reserves.includes(key)?'璃月 · 全关卡可用':reward?'通关 '+reward.code+' 解锁':'初始角色'
-  const h=heroes[key]||Rules.phoenix
-  const stats=key==='diluc'?{守护次数:'每路一次',范围:'整行',部署:'不占格'}:
-    {部署:h.price+' 原石',生命:h.hp,冷却:h.cooldown+' 秒'}
+  const source=Rules.unlockCondition(key)
+  const h=heroes[key]||Rules.guardians[key]
+  const stats=key==='diluc'?{守护次数:'每路一次',范围:'整行',部署:'不占格'}
+    : key==='sara'?{守护次数:'每路 2 次',冷却:h.cooldown+' 秒',对空:'可以'}
+    : key==='xiao'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',击退:h.push+' 格',部署:'不占格'}
+    : {部署:h.price+' 原石',生命:h.hp,冷却:h.cooldown+' 秒'}
   if(h.damage){
-    stats[h.interval?'每段伤害':'伤害']=h.damage
-    stats.元素=elements[h.element].name+' · '+h.amount+' 单位'
-    if(h.period)stats.攻击间隔=h.period+' 秒'
+    stats[h.interval?'每段伤害':h.uses?'每次伤害':'伤害']=h.count?h.damage+' × '+h.count:h.damage
+    stats[h.rest?'蓄力元素':'元素']=elements[h.element].name+' · '+h.amount+' 单位'
+    if(h.period)stats[h.type==='crane'?'首鹤 / 间隔':'首击 / 间隔']=h.first+' / '+h.period+' 秒'
   }
   const descriptions={
+    ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人。可配合冰、雷、火触发冻结、感电和蒸发。',
-    ganyu:()=> '蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击目标及周围一格内的所有敌人，包含斜角。',
-    zhongli:()=> '天星先击破前方三列、相邻三路内的岩盾，再造成岩伤并石化 '+h.stone+' 秒。各路最前排获得 '+h.jade+' 玉璋护盾，随后退场。普通护盾优先抵伤。',
-    baizhu:()=> '优先照顾同路生命比例最低的角色，比例相同时选择最前排。满血也能累加普通护盾，可与玉璋护盾共存。',
-    keqing:()=> '斩击本路及上下相邻路前方一格内的所有敌人。每第 '+h.every+' 次攻击额外造成 '+h.bonus+' 点范围雷伤，不附雷、不触发反应。',
+    ganyu:()=> '蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击命中点 1×1 区域内的敌人，即同路前后各 0.5 格。',
+    zhongli:()=> '蓄力 '+h.first+' 秒，天星击破自身周围 3×3 内的岩盾，造成岩伤并石化 '+h.stone+' 秒。各路最前排获得 '+h.jade+' 玉璋护盾，钟离退场。',
+    baizhu:()=> '优先照顾同路生命比例最低的角色，比例相同时选择最前排。满血也能累加普通护盾，上限 '+h.barrierCap+' 点，可与玉璋护盾共存。',
+    keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
+    hutao:()=> '挥动护魔长枪，向前冲刺并返回原位。攻击同路前方 '+h.range+' 格内所有敌人，每个目标受到 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。',
+    xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时全部发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点。',
     ember:()=>`蓄力 ${h.windup} 秒射出火箭，命中前方同路的首名敌人。箭速每秒 ${h.speed} 格。`,
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。每次独立判定双倍产出。`,
     frost:()=>`挥剑攻击同路前方 ${h.range} 格内的所有敌人。对附着火元素的目标可触发融化。`,
     lisa:()=>`紫电攻击同路前方最近的敌人，随机跳向其周围一格内的一名其他敌人，造成 ${h.damage} 点雷伤，跳跃攻击不附着元素，也不触发反应。`,
     klee:()=>`放下蹦蹦炸弹，${h.first} 秒后引爆，攻击以自身为中心 3×3 格内的所有敌人，随后退场。`,
-    jean:()=>`风压剑攻击同路前方 ${h.range} 格内的所有敌人。距部署或上次攻击超过 ${h.rest} 秒时，额外击退 ${h.push} 格。`,
-    venti:()=>`直线射出旋风，将命中点周围 3×3 格内的敌人聚拢 ${h.duration} 秒，每 ${h.interval} 秒造成一次伤害，仅首段附带元素量。场上最多 ${h.limit} 名。`,
+    jean:()=>`攻击同路前方 ${h.range} 格内的所有敌人。普攻无元素，不击退。自部署或上次攻击起满 ${h.rest} 秒，下一击变为风压剑，附带 ${h.amount} 单位风并击退 ${h.push} 格。`,
+    venti:()=>`直线射出旋风，将命中点周围 3 行 × ${h.width} 列内的敌人聚拢 ${h.duration} 秒，每 ${h.interval} 秒造成一次伤害，仅首段附带元素量。场上最多 ${h.limit} 名。`,
     noelle:()=>`部署时获得护盾，优先吸收伤害。每 ${h.period} 秒将护盾恢复到 ${h.shield} 点，不叠加。只防守，不攻击。`,
-    diluc:()=> '自动守在每路最左侧。敌人抵达时，挥动大剑斩出火凤凰，攻击该路所有敌人，随后退场。'
+    diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
+    xiao:()=> `敌人抵达左边界时，魈戴上面具，攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
   }
-  if(h.heal)Object.assign(stats,{治疗:h.heal,普通护盾:h.barrier,治疗间隔:h.period+" 秒"})
+  if(h.heal)Object.assign(stats,{治疗:h.heal,普通护盾:h.barrier+' / 上限 '+h.barrierCap,治疗间隔:h.period+' 秒'})
   if(h.shield)Object.assign(stats,{护盾:h.shield,刷新间隔:h.period+' 秒'})
-  if(h.yield)Object.assign(stats,{每次产出:h.yield+' 原石',双倍概率:h.doubleChance*100+'%'})
-  return {name:h.name||'迪卢克',art:key,source,stats,text:descriptions[key]?.()||'',color:h.color||'#ff986d'}
+  if(h.yield)Object.assign(stats,{每次产出:h.yield+' 原石'})
+  if(h.doubleChance)stats.双倍概率=h.doubleChance*100+'%'
+  if(h.rearRate)stats.后排间隔=Number((h.period/h.rearRate).toFixed(2))+' 秒'
+  return {name:h.name,art:key,source,stats,text:h.description||descriptions[key]?.()||'',compact:!!h.description,color:h.color||'#ff986d'}
 }
 
 function showCodex(container){
-  const groups=[['蒙德',[...Object.keys(heroes).filter(k=>!Rules.reserves.includes(k)),'diluc']],['璃月',Rules.reserves],['怪物',Object.keys(enemies)]]
+  const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
+  const ids=Object.keys(enemies)
+  groups.push(['常见敌人',ids.filter(id=>!enemies[id].island)],
+    ['稻妻地面',ids.filter(id=>enemies[id].island&&!enemies[id].air)],
+    ['飘浮灵',ids.filter(id=>enemies[id].air)])
   container.innerHTML='<div class="tabs"></div><div class="pages"><div class="entries"></div><article></article></div>'
   const tabs=container.querySelector('.tabs'),list=container.querySelector('.entries'),detail=container.querySelector('article')
   function drawPortrait(canvas,item){
-    const draw=()=>sprite(canvas.getContext('2d'),item.art,canvas.width/2,canvas.height-4,canvas.height-8,item.enemy)
-    if([atlas,extraAtlas,guardianAtlas,liyueAtlas].every(sheet=>sheet.complete))draw()
+    const draw=()=>{
+      const c=canvas.getContext('2d')
+      if(islandArt[item.art])islandPose(c,item.art,false,canvas.width/2,canvas.height-6,canvas.height-12,canvas.width-8,true)
+      else if(fatuiFrames[item.art])fatuiPose(c,item.art,0,canvas.width/2,canvas.height/2,canvas.height-8,true)
+      else sprite(c,item.art,canvas.width/2,canvas.height-4,canvas.height-8,item.enemy)
+    }
+    if([atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,xiaoArt,fatuiAtlas,...Object.values(islandSheets)].every(sheet=>sheet.complete))draw()
     else window.addEventListener('load',draw,{once:true})
   }
   function select(item,button){
     list.querySelector('.current')?.classList.remove('current')
     button.classList.add('current')
+    detail.classList.toggle('islandEntry',!!item.compact)
     detail.style.setProperty('--accent',item.color||'#f4cf88')
     detail.innerHTML=`<div class="profile"><canvas width="350" height="350"></canvas><div><strong>${item.name}</strong><div>${item.source}</div></div></div>
       <dl>${Object.entries(item.stats).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p>${item.text}</p>`
