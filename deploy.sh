@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # 风起地 · 元素守卫战 一键部署（python3 内置静态服务器，免 root）
-# 用法: ./deploy.sh <端口号>
+# 用法: ./deploy.sh [端口号]，默认 5173
 set -euo pipefail
 
-PORT="${1:-}"
-if [[ -z "$PORT" || ! "$PORT" =~ ^[0-9]+$ ]]; then
-  echo "用法: $0 <端口号>   例: $0 8080" >&2
+PORT="${1:-5173}"
+if [[ $# -gt 1 || ! "$PORT" =~ ^[0-9]{1,5}$ ]]; then
+  echo "用法: $0 [端口号]   例: $0 8080" >&2
   exit 1
 fi
 PORT=$((10#$PORT))
@@ -15,20 +15,30 @@ if (( PORT < 1 || PORT > 65535 )); then
 fi
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PID_FILE="/tmp/starwatch.pid"
-LOG_FILE="/tmp/starwatch.log"
+RUNTIME_DIR="${TMPDIR:-/tmp}/starwatch-$UID"
+mkdir -p -m 700 "$RUNTIME_DIR"
+PID_FILE="$RUNTIME_DIR/$PORT.pid"
+LOG_FILE="$RUNTIME_DIR/$PORT.log"
 
 command -v python3 >/dev/null 2>&1 || { echo "未找到 python3，请先安装" >&2; exit 1; }
+
+[[ -r "$DIR/风起地.html" ]] || { echo "找不到风起地.html，请运行 node build.cjs" >&2; exit 1; }
 
 port_open() {
   python3 -c "import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1', int(sys.argv[1])))==0 else 1)" "$PORT"
 }
 
-# 停掉上一次部署的实例
-if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-  echo "停止旧实例 (PID $(cat "$PID_FILE"))..."
-  kill "$(cat "$PID_FILE")"
-  sleep 1
+# 每次请求都从磁盘读取页面，重复部署同一路径时可直接复用服务。
+if [[ -f "$PID_FILE" ]]; then
+  previous_pid=$(cat "$PID_FILE")
+  if [[ "$previous_pid" =~ ^[1-9][0-9]*$ ]] && port_open; then
+    command_line=$(ps -ww -p "$previous_pid" -o args= 2>/dev/null || true)
+    if [[ "$command_line" == *"GameHandler"*"$PORT $DIR/风起地.html" ]]; then
+      echo "已更新页面，服务正在运行 http://<服务器IP>:$PORT/"
+      echo "停止命令  kill $previous_pid"
+      exit 0
+    fi
+  fi
 fi
 
 if port_open; then
@@ -36,9 +46,28 @@ if port_open; then
   exit 1
 fi
 
-nohup python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$DIR" >"$LOG_FILE" 2>&1 &
+nohup python3 -c '
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+import sys
+
+page = Path(sys.argv[2])
+
+class GameHandler(SimpleHTTPRequestHandler):
+    def send_head(self):
+        if urlsplit(self.path).path not in ("/", "/index.html"):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def translate_path(self, path):
+        return str(page)
+
+with ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), GameHandler) as server:
+    server.serve_forever()
+' "$PORT" "$DIR/风起地.html" >"$LOG_FILE" 2>&1 </dev/null &
 PID=$!
-echo "$PID" > "$PID_FILE"
 
 sleep 1
 if ! kill -0 "$PID" 2>/dev/null; then
@@ -51,8 +80,9 @@ if ! port_open; then
   exit 1
 fi
 
+echo "$PID" > "$PID_FILE"
 echo "部署完成"
 echo "  PID : $PID"
 echo "  访问: http://<服务器IP>:$PORT/"
 echo "  日志: $LOG_FILE"
-echo "  停止: kill \$(cat $PID_FILE)"
+echo "  停止: kill $PID"
