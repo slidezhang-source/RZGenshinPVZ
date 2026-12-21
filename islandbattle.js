@@ -188,7 +188,10 @@
         const hitList=g.mobs.filter(m=>!m.dead&&m.row===s.row&&canHit(m,h)&&Math.abs(m.x-s.x)<=h.radius+eps)
         if(hitList.length){
           const amount=s.strikes%h.icd===0?h.amount:0
-          for(const m of hitList)g.hit(m,{...h,amount})
+          for(const m of hitList){
+            if(!m.ward)m.rootUntil=Math.max(m.rootUntil||0,g.time+h.root)
+            g.hit(m,{...h,amount})
+          }
           s.strikes++
           s.nextHit=g.time+h.interval
           if(s.target?.dead)s.target=null
