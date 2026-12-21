@@ -79,15 +79,23 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember'])
   await checkLayout()
   await snapshot('opening')
+  assert.equal(await page.locator('#book').count(),0)
+  assert.ok(await page.locator('#notice').isHidden())
+  await page.click('#pause')
+  assert.ok(await page.locator('.summary').isHidden())
+  await page.keyboard.press('Escape')
+  await page.click('#remove')
+  assert.ok(await page.locator('#notice').isHidden())
+  await page.click('#remove')
   await page.click('#level')
   assert.equal(await page.locator('.choice:disabled').count(),0)
   const levelNames=()=>page.locator('.choice small').allTextContents().then(entries=>
-    entries.map(text=>text.replace(/^本关新增 · /,'').split(' · ')[0]))
+    entries.map(text=>text.replace(/^\+ /,'').split(' · ')[0]))
   assert.deepEqual(await levelNames(),['安柏','阿贝多','凯亚','丽莎','可莉','迪卢克（守护）','诺艾尔','琴','温迪'])
   await snapshot('menu')
   await page.getByText('第2章 · 璃月',{exact:true}).click()
   assert.deepEqual(await levelNames(),['凝光','行秋','甘雨','白术','刻晴','魈（守护）','胡桃','闲云','钟离'])
-  assert.match(await page.locator('.choice').first().textContent(),/本关新增 · 凝光/)
+  assert.match(await page.locator('.choice').first().textContent(),/\+ 凝光/)
   await snapshot('harbor-menu')
   await page.getByText('第3章 · 稻妻',{exact:true}).click()
   assert.deepEqual(await levelNames(),['托马','宵宫','神里绫华','神里绫人','八重神子','荒泷一斗','九条裟罗（守护）','雷电影','绮良良'])
@@ -98,6 +106,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.getByText('推荐阵容',{exact:true}).click()
   await snapshot('inazuma-team')
   await page.getByText('波次情报',{exact:true}).click()
+  assert.equal(await page.textContent('.tactic'),'点击敌人查看对策')
+  assert.ok(await page.locator('.scoutTip').isVisible())
   assert.equal(await page.locator('.routes .air').count(),4)
   await page.locator('.routes .air').first().click()
   assert.match(await page.textContent('.tactic'),/飘浮灵/)
@@ -179,12 +189,14 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.doesNotMatch(await page.textContent('#content'),/魈/)
   await page.click('#guardian')
   await snapshot('team-1-8')
+  await page.hover('[data-pick=jean]')
+  assert.match(await page.textContent('#pickInfo'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
   await choose(['ember','gold','lisa','klee','noelle','jean'])
   await page.click('[data-kind=jean]')
   await page.mouse.click(256,450)
   assert.equal(await page.evaluate(()=>game.at(2,0).kind),'jean')
   await snapshot('direct-1-8')
-  assert.match(await page.getAttribute('[data-kind=jean]','title'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
+  assert.match(await page.getAttribute('[data-kind=jean]','title'),/^琴 · 风 · 蓄力击退 · 7\.5 秒冷却$/)
   const blade=await page.evaluate(()=>{
     start()
     const advanceFrames=n=>{
@@ -202,7 +214,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     advanceFrames(270)
     return [charged,enemy.x,enemy.hp,fx.find(f=>f.type==='slash').data.element??null]
   })
-  assert.deepEqual(blade,[[2.5,190,'wind'],2.5,110,null])
+  assert.deepEqual(blade,[[2.5,190,'wind'],2.5,150,null])
   await page.click('#level')
   await page.click('.choice:nth-child(2)')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember','gold'])
@@ -210,12 +222,20 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.equal(await page.evaluate(()=>cleared.size),0)
   await page.reload()
   await page.click('#start')
+  await page.waitForFunction(()=>$('phase').textContent.startsWith('首波 '))
+  assert.equal(await page.textContent('#count'),'共 2 波')
+  assert.equal(await page.textContent('#start'),'暂停')
+  await page.click('#start')
+  assert.ok(await page.locator('.summary').isVisible())
+  await page.keyboard.press('Escape')
   await page.evaluate(()=>{
     while(!game.wave)game.tick(1/60)
     until=0
     update()
   })
-  assert.match(await page.textContent('#notice'),/第 2 路.*丘丘人.*[89] 秒/)
+  assert.equal(await page.textContent('#phase'),'波次 1 / 2')
+  assert.match(await page.textContent('#count'),/^击败 0 \/ /)
+  assert.ok(await page.locator('#notice').isHidden())
   await page.evaluate(()=>{
     while(!game.warningLeft){
       for(const m of game.mobs)game.hit(m,{damage:999})
@@ -224,7 +244,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     update()
   })
-  assert.match(await page.textContent('#notice.warning'),/最终波将在 [78] 秒后到达.*第 1 路/)
+  assert.match(await page.textContent('#notice.warning'),/^最终波 [78]s$/)
   await snapshot('warning')
   await page.reload()
   await choose()
@@ -330,14 +350,14 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       assert.match(await page.textContent('.reward'),/已解锁 · 阿贝多/)
       await page.reload()
       assert.deepEqual(await page.evaluate(()=>game.pool),['ember','gold'])
-      assert.match(await page.textContent('#notice'),/本关新增 · 阿贝多/)
+      assert.ok(await page.locator('#notice').isHidden())
     }else if(i<levels.length-1)await page.getByText('进入下一关',{exact:true}).click()
   }
   await page.getByText('再来一局',{exact:true}).click()
   assert.equal(await page.evaluate(()=>stage.code),'3-9')
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','noelle','xingqiu','ganyu','keqing'])
-  await page.click('#book')
+  await page.click('#codex')
   await page.getByText('怪物护盾',{exact:true}).click()
   assert.match(await page.locator('.manual:visible').textContent(),/1 单位火削去 2 单位冰盾/)
   await page.click('.tabs button:last-child')
@@ -365,7 +385,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     return [...samples,game.summoned]
   })
-  assert.deepEqual(encounter,[2,0,2,1320,2])
+  assert.deepEqual(encounter,[2,0,2,1200-3*60,2])
   await page.waitForTimeout(80)
   await snapshot('harbor')
   // Deploy through the 2-8 card, charge through preparation, then release all four.
@@ -374,7 +394,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.match(await page.getAttribute('[data-kind=xianyun]','title'),/30 秒冷却/)
   await page.click('[data-kind=xianyun]')
   await page.mouse.move(384,450)
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('首鹤'))
+  await page.waitForSelector('[data-kind=xianyun].selected')
+  assert.ok(await page.locator('#notice').isHidden())
   await checkLayout()
   await snapshot('crane-range')
   await page.mouse.click(384,450)
@@ -441,6 +462,15 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.equal(await page.locator('article strong').textContent(),'愚人众冰胖')
   await checkLayout()
   await snapshot('mobile-codex')
+  await page.getByText('元素反应',{exact:true}).click()
+  assert.match(await page.textContent('.manual'),/冻结.*感电.*蒸发.*融化.*超载.*超导.*扩散/)
+  assert.doesNotMatch(await page.textContent('.manual'),/可莉|琴/)
+  await page.getByText('关卡规则',{exact:true}).click()
+  assert.doesNotMatch(await page.textContent('.manual'),/飘浮灵|海乱鬼|璃月防线/)
+  await checkLayout()
+  await snapshot('mobile-rules')
+  await page.locator('.tabs button').first().click()
+  assert.ok(await page.locator('.entries').isVisible())
   await page.keyboard.press('Escape')
   await page.click('[data-kind=ember]')
   await page.mouse.click(260,279)
@@ -479,7 +509,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.reload()
   await page.click('#guardianXiao')
   assert.equal(await page.getAttribute('#guardianXiao','aria-pressed'),'true')
-  assert.match(await page.textContent('#guardInfo'),/每路 3 次.*冷却 1 秒.*击退 3 格/)
+  assert.match(await page.textContent('#guardInfo'),/每路 3 次.*400 风伤.*击退 3 格/)
   await snapshot('xiao-team')
   await page.setViewportSize({width:844,height:390})
   await checkLayout()
@@ -488,7 +518,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await checkLayout()
   await snapshot('mobile-hud')
   await page.click('[data-kind=xianyun]')
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('首鹤'))
+  await page.waitForSelector('[data-kind=xianyun].selected')
+  assert.ok(await page.locator('#notice').isHidden())
   await checkLayout()
   await snapshot('mobile-skill')
   await page.click('[data-kind=xianyun]')
@@ -523,7 +554,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     modal='snapshot'
     return [game.at(2,3).x,Number(game.at(0,0).next.toFixed(2)),fx.filter(f=>f.type==='cut'&&f.data).length,fx.some(f=>f.type==='bolt'),game.cranes.length===1,fx.some(f=>f.type==='xiaoDash')]
   })
-  assert.deepEqual(sample,[3.5,Number((6+24/1.75).toFixed(2)),3,true,true,true])
+  // Ningguang's production bonus only applies in Liyue. The fixture is in Inazuma.
+  assert.deepEqual(sample,[3.5,6+24,3,true,true,true])
   await snapshot('skills')
   // The enemy is still within attack reach after knockback, but off the trigger line.
   assert.deepEqual(await page.evaluate(()=>{
@@ -538,7 +570,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     return [rock.armor,rock.x,game.guardRows[3].remaining,game.protection[3],game.lives]
   }),[700,3,2,true,3])
   await snapshot('xiao-return')
-  // Enter the final warning with an empty field and inspect the next group in the HUD.
+  // Enter the final warning with an empty field and verify the next group spawns silently.
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','ganyu','noelle','klee','frost'])
   const preview=await page.evaluate(()=>{
@@ -560,10 +592,20 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     draw(game,null,null,0,0)
     return [warning,$('notice').textContent,game.spawned,total]
   })
-  assert.match(preview[0],/最终波将在 8 秒后到达.*35 只分批进攻.*1 → 2 → 3 → 5 → 4/)
-  assert.match(preview[1],/第 1 批.*第 3 路.*雷锤.*2 秒后到达.*随后路线 5 → 4/)
+  assert.equal(preview[0],'最终波 8s')
+  assert.equal(preview[1],'')
+  assert.equal(await page.textContent('#bonus'),'+100')
+  assert.ok(await page.evaluate(()=>$('bonus').getBoundingClientRect().bottom<=$('wallet').getBoundingClientRect().top))
   assert.deepEqual(preview.slice(2),[2,96])
   await snapshot('rush')
+  assert.deepEqual(await page.evaluate(()=>{
+    game.spawned=stage.waves.at(-1).length
+    game.mobs.length=0
+    const target=Object.assign(game.spawn(2,'hammer'),{ward:8,biting:true})
+    const thunder=endgameHint()
+    target.kind='cryoGunner'
+    return [thunder,endgameHint()]
+  }),['3路 破雷盾（火/水/冰/风）','3路 破冰盾（火/水/雷/风）'])
   await page.evaluate(()=>reset(26))
   await page.getByText('波次情报',{exact:true}).click()
   await page.click('.tabs button:last-child')
@@ -572,9 +614,42 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await snapshot('inazuma-intel')
   await page.keyboard.press('Escape')
   await page.click('#guardianSara')
+  for(const id of ['venti','raiden','zhongli'])assert.equal(await page.locator('[data-pick='+id+'] .airFlag').count(),1)
+  assert.equal(await page.locator('[data-pick=xingqiu] .airFlag').count(),0)
   await snapshot('inazuma-full')
   await choose(['ayato','thoma','itto','yae','raiden','yoimiya'])
   await checkLayout()
+  // Capture canvas text separately from sprites, shields and particle effects.
+  const labels=await page.evaluate(()=>{
+    const texts=[],original=ctx.fillText
+    ctx.save()
+    ctx.fillText=(text,x,y)=>texts.push([String(text),x,y])
+    try{
+      const g=new Engine.Game(()=>{},Math.random,stage)
+      g.add('raiden',2,3)
+      const u=Object.assign(g.units[0],{wishes:heroes.raiden.capacity,locks:[{until:2}],bud:{until:2,source:{}}})
+      drawHero(u,g,0)
+      const m=Object.assign(g.spawn(2,'jintou'),{heldUntil:1,slowUntil:2,aura:'ice',stacks:2.2})
+      drawEnemy(m,g)
+      m.cast={left:1.2}
+      castLabels(g)
+      crystalPrison(false,0)
+      crystalPrison(true,0)
+      effect('hit',m,{damage:20,element:'water',reaction:Rules.reactions.water.ice})
+      advanceEffects(0)
+      paintLabels()
+      return texts
+    }finally{
+      fx.length=0
+      ctx.fillText=original
+      ctx.restore()
+    }
+  })
+  const words=labels.map(([text])=>text)
+  assert.ok(['硬直','冰','突进 1.2','20','封攻','寄生'].every(t=>words.includes(t)))
+  assert.equal(words.filter(t=>t==='冻结').length,1)
+  assert.doesNotMatch(words.join('|'),/无想一刀|减速|石化|冰 2|拔刀突进/)
+  assert.notDeepEqual(labels.find(a=>a[0]==='封攻').slice(1),labels.find(a=>a[0]==='寄生').slice(1))
   // Exercise the new battle art, enemy poses and live visual states.
   await page.evaluate(()=>{
     for(const [k,e] of Object.entries(enemies))if(e.island){
@@ -603,8 +678,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     if(!game.at(2,3).wishes)throw Error('missing energy')
     target.dead=true
     for(const [id,row,x,walked] of [['jintou',0,6.75,1.5],['hydro',0,8.3],['kikou',1,6.25],
-       ['enwai',2,5.4],['cryo',2,7.4],['defender',3,6.7],['scout-machine',3,7.65],
-       ['raikou',4,6.1,1],['electro',4,8.35]]){
+       ['enwai',2,5.4],['cryo',2,7.4],['scout',2,.7],['scout',2,8.7],['defender',3,6.7],['scout-machine',3,7.65],
+       ['raikou',4,6.1,1],['electro',4,8.35],['scout',4,4.5],['scout',0,4.5]]){
       Object.assign(game.spawn(row,id),{x,walked:walked||0})
     }
     game.tick(1/60)
@@ -613,11 +688,70 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.waitForTimeout(260)
   await snapshot('inazuma-battle')
   await page.click('#remove')
+  await page.mouse.move(640,450)
+  await snapshot('musou-range')
   await page.mouse.click(640,450)
   assert.equal(await page.evaluate(()=>!!game.at(2,3)),false)
   assert.equal(await page.locator('#modal[data-mode=burst]').count(),0)
-  await page.waitForTimeout(200)
+  await page.waitForFunction(()=>document.body.classList.contains('musou'))
+  // Yae can also strike a scout while the cursor is over the board.
+  assert.deepEqual(await page.evaluate(()=>fx.filter(f=>f.type==='hit'&&f.kind==='scout'&&f.y===Y(2)
+    &&f.data.element==='electro'&&f.data.damage===1500).map(f=>f.x<X(3.5)?'rear':'front')),['rear','front'])
+  const stoppedAt=await page.evaluate(()=>game.time)
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(()=>game.time),stoppedAt)
   await snapshot('inazuma-musou')
+  await page.keyboard.press('Space')
+  const pausedAt=await page.evaluate(()=>Musou.active().age)
+  await page.waitForTimeout(80)
+  assert.equal(await page.evaluate(()=>Musou.active().age),pausedAt)
+  await page.keyboard.press('Space')
+  // Sample the same effect clock as the live game, without screenshot timing drift.
+  await page.evaluate(()=>{modal='capture'})
+  for(const [name,age] of [['draw',.42],['row',.94],['column',1.22]]){
+    const impacts=await page.evaluate(t=>{
+      draw(game,null,null,Math.max(0,t-Musou.active().age),idle)
+      return fx.filter(f=>f.type==='hit'&&f.data.columnCut&&f.age>=0).length
+    },age)
+    assert.equal(impacts>0,name==='column')
+    await snapshot('musou-'+name)
+  }
+  await page.evaluate(()=>{modal=null})
+  await page.waitForFunction(()=>!Musou.active()&&game.time>0&&!document.body.classList.contains('musou'))
+  assert.ok(await page.evaluate(()=>game.time)>stoppedAt)
+  // Removing an uncharged Raiden must not draw or damage a column.
+  assert.deepEqual(await page.evaluate(()=>{
+    game.mobs.length=fx.length=0
+    game.add('raiden',2,3)
+    const front=Object.assign(game.spawn(2,'hydro'),{x:4.5})
+    const side=Object.assign(game.spawn(1,'hydro'),{x:4.5})
+    game.place('remove',2,3)
+    modal='capture'
+    draw(game,null,null,Musou.columnAt+.12,idle)
+    return [!!front.dead,!!side.dead,Musou.active().data.column,fx.some(f=>f.data?.columnCut)]
+  }),[true,false,null,false])
+  await snapshot('musou-single')
+  await page.evaluate(()=>{modal=null})
+  await page.waitForFunction(()=>!Musou.active())
+  // A lethal hit on Raiden can finish the wave within one simulation step.
+  // Victory must not hide either strike, even at double speed.
+  assert.deepEqual(await page.evaluate(()=>{
+    game.mobs.length=0
+    game.wave=stage.waves.length
+    game.spawned=stage.waves.at(-1).length
+    game.nextWaveAt=null
+    game.add('raiden',2,3)
+    const u=game.at(2,3)
+    u.wishes=6
+    const last=Object.assign(game.spawn(1,'scout'),{x:4.5})
+    $('speed').click()
+    game.damageHero(u,1000)
+    game.tick(1/60)
+    return [last.dead,game.state,speed,Musou.frozen(),modal]
+  }),[true,'won',2,true,null])
+  await page.waitForFunction(()=>Musou.active()?.age>=Musou.rowAt)
+  assert.equal(await page.evaluate(()=>modal),null)
+  await page.waitForFunction(()=>modal==='won'&&!Musou.active())
   // Simulate an older save that was complete before the addition of Chapter III.
   await page.evaluate(()=>localStorage.setItem(saveKey,JSON.stringify(Rules.levels.slice(0,18).map(l=>l.code))))
   await page.reload()

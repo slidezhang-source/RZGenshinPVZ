@@ -5,7 +5,7 @@ function codexEntry(key){
     const e=enemy
     const first=Rules.levels.find(l=>l.waves.some(w=>w.some(spawn=>spawn[2]===key)))
     if(e.island){
-      const rule=e.air?'飞越拦截，弓箭、法器可命中，同属性减伤 50%。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
+      const rule=e.air?'飞越地面拦截，同属性减伤 50%。弓箭、法器、钟离、雷电影和所有守护可命中。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
       return {name:e.name,art:key,enemy:true,source:'首次出现 · '+first.code+'　'+e.skill,
         stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',冷却:e.cd?e.cd+' 秒':'—'},
         text:e.description+' <b>'+e.counter+'</b> '+rule,compact:true}
@@ -30,9 +30,9 @@ function codexEntry(key){
   }
   const source=Rules.unlockCondition(key)
   const h=heroes[key]||Rules.guardians[key]
-  const stats=key==='diluc'?{守护次数:'每路一次',范围:'整行',部署:'不占格'}
+  const stats=key==='diluc'?{守护次数:'每路一次',范围:'整行',部署:'不占格',对空:'可以'}
     : key==='sara'?{守护次数:'每路 '+h.uses+' 次',对空:'可以',部署:'不占格'}
-    : key==='xiao'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',击退:h.push+' 格',部署:'不占格'}
+    : key==='xiao'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',击退:h.push+' 格',对空:'可以'}
     : {部署:h.price+' 原石',生命:h.hp,冷却:h.cooldown+' 秒'}
   if(h.damage){
     stats[h.interval?'每段伤害':h.uses?'每次伤害':'伤害']=h.skillDamage?h.damage+' / 蓄力 '+h.skillDamage:h.count?h.damage+' × '+h.count:h.damage
@@ -43,7 +43,7 @@ function codexEntry(key){
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',
     ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击命中点 1×1 区域内的敌人，即同路前后各 0.5 格。',
-    zhongli:()=> '蓄力 '+h.first+' 秒，天星击破自身周围 3×3 内的岩盾，造成岩伤并石化 '+h.stone+' 秒。各路最前排获得 '+h.jade+' 玉璋护盾，钟离退场。',
+    zhongli:()=> '蓄力 '+h.first+' 秒，天星可对空，击破自身周围 3×3 内的岩盾，造成岩伤并石化 '+h.stone+' 秒。各路最前排获得 '+h.jade+' 玉璋护盾，钟离退场。',
     baizhu:()=> '每 '+h.period+' 秒治疗一次。优先回复同路生命比例最低者（比例相同选最前排）；本行生命全满时，改为为本行最前排添加 '+h.barrier+' 点普通护盾（上限 '+h.barrierCap+' 点）；若生命与前排护盾均满则不触发治疗。',
     keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
     hutao:()=> '挥动护魔长枪，向前冲刺并返回原位。攻击同路前方 '+h.range+' 格内所有敌人，每个目标受到 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。',
@@ -52,12 +52,12 @@ function codexEntry(key){
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。在蒙德每次独立判定双倍产出。`,
     frost:()=>`挥剑攻击同路前方 ${h.range} 格内的所有敌人。对附着火元素的目标可触发融化。`,
     lisa:()=>`紫电攻击同路前方最近的敌人，第 1、4、7…次攻击附着 ${h.amount} 单位雷；并随机跳向其周围一格内的一名其他敌人，造成 ${h.damage} 点雷伤，跳跃攻击不附着元素，也不触发反应。`,
-    klee:()=>`放下蹦蹦炸弹，${h.first} 秒后引爆，攻击以自身为中心 3×3 格内的所有敌人，随后退场。`,
+    klee:()=>`可部署在敌人脚下。开战或部署后，${h.first} 秒后引爆，攻击以自身为中心 3×3 格内的所有敌人，随后退场。`,
     jean:()=>`攻击同路前方 ${h.range} 格内的所有敌人。普攻造成 ${h.damage} 点无元素伤害，不击退。自部署或上次攻击起满 ${h.rest} 秒，下一击变为风压剑，造成 ${h.skillDamage} 点风伤、附带 ${h.amount} 单位风并击退 ${h.push} 格。`,
-    venti:()=>`每 ${h.period} 秒直线射出旋风，在命中目标身后 ${h.behind} 格处产生旋风，将周围 3 行 × ${h.width} 列内的敌人聚拢 ${h.duration} 秒，每 ${h.interval} 秒造成 ${h.damage} 点风伤（共 ${h.pulses} 段），仅首段附带元素量。场上最多 ${h.limit} 名。`,
+    venti:()=>`每 ${h.period} 秒射出可对空的旋风，以目标身后 ${h.behind} 格为中心，将周围 3 行 × ${h.width} 列内的敌人聚拢 ${h.duration} 秒，每 ${h.interval} 秒造成 ${h.damage} 点风伤（共 ${h.pulses} 段），仅首段附带元素量。场上最多 ${h.limit} 名。`,
     noelle:()=>`部署时获得护盾，优先吸收伤害。每 ${h.period} 秒将护盾恢复到 ${h.shield} 点，不叠加。只防守，不攻击。`,
     diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
-    xiao:()=> `敌人抵达左边界时，魈戴上面具，攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
+    xiao:()=> `魈不占格。敌人抵线时攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
   }
   if(h.heal)Object.assign(stats,{治疗:h.heal,普通护盾:h.barrier+' / 上限 '+h.barrierCap,治疗间隔:h.period+' 秒'})
   if(h.shield)Object.assign(stats,{护盾:h.shield,刷新间隔:h.period+' 秒'})
@@ -67,7 +67,7 @@ function codexEntry(key){
   return {name:h.name,art:key,source,stats,text:h.description||descriptions[key]?.()||'',compact:!!h.description,color:h.color||'#ff986d'}
 }
 
-function showCodex(container){
+function showCodex(container,rules){
   const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
   const ids=Object.keys(enemies)
   groups.push(['常见敌人',ids.filter(id=>!enemies[id].island)],
@@ -94,13 +94,23 @@ function showCodex(container){
       <dl>${Object.entries(item.stats).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p>${item.text}</p>`
     drawPortrait(detail.querySelector('canvas'),item)
   }
-  for(const [title,keys] of groups){
+  const pages=container.querySelector('.pages'),manual=document.createElement('div')
+  manual.className='manual'
+  container.append(manual)
+  function addTab(title,show){
     const tab=document.createElement('button')
-    tab.textContent=title+' · '+keys.length
+    tab.textContent=title
     tabs.append(tab)
     tab.onclick=()=>{
       tabs.querySelector('.current')?.classList.remove('current')
       tab.classList.add('current')
+      show()
+    }
+  }
+  for(const [title,keys] of groups){
+    addTab(title+' · '+keys.length,()=>{
+      pages.hidden=false
+      manual.hidden=true
       list.replaceChildren()
       for(const key of keys){
         const item=codexEntry(key),b=document.createElement('button')
@@ -110,7 +120,15 @@ function showCodex(container){
         drawPortrait(b.firstChild,item)
       }
       list.firstChild.click()
-    }
+    })
+  }
+  for(const [title,html] of Object.entries(rules)){
+    addTab(title,()=>{
+      pages.hidden=true
+      manual.hidden=false
+      manual.innerHTML=html
+      manual.scrollTop=0
+    })
   }
   tabs.firstChild.click()
 }

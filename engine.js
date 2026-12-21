@@ -41,7 +41,7 @@
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
-      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon})
+      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon,antiAir:hit.antiAir})
     }
     const raw=hit.damage*(reaction?.multiplier??1)
     // Only the fraction spent on armor is amplified. Overflow hits HP at base strength.
@@ -100,7 +100,7 @@
       const center={row:u.row,x:u.x}
       g.emit('meteor',u,center)
       for(const m of g.area(center)){
-        if(!iz.canHit(m,h))continue
+        if(!iz.canHit(m,h)||(enemies[m.kind].air&&!g.entered(m)))continue
         if(m.kind==='rock'&&m.armor){
           m.armor=0
           g.emit('break',m)
@@ -266,7 +266,7 @@
       const h=heroes[kind]
       if(!this.pool.includes(kind))return '本关未开放此角色'
       if(!this.team?.includes(kind))return '本局未选择此角色'
-      if(h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return '场上最多部署 '+h.limit+' 名'+h.name
+      if(h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
       if(this.cool[kind]>this.time+epsilon)return '部署冷却中'
       if(h.price>this.money)return '原石不足'
     }
@@ -275,8 +275,8 @@
       if(row<0||row>=this.stage.rows||col<0||col>=this.stage.cols)return '超出战场'
       const u=this.at(row,col)
       if(kind==='remove'){
-        if(!u)return '请选择要移除的角色'
-        if(u.kind==='raiden'&&u.wishes===heroes.raiden.capacity&&this.state==='running'&&iz.burst(this,u))return
+        if(!u)return '此处没有角色'
+        if(iz.burst(this,u))return
         iz.detach(u)
         this.units.splice(this.units.indexOf(u),1)
         this.emit('removed',u)
@@ -285,8 +285,8 @@
       const h=heroes[kind]
       const error=this.available(kind)
       if(error)return error
-      if(u)return '该位置已有单位'
-      if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路只能部署一名托马'
+      if(u)return '此处已有角色'
+      if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       this.money-=h.price
       if(this.state==='running'||h.type==='meteor'||h.once)this.cool[kind]=this.time+h.cooldown
       this.add(kind,row,col)
@@ -367,7 +367,6 @@
         walked:0,ward:0,actionIn:e.summon?.period??e.rifle?.period}
       this.mobs.push(m)
       if(source)this.summoned++
-      if(kind==='rock')this.emit('rock',m)
       return m
     }
     damageHero(u,damage,continuous=false){
@@ -379,7 +378,7 @@
       u.jade-=jade
       u.hp-=damage-blocked-jade
       if(u.hp<epsilon){
-        if(u.kind==='raiden'&&u.wishes===heroes.raiden.capacity&&!u.bursted&&iz.burst(this,u))return
+        if(iz.burst(this,u))return
         u.hp=0;iz.detach(u);this.emit('fallen',u)
       }
       else if(!continuous)this.emit('hurt',u)
@@ -403,7 +402,7 @@
     // The anticipation pose and the combat step must agree on eligible targets.
     inRange(m,u,h){
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      return !m.dead&&iz.canHit(m,h)&&(!isRanged(h)||this.entered(m))&&
+      return !m.dead&&iz.canHit(m,h)&&(!(isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range
     }
     advanceEnemy(m,dt){
@@ -458,7 +457,7 @@
       m.row=row
       m.biting=false
     }
-    breakArmor(m){
+    breakArmor(m,impact){
       const e=enemies[m.kind]
       m.armorBonus=0
       if(e.rage){
@@ -466,7 +465,7 @@
         m.enraged=true
       }
       iz.breakArmor(this,m)
-      this.emit('break',m)
+      this.emit('break',m,impact)
     }
     hit(m,h,ranged=isRanged(h)){
       const e=enemies[m.kind]
@@ -477,22 +476,24 @@
       }
       const armor=m.armor
       const result=resolve(m,h,this.time)
+      const impact=h.columnCut?{columnCut:true}:undefined
+      if(impact)result.columnCut=true
       if(result.shield){
         this.emit('wardHit',m,result)
         return
       }
       const {reaction,aura}=result
-      if(armor&&!m.armor)this.breakArmor(m)
+      if(armor&&!m.armor)this.breakArmor(m,impact)
       this.emit('hit',m,{...result,element:h.element})
       if(m.hp<enemies[m.kind].critical){
-        m.dead=true;this.kills++;this.emit('death',m)
+        m.dead=true;this.kills++;this.emit('death',m,impact)
       }
-      if(e.island||m.markUntil)iz.afterHit(this,m,h)
+      if(e.island)iz.afterHit(this,m)
       if(!reaction)return
       this.reactionCount++
       if(!reaction.effect){if(reaction.name==='融化')this.melts++;return}
-      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(!ranged||this.entered(t)))
-      const secondary={weapon:h.weapon,indirect:true,damage:reaction.damage}
+      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(!(ranged||enemies[t.kind].air)||this.entered(t)))
+      const secondary={weapon:h.weapon,antiAir:h.antiAir,indirect:true,damage:reaction.damage}
       if(reaction.effect==='conduct'){
         for(const target of nearby){
           if(target.armor>0)target.armorBonus=reaction.bonus
@@ -624,7 +625,7 @@
         if(m.shocks?.length){
           m.shocks=m.shocks.filter(dot=>{
             while(dot.left && dot.next<=this.time+epsilon && !m.dead){
-              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,indirect:true})
+              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,antiAir:dot.antiAir,indirect:true})
               dot.left--
               dot.next+=dot.rule.interval
             }

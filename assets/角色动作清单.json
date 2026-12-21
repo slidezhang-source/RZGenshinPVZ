@@ -2457,6 +2457,18 @@
         },
         {
           "order": 8,
+          "action": "胸口拔刀",
+          "file": "雷电影/雷电影_胸口拔刀.png",
+          "rect": [0, 0, 768, 512],
+          "bounds": [216, 26, 335, 442],
+          "sourceRect": [152, 55, 884, 1166],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [404, 245],
+          "holdSeconds": 0.34
+        },
+        {
+          "order": 9,
           "action": "奥义起手",
           "file": "雷电影/雷电影_奥义起手.png",
           "rect": [0, 0, 768, 512],
@@ -2468,7 +2480,7 @@
           "holdSeconds": 0.16
         },
         {
-          "order": 9,
+          "order": 10,
           "action": "无想一刀",
           "file": "雷电影/雷电影_无想一刀.png",
           "rect": [0, 0, 768, 512],

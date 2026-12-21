@@ -12,7 +12,7 @@ const durations={
   break:.74,breach:.74,push:.51,income:1.22,
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
   crane:.42,windDrop:.56,xiaoDash:.48,
-  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:.76,parcel:.57,sprout:.48,
+  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:Musou.duration,parcel:.57,
   cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
 }
 const reactionColors={
@@ -27,7 +27,7 @@ function effect(type,u,data){
   if(type==='summon'||type==='rifle')state.cast=animationTime
   if(type==='wardHit'){
     state.hit=animationTime
-    const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42)
+    const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42&&f.data.columnCut===data.columnCut)
     if(previous){
       previous.data.spent+=data.spent
       previous.data.broken=data.broken
@@ -49,7 +49,7 @@ function effect(type,u,data){
     state.hit=animationTime
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
-    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0)
+    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.columnCut===data.columnCut)
     if(previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
       if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,aura:data.aura,element:data.element})
@@ -58,14 +58,17 @@ function effect(type,u,data){
   }
   const x=X(u.boxX??u.x),y=Y(u.row)
   const f={type,id:u.id,x,y,kind:u.kind,age:0,t:0,data,action}
+  if(data?.columnCut)f.age=Musou.rowAt-Musou.columnAt
   if(type==='death')f.form=u.kind==='brute'&&u.enraged?'rage':enemies[u.kind].broken||u.kind
   fx.push(f)
 }
 function advanceEffects(dt){
+  const cut=Musou.active()
+  const hold=cut?Math.max(0,Math.min(dt,Musou.rowAt-cut.age)):0
   let count=0
   for(const f of fx){
-    f.age+=dt
-    f.t=f.age/durations[f.type]
+    f.age+=f===cut?dt:dt-hold
+    f.t=Math.max(0,f.age/durations[f.type])
     if(f.t<1)fx[count++]=f
   }
   fx.length=count
@@ -75,7 +78,7 @@ function advanceEffects(dt){
 // Resolve positions once per impact. A crowd can share a number when all
 // targets at that position took the same damage from the same reaction.
 function layoutDamage(){
-  const numbers=fx.filter(f=>f.type==='hit'&&!f.grouped)
+  const numbers=fx.filter(f=>f.type==='hit'&&f.age>=0&&!f.grouped)
   const placed=numbers.filter(f=>f.labelX!=null && f.age<.54)
   const groups=new Map()
   for(const f of numbers){
@@ -333,7 +336,6 @@ function crystalPrison(stone,phase){
     ray(x-6,26-h,-.2,9,2,'#fff')
   }
   if(!stone)star(39,-45,10+Math.sin(phase*2)*4,'#fff')
-  label(stone?'石化':'冻结',0,17,17,edge)
 }
 
 // A curved blade with a bright leading edge and transparent inner wake.
@@ -1008,8 +1010,11 @@ function drawSnowSphere(x,y,clock){
   ctx.restore()
 }
 function paintEffects(){
+  const cut=Musou.active()
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
+    const pending=f.age<0||(cut&&cut.age<Musou.rowAt&&f.age===0)
+    if(type==='musou'||(pending&&type!=='death'))continue
     ctx.save()
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
@@ -1061,23 +1066,6 @@ function paintEffects(){
         ctx.restore()
         break
       }
-      case 'musou':{
-        const span=cw*heroes.raiden.range
-        ctx.save()
-        box(0,-ch*.56,span,ch*1.12,12,'#5e24b854','#e3bcff',2)
-        drawBolt(span,0,t)
-        ray(0,28,-.08,span,28*(1-t),'#cfa0ff')
-        ray(0,-8,0,span,16*(1-t),'#ffffff')
-        ray(span,-24,Math.PI-.08,span,12*(1-t),'#f6dcff')
-        for(let i=0;i<5;i++){
-          const px=span*(i+.5)/5
-          star(px,Math.sin(i*3.1+t*9)*24,18*(1-t),'#fff2ff')
-        }
-        shards(t,span*.62,'#b873ff',14)
-        ctx.restore()
-        lastPose(f,BattlePoses.special(type,t))
-        break
-      }
       case 'tenko':
         for(const s of data.strikes){
           drawYaeBolt(0,-20,X(s.x)-x,Y(s.row)-y,t,true)
@@ -1092,7 +1080,7 @@ function paintEffects(){
         burst(t,146,'#adff64',20)
         lastPose(f,BattlePoses.special(type,t))
         break
-      case 'restore':case 'sprout':petals(t,50,'#a3ff86');break
+      case 'restore':petals(t,50,'#a3ff86');break
       case 'flare':ray(0,0,0,data*cw,39*(1-t),'#ff7c36');break
       case 'firework':fireworkExplosion(t);break
       case 'cancel':case 'parry':
@@ -1235,17 +1223,18 @@ function paintEffects(){
           else sprite(ctx,f.form||kind,0,0,87,!!f.form)
           ctx.restore()
         }
-        burst(t,62,f.form?'#ffbc6b':'#adffff',10)
+        if(!pending)burst(t,62,f.form?'#ffbc6b':'#adffff',10)
         break
     }
     ctx.restore()
   }
+  if(cut)Musou.paint(cut)
 }
 
 function paintLabels(){
   for(const f of fx){
     const {type,x,y,t,data,kind}=f
-    if(f.grouped)continue
+    if(f.grouped||f.age<0)continue
     ctx.save()
     ctx.globalAlpha=clamp((1-t)*3.6)
     if(type==='hit'){
@@ -1260,21 +1249,14 @@ function paintLabels(){
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){
-        const name=elements[data.shield].name+'盾'
-        const text=data.broken?'破盾':data.spent?name+' −'+Number(data.spent.toFixed(2)):'免疫'
+        const text=data.spent?'−'+Number(data.spent.toFixed(2)):'免疫'
         label(text,x-59,y+17-30*t,19,elements[data.shield].color)
       }
       if(type==='rifle')label('−'+enemies[kind].rifle.damage,X(data.x),height,21,'#ffb57a')
-      if(type==='income')label((data>heroes[kind].yield?'双倍 ':'')+'+'+data,x,height-12,24,'#fff0a3')
-      if(type==='heal'){
-        const parts=[]
-        if(data.restored)parts.push('+'+Math.ceil(data.restored))
-        if(data.shield)parts.push('盾 +'+data.shield)
-        label(parts.join('  ')||'护盾已满',x,height,19,'#adffbc')
-      }
-      if(type==='refresh')label('护盾刷新',x-51,y+12-23*t,18,'#ffe484')
-      if(type==='push')label('击退',x+32,y+25-23*t,19,'#83ffdd')
-      if(type==='break')label(kind==='brute'?'狂暴':'破甲',x,y+24-16*t,20,'#ffca75')
+      if(type==='income')label('+'+data+(data>heroes[kind].yield?'!':''),x,height-12,24,'#fff0a3')
+      if(type==='heal'&&data.restored)label('+'+Math.ceil(data.restored),x,height,19,'#adffbc')
+      if(type==='heal'&&data.shield)label('+'+data.shield,x,height,19,'#80faff')
+      if(type==='break'&&kind==='brute')label('狂暴',x,y+24-16*t,20,'#ffca75')
       if(type==='breach')label('−1 ♥',x,y-40*t,32,'#ff8984')
     }
     ctx.restore()
@@ -1309,6 +1291,7 @@ function islandField(g){
     ctx.restore()
   }
   for(const m of g.mobs){
+    if(m.dead)continue
     if(m.links)for(const t of m.links)link(m,t,'#ffce62')
     const c=m.cast
     if(!c)continue

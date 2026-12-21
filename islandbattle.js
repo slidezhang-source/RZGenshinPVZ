@@ -8,8 +8,9 @@
   const sameLane=(g,m)=>g.units.filter(u=>u.hp>0&&m.row===u.row)
   const shielded=u=>u.flame>0||u.shield>0||u.jade>0
   const airWeapon=h=>h.weapon==='bow'||h.weapon==='catalyst'
+  const canHitAir=h=>airWeapon(h)||!!h.antiAir
   function canHit(m,h){
-    return !enemies[m.kind].air||airWeapon(h)
+    return !enemies[m.kind].air||canHitAir(h)
   }
   function detach(u){
     if(u.holder){u.holder.flame=0;u.holder=null}
@@ -157,15 +158,24 @@
   }
   function burst(g,u){
     const h=heroes.raiden
-    if(g.state!=='running'||u?.kind!=='raiden'||u.bursted||!g.units.includes(u)||u.wishes!==h.capacity)return false
+    if(g.state!=='running'||u?.kind!=='raiden'||u.bursted||!g.units.includes(u))return false
     u.bursted=true
-    g.emit('musou',u)
+    const column=u.wishes===h.capacity&&u.col+1<g.stage.cols?u.col+1:null
+    g.emit('musou',u,{column})
     u.hp=0
     detach(u)
     g.units.splice(g.units.indexOf(u),1)
-    for(const m of g.mobs){
-      if(!m.dead&&g.entered(m)&&m.row===u.row&&m.x>=u.x-eps&&m.x<=u.x+h.range+eps)
-        g.hit(m,{damage:h.finisher,element:h.element,amount:h.burstAmount,weapon:h.weapon})
+    // Both passes resolve at the caster's original position. A surviving enemy
+    // in the intersection is eligible for the second, non-applying strike.
+    const targets=g.mobs.filter(m=>!m.dead&&g.entered(m)&&canHit(m,h))
+    const blade={...h,damage:h.finisher,amount:h.burstAmount}
+    for(const m of targets)if(m.row===u.row)g.hit(m,blade,true)
+    if(column!=null){
+      const follow={...blade,amount:0,columnCut:true}
+      for(const m of targets){
+        // Include the rightmost entry line in the last playable column.
+        if(!m.dead&&Math.min(Math.floor(m.x),g.stage.cols-1)===column)g.hit(m,follow,true)
+      }
     }
     return true
   }
@@ -277,7 +287,7 @@
     if(g.mobs.some(s=>s.links?.includes(m)&&!s.dead&&s.linkUntil>g.time&&adjacent(s,m)))damage*=enemies['scout-machine'].protection
     return {...h,damage,armorFactor,armorCap}
   }
-  function afterHit(g,m,h){
+  function afterHit(g,m){
     if(m.dead){
       if(m.partner&&!m.partner.dead){
         m.partner.revenge=revenge.duration
@@ -289,11 +299,6 @@
     if(m.kind==='pyro'&&m.hp<=enemies.pyro.hp/2&&!m.used){
       m.used=true
       begin(g,m)
-    }
-    if(m.markUntil>g.time&&h.element==='electro'&&h.amount>0){
-      m.markUntil=0
-      g.hit(m,{element:'grass',damage:heroes.kirara.bonus,indirect:true})
-      g.emit('sprout',m)
     }
   }
   function breakArmor(g,m){
@@ -456,7 +461,7 @@
       return f.ticks
     })
   }
-  const api={actions,advance,advanceSnow,burst,firework,absorb,detach,canHit,modified,afterHit,breakArmor,sealed,interrupt,burn}
+  const api={actions,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,sealed,interrupt,burn}
   if(typeof module!=='undefined')module.exports=api
   else root.IslandBattle=api
 })(globalThis)
