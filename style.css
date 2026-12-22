@@ -424,6 +424,48 @@ body:is([data-region=inazuma],[data-region=sumeru]) [data-pick] small,body:is([d
   background:rgba(16,32,54,.86);border:1px solid rgba(248,223,171,.78);color:#9ee8ff;box-shadow:0 2px 6px rgba(0,0,0,.42)}
 .airFlag svg{width:13px;height:13px}
 
+/* Primogem producer tag badge (top-right, no conflict with .airFlag) */
+.primoFlag{
+  position:absolute;right:4px;top:5px;z-index:2;
+  display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 4px;border-radius:999px;
+  font:600 11.5px/1.25 var(--sans);letter-spacing:.2px;
+  color:#e8fbff;background:linear-gradient(120deg,rgba(20,62,92,.92),rgba(34,92,118,.92));
+  border:1px solid rgba(137,240,255,.78);box-shadow:0 2px 6px rgba(0,0,0,.38)
+}
+.primoFlag svg{width:12px;height:12px}
+@keyframes primoPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(137,240,255,.0),0 3px 8px #28373830}
+  50%{box-shadow:0 0 0 4px rgba(137,240,255,.85),0 0 22px rgba(248,223,171,.75)}
+}
+[data-pick].primoPulse{animation:primoPulse .7s ease-in-out 2;border-color:#9cf4ff}
+
+/* No-primogem-producer confirmation layer inside #modal.teamPanel */
+#teamWarn{
+  position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:24px;
+  border-radius:8px 30px;background:rgba(10,25,38,.70)
+}
+#teamWarn .warnCard{
+  width:min(540px,92%);padding:26px 32px 24px;text-align:center;color:var(--ink);
+  border:1.5px solid #e6c680;border-radius:8px 24px;
+  background:radial-gradient(ellipse at 50% 0,#fffdf6,#f4efe2 72%,#e8e0cc);
+  box-shadow:0 20px 60px rgba(4,14,26,.55),inset 0 0 0 4px rgba(255,250,235,.6)
+}
+#teamWarn h3{margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font:700 24px/1.25 var(--serif);letter-spacing:2px;color:#7a441f}
+#teamWarn h3 svg{width:24px;height:24px}
+#teamWarn p{margin:0 0 22px;font-size:18px;line-height:1.6;color:#394f59;text-wrap:balance}
+#teamWarn .warnActions{display:flex;justify-content:center;gap:14px}
+#teamWarn button{height:48px;min-width:148px;padding:0 22px;border-radius:6px 14px;font-size:18px;font-weight:600;letter-spacing:1.5px}
+#teamWarn button.warnBack{
+  color:#2e2214;border:1.5px solid #e2be79;
+  background:linear-gradient(118deg,#fff4d1,#e5b96b);
+  box-shadow:inset 0 0 0 2.5px #f6e1b2,0 4px 12px rgba(32,46,54,.2)
+}
+#teamWarn button.warnGo{
+  color:#465b66;border:1px solid #bdb39c;background:rgba(255,253,245,.65)
+}
+#teamWarn button.warnGo:hover{background:#fffcf3;border-color:#9a7a48;color:var(--ink)}
+
 /* Weighted Footer */
 .footerNav,.footerAct{gap:10px}
 .footerNav button{min-width:auto;height:46px;padding:0 18px;font-size:17px;letter-spacing:1px;
@@ -526,6 +568,13 @@ body[data-hud=narrow] [data-guard] .guardTag{font-size:15px;padding:2px 8px 2px 
 body[data-hud=narrow] [data-guard] .guardTag svg{width:15px;height:15px}
 body[data-hud=narrow] .airFlag{width:30px;height:30px;right:6px;top:6px}
 body[data-hud=narrow] .airFlag svg{width:18px;height:18px}
+body[data-hud=narrow] .primoFlag{font-size:15px;padding:2px 8px 2px 6px;right:6px;top:6px}
+body[data-hud=narrow] .primoFlag svg{width:16px;height:16px}
+body[data-hud=narrow] #teamWarn .warnCard{width:min(760px,90%);padding:30px 38px}
+body[data-hud=narrow] #teamWarn h3{font-size:30px}
+body[data-hud=narrow] #teamWarn h3 svg{width:30px;height:30px}
+body[data-hud=narrow] #teamWarn p{font-size:23px;margin-bottom:26px}
+body[data-hud=narrow] #teamWarn button{height:76px;min-width:210px;font-size:24px}
 body[data-hud=narrow] .teamPanel footer{margin-top:14px}
 body[data-hud=narrow] .footerNav button{height:74px;font-size:22px;padding:0 22px}
 body[data-hud=narrow] #confirmTeam{height:78px;min-width:260px;font-size:25px}

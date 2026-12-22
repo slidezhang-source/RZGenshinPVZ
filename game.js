@@ -491,8 +491,26 @@ function showIntel(){
   }
   tabs.firstChild.click()
 }
+function hasPrimoTag(id){return !!heroes[id]?.tags?.includes('原石')}
+function hideTeamWarn(){$('teamWarn')?.remove()}
+function showTeamWarn(onProceed,onAdjust){
+  hideTeamWarn()
+  const names=game.pool.filter(hasPrimoTag).map(id=>heroes[id].name).join('、')
+  const wrap=document.createElement('div')
+  wrap.id='teamWarn'
+  wrap.setAttribute('role','alertdialog')
+  wrap.setAttribute('aria-modal','true')
+  wrap.innerHTML='<div class="warnCard"><h3>'+gem+'未选择原石生产角色</h3>'+
+    '<p>当前出战阵容没有带「原石」标签的角色（'+names+'），战斗中将没有能生产原石的角色。是否仍要出战？</p>'+
+    '<div class="warnActions"><button type="button" class="warnBack">返回调整</button><button type="button" class="warnGo">仍要出战</button></div></div>'
+  wrap.querySelector('.warnBack').onclick=()=>{hideTeamWarn();onAdjust?.()}
+  wrap.querySelector('.warnGo').onclick=()=>{hideTeamWarn();onProceed()}
+  wrap.onclick=e=>{if(e.target===wrap){hideTeamWarn();onAdjust?.()}}
+  $('modal').append(wrap)
+  wrap.querySelector('.warnBack').focus()
+}
 function openModal(mode){
-  hideTip();hideInspector()
+  hideTip();hideInspector();hideTeamWarn()
   $('modal').dataset.mode=mode
   $('modal').classList.toggle('teamPanel',mode==='team')
   $('modal').classList.toggle('catalog',mode==='codex')
@@ -576,6 +594,7 @@ function showTeam(button){
     pick.dataset.region=unitRegion(id)
     pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
+    if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
     if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
     pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
     pick.onclick=()=>{
@@ -645,7 +664,7 @@ function showTeam(button){
     draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
     refresh()
   },'secondary',fAct)
-  const confirm=button('确认出战',()=>{
+  const commitTeam=()=>{
     const err=game.chooseTeam(draft,guardChoice)
     if(err)return say(err)
     editingTeam=false
@@ -653,6 +672,27 @@ function showTeam(button){
     buildCards()
     closeModal()
     update()
+  }
+  const confirm=button('确认出战',()=>{
+    const poolHasPrimo=game.pool.some(hasPrimoTag)
+    const draftHasPrimo=draft.some(hasPrimoTag)
+    if(poolHasPrimo&&!draftHasPrimo){
+      showTeamWarn(commitTeam,()=>{
+        regionSel='all';regionSelect.value='all'
+        elSel=null;airOnly=false
+        for(const fb of elBtns)fb.setAttribute('aria-pressed','false')
+        applyFilters()
+        for(const b of $('pool').querySelectorAll('[data-pick]')){
+          if(!hasPrimoTag(b.dataset.pick))continue
+          b.classList.remove('primoPulse')
+          void b.offsetWidth
+          b.classList.add('primoPulse')
+          setTimeout(()=>b.classList.remove('primoPulse'),1500)
+        }
+      })
+      return
+    }
+    commitTeam()
   },'',fAct)
   confirm.id='confirmTeam'
   function refresh(){
@@ -720,7 +760,10 @@ document.addEventListener('keydown',e=>{
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
   if(e.code==='Space'||e.key==='Escape'){
     e.preventDefault()
-    if(modal){if(['pause','levels','codex','intel'].includes(modal))closeModal()}
+    if(modal){
+      if(e.key==='Escape'&&$('teamWarn')){hideTeamWarn();return}
+      if(['pause','levels','codex','intel'].includes(modal))closeModal()
+    }
     else if(e.code==='Space')start()
     else if(selected){selected=null;pendingRemove=null;until=0}
     else if(inspectedUnit){hideInspector()}
@@ -824,4 +867,48 @@ function frame(now){
   }
   requestAnimationFrame(frame)
 }
-reset();requestAnimationFrame(frame)
+function stageBackgroundUrl(s){
+  if(s.region==='sumeru')return s.scene==='desert'?'assets/sumeru/desert.webp':'assets/sumeru/forest.webp'
+  if(s.region==='liyue')return 'assets/harbor.png'
+  if(s.region==='inazuma')return 'assets/inazuma.png'
+  return 'assets/meadow.png'
+}
+function trackLoading(){
+  const loader=$('loader'),fill=$('loaderFill'),text=$('loaderText')
+  if(!loader)return
+  const bg=new Image()
+  bg.src=stageBackgroundUrl(stage)
+  const items=[...new Set([...preloadImages,...battleImages.values(),bg])]
+  const totalCount=items.length
+  let done=0,finished=false
+  const render=pct=>{
+    if(fill)fill.style.width=pct+'%'
+    if(text)text.textContent=pct>=100?'资源加载完成':'正在加载战场资源… '+pct+'%'
+  }
+  const finish=()=>{
+    if(finished)return
+    finished=true
+    clearTimeout(guard)
+    render(100)
+    paintCards()
+    if(modal==='team')paintTeam()
+    draw(game,selected,hover,0,idle)
+    loader.classList.add('done')
+    setTimeout(()=>{loader.hidden=true},400)
+  }
+  const tick=()=>{
+    done++
+    const pct=Math.min(100,Math.round(done/Math.max(1,totalCount)*100))
+    render(pct)
+    if(done>=totalCount)finish()
+  }
+  const guard=setTimeout(finish,12000)
+  for(const img of items){
+    if(img.complete)tick()
+    else{
+      img.addEventListener('load',tick,{once:true})
+      img.addEventListener('error',tick,{once:true})
+    }
+  }
+}
+reset();trackLoading();requestAnimationFrame(frame)
