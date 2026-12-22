@@ -386,8 +386,8 @@ function rulePages(){
   const slots=Math.min(game.pool.length,stage.teamSize)
   const basics=tactics+'<p>先选角色，再点战场空格部署。开战 '+stage.firstWaveDelay+' 秒后出现第一波敌人。敌人越过左边界 1 格扣 1 点生命，漏掉 '+stage.lives+' 只即失败。移除角色不返还原石。</p>'+
     '<p>常驻攻击角色（甘雨除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
-    '<p>首波逐只入场，间隔至少 '+stage.pacing.cycle+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
-    (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+stage.pacing.cycle+' 秒。</p>':'')+
+    '<p>首波逐只入场，间隔至少 '+(stage.pacing.setupGap??stage.pacing.cycle)+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
+    (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+(stage.pacing.rushLaneGap??stage.pacing.cycle)+' 秒。</p>':'')+
     '<p>每 '+stage.incomePeriod+' 秒获得 '+stage.income+' 原石，后续每波补给 '+stage.waveBonus+' 原石。</p>'+
     (guardian?'<p><b>守护 · '+guardian.name+'</b>　敌人抵达左边界时触发，每路 '+guardian.uses+' 次。</p>':'')+
     '<p>'+(stage.guardians.length?'守护不占出战位。　':'')+(slots>1?'1～'+slots:'1')+' 选角　 R 移除　 右键取消　 空格开战或暂停</p>'

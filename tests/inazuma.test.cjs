@@ -38,12 +38,12 @@ test('全部 15 种稻妻敌人按设计首次入场，每关推荐角色均已�
     const g=new Game(undefined,()=>.5,l)
     assert.equal(g.chooseTeam(l.recommended,l.guardians.at(-1)),undefined)
     g.start()
-    while(g.time<40.01){
+    while(g.time<51.01){
       const prev=g.spawned
       g.tick(1/60)
       if(prev!==g.spawned)events.push([Math.round(g.time),g.mobs.at(-1).row,g.mobs.at(-1).kind])
     }
-    assert.deepEqual(events,l.waves[0].slice(0,3).map(([t,r,k])=>[24+t,r,k]))
+    assert.deepEqual(events,l.waves[0].slice(0,3).map(([t,r,k])=>[l.firstWaveDelay+t,r,k]))
   }
 })
 test('飘浮灵无视地面拦截与无对空能力的攻击，行秋的飞剑穿过它，弓箭入场后才能命中',()=>{

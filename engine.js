@@ -378,12 +378,13 @@
         return
       }
       // Lock the next gap at entry. A delay shifts the rest of the queue too.
-      const {cycle,rushLimit}=this.stage.pacing
+      const {cycle,rushLimit,crowdLimit=this.stage.rows,rushRecover=cycle}=this.stage.pacing
+      const grouped=group!=null
       // Finish short groups on defended lanes, then restore the normal recovery threshold.
-      const limit=group!=null&&next[3]===group?rushLimit:this.stage.rows
+      const limit=grouped&&next[3]===group?rushLimit:(grouped?crowdLimit:this.stage.rows)
       const defended=this.units.some(u=>u.row===next[1]&&heroes[u.kind].damage>0)
       const recover=!defended||this.mobs.length>=limit
-      this.nextSpawnAt=this.time+Math.max(next[0]-offset,recover?cycle:0)
+      this.nextSpawnAt=this.time+Math.max(next[0]-offset,recover?(grouped?rushRecover:cycle):0)
     }
     scheduleWave(){
       const p=this.stage.pacing
