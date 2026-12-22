@@ -231,6 +231,13 @@
     natural:[25,31], remaining:[.50,.65], checkAfter:4.01, buffer:2,
     finalTimeout:45, warning:heroes.ember.cooldown
   }
+  const latePacing={
+    ...pacing,
+    setupGap:11, earlyGap:5.5,
+    rushGap:0.7, rushLaneGap:3, rushHeavyGap:1.2,
+    rushLimit:16, crowdLimit:12, rushRecover:3,
+    natural:[28,34]
+  }
   // Preserve the scripted order and lanes. Group times are earliest entry times.
   const kinds={s:'scout',g:'guard',r:'rock',b:'brute',f:'musketeer',m:'cicinMage',h:'hammer',c:'cryoGunner',
     j:'jintou',t:'hitsuke',k:'kikou',p:'pyro',w:'hydro',i:'cryo',a:'anemo',e:'electro',d:'dendro',o:'geo',
@@ -248,16 +255,22 @@
   function rush(step,groups,codes){
     return wave(step,groups,codes).map(([time,row,kind])=>[time,row,kind,time/step])
   }
-  function stagger(wave,setup){
-    const {cycle,minGap,rushGap,heavy}=pacing
+  function stagger(wave,setup,p=pacing){
+    const {cycle,minGap,rushGap,heavy}=p
+    const setupGap=p.setupGap??cycle
+    const earlyGap=p.earlyGap??minGap
+    const rushLaneGap=p.rushLaneGap??cycle
+    const rushHeavyGap=p.rushHeavyGap??minGap
     let last=-Infinity,lastHeavy=-Infinity,previousGroup
     const lanes=[]
     return wave.map(([earliest,row,kind,group])=>{
       const strong=heavy.includes(kind)
       const grouped=group!=null
-      const gap=setup?cycle:grouped&&group===previousGroup?rushGap:minGap
-      last=Math.max(earliest,last+gap,(lanes[row]??-Infinity)+cycle,
-        strong?lastHeavy+(grouped?minGap:cycle):0)
+      const gap=setup?setupGap:grouped?(group===previousGroup?rushGap:minGap):earlyGap
+      const laneGap=grouped?rushLaneGap:cycle
+      const heavyGap=grouped?rushHeavyGap:cycle
+      last=Math.max(earliest,last+gap,(lanes[row]??-Infinity)+laneGap,
+        strong?lastHeavy+heavyGap:0)
       lanes[row]=last
       if(strong)lastHeavy=last
       previousGroup=group
@@ -291,97 +304,97 @@
       rush(14,'b1g3b5g2s4 r2g1s5g4s3 r4s2b3g1g5 r3g5b1s4s2'),
       rush(14,'r3g1b2g4r5 b5s1r3g4g2 r1g3b5s2r4 b4s5r2g3g1 r2g4b1s5g3 r3b1')]]
   ]
-  // The harbor has its own wave progression.
+  // The harbor has its own wave progression: calm opening, heavy late surges.
   const harbor=[
     ['港口枪声',350,[
-      wave(5,'f3 s2s4 s1s5 g3 s2s4'),
-      wave(4,'g2 f4 s3s5 s1g3 s2s4 s5'),
-      wave(4,'f1f5 g3 s2s4 g1g5 s3 f2s4 s1s5')]],
+      wave(11,'f3 s2 s4 s1 g5'),
+      wave(6,'g2 f4 s3 g1 s5 f2 s4'),
+      rush(7,'f1g2s3f4g5 g1f3g4s2f5 f1g3f5g2g4s3')]],
     ['紫灯引路',350,[
-      wave(5,'m3 s1s5 s2s4 g1 s3s5'),
-      wave(4,'g1s4 m2 s3s5 f4 s1g5 s2s3'),
-      wave(4,'m4g2 f1s5 g3 s2s5 g4 s1s3 f5 s2s4')]],
+      wave(11,'m3 s1 s5 g2 s4'),
+      wave(6,'g1 m2 f4 s3 g5 s2 f1'),
+      rush(7,'m1g2f3m4g5 f1m3g4f2g5 m1f2g3m4f5g1')]],
     ['雷霆重卫',400,[
-      wave(5,'h3 s2s4 s1s5 g2 s3s4'),
-      wave(4,'g1g5 h2 s3f4 s1s2 g5 s4s5'),
-      wave(4,'m3g4 s1s5 h4 g2s3 f1f5 s2s4 g3 s1s5')]],
+      wave(11,'h3 s2 s4 g1 s5'),
+      wave(6,'g1 h2 f4 s3 m5 g2 s4'),
+      rush(7,'h1g2f3m4h5 m1h2g3f4g5 h1f2m3h4f5g3')]],
     ['寒潮登岸',400,[
-      wave(5,'c2 s3s4 s1s5 g4 s2s3'),
-      wave(4,'g1h3 f5 s2s4 m4 s1s3 g2s5'),
-      wave(4,'c5g1 s2f3 g4 s1s5 h2 s3s4 g1g5 f2s4')]],
+      wave(11,'c2 s3 s5 g4 s1'),
+      wave(6,'g1 h3 f5 c2 m4 s3 g5'),
+      rush(7,'c1g2h3f4m5 h1c2f3g4h5 c1f2m3h4c5g2f4')]],
     ['栈桥伏击',400,[
-      wave(4,'f1s3m5 s2s4 g1 s3s5 g4'),
-      wave(4,'h2g4 s1f3 s5 m1 s2s4 g5'),
-      rush(12,'b3f2s4g1 g3s5m4f1 f4g2s5 b1f3g5'),
-      rush(12,'c3f1g5s2 m2f4g3s1 h5g2f3g4 b1s3f5 g1h4')]],
+      wave(11,'f3 s2 m5 g1 s4'),
+      wave(6,'h2 g4 f1 m3 s5 c2 g1'),
+      rush(7,'b1f2c3m4g5 h1g2b3f4r5 r1m2c3h4b5f3'),
+      rush(6,'c1b2h3f4m5r3 r1m2c3b4h5f2 h1c2r3b4m5f1 b1h2r3c4m5f4r2')]],
     ['双盾压境',425,[
-      wave(4,'h2s4 s1c5 s3 g4 f1s2'),
-      wave(4,'f3m4 g1g5 s2s3 h1 s4s5 g2'),
-      rush(12,'r4f1g5s2 h3g4f2s1 m2s3g1 f5g2g4'),
-      rush(14,'h1g2c4f3s5 m5f1g4s2g3 r3g5h2f1s4 b3f1g2c5g4')]],
+      wave(11,'h2 c4 s1 g5 f3'),
+      wave(6,'f3 m4 r1 h5 g2 c3 s4'),
+      rush(7,'r1h2c3m4b5 b1r2f3h4c5 m1c2r3b4h5r2'),
+      rush(6,'h1r2c3m4b5f1 c1b2h3r4f5m2 r1c2b3h4m5f3 b1h2c3r4f5m1c4 r2h3b4c5m1')]],
     ['群莹夜袭',450,[
-      wave(4,'m2s3m4 s1s5 f3 g1g5 s2s4'),
-      wave(4,'h1g5 s3s4 m3 f2f5 s1g4 s2s5'),
-      rush(12,'r2g3m5s4 m1f5g2s3 h4s1g5f2 m3g4s2 f3g1'),
-      rush(14,'c3g1b2s5f4 m1g3m5f2g4 b4g5h2s1f3 r5f4m3g2s1 b5g3m1g4')]],
+      wave(11,'m2 s4 f1 g3 c5'),
+      wave(6,'h1 m3 r5 b2 f4 c1 g3'),
+      rush(7,'m1c2h3r4b5 m1f2b3c4m5 r1h2m3f4b5c3'),
+      rush(6,'c1m2h3b4r5m3 m1b2r3c4h5f2 r1m2c3b4h5m4 b1h2m3r4c5f1 m2c3h4b5r1f3')]],
     ['千帆拒敌',475,[
-      wave(4,'f1c3s5 s2m4 g1g5 h2 s3s4'),
-      wave(4,'b2f4 s1g3g5 h4 f2s3 m1 s4s5'),
-      wave(3,'r3 h1h5 g2f4 s1s5 m3 s2g4 s3s5'),
-      rush(14,'c1f5b4g3s2 m2g1h5f3g4 r3f2b1g5s4 r3f1g4m5'),
-      rush(14,'h2f1c4g5r3 r3g2b5f4g1 m1f3m5g4r2 h2f5b1g3g4 r4g3c2f1g5 r4b1f3')]],
+      wave(11,'f1 c3 g5 m2 h4'),
+      wave(6,'b2 h4 c1 m3 r5 f2 g4'),
+      rush(7,'r1h2c3m4b5 f1c2b3h4r5 m1r2h3c4b5f3'),
+      rush(6,'c1b2h3m4r5f2 r1c2m3b4h5f3 h1r2c3b4m5f1 b1h2r3c4m5f4r2'),
+      rush(6,'h1c2b3r4m5f1 r1b2c3h4m5f2 m1h2r3c4b5f3 c1r2b3h4m5f4 b1h2c3r4m5f5 h1r2c3b4m5f1c4')]],
     ['璃月守望',500,[
-      wave(4,'h2c3f4 g1g5 s2m4 g3 s1s5'),
-      wave(3,'m1b3m5 g2g4 s1f5 h3 s2g4 f1s3 g5'),
-      wave(3,'r1c4 h2f5 g3 s1s4 m2 b5 f3g4 s1s2s5'),
-      rush(14,'b1f5b3g2s4 m2g1h4f3g5 r2s5c3g4f1 h2f4r5g1s3 r5g2m1f4'),
-      rush(14,'c1f2h3g5r4 r4g3m2f1g5 r5g2b3f4r1 h1f3m4g5g2 c5f4r2g1b3 r3f5h2g4g1 b5g1m3f2r4')]]
+      wave(11,'h2 c3 m4 r1 b5'),
+      wave(6,'m1 b3 h5 c2 r4 f1 g3'),
+      rush(7,'r1c2h3m4b5 b1h2r3c4m5f2 h1m2c3r4b5f3'),
+      rush(6,'b1c2h3m4r5f1 m1b2r3c4h5f2 r1h2c3b4m5f3 c1r2h3m4b5f4 h1m2b3c4r5f5 b1c2h3r4m5f2'),
+      rush(6,'c1h2r3b4m5f1 r1m2c3h4b5f2 b1c2h3r4m5f3 h1r2b3c4m5f4 m1h2c3r4b5f5 c1b2r3h4m5f1h3 r1c2b3h4m5f2b4 r2h3c4b5m1f3')]]
   ]
-  // Narukami approach: introduce one counter at a time, then combine them.
+  // Narukami approach: calm opening, dense late armored/air/twin-samurai surges.
   const islands=[
     ['离岛刀光',425,[
-      wave(8,'j3 s2 s4 s1 s5 j2 j4'),
-      wave(5,'j1 s3 j5 g2 s4 j3 s1 s5 j2'),
-      wave(5,'g3 j2 j4 s1 s5 j3 g2 j1 j5 s4 j2 j4')]],
+      wave(11,'j3 s2 s4 g1 s5'),
+      wave(6,'j1 g3 j5 s2 g4 j2 s3'),
+      rush(7,'j1g2j3s4j5 g1j2g3j4j5 j1j2g3j4s5j3')]],
     ['宿场暗火',450,[
-      wave(8,'k3 s1 s5 j2 j4 t3 s2 s4'),
-      wave(5,'t1 k5 s3 j4 k2 t5 g1 j3 s2 s4'),
-      wave(4,'k2 j3 k4 t1 t5 j2 s4 k3 j1 j5 t4 g2 s3')]],
+      wave(11,'k3 s1 j4 t2 s5'),
+      wave(6,'t1 k5 j3 g2 k4 t2 j1'),
+      rush(7,'k1j2t3k4j5 t1k2j3g4t5 k1t2j3k4j5t3')]],
     ['绀田浮灯',450,[
-      wave(8,'p3 w2 s4 s1 s5 j2 p4 w3'),
-      wave(5,'j1 w1 k5 p2 s3 p4 t5 j3 w5 p1'),
-      wave(4,'k3 w3 j1 p5 t4 j2 w2 p3 k5 w4 j4 p1 k2 p5')]],
+      wave(11,'p3 w2 s4 j1 s5'),
+      wave(6,'j1 w3 k5 p2 t4 w1 j3'),
+      rush(7,'k1p2w3j4t5 p1w2k3t4j5 w1k2p3j4t5p2')]],
     ['镇守之森',475,[
-      wave(8,'i2 a4 s3 j4 s1 s5 p3 w2 k1'),
-      wave(5,'a1 j1 i5 k3 t2 w3 p4 j5 i2 a4 s4'),
-      wave(4,'i3 t3 a2 j2 a4 k4 p5 w1 j1 i4 p3 j5 k2 w5 i1')]],
+      wave(11,'i2 a4 j3 p1 w5'),
+      wave(6,'a1 i3 k5 t2 w4 p1 j3'),
+      rush(7,'i1a2k3t4p5 a1w2i3j4k5 p1t2a3i4w5k2')]],
     ['雷樱伏流',475,[
-      wave(8,'e3 d1 s5 j4 k2 p5 w4 i2 e1'),
-      wave(4,'j2 d2 t4 e3 i1 k5 a3 j3 p5 e2 w4'),
-      rush(12,'e1k3d5j2 i4t2p3j5 a1e4k5 j1w3d2p4'),
-      rush(14,'k2e3j4d1p5 a5i4j2w3 t1j5k3e2d4 p3w1j4i2 e5k1t3')]],
+      wave(11,'e3 d1 j4 k2 p5'),
+      wave(6,'j2 d4 t1 e3 i5 k2 a4'),
+      rush(7,'e1k2d3t4p5 a1e2i3w4j5 d1t2e3k4p5a2'),
+      rush(6,'k1e2d3i4a5p2 t1a2e3w4j5d3 p1k2e3i4d5a1 e1t2k3w4a5p3 d1j2e3k4i5a4')]],
     ['荒海铁阵',500,[
-      wave(8,'o3 s2 s4 j1 k5 v3 p4 e2 d1'),
-      wave(4,'v2 k4 o1 j5 i3 v4 w2 a5 j3 t1 o5'),
-      rush(12,'v3p2e4j1 o5k3a4j2 v1w3i2d5 j4o3k2e1'),
-      rush(14,'v2a4o3p1k5 j4v5w2i3e1 o1k4v3d2j5 a2e3p5v1 k1j2w4o5i3')]],
+      wave(11,'o3 j1 v4 p2 d5'),
+      wave(6,'v2 k4 o1 i3 e5 v4 a2'),
+      rush(7,'v1o2k3p4d5 o1v2e3a4j5 v1k2o3i4t5e2'),
+      rush(6,'v1o2a3e4d5k2 k1v2o3i4p5t3 o1v2e3a4k5d1 v1p2o3k4w5i3 o1v2d3a4e5k4')]],
     ['鸣神机雷',500,[
-      wave(8,'n3 j3 s1 k5 s2 s4 y3 e4 i2 p1'),
-      wave(4,'y2 j4 n3 v3 e1 o5 d2 w3 y4 k1 j5'),
-      rush(14,'n2j3y5o4p1 v2w3e5k4 y1d4j2a3 n5v4i3e2k1'),
-      rush(14,'v2n3o1v4i5 y2n4k5v3e1 v4o3n2y1p5 y4v3e5k2t1 v3n2o5v1i4 y3k2d4')]],
+      wave(11,'n3 y1 v4 e2 p5'),
+      wave(6,'y2 n4 v1 o3 e5 d2 y4'),
+      rush(7,'v1n2y3o4e5 y1v2k3p4a5 n1y2v3d4i5o2'),
+      rush(6,'v1y2n3o4e5k1 y1v2o3n4d5p2 n1v2y3a4i5w3 v1n2y3o4k5t4 y1v2n3e4p5d1 v2y3o4n5k1i4')]],
     ['踏鞴烽烟',525,[
-      wave(8,'j3 s2 k4 i1 p5 l3 w2 e4 j1 o5'),
-      wave(5,'z2 n4 j3 d5 k1 y4 w3 i2 l5 a1 j4'),
-      wave(4,'v3 e2 k4 a1 l1 w4 p5 n2 z3 j2 o4 t5 y2'),
-      rush(14,'z3e2j4o1k5 n4v5i3w1 l2p3d5j1k4 y3n2e4o5 z4j2w3i1'),
-      rush(14,'l3a2k1o5v4 v3n4p2i5v1 z3n2w1t4k5 y1e5o3n2v4 l5w3j1t4v2 v5p2i4e1 z2v4n3')]],
+      wave(11,'l3 z1 v4 y2 n5'),
+      wave(6,'z2 l4 v1 y3 n5 o2 e4'),
+      rush(7,'v1l2y3n4o5 z1v2n3y4e5 l1o2v3z4p5y2'),
+      rush(6,'l1z2v3y4n5o1 v1y2l3n4z5e2 n1v2o3y4l5p3 z1v2y3n4o5k4 l1v2z3y4n5d1'),
+      rush(6,'l1z2v3y4n5o1 y1v2l3n4z5e2 v1o2y3l4n5p3 z1v2n3y4o5k4 l1z2y3v4n5a1 v1y2o3z4l5i2 n1l2z3v4y5d3')]],
     ['双刃鸣神',550,[
-      wave(8,'j3 e4 i2 k1 p5 v3 w4 d2 n1 j5'),
-      wave(4,'o1 y3 n2 j4 k5 v2 a1 e4 p3 i5 j1 w2'),
-      wave(4,'n4 v3 e2 o5 k1 y4 i3 t5 a2 j2 v1 p4 w3 j5'),
-      rush(12,'l2z3i5p1j4 n3v2o4k5v1 y2a5w3d4n1 l4z5k3e2p1 v4n5j1o3i2'),
-      rush(12,'v3n2o1v4i5 l3z4p2j5o1 v3n4e2y5t1 v4o3k5a2v1 l1z2i5p3n4 v1n2w5o3v4 l4z5k3t2p1 y4v2e3')]]
+      wave(11,'l3 z1 v4 y2 o5'),
+      wave(6,'y1 v3 n5 l2 z4 o1 e3'),
+      rush(7,'l1z2v3y4n5 o1v2l3z4y5e2 v1n2l3z4o5y3'),
+      rush(6,'l1z2v3y4n5o1 y1l2z3v4e5a2 v1n2l3z4o5p3 l1z2y3v4n5k4 v1l2z3o4y5d1 n1y2l3z4v5i2'),
+      rush(6,'l1z2v3y4n5o1 v1y2l3z4o5e2 n1l2z3v4y5p3 l1z2o3y4v5d4 v1n2l3z4y5a1 l1z2y3n4v5i2 o1l2z3v4y5k3 v1y2l3z4n5p4')]]
   ]
   const tactics=[
     ['刀光亮起，给前排套盾。挡住突进会震晕阵刀番。','thoma','jean','klee'],
@@ -397,52 +410,52 @@
   // Chapter-local alphabet keeps two-character lane entries unambiguous.
   const sumeruKinds={'s':'scout','g':'guard','c':'sporeLeaf','a':'stretchGale','f':'stretchFlare','w':'sporeTide','r':'stretchStone','e':'stretchVolt','v':'sporeGale','h':'galeHuntress','p':'scorchNarrator','d':'leafDancer','m':'stoneEnchanter','b':'boneSerpent','j':'boneVulture','q':'boneScorpion','k':'boneCroc','t':'boneFang'}
   const sumeruWave=(step,line)=>wave(step,line,sumeruKinds)
-  const sumeruRush=line=>rush(14,line,sumeruKinds)
+  const sumeruRush=(step,line)=>rush(step,line,sumeruKinds)
   const sumeru=[
     ['林间初芽',475,[
-      sumeruWave(8,'c3 s2 s4 s1 s5 g3 s4'),
-      sumeruWave(5,'s2 c3 c4 s1 g5 c2 s4 g1 c5'),
-      sumeruWave(5,'a2 c4 s1 g3 c5 s2 c1 g4 s5 c3 s2')]],
+      sumeruWave(11,'c3 s2 a4 s1 g5'),
+      sumeruWave(6,'s2 c3 a4 g1 c5 a2 s4'),
+      sumeruRush(7,'a1c2g3a4c5 c1a2g3c4a5 a1c2a3g4c5a2')]],
     ['莲池余火',475,[
-      sumeruWave(8,'f3 s2 c4 a1 s5 c2 a4'),
-      sumeruWave(5,'a2 f4 c3 a5 s1 c2 f3 a1 c4'),
-      sumeruWave(5,'w4 f3 a2 c5 a1 f4 c2 a3 f5 c1 a4 c3')]],
+      sumeruWave(11,'f3 s2 c4 a1 w5'),
+      sumeruWave(6,'a2 f4 w3 c1 a5 f2 s4'),
+      sumeruRush(7,'f1a2w3c4f5 w1f2a3c4w5 f1w2c3a4f5w2')]],
     ['菌岩回响',500,[
-      sumeruWave(8,'r2 c3 a4 f1 w5 a3 c1 f4'),
-      sumeruWave(5,'r4 a3 w4 f1 c5 r2 a5 f3 w1 c2'),
-      sumeruWave(5,'e4 r3 c1 a5 f2 w3 f4 a1 r5 w2 a3 c4 e2')]],
+      sumeruWave(11,'r2 c3 a4 f1 e5'),
+      sumeruWave(6,'r4 e2 w3 f1 c5 r2 a4'),
+      sumeruRush(7,'r1e2f3w4c5 r1f2e3a4r5 w1r2e3f4r5c2')]],
     ['飞隼越林',500,[
-      sumeruWave(8,'v3 a2 e4 c1 f5 r3 w2 a4'),
-      sumeruWave(5,'a1 e3 v4 f5 r2 w3 c1 a4 v5 e2'),
-      sumeruWave(5,'h2 a4 r3 c1 v5 f2 e3 w4 a1 f5 r4 c3'),
-      sumeruRush('a2v3c5 f4e1w2r3 h5c4a1v2 e3w1f5a4')]],
+      sumeruWave(11,'v3 a2 e4 h1 r5'),
+      sumeruWave(6,'h2 r4 v1 e3 f5 w2 a4'),
+      sumeruRush(7,'h1r2v3e4f5 w1h2r3a4e5 r1v2h3w4f5e2'),
+      sumeruRush(6,'h1r2e3v4f5w2 r1h2f3v4a5e3 w1r2h3e4f5v1 h1r2v3e4a5f3')]],
     ['赤沙密契',525,[
-      sumeruWave(8,'p4 a3 c2 f5 e1 r3 h2 w5'),
-      sumeruWave(5,'h3 e2 p5 f4 v1 r2 a3 w5 c4 h1'),
-      sumeruWave(5,'d3 c2 a4 w1 f5 h2 e4 p3 v1 r5 c4 a2'),
-      sumeruRush('d2a3c5f1 p4v2w3a5 r1c3h5e2 d4f2v1w3 a5e4c2')]],
+      sumeruWave(11,'p4 d2 r1 h5 a3'),
+      sumeruWave(6,'h3 p5 d2 r4 e1 f3 v5'),
+      sumeruRush(7,'p1d2h3r4e5 d1p2r3f4w5 h1p2d3v4r5e2'),
+      sumeruRush(6,'p1d2h3r4e5f2 d1p2r3h4v5w3 h1d2p3r4f5a1 r1p2d3h4e5v3 p1h2d3r4w5f4')]],
     ['风廊伏击',525,[
-      sumeruWave(8,'m3 c4 v2 f1 a5 h4 e2 d1 w5'),
-      sumeruWave(5,'e5 m2 f4 a3 h1 c5 p4 r3 v2 w1'),
-      sumeruWave(5,'s1 c2 e3 a4 b5 d2 h4 r1 p3 v5 f2'),
-      sumeruRush('m3c4a2w1 h5e3v4d2 b1f4c5a3 p2w4e1v3 d5a4c3r2')]],
+      sumeruWave(11,'m3 b1 h4 p5 d2'),
+      sumeruWave(6,'b5 m2 d4 h1 p3 r5 v2'),
+      sumeruRush(7,'m1b2p3d4h5 b1m2r3h4v5 p1d2m3b4e5r2'),
+      sumeruRush(6,'m1b2p3d4h5r1 b1m2d3p4v5h2 p1r2m3b4h5d3 m1b2h3p4d5e4 b1m2p3r4d5h1')]],
     ['赤羽与雷棘',550,[
-      sumeruWave(8,'j2 a3 c4 h5 f1 v3 m4 w1 p2'),
-      sumeruWave(5,'b5 e3 r2 j1 a4 d3 c5 p4 w2 h1'),
-      sumeruWave(5,'q4 v3 h2 f5 c1 m3 w4 a2 j5 e1 d3'),
-      sumeruRush('b3a4c1f2 h5v2d4w1 q3e5c2a4 p1w3j5v4 m2c3a1e4 d5f3v2')]],
+      sumeruWave(11,'j2 q4 m1 b5 p3'),
+      sumeruWave(6,'q4 j2 m5 b1 p3 d5 h2'),
+      sumeruRush(7,'q1j2m3b4p5 b1q2d3j4h5 m1b2q3j4p5d2'),
+      sumeruRush(6,'q1j2m3b4p5d1 m1q2b3j4h5r2 b1p2q3m4j5d3 q1b2j3m4p5h4 m1q2d3b4j5r1 q1j2m3b4p5h2')]],
     ['裂颚潮痕',550,[
-      sumeruWave(8,'e3 h4 c2 a5 q1 w3 f4 j5 v2'),
-      sumeruWave(5,'k3 c4 v1 a5 d2 f3 b4 e5 w2 h1'),
-      sumeruWave(5,'j4 e3 a1 q2 c5 d3 v4 h1 k5 w3 f2 p4'),
-      sumeruRush('m3c1v4a5 q2w3e5h4 j1f2a4d3 k5c2v1w4 b3e4h2f5'),
-      sumeruRush('k2a3c4v5 p1w3f4d5 b2c1q3a4 m5e2v4w1 j3h1f5a2 k4c2v3')]],
+      sumeruWave(11,'k3 q1 j4 m5 b2'),
+      sumeruWave(6,'k3 j5 q2 m4 p1 d3 b5'),
+      sumeruRush(7,'k1q2j3m4b5 p1k2d3q4j5 m1b2k3q4h5j2'),
+      sumeruRush(6,'k1q2j3m4b5p1 m1k2b3q4j5d2 b1p2k3m4q5h3 k1q2j3b4m5d4 p1k2m3j4q5r1'),
+      sumeruRush(6,'k1q2j3m4b5p1 m1k2b3q4j5d2 b1p2k3m4q5h3 k1q2j3b4m5d4 p1k2m3j4q5r1 k1b2q3j4m5d3 q1k2p3b4j5h4')]],
     ['金砂归林',575,[
-      sumeruWave(8,'c3 a2 e4 h1 f5 b3 v1 q4 w2 d5'),
-      sumeruWave(5,'t1 v3 c4 a2 f5 m3 e1 w4 j2 p5 k3'),
-      sumeruWave(5,'q3 e2 h4 c1 v5 t2 f3 d5 w1 j4 p2 a3'),
-      sumeruRush('t2v3a4w5 h1c2q4e3 b5f4m3c1 j2a3d5v4 k1w2e5p3 t4c3a2'),
-      sumeruRush('k3c2v4a5 t1w3e2h4 q5c3d1f2 b4a3w5m2 j1v4e3c5 t5a2p3w1 k4f1v3h2')]]
+      sumeruWave(11,'t1 k3 q5 m2 j4'),
+      sumeruWave(6,'t2 k4 m1 q3 b5 p2 j4'),
+      sumeruRush(7,'t1k2q3m4j5 b1t2p3k4d5 q1m2t3k4b5j2'),
+      sumeruRush(6,'t1k2q3m4b5j1 k1t2b3q4m5p2 q1j2t3k4d5h3 t1m2k3q4b5p4 k1q2t3j4m5d1 t1k2b3q4m5h2'),
+      sumeruRush(6,'t1k2q3m4b5j1 k1t2b3q4m5p2 q1j2t3k4d5h3 t1m2k3q4b5p4 k1q2t3j4m5d1 t1k2b3q4m5h2 q1t2k3m4j5p3 k1t2q3b4m5d4')]]
   ]
   const sumeruTips=[
     ['花箭主副两段能打断落种。盾位挡在弹跃的终点前。','tighnari','lisa','noelle'],
@@ -465,16 +478,18 @@
     {name:'须弥',region:'sumeru',stages:sumeru,
       unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya']}
   ]
-  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves],index)=>({
-    name,budget,region,chapter,pacing,teamSize:chapter>=3?8:chapter>=2?7:6,
+  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves],index)=>{
+    const levelPacing=chapter>=1?latePacing:pacing
+    return {
+    name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
     ...(region==='sumeru'?{scene:index<4?'forest':'desert',tip:sumeruTips[index][0],
       recommended:['gold','ember','ganyu',...sumeruTips[index].slice(1)]}:{}),
     ...(region==='inazuma'?{tip:tactics[index][0],recommended:['gold','ember','ganyu',...tactics[index].slice(1)],paired:index===8}:{}),
-    waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2))),
+    waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),unlock:unlocks[index],
     reward:unlocks[index+1]??chapters[chapter+1]?.unlocks[0],decay:.2,
-    rows:5,cols:9,firstWaveDelay:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
-  })))
+    rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
+  }}))
   // Free selection and campaign progression use the same cumulative lineup.
   const available=[]
   const guards=[]
@@ -492,8 +507,10 @@
     const first=levels.find(level=>level.unlock===id)
     return first&&first!==levels[0]?'从 '+first.code+' 起可用':'初始角色'
   }
+  const auraCooldown=2.5
+  const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={revenge,firstAttackDelay,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
+  const rules={revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules

@@ -13,19 +13,26 @@ function battle(waves,rng=()=>.5,emit){
 }
 const solo=[[0,0,'scout']]
 
-test('常规波保持原间隔，分批进攻不挤占同路部署冷却，强敌与批次间至少间隔 4 秒',()=>{
+test('蒙德保持原间隔，璃月及以后前期放缓、后期高频分批出怪',()=>{
   for(const l of levels){
+    const p=l.pacing
+    const setupGap=p.setupGap??p.cycle
+    const earlyGap=p.earlyGap??p.minGap
+    const rushLaneGap=p.rushLaneGap??p.cycle
+    const rushHeavyGap=p.rushHeavyGap??p.minGap
     for(const [i,wave] of l.waves.entries()){
       const lanes=[]
       let last=-Infinity,heavy=-Infinity,previousGroup
       assert.equal(wave[0][0],0)
       for(const [t,row,kind,group] of wave){
         const setup=i===0||['1-1','1-2'].includes(l.code)
-        const inside=group!=null&&group===previousGroup
-        assert.ok(t-last>=(setup?cycle:inside?2:4),l.code)
-        assert.ok(t-(lanes[row]??-Infinity)>=cycle,l.code)
-        if(l.pacing.heavy.includes(kind)){
-          assert.ok(t-heavy>=(group==null?cycle:4),l.code)
+        const grouped=group!=null
+        const inside=grouped&&group===previousGroup
+        const minStep=setup?setupGap:grouped?(inside?p.rushGap:p.minGap):earlyGap
+        assert.ok(t-last>=minStep-1e-9,l.code+' w'+(i+1))
+        assert.ok(t-(lanes[row]??-Infinity)>=(grouped?rushLaneGap:p.cycle)-1e-9,l.code+' w'+(i+1))
+        if(p.heavy.includes(kind)){
+          assert.ok(t-heavy>=(grouped?rushHeavyGap:p.cycle)-1e-9,l.code+' w'+(i+1))
           heavy=t
         }
         last=lanes[row]=t
@@ -35,36 +42,48 @@ test('常规波保持原间隔，分批进攻不挤占同路部署冷却，强�
   }
 })
 
-test('指定后期关卡分批进攻，须弥从第四波起分批，末波增量更大，每批 2～5 只且分路',()=>{
-  const counts={
-    '1-7':[10,9,12,15],'1-8':[9,10,14,18],'1-9':[10,11,12,20,27],
-    '2-5':[9,9,14,17],'2-6':[8,10,14,20],'2-7':[10,11,17,24],
-    '2-8':[10,11,12,19,28],'2-9':[10,13,14,24,35],
-    '3-5':[9,11,15,21],'3-6':[9,11,16,24],'3-7':[10,11,18,28],
-    '3-8':[10,11,13,22,32],'3-9':[10,12,14,25,38],
-    '4-4':[8,10,12,15],'4-5':[8,10,12,19],'4-6':[9,10,11,20],'4-7':[9,10,11,23],
-    '4-8':[9,10,12,20,23],'4-9':[10,11,12,23,28]
+test('蒙德后期保持原编制，璃月及以后后期大波 5～7 只/批并支持精英混编',()=>{
+  const mondCounts={
+    '1-7':[10,9,12,15],'1-8':[9,10,14,18],'1-9':[10,11,12,20,27]
   }
   for(const l of levels){
-    if(counts[l.code])assert.deepEqual(l.waves.map(w=>w.length),counts[l.code],l.code)
-    for(const [i,w] of l.waves.entries()){
-      const grouped=!!counts[l.code]&&i>=(l.chapter===3?3:l.waves.length-2)
-      assert.ok(w.every(e=>(e[3]!=null)===grouped),l.code)
-      if(!grouped)continue
-      const groups=[]
-      for(const entry of w)(groups[entry[3]]??=[]).push(entry)
-      for(const entries of groups){
-        assert.ok(entries.length>=2&&entries.length<=5,l.code)
-        assert.equal(new Set(entries.map(e=>e[1])).size,entries.length,l.code)
+    if(l.chapter===0){
+      if(mondCounts[l.code])assert.deepEqual(l.waves.map(w=>w.length),mondCounts[l.code],l.code)
+      for(const [i,w] of l.waves.entries()){
+        const grouped=!!mondCounts[l.code]&&i>=l.waves.length-2
+        assert.ok(w.every(e=>(e[3]!=null)===grouped),l.code)
+        if(!grouped)continue
+        const groups=[]
+        for(const entry of w)(groups[entry[3]]??=[]).push(entry)
+        for(const entries of groups){
+          assert.ok(entries.length>=2&&entries.length<=5,l.code)
+          assert.equal(new Set(entries.map(e=>e[1])).size,entries.length,l.code)
+        }
+        assert.ok(w.some(([t],j)=>j&&t-w[j-1][0]===2),l.code)
+        assert.ok(w.some(([t],j)=>j&&t-w[j-1][0]>=6),l.code)
       }
-      assert.ok(w.some(([t],j)=>j&&t-w[j-1][0]===2),l.code)
-      assert.ok(w.some(([t],j)=>j&&t-w[j-1][0]>=6),l.code)
+    }else{
+      assert.equal(l.firstWaveDelay,28,l.code)
+      assert.equal(l.waves[0].length,5,l.code)
+      assert.equal(l.waves[1].length,7,l.code)
+      const rushStart=l.waves.length<=3?2:2
+      for(const [i,w] of l.waves.entries()){
+        const grouped=i>=rushStart
+        assert.ok(w.every(e=>(e[3]!=null)===grouped),l.code+' w'+(i+1))
+        if(!grouped)continue
+        const groups=[]
+        for(const entry of w)(groups[entry[3]]??=[]).push(entry)
+        for(const entries of groups){
+          assert.ok(entries.length>=5&&entries.length<=7,l.code+' w'+(i+1))
+        }
+        assert.ok(w.some(([t],j)=>j&&Math.abs(t-w[j-1][0]-l.pacing.rushGap)<1e-9),l.code)
+      }
     }
   }
 })
 
 test('分批进攻空路仍等 8 秒，批中七敌、批间五敌时放缓，延迟不补刷',()=>{
-  const wave=levels[17].waves.at(-1)
+  const wave=levels[8].waves.at(-1)
   const g=battle([wave])
   assert.equal(g.nextSpawnAt,8)
   for(let row=0;row<5;row++)g.add('ember',row,0)
