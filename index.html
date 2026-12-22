@@ -4,9 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>风起地 · 元素守卫战</title>
+<style>
+#loader{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;
+  background:radial-gradient(ellipse at 50% 42%,#153447 0%,#0c202e 55%,#07131d 100%);
+  color:#fffaf0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .38s ease,visibility .38s ease}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+#loader .ld-ring{width:112px;height:112px;filter:drop-shadow(0 0 24px rgba(107,232,200,.28))}
+#loader .ld-outer{transform-origin:50px 50px;animation:ldSpin 12s linear infinite}
+#loader .ld-inner{transform-origin:50px 50px;animation:ldSpin 8s linear infinite reverse}
+#loader .ld-star{transform-origin:50px 50px;animation:ldPulse 2.2s ease-in-out infinite}
+#loader .ld-title{margin:0;font:700 clamp(22px,3.2vw,30px)/1.2 "Songti SC","STSong","Noto Serif CJK SC",serif;letter-spacing:5px;color:#fff4d8;text-shadow:0 2px 14px rgba(248,223,171,.28)}
+#loader .ld-bar{position:relative;width:min(320px,72vw);height:5px;border-radius:5px;background:rgba(8,22,34,.85);box-shadow:0 0 0 1px rgba(248,223,171,.34);overflow:hidden}
+#loader #loaderFill{height:100%;width:0%;border-radius:5px;background:linear-gradient(90deg,#4eb8c6 0%,#7be8d0 48%,#ffe8af 100%);box-shadow:0 0 12px rgba(248,223,171,.55);transition:width .18s ease-out}
+#loader .ld-sub{font-size:13px;letter-spacing:2px;color:#e5d8bc;font-variant-numeric:tabular-nums;opacity:.92}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+@keyframes ldPulse{0%,100%{transform:scale(.93);opacity:.88}50%{transform:scale(1.06);opacity:1}}
+</style>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="loader" role="status" aria-live="polite" aria-label="资源加载中">
+  <svg class="ld-ring" viewBox="0 0 100 100" aria-hidden="true">
+    <g class="ld-outer">
+      <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(248,223,171,.38)" stroke-width="1.2"/>
+      <circle cx="50" cy="6" r="2.2" fill="#f8dfab"/>
+      <circle cx="94" cy="50" r="1.8" fill="#7be8d0"/>
+      <circle cx="50" cy="94" r="2.2" fill="#f8dfab"/>
+      <circle cx="6" cy="50" r="1.8" fill="#7be8d0"/>
+    </g>
+    <g class="ld-inner">
+      <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(123,232,208,.5)" stroke-width="1.3" stroke-dasharray="3 5"/>
+      <path d="M26 26 50 37 74 26 63 50 74 74 50 63 26 74 37 50Z" fill="none" stroke="rgba(248,223,171,.42)" stroke-width="1"/>
+    </g>
+    <g class="ld-star">
+      <path d="M50 18 56 44 82 50 56 56 50 82 44 56 18 50 44 44Z" fill="#fff0c0" stroke="#f8dfab" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M50 18V50L56 44ZM82 50H50L56 56ZM50 82V50L44 56ZM18 50H50L44 44Z" fill="#c7954f"/>
+      <circle cx="50" cy="50" r="5" fill="#7be8d0"/>
+      <circle cx="50" cy="50" r="2.2" fill="#fff"/>
+    </g>
+  </svg>
+  <h2 class="ld-title">风起地 · 元素守卫战</h2>
+  <div class="ld-bar"><div id="loaderFill"></div></div>
+  <div class="ld-sub" id="loaderText">正在加载战场资源… 0%</div>
+</div>
 <main id="game">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>

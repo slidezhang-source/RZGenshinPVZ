@@ -824,4 +824,48 @@ function frame(now){
   }
   requestAnimationFrame(frame)
 }
-reset();requestAnimationFrame(frame)
+function stageBackgroundUrl(s){
+  if(s.region==='sumeru')return s.scene==='desert'?'assets/sumeru/desert.webp':'assets/sumeru/forest.webp'
+  if(s.region==='liyue')return 'assets/harbor.png'
+  if(s.region==='inazuma')return 'assets/inazuma.png'
+  return 'assets/meadow.png'
+}
+function trackLoading(){
+  const loader=$('loader'),fill=$('loaderFill'),text=$('loaderText')
+  if(!loader)return
+  const bg=new Image()
+  bg.src=stageBackgroundUrl(stage)
+  const items=[...new Set([...preloadImages,...battleImages.values(),bg])]
+  const totalCount=items.length
+  let done=0,finished=false
+  const render=pct=>{
+    if(fill)fill.style.width=pct+'%'
+    if(text)text.textContent=pct>=100?'资源加载完成':'正在加载战场资源… '+pct+'%'
+  }
+  const finish=()=>{
+    if(finished)return
+    finished=true
+    clearTimeout(guard)
+    render(100)
+    paintCards()
+    if(modal==='team')paintTeam()
+    draw(game,selected,hover,0,idle)
+    loader.classList.add('done')
+    setTimeout(()=>{loader.hidden=true},400)
+  }
+  const tick=()=>{
+    done++
+    const pct=Math.min(100,Math.round(done/Math.max(1,totalCount)*100))
+    render(pct)
+    if(done>=totalCount)finish()
+  }
+  const guard=setTimeout(finish,12000)
+  for(const img of items){
+    if(img.complete)tick()
+    else{
+      img.addEventListener('load',tick,{once:true})
+      img.addEventListener('error',tick,{once:true})
+    }
+  }
+}
+reset();trackLoading();requestAnimationFrame(frame)
