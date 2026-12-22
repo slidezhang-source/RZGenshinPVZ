@@ -875,7 +875,7 @@ test('诺艾尔和闲云的部署冷却均为 30 秒',()=>{
   advance(g,1/60)
   for(const id of ['noelle','xianyun'])assert.equal(g.available(id),undefined)
 })
-test('闲云 1.2 秒蓄好首个机关，之后每 4 秒蓄一个机关，部分蓄力时齐射不重置进度，持续有敌时每次仅发一鹤',()=>{
+test('闲云 1.2 秒蓄好首个机关，之后每 3.3 秒蓄一个机关，部分蓄力时齐射不重置进度，持续有敌时每次仅发一鹤',()=>{
   const casts=[]
   const g=craneBattle((type,u,data)=>{if(type==='crane')casts.push([Math.round(g.time*60),data.length])})
   const u=g.units[0]
@@ -888,21 +888,21 @@ test('闲云 1.2 秒蓄好首个机关，之后每 4 秒蓄一个机关，部分
   advance(g,1/60)
   assert.equal(u.stored,0)
   advance(g,7)
-  assert.deepEqual(casts,[[193,1],[312,1],[552,1]])
+  assert.deepEqual(casts,[[193,1],[270,1],[468,1]])
   assert.equal(m.hp,180)
 })
-test('闲云仅索敌本行与上下相邻行，最多存四鹤，满蓄齐射后重新等待 4 秒',()=>{
+test('闲云仅索敌本行与上下相邻行，最多存四鹤，满蓄齐射后重新等待 3.3 秒',()=>{
   const g=craneBattle(),u=g.units[0]
   const outside=[target(g,0,3.5),target(g,4,3.5)]
   for(const n of [1,2,3,4,4]){
-    advance(g,4)
+    advance(g,n===1?1.2:3.3)
     assert.equal(u.stored,n)
   }
   const inRange=[target(g,2,2),target(g,1,5),target(g,3,6),target(g,2,7)]
   advance(g,1/60)
   assert.equal(u.stored,0)
   assert.deepEqual(g.cranes.map(c=>c.target.id),inRange.map(m=>m.id))
-  advance(g,4-1/60)
+  advance(g,3.3-1/60)
   assert.deepEqual(outside.map(m=>m.hp),[270,270])
   assert.deepEqual(inRange.map(m=>m.hp),[240,240,240,240])
   assert.equal(g.cranes.length,0)
@@ -933,14 +933,14 @@ test('闲云同轮四鹤集火 75 点，两名闲云各自计算减伤',()=>{
 })
 test('闲云飞行中丢失目标仅在原范围内重选，按实际命中减伤，越界不追击',()=>{
   const g=craneBattle(undefined,0,0)
-  advance(g,5.2)
+  advance(g,4.5)
   const first=target(g,1,4),next=target(g,0,6),outside=target(g,2,2)
   advance(g,.1)
   assert.equal(g.cranes.length,2)
   first.dead=true
   advance(g,1)
   assert.deepEqual([next.hp,outside.hp],[225,270])
-  advance(g,3)
+  advance(g,2.3)
   assert.equal(g.cranes.length,1)
   g.move(next,5,2,.32)
   advance(g,1)

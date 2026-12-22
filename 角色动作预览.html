@@ -71,7 +71,7 @@ footer{margin:15px 0 24px}
 </style>
 <header><div class="wrap">
   <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="1.3" fill="none"/><path fill-rule="evenodd" d="M24 0 30 18 48 24 30 30 24 48 18 30 0 24 18 18ZM24 14 20 24 24 34 28 24Z"/></svg>风起地</div>
-  <h1>角色动作图鉴</h1><div class="stats"><b>27</b> 名角色　 /　<b>195</b> 张原画</div>
+  <h1>角色动作图鉴</h1><div class="stats"><b>27</b> 名角色　 /　<b>196</b> 张原画</div>
 </div></header>
 <main class="wrap">
   <aside>
@@ -123,7 +123,7 @@ const roster=[
   {"id":"yae","name":"八重神子","code":"3-5","region":"稻妻","actions":["待机","警戒","结印","召唤","收势","受击"]},
   {"id":"itto","name":"荒泷一斗","code":"3-6","region":"稻妻","actions":["待机","警戒","起手","普攻","收势","受击","怪力就绪","强化起手","强化横扫"]},
   {"id":"sara","name":"九条裟罗","code":"3-7","region":"稻妻","actions":["驻守","警戒","展翼","引弓","守护攻击","收势"]},
-  {"id":"raiden","name":"雷电影","code":"3-8","region":"稻妻","actions":["待机","警戒","起手","普攻","收势","受击","愿力已满","奥义起手","无想一刀"]},
+  {"id":"raiden","name":"雷电影","code":"3-8","region":"稻妻","actions":["待机","警戒","起手","普攻","收势","受击","愿力已满","胸口拔刀","奥义起手","无想一刀"]},
   {"id":"kirara","name":"绮良良","code":"3-9","region":"稻妻","actions":["待机","部署","起手","变身","猫箱冲刺","开箱"]}
 ]
 const find=s=>document.querySelector(s)
@@ -143,7 +143,7 @@ function show(){
   find('#code').textContent=m.code
   find('#detail').textContent=(m.weapon?m.weapon:m.region)+'　·　'+m.actions.length+' 个姿态'
   find('#path').textContent='assets/'+m.name+'/'
-  grid.innerHTML=m.actions.map((a,i)=>'<button class="card" data-pos="'+i+'"><span aria-hidden="true" class="seq">0'+(i+1)+'</span><img src="'+url(m,a)+'" alt=""><span class="label">'+a+'</span></button>').join('')
+  grid.innerHTML=m.actions.map((a,i)=>'<button class="card" data-pos="'+i+'"><span aria-hidden="true" class="seq">'+String(i+1).padStart(2,'0')+'</span><img src="'+url(m,a)+'" alt=""><span class="label">'+a+'</span></button>').join('')
   find('#prev').textContent='← '+step(-1).name
   find('#next').textContent=step(1).name+' →'
 }

@@ -188,6 +188,8 @@ function diamond(x,y,r,color){
 function board(g,selected,hover){
   const harbor=g.stage.region==='liyue',island=g.stage.region==='inazuma'
   const right=X(stage.cols),bottom=topY+ch*stage.rows
+  const removing=selected==='remove'&&hover&&g.at(hover.row,hover.col)
+  const burst=g.state==='running'&&removing?.kind==='raiden'
   const base=ctx.createLinearGradient(0,topY,0,bottom)
   base.addColorStop(0,island?'#35235152':harbor?'#78482c43':'#11534352')
   base.addColorStop(.55,island?'#56487126':harbor?'#ffd69824':'#266e5626')
@@ -218,6 +220,8 @@ function board(g,selected,hover){
     }
     if(hero?.rearRate&&c<2&&(!hero.bonusRegion||g.stage.region===hero.bonusRegion))box(x+2,y+2,cw-4,ch-4,8,'#ffc44138','#ffedac',2)
     if(active)box(x+2,y+2,cw-4,ch-4,9,selected==='remove'?'#e5404985':'#ffffc768','#fff7ca',4)
+    if(burst&&removing.wishes===heroes.raiden.capacity&&offset===1)box(x+2,y+2,cw-4,ch-4,8,'#ad65ff73','#e7cbff',2)
+    if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,3,'#fff5c0ca')
   }
   box(left-2,topY-2,right-left+4,bottom-topY+4,4,'transparent','#fff2bfbc',1.6)
@@ -231,13 +235,12 @@ function board(g,selected,hover){
     diamond(0,0,8,'#183b3c');diamond(0,0,6,'#ffe4a2');diamond(0,0,3,'#ad803d')
     ctx.restore()
   }
-  // Lane numbers match the order shown in the incoming wave preview.
-  const next=g.warningLeft?g.stage.waves.at(-1)[0]:g.stage.waves[g.wave-1]?.[g.spawned]
+  const firstLane=g.state==='running'&&!g.wave?g.stage.waves[0][0][1]:null
   ctx.save()
   ctx.font='600 18px Georgia,serif'
   ctx.textAlign='center'
   for(let r=0;r<stage.rows;r++){
-    const y=Y(r),lit=next?.[1]===r
+    const y=Y(r),lit=firstLane===r
     box(left-28,y-15,26,30,4,lit?'#ffdfa0':'#112f39bf',lit?'#fffae1':'#ffedbf80',1.2)
     ctx.fillStyle=lit?'#503420':'#fff4d5'
     ctx.fillText(r+1,left-15,y+6)
@@ -409,7 +412,6 @@ function drawHero(u,g,poseTime){
     const pct=clamp((g.time-u.chargeStart)/h.charge)
     seal(0,36,48+pct*10,'#f48cff',poseTime*2.6,.28)
     bar(27,pct,'#f28dff')
-    if(pct>=1)label('落雷就绪',0,-69,16,'#ffd9ff')
   }
   if(u.kind==='keqing' && u.count){
     for(let i=0;i<u.count;i++){
@@ -429,10 +431,11 @@ function drawHero(u,g,poseTime){
       diamond((i-(n-1)/2)*13,27,7,'#251842')
       diamond((i-(n-1)/2)*13,27,5,h.color)
     }
-    if(u.wishes===h.capacity)label('无想一刀',0,-69,18,'#ffe7ff')
   }
-  if(u.locks?.some(s=>s.until>g.time&&!s.source?.dead))label('封攻',0,-62,18,'#bdefff')
-  if(u.bud?.until>g.time&&!u.bud.source.dead)label('寄生',0,-62,18,'#d9ff90')
+  const locked=u.locks?.some(s=>s.until>g.time&&!s.source?.dead)
+  const infested=u.bud?.until>g.time&&!u.bud.source.dead
+  if(locked)label('封攻',infested?-23:0,-62,18,'#bdefff')
+  if(infested)label('寄生',locked?23:0,-62,18,'#d9ff90')
   if(u.jade||u.shield)ward(u,poseTime,hurt)
   if(u.jade)bar(27,u.jade/heroes.zhongli.jade,'#ffb535')
   if(u.shield)bar(36,u.shield/(h.shield||heroes.baizhu.barrierCap),'#6df6ed')
@@ -513,14 +516,12 @@ function drawEnemy(m,g){
       ctx.beginPath();ctx.moveTo(-9,22);ctx.lineTo(0,17);ctx.lineTo(9,22);stroke('#fffbda',2.5)
     }
     if(m.partner&&!m.partner.dead)label('结',-42,-34,18,'#ffd695')
-    if(m.heldUntil>g.time)label('硬直',0,-65,16,'#ffdf88')
-    else if(m.hasteUntil>g.time)label('疾行',0,-65,16,'#9cffed')
+    if(m.heldUntil>g.time)label('硬直',m.aura?-37:0,-65,16,'#ffdf88')
+    else if(m.hasteUntil>g.time)seal(0,31,37,'#9cffed',-phase*2,.35)
   }
   if(m.slowUntil>g.time){
     seal(0,35,43,'#85e870',phase,.26)
-    label('减速',0,-65,16,'#b8ff9c')
   }
-  if(m.markUntil>g.time)label('印',36,-20,19,'#d1ff87')
   if(m.rootUntil>g.time)seal(0,35,43,'#90dfff',phase,.25)
   if(m.armorBonus)conductArmor(phase)
   if(m.shocks?.length)electricArc(phase)
@@ -536,21 +537,25 @@ function drawEnemy(m,g){
   }else bar(43,(m.hp-e.critical+1)/(e.hp-e.critical+1),'#ff695b')
   if(m.aura){
     const el=elements[m.aura]
-    const amount=(Math.ceil(m.stacks*10-1e-7)/10).toFixed(1)
     const y=m.cast||m.revenge>0?0:flying?-85:-size+28
-    box(-30,y,60,23,12,'#1a2544ed',el.color,1.7)
-    label(el.name+' '+amount,0,y+17,16,el.color)
+    box(-13,y,26,23,11,'#1a2544ed',el.color,1.7)
+    label(el.name,0,y+17,16,el.color)
   }
 }
 
 // Keep interrupt windows readable above sword trails and floating damage.
+const castIntents={
+  jintou:'突进',hitsuke:'投弹',kikou:'封攻',enwai:'横扫',raikou:'格挡',
+  'scout-machine':'减伤',destroyer:'射线',pyro:'火球',hydro:'治疗',
+  electro:'放电',cryo:'封攻',anemo:'加速',dendro:'寄生'
+}
 function castLabels(g){
   const right=[]
-  for(const m of g.mobs.filter(m=>m.cast||m.revenge>0).sort((a,b)=>a.x-b.x)){
+  for(const m of g.mobs.filter(m=>!m.dead&&(m.cast||m.revenge>0)).sort((a,b)=>a.x-b.x)){
     const e=enemies[m.kind],revenge=m.revenge>0
     const time=revenge?m.revenge:m.cast.left
     const amount=revenge?'':m.kind==='raikou'?' ×'+m.cast.count:m.kind==='kikou'?' '+m.cast.count+'/2':''
-    const title=(revenge?'复仇':e.skill)+amount+' '+time.toFixed(1)
+    const title=(revenge?'复仇':castIntents[m.kind]||e.skill)+amount+' '+time.toFixed(1)
     const width=title.length*12+16
     const x=Math.max(X(m.x),(right[m.row]||0)+width/2+3)
     right[m.row]=x+width/2
@@ -596,6 +601,7 @@ function actors(g){
   // Fan out targets in a vortex without moving their hit positions.
   const stacks=new Map()
   for(const m of g.mobs){
+    if(m.dead)continue
     const key=m.row+':'+Math.round(m.x*2)
     if(!stacks.has(key))stacks.set(key,[])
     stacks.get(key).push(m)
@@ -631,6 +637,8 @@ function draw(g,selected,hover,dt,idle){
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
   paintEffects()
+  const cut=Musou.active()
+  if(cut&&cut.age<Musou.rowAt)return
   paintLabels()
   castLabels(g)
 }

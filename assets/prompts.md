@@ -166,4 +166,32 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 ## 角色战斗姿态单图
 
-[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [195 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)
+[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [196 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)
+
+## 雷电影无想一刀
+
+使用内置 imagegen 生成。参考图由用户提供，角色比例沿用现有的愿力已满姿态。用 Sharp 将透明姿态按脚底锚点对齐到 768 × 512，并将两张全屏图打包为 16∶9 WebP。演出时的雷光、遮罩、粒子和斩痕方向由游戏绘制。
+
+### [胸口拔刀姿态](./雷电影/雷电影_胸口拔刀.png)
+
+参考顺序为 `雷电影_愿力已满.png`、`04_ref_raiden_splash.jpg`、`02_ref_chest_sword_draw.jpg`。透明背景。
+
+```text
+Asset type: ONE isolated full body chibi game sprite, transparent PNG. Use image 1 as EXACT existing character design and art style. Reference 2 and 3 are ONLY for the special sword DRAWING choreography. Illustrate this very same Raiden Ei at the dramatic instant of drawing a divine katana from a magical violet seal hovering over her CLOSED kimono at her sternum. She is facing almost front, slight three quarters toward the RIGHT. Show a unique new pose: one hand raised above her head tightly gripping the dark purple and gold sword HANDLE at the top, its round guard below that high hand. The SINGLE glowing violet blade goes DOWNWARD from there, in front of her face a bit to viewer's left, disappearing into the small electric white-violet core on her upper chest. Her second hand is extended horizontally under the luminous seal, fingers open and poised. The sword is half drawn. No ordinary sword held tip-up, no second sword, no scabbard. It is a magical summoning ritual, completely uninjured. Face serene but intense, bright lavender luminous eyes. Crisp stylized anime chibi, identical soft face big head to body ratio, identical purple braided hair and gold-and-violet flower hair ornament, fully clothed costume and boots as image 1, flowing sleeves, braid stirred toward viewer's left, elegantly planted feet. Dark violet outer ink, careful cel shadows, polished golden trim, fine white edge lights and tiny violet sparks tightly wrapped to the drawn blade only, clear readable silhouette at 100px. Every part including sword grip, hair and both feet inside image with generous clear margins. Just the hero on perfectly clear transparent background. NO framing device, NO text or UI, NO halo behind the body, no ground shadow, no logos, no floating objects. Center ONE full character, square image.
+```
+
+### [拔刀特写](./raiden-cutin.webp)
+
+参考顺序为 `02_ref_chest_sword_draw.jpg`、`04_ref_raiden_splash.jpg`。不透明背景。
+
+```text
+Create a stunning wide 16:9 original anime cinematic cut-in illustration for Raiden Ei's ultimate, using the user's 2 references for this adult warrior's exact design, costume, sword and action. Clean polished 2D gacha RPG anime key art, extraordinarily intricate light, sharp hand-inked cel shading, saturated violet rim light and indigo shadows. Wide landscape full-bleed close-up. No UI, words, subtitles, icons, signatures, brands, watermark or black bars. New dramatic composition. She fills the frame from waist upward. Dead calm commanding gaze, luminous lavender eyes, purple bangs and braid, violet flower gold hairpin, beauty mark under eye, intact ornate closed kimono, red neck ribbon, purple insignia and gold trim. Capture the moment a divine katana emerges upward out of a small dazzling violet lightning seal over her clothed sternum, blade edge narrowly between her raised arm and her face, CLEAR space around her eyes. Her raised hand above the head grips the dark patterned hilt with gold diamond wrap and an ornate round guard just BELOW her fist, blade pointing DOWN into a magical light source at chest level. No sword above the hilt. Other hand open horizontal in ritual gesture just under that light. Face at x~53%,y~44%; bright seal at x~49%,y~74%. Show the hilt clearly at top and the hand at bottom. Billowing sleeves and long dark violet braid soar to left. Violet lightning forks across a vast deep near-black midnight purple void with a few lilac petals in the far outer thirds. Brilliant focused white highlights on the very thin glowing violet blade, lightning crackling from the spell core on fabric, avoid overexposure. Character uninjured, mystical invocation only, dignified fully dressed and nonsexual. Keep corners and sides dark and atmospheric for a cinematic fade. Beautiful intentional original framing rendered like an expensive anime movie closeup.
+```
+
+### [雷眼斩痕](./raiden-eye.webp)
+
+参考顺序为 `03_ref_electro_eye_slash.jpg`。不透明背景。
+
+```text
+Single beautiful edge to edge wide 16:9 ink and lightning special-effect plate, an adaptation of this supplied reference for a game. Blackest midnight indigo void, a single spectacular BRUSHSTROKE shaped like an elongated eye across the center; exactly one stylized WHITE threefold rotational Mitsudomoe mark (three white comma shapes making one circular crest) inside the dark purple center. Use the same crest shape as reference. The final silhouette of that eye is much wider than tall, from far left edge to far right, on a very slight diagonal from lower left to upper right, its two long thin pointed corners cutting all the way to frame edges. Expressive sharp layers of violet and white Japanese dry brush, jet black tattered sumi ink, fine white hot electric filament tracing each edge, a few blue-violet particles like scattered distant stars. Deep almost black ink above and below. White symbol center precisely at the center of the canvas. Graphic extremely high contrast, luminous anime effect on DARK backdrop, very clean. Absolutely NO player controls, NO text, no letters, no subtitles, no UI, NO watermarks, no human iris, no people or characters, no additional symbols. The entire frame is only a blade slash in darkness.
+```

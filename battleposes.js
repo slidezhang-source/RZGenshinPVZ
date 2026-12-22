@@ -120,7 +120,7 @@
       case 'blast':return '退场'
       case 'snow':return t<.51?'技能释放':'退场'
       case 'parcel':return '开箱'
-      case 'musou':return t<.15?'奥义起手':'无想一刀'
+      case 'musou':return t<.38?'胸口拔刀':t<.50?'奥义起手':'无想一刀'
     }
   }
   const api={release,hero,guard,special,exit}
