@@ -20,7 +20,13 @@ function levelUnlockHint(level){
 }
 const gem='<svg><use href="#gem"/></svg>'
 
+const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',candace:'water'}
+function heroElement(id){return heroes[id]?.element||VISUAL_ELEMENT[id]||'geo'}
+const airIcon='<svg viewBox="0 0 24 24"><use href="#ic-air"/></svg>'
+const ELEMENT_FILTERS=[['all','全部'],['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
+
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
+let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
 function resize(){
   const k=Math.min(innerWidth/1536,innerHeight/864)
   $('game').style.transform='scale('+k+') translate(-50%,-50%)'
@@ -89,12 +95,54 @@ function onBattleEvent(type,u,data){
   if(type==='breach')tone(210,.55,48,.14)
   effect(type,u,data)
 }
+function setStartLabel(live){
+  $('start').classList.toggle('live',live)
+  $('start').querySelector('span').textContent=live?'暂停':'开始战斗'
+  $('startIcon').setAttribute('href',live?'#ic-pause':'#ic-battle')
+}
+function hideTip(){clearTimeout(tipTimer);tipTimer=null;$('cardTip').hidden=true}
+function showTip(id){
+  const h=heroes[id]
+  if(!h||modal)return
+  const tip=$('cardTip'),el=heroElement(id)
+  const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
+  tip.dataset.element=el
+  tip.innerHTML='<div class="tipHead"><strong>'+h.name+'</strong><span class="tipMeta">'+summary+' · '+h.price+' 原石 · '+h.cooldown+'s 冷却</span></div><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'
+  tip.hidden=false
+}
+function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
+function showInspector(u){
+  if(!u||u.dead||!game.units.includes(u))return hideInspector()
+  inspectedUnit=u
+  const h=heroes[u.kind],el=heroElement(u.kind),ins=$('unitInspector')
+  ins.dataset.element=el
+  const stats=[]
+  if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
+  if(u.shield)stats.push('普通盾 '+Math.ceil(u.shield))
+  if(u.jade)stats.push('玉璋盾 '+Math.ceil(u.jade))
+  ins.innerHTML='<div class="insHead"><canvas width="270" height="200"></canvas><div><strong>'+h.name+'</strong><small>生命 '+Math.ceil(u.hp)+' / '+h.hp+'</small></div></div>'+
+    '<div class="insHp"><i style="width:'+Math.max(0,Math.min(100,u.hp/h.hp*100))+'%"></i></div>'+
+    (stats.length?'<div class="insStats">'+stats.join(' · ')+'</div>':'')+
+    '<div class="insActions"><button type="button" class="danger" data-act="remove">撤离</button><button type="button" data-act="close">关闭</button></div>'
+  portrait(ins.querySelector('canvas'),u.kind)
+  ins.querySelector('[data-act="close"]').onclick=hideInspector
+  ins.querySelector('[data-act="remove"]').onclick=()=>{
+    const target=inspectedUnit
+    hideInspector()
+    if(!target)return
+    const err=game.place('remove',target.row,target.col)
+    if(err)return deploymentError(err,'remove')
+    tone(410,.18,850)
+  }
+  ins.hidden=false
+}
 function reset(index=levelIndex){
   levelIndex=index
   stage=Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
   document.body.dataset.region=stage.region
   document.body.dataset.scene=stage.scene||''
+  document.body.dataset.phase=game.state
   total=stage.waves.flat().length
   keys=game.team||[]
   editingTeam=false
@@ -103,36 +151,42 @@ function reset(index=levelIndex){
   document.querySelector('h1').innerHTML='<span>'+stage.code+'</span>'+stage.name
   buildCards()
   buildTrack()
-  selected=modal=hover=null;until=acc=0;speed=1;fx.length=0
+  selected=modal=hover=pendingRemove=null;lastLives=game.lives;until=acc=0;speed=1;fx.length=0
+  hideTip();hideInspector()
+  $('dragGhost').hidden=true
   document.body.classList.remove('musou')
+  $('game').classList.remove('hurt','removing')
   $('overlay').hidden=true
-  $('speed').textContent='1×'
+  $('speed').querySelector('span').textContent='1×'
   $('speed').classList.remove('fast')
   $('bonus').getAnimations().forEach(a=>a.cancel())
-  $('start').classList.remove('live')
-  $('start').textContent='开始战斗'
+  setStartLabel(false)
   update()
   if(!game.team)openModal('team')
 }
 function start(){
   if(modal)return
   if(game.state!=='ready'){openModal('pause');return}
-  selected=null;until=0;game.start()
-  $('start').classList.add('live')
-  $('start').textContent='暂停'
+  selected=null;until=0;hideTip();hideInspector();game.start()
+  document.body.dataset.phase=game.state
+  setStartLabel(true)
 }
 function deploymentError(error,k){
   tone(110)
   const target=error==='原石不足'?$('wallet'):error==='部署冷却中'?cards[k]:null
-  if(target)target.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'-3px'},{translate:'0'}],{duration:240})
-  else say(error)
+  if(target){
+    target.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'-3px'},{translate:'0'}],{duration:240})
+    if(target===$('wallet')){target.classList.add('broke');setTimeout(()=>target.classList.remove('broke'),520)}
+  }else say(error)
 }
 function select(k){
   if(modal||Musou.frozen())return
-  if(selected===k){selected=null;until=0;return}
+  hideTip()
+  if(selected===k){selected=null;pendingRemove=null;until=0;return}
   const err=k!=='remove'&&game.available(k)
   if(err)return deploymentError(err,k)
-  selected=k;until=0;tone(520,.1,780)
+  hideInspector()
+  selected=k;pendingRemove=null;until=0;tone(520,.1,780)
 }
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
@@ -181,24 +235,100 @@ function cardRole(h){
   return {mint:'产石',shot:'单体',cleave:'群攻',lightning:'传导',bomb:'爆炸',shield:'护盾',
     meteor:'石化',heal:'治疗护盾',combo:'连击',crane:'三路蓄鹤'}[h.type]||'部署'
 }
+function bindCardInteractions(b,k){
+  let longPressed=false,downX=0,downY=0,dragging=false,pid=null
+  b.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='mouse'&&!dragState){
+      clearTimeout(tipTimer)
+      tipTimer=setTimeout(()=>showTip(k),220)
+    }
+  })
+  b.addEventListener('pointerleave',e=>{
+    if(e.pointerType==='mouse')hideTip()
+  })
+  b.addEventListener('pointerdown',e=>{
+    lastPointerType=e.pointerType||'mouse'
+    if(modal||Musou.frozen()||(e.pointerType==='mouse'&&e.button!==0))return
+    longPressed=false;dragging=false;pid=e.pointerId;downX=e.clientX;downY=e.clientY
+    if(e.pointerType==='touch'){
+      clearTimeout(tipTimer)
+      tipTimer=setTimeout(()=>{
+        if(!dragging){longPressed=true;showTip(k)}
+      },340)
+    }
+  })
+  const onMove=e=>{
+    if(e.pointerId!==pid)return
+    const dist=Math.hypot(e.clientX-downX,e.clientY-downY)
+    if(!dragging&&dist>12&&!longPressed&&!game.available(k)){
+      clearTimeout(tipTimer);hideTip()
+      dragging=true
+      selected=k;hideInspector();until=0
+      const ghost=$('dragGhost')
+      ghost.innerHTML='<canvas width="160" height="160"></canvas>'
+      portrait(ghost.firstChild,k)
+      ghost.hidden=false
+      dragState={kind:k,pointerType:e.pointerType}
+    }
+    if(dragging){
+      const yOff=e.pointerType==='touch'?-56:0
+      const gr=$('game').getBoundingClientRect()
+      const sx=(e.clientX-gr.left)*1536/gr.width
+      const sy=(e.clientY+yOff-gr.top)*864/gr.height
+      $('dragGhost').style.left=sx+'px'
+      $('dragGhost').style.top=sy+'px'
+      hover=point({clientX:e.clientX,clientY:e.clientY+yOff})
+    }
+  }
+  const onUp=e=>{
+    if(e.pointerId!==pid)return
+    pid=null
+    clearTimeout(tipTimer);tipTimer=null
+    if(longPressed)setTimeout(hideTip,1400)
+    if(dragging){
+      const yOff=e.pointerType==='touch'?-56:0
+      const p=point({clientX:e.clientX,clientY:e.clientY+yOff})
+      $('dragGhost').hidden=true
+      dragState=null;dragging=false
+      if(p){
+        const err=game.place(k,p.row,p.col)
+        if(err)deploymentError(err,k)
+        else{tone(410,.18,850);selected=null;until=0}
+      }
+      hover=null
+      // Swallow trailing click after drag release
+      const block=ev=>{ev.stopImmediatePropagation();ev.preventDefault()}
+      b.addEventListener('click',block,{capture:true,once:true})
+      setTimeout(()=>b.removeEventListener('click',block,{capture:true}),60)
+    }
+  }
+  const signal=cardAbort.signal
+  window.addEventListener('pointermove',onMove,{signal})
+  window.addEventListener('pointerup',onUp,{signal})
+  window.addEventListener('pointercancel',onUp,{signal})
+  b.addEventListener('click',e=>{
+    if(longPressed){e.stopImmediatePropagation();longPressed=false;return}
+    select(k)
+  })
+}
 function buildCards(){
+  cardAbort?.abort()
+  cardAbort=new AbortController()
   preparePoses(keys,game.guardian)
   cards={}
   $('cards').replaceChildren()
   $('dock').classList.toggle('compact',keys.length>3)
-  const shades={hutao:"#833434",ningguang:"#995825",xingqiu:"#134e9b",ganyu:"#506fbc",keqing:"#623794",zhongli:"#815122",baizhu:"#167764",xianyun:"#1b6d6c",noelle:'#973f5f',ember:'#a13637',gold:'#98652b',frost:'#2b5991',lisa:'#63369d',klee:'#af3930',jean:'#247885',venti:'#117556'}
   for(const [i,k] of keys.entries()){
     const h=heroes[k]
     const b=cards[k]=document.createElement('button')
     b.className='card'
     b.dataset.kind=k
-    b.style.setProperty('--tint',h.color)
-    b.style.setProperty('--dark',shades[k]||'#375879')
+    b.dataset.element=heroElement(k)
     const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
     const role=keys.length<=3?'<i>'+summary+'</i>':''
     b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small><em></em>'
     b.title=h.name+' · '+summary+' · '+h.cooldown+' 秒冷却'
-    b.onclick=()=>select(k)
+    bindCardInteractions(b,k)
     $('cards').append(b)
   }
   paintCards()
@@ -219,11 +349,15 @@ window.addEventListener('load',()=>{
   if(modal==='levels')for(const canvas of document.querySelectorAll('.choice canvas'))portrait(canvas,canvas.dataset.art)
 })
 $('remove').onclick=()=>select('remove')
+$('cancelFab').onclick=()=>{selected=null;pendingRemove=null;until=0;hideTip()}
 $('start').onclick=start
 $('speed').onclick=()=>{
   speed=speed===1?2:1
-  $('speed').classList.toggle('fast',speed===2)
-  $('speed').textContent=speed+'×';tone(450*speed)
+  const sp=$('speed')
+  sp.classList.toggle('fast',speed===2)
+  sp.querySelector('span').textContent=speed+'×'
+  sp.animate([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:200})
+  tone(450*speed)
 }
 $('sound').onclick=()=>{
   sound=!sound;$('mute').style.display=sound?'none':''
@@ -373,6 +507,7 @@ function showIntel(){
   tabs.firstChild.click()
 }
 function openModal(mode){
+  hideTip();hideInspector()
   $('modal').dataset.mode=mode
   $('modal').classList.toggle('teamPanel',mode==='team')
   $('modal').classList.toggle('catalog',mode==='codex')
@@ -397,8 +532,8 @@ function openModal(mode){
   $('content').scrollTop=0
   const footer=document.querySelector('footer')
   footer.replaceChildren()
-  function button(text,fn,style=''){
-    const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=style;footer.append(b)
+  function button(text,fn,style='',host=footer){
+    const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=style;host.append(b);return b
   }
   if(mode==='intel'){
     showIntel()
@@ -433,17 +568,24 @@ function showTeam(button){
   const foes=kinds.filter(k=>k!=='scout'&&k!=='guard').map(k=>enemies[k].name.replace('愚人众',''))
   const air=kinds.some(k=>enemies[k].air)
   document.querySelector('h2').textContent='出战阵容'
+  const filterHtml='<div class="teamFilter" role="toolbar" aria-label="筛选角色">'+
+    ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="'+(k==='all')+'">'+(k!=='all'?'<i class="filterDot"></i>':'')+n+'</button>').join('')+
+    (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button><span class="legend">'+airIcon+'可对空</span>':'')+
+    '</div>'
   $('content').innerHTML=`<div class="teamIntro"><strong>`+stage.code+' · '+stage.name+
     '</strong><span>'+(stage.tip||foes.join(' / '))+'</span><b id="teamCount"></b></div>'+
-    '<div id="pool"></div><div id="pickInfo"></div>'+
+    filterHtml+'<div id="pool"></div><div id="pickInfo"></div>'+
     '<div class="guardRow"><div>守护（可选）</div>'+
     '<div class="guardList"></div><span id="guardInfo"></span></div>'
+  const pickButtons=[]
   for(const id of game.pool){
     const h=heroes[id],pick=document.createElement('button')
+    const canAir=IslandBattle.canHitAir(h)
     pick.dataset.pick=id
-    pick.style.setProperty('--tone',h.color)
+    pick.dataset.element=heroElement(id)
+    pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
-    if(air&&IslandBattle.canHitAir(h))pick.insertAdjacentHTML('beforeend','<b class="airFlag">对空</b>')
+    if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
     pick.title=h.name+' · '+cardRole(h)+' · '+h.cooldown+' 秒冷却'
     const describe=()=>write('pickInfo',h.name+'　·　'+h.cooldown+' 秒冷却　·　'+(fieldHints[id]||h.tip||skill(h)))
     pick.onpointerenter=pick.onfocus=describe
@@ -455,7 +597,18 @@ function showTeam(button){
       describe()
       refresh()
     }
+    pickButtons.push(pick)
     $('pool').append(pick)
+  }
+  const filterBtns=[...$('content').querySelectorAll('.teamFilter button')]
+  for(const fb of filterBtns){
+    fb.onclick=()=>{
+      const f=fb.dataset.filter
+      for(const other of filterBtns)other.setAttribute('aria-pressed',other===fb)
+      for(const pb of pickButtons){
+        pb.hidden=f==='all'?false:f==='air'?pb.dataset.air!=='true':pb.dataset.element!==f
+      }
+    }
   }
   const guardList=$('content').querySelector('.guardList')
   const guardBtns=stage.guardians.map(id=>{
@@ -469,17 +622,21 @@ function showTeam(button){
     guardList.append(b)
     return b
   })
-  button('选择关卡',()=>openModal('levels'),'secondary')
-  button('冒险图鉴',()=>openModal('codex'),'secondary')
-  if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary')
+  const footer=document.querySelector('footer')
+  const fNav=document.createElement('div');fNav.className='footerNav'
+  const fAct=document.createElement('div');fAct.className='footerAct'
+  footer.append(fNav,fAct)
+  button('选择关卡',()=>openModal('levels'),'secondary',fNav)
+  button('冒险图鉴',()=>openModal('codex'),'secondary',fNav)
+  if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary',fNav)
   button('推荐阵容',()=>{
     if(stage.recommended)guardChoice=stage.guardians.at(-1)
     const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
     draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
     write('pickInfo','已应用推荐阵容')
     refresh()
-  },'secondary')
-  button('确认出战',()=>{
+  },'secondary',fAct)
+  const confirm=button('确认出战',()=>{
     const err=game.chooseTeam(draft,guardChoice)
     if(err)return write('pickInfo',err)
     editingTeam=false
@@ -487,8 +644,7 @@ function showTeam(button){
     buildCards()
     closeModal()
     update()
-  })
-  const confirm=document.querySelector('footer button:last-child')
+  },'',fAct)
   confirm.id='confirmTeam'
   function refresh(){
     write('teamCount','已选 '+draft.length+' / '+size)
@@ -523,24 +679,39 @@ function point(e){
   const row=Math.floor(((e.clientY-rect.top)*864/rect.height-topY)/ch)
   return col>=0&&col<stage.cols&&row>=0&&row<stage.rows?{row,col}:null
 }
+field.onpointerdown=e=>{lastPointerType=e.pointerType||'mouse'}
 field.onpointermove=e=>{hover=point(e)}
 field.onpointerleave=()=>{hover=null}
-field.oncontextmenu=e=>{e.preventDefault();selected=null;until=0}
+field.oncontextmenu=e=>{e.preventDefault();selected=null;pendingRemove=null;until=0}
 field.onclick=e=>{
   if(modal||Musou.frozen())return
+  hideTip()
   const p=point(e)
-  if(!p){selected=null;return}
+  if(!p){selected=null;pendingRemove=null;hideInspector();return}
   if(!selected){
     const u=game.at(p.row,p.col)
     if(u){
+      showInspector(u)
       const h=heroes[u.kind]
       const parts=[h.name+'　生命 '+Math.ceil(u.hp)+'/'+h.hp]
       if(u.kind==='raiden')parts.push('愿力 '+(u.wishes||0)+'/'+h.capacity)
       if(u.shield)parts.push('普通盾 '+Math.ceil(u.shield))
       if(u.jade)parts.push('玉璋盾 '+Math.ceil(u.jade))
       say(parts.join(' · '))
-    }else if(stage.code==='1-1'&&!game.units.length)say('先选角色，再点空地部署')
+    }else{
+      hideInspector()
+      if(stage.code==='1-1'&&!game.units.length)say('先选角色，再点空地部署')
+    }
     return
+  }
+  if(selected==='remove'&&lastPointerType==='touch'){
+    const u=game.at(p.row,p.col)
+    if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
+      pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
+      say(u.kind==='raiden'&&game.state==='running'?'再次点击雷电影：触发无想一刀并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
+      return
+    }
+    pendingRemove=null
   }
   const error=game.place(selected,p.row,p.col)
   if(error)return deploymentError(error,selected)
@@ -550,12 +721,14 @@ field.onclick=e=>{
 document.addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   unlock()
+  if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
   if(e.code==='Space'||e.key==='Escape'){
     e.preventDefault()
     if(modal){if(['pause','levels','codex','intel'].includes(modal))closeModal()}
     else if(e.code==='Space')start()
-    else if(selected){selected=null;until=0}
+    else if(selected){selected=null;pendingRemove=null;until=0}
+    else if(inspectedUnit){hideInspector()}
     else openModal('pause')
   }else if(keys[Number(e.key)-1])select(keys[Number(e.key)-1])
   else if(e.key.toLowerCase()==='r')select('remove')
@@ -589,10 +762,25 @@ function endgameHint(){
 }
 function update(){
   const ready=game.state==='ready'
+  document.body.dataset.phase=game.state
   $('editTeam').hidden=!ready||!!game.units.length||(!stage.guardians.length&&game.pool.length<=stage.teamSize)
   if($('lives').dataset.n!==String(game.lives)){
+    const lost=lastLives!==null&&game.lives<lastLives
+    lastLives=game.lives
     $('lives').dataset.n=game.lives
-    $('lives').innerHTML=Array.from({length:stage.lives},(_,i)=>'<svg class="'+(i<game.lives?'':'empty')+'"><use href="#heart"/></svg>').join('')
+    $('lives').innerHTML=Array.from({length:stage.lives},(_,i)=>'<svg class="'+(i<game.lives?'':(lost&&i===game.lives?'empty just-lost':'empty'))+'"><use href="#heart"/></svg>').join('')
+    if(lost){
+      $('game').classList.add('hurt')
+      setTimeout(()=>$('game').classList.remove('hurt'),320)
+    }
+  }
+  $('game').classList.toggle('removing',selected==='remove')
+  $('cancelFab').hidden=!selected||!!modal||(document.body.dataset.hud!=='narrow'&&lastPointerType!=='touch')
+  if(inspectedUnit&&(inspectedUnit.dead||!game.units.includes(inspectedUnit)))hideInspector()
+  else if(inspectedUnit){
+    const h=heroes[inspectedUnit.kind],bar=$('unitInspector').querySelector('.insHp i'),sm=$('unitInspector').querySelector('small')
+    if(bar)bar.style.width=Math.max(0,Math.min(100,inspectedUnit.hp/h.hp*100))+'%'
+    if(sm)sm.textContent='生命 '+Math.ceil(inspectedUnit.hp)+' / '+h.hp
   }
   write('money',game.money)
   const count=total+game.summoned
