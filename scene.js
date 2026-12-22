@@ -370,6 +370,7 @@ function releaseOffset(kind,action,height=116){
 }
 const strikeSheet=new Image()
 strikeSheet.src='assets/strikes.png'
+const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
 const strikes={
   scout:[86,20,229,320,.5], guard:[375,22,312,318,.55],
   rock:[776,24,292,317,.51], brute:[1107,9,335,335,.51],

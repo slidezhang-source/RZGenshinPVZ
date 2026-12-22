@@ -1,7 +1,7 @@
 (function(root) {
   const heroes = {
     ember: {name:'安柏', type:'shot', role:'单体', price:100, hp:300, cooldown:8, period:2.0, windup:0.65, speed:6, damage:20, element:'fire', amount:1, range:Infinity, color:'#ff8654'},
-    gold: {name:'阿贝多', type:'mint', role:'产石', price:50, hp:300, cooldown:8, first:6, second:12, period:24, yield:25, doubleChance:0.25, bonusRegion:'mond', color:'#ffc443'},
+    gold: {name:'阿贝多', type:'mint', role:'产石', tags:['原石'], price:50, hp:300, cooldown:8, first:6, second:12, period:24, yield:25, doubleChance:0.25, bonusRegion:'mond', color:'#ffc443'},
     frost: {name:'凯亚', type:'cleave', role:'群攻', price:125, hp:750, cooldown:8, period:4.5, damage:40, element:'ice', amount:1, range:2, color:'#72deff'}
   }
   heroes.lisa = {
@@ -25,7 +25,7 @@
   heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1200,shield:1200,first:30,period:30,cooldown:30,color:'#ffd88a'}
   const ranged={type:'shot',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,range:Infinity,speed:6,amount:.5}
   const liyue={
-    ningguang:{name:'凝光',price:50,type:'mint',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
+    ningguang:{name:'凝光',price:50,type:'mint',tags:['原石'],hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
     xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',icd:3,color:'#54bcff'},
     ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.5,color:'#99eaff'},
     zhongli:{name:'钟离',price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:6,jade:750,first:1,range:3,color:'#ffc65d'},
