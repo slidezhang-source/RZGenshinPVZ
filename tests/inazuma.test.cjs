@@ -7,7 +7,7 @@ const draft=require('../assets/inazuma-enemies/draft.json')
 function battle(ids=[],guard=null,emit){
   const stage={...levels[26],firstWaveDelay:1000}
   const g=new Game(emit,()=>.5,stage)
-  assert.equal(g.chooseTeam([...new Set([...ids,...g.pool])].slice(0,6),guard),undefined)
+  assert.equal(g.chooseTeam([...new Set([...ids,...g.pool])].slice(0,g.stage.teamSize),guard),undefined)
   g.start()
   return g
 }
@@ -138,30 +138,33 @@ test('杀生樱单株每 2 秒落雷，仍每 4 秒增设一株',()=>{
   advance(g,7.2)
   assert.deepEqual(bolts,[[2,72],[2,192],[2,312],[1,312],[2,432],[1,432]])
 })
-test('托马限同路一人，前排先耗烈火盾；换人及撤下静默清盾，破盾喷火给一斗积攒怪力',()=>{
+test('托马限同路一人，前排合并普通盾；换人及撤下静默清盾，破盾喷火给一斗积攒怪力',()=>{
   const g=battle(['thoma'])
   const front=unit(g,'itto',4)
   assert.equal(g.place('thoma',2,2),undefined)
   g.cool.thoma=0
   assert.match(g.place('thoma',2,0),/每路/)
-  front.shield=150
+  assert.equal(front.shield,600)
+  front.shield+=150
   const m=mob(g,'defender',6),air=mob(g,'hydro',6)
   g.damageHero(front,600)
-  assert.deepEqual([front.shield,front.power,m.armor,air.hp],[150,2,420,120])
+  assert.deepEqual([front.shield,front.power,m.armor],[150,2,480])
+  g.damageHero(front,150)
+  assert.deepEqual([front.shield,front.power,m.armor,air.hp],[0,2,420,120])
   advance(g,1.2)
   assert.deepEqual([front.power,m.armor],[1,240])
   m.dead=true
   advance(g,28.8-1/60)
-  assert.equal(front.flame,0)
+  assert.equal(front.shield,0)
   advance(g,1/60)
-  assert.equal(front.flame,600)
+  assert.equal(front.shield,600)
   const next=unit(g,'noelle',5)
   advance(g,30-1/60)
-  assert.equal(front.flame,600)
+  assert.equal(front.shield,600)
   advance(g,1/60)
-  assert.deepEqual([front.flame,next.flame],[0,600])
+  assert.deepEqual([front.shield,next.shield],[0,1800])
   g.place('remove',2,2)
-  assert.equal(next.flame,0)
+  assert.equal(next.shield,1200)
 })
 test('宵宫基础 10 火伤，第四箭追加 40 烟花，换目标重置；岩壳按段拆',()=>{
   const fireworks=[]
@@ -186,30 +189,37 @@ test('宵宫基础 10 火伤，第四箭追加 40 烟花，换目标重置；岩
   assert.equal(b.hp,100)
   assert.ok(b.heldUntil>g.time)
 })
-test('球形雪暴遇敌停驻并定身至击杀，每 0.2 秒 40 冰伤共 20 次，每 3 击附冰 0.5',()=>{
+test('球形雪暴以 2.25 格/秒推进，遇敌停驻并定身至击杀，每 0.2 秒 80 冰伤共 20 次，每 3 击附冰 0.5',()=>{
   const g=battle(['ayaka'])
   assert.equal(g.place('ayaka',2,1),undefined)
   const a=mob(g,'rock',4)
   a.speed=.2
+  a.armor=2000
   const b=mob(g,'scout',7)
-  advance(g,1.8)
+  advance(g,1.1)
+  assert.equal(g.snow.length,1)
+  const startX=g.snow[0].x
+  advance(g,.4)
+  assert.ok(Math.abs(g.snow[0].x-startX-.9)<1e-6)
+  assert.equal(a.armor,2000)
+  advance(g,.5)
   assert.equal(g.snow.length,1)
   assert.ok(a.rootUntil>g.time)
   assert.equal(a.aura,'ice')
   assert.ok(a.stacks>.4&&a.stacks<=.5)
-  assert.equal(a.armor,1060)
+  assert.equal(a.armor,1920)
   const pinnedX=a.x
   a.aura=null;a.stacks=0
   advance(g,.4)
   assert.equal(a.x,pinnedX)
-  assert.equal(a.armor,980)
+  assert.equal(a.armor,1760)
   assert.equal(a.aura,null)
   advance(g,.2)
-  assert.equal(a.armor,940)
+  assert.equal(a.armor,1680)
   assert.equal(a.aura,'ice')
   advance(g,3.5)
   assert.equal(g.snow.length,0)
-  assert.equal(a.armor,300)
+  assert.equal(a.armor,400)
   assert.equal(b.hp,270)
   advance(g,.5)
   assert.ok(a.x<pinnedX)
@@ -372,18 +382,20 @@ test('无想一刀按横纵顺序各造成 1500 雷伤，交叉格可受两击�
   const both=tough(4.5,2),edge=tough(9,2),bottom=tough(4.99,4)
   const rear=tough(.5,2),center=tough(u.x,2)
   const fragile=mob(g,'scout',4.2,2)
-  const outside=[tough(9.01,2),tough(3.99,1),tough(5,3),mob(g,'anemo',5.5,3),mob(g,'cryo',.5,1)]
+  const second=tough(5,3),flying=mob(g,'anemo',5.5,3)
+  const outside=[tough(9.01,2),tough(3.99,1),tough(6,3),mob(g,'cryo',.5,1)]
   u.wishes=6
   assert.equal(g.burst(u),true)
   assert.equal(g.burst(u),false)
   assert.deepEqual(hits,[
     [both.id,1500,'electro',false],[edge.id,1500,'electro',false],[rear.id,1500,'electro',false],
     [center.id,1500,'electro',false],[fragile.id,1500,'electro',false],
-    [top.id,1500,'electro',true],[both.id,1500,'electro',true],[bottom.id,1500,'electro',true]
+    [top.id,1500,'electro',true],[both.id,1500,'electro',true],[bottom.id,1500,'electro',true],
+    [second.id,1500,'electro',true],[flying.id,1500,'electro',true]
   ])
   assert.deepEqual([both.hp,both.aura,both.stacks,edge.hp,rear.hp,center.hp],[2000,'electro',2,3500,3500,3500])
   assert.deepEqual([top.hp,top.aura,top.stacks,bottom.hp,bottom.aura,g.reactionCount],[3500,'fire',1,3500,null,0])
-  assert.ok(fragile.dead&&g.kills===1&&outside.every(m=>!m.dead))
+  assert.ok(fragile.dead&&flying.dead&&g.kills===2&&outside.every(m=>!m.dead))
 })
 test('雷电影普攻仍只覆盖前方两格，身后和远处的敌人不能用于积攒愿力',()=>{
   const g=battle(),u=unit(g,'raiden',3,2)
@@ -405,21 +417,119 @@ test('无想一刀只命中已入场目标，最后一列释放时纵斩不会�
     assert.ok(entered.dead&&!!side.dead===(col===7)&&waiting.every(m=>!m.dead))
   }
 })
-test('绮良良 50 原石，猫箱撞击不造成伤害，3×3 范围减速 6 秒',()=>{
-  const g=battle(['kirara'])
+test('心海在 3-9 接替末位，150 原石、15 秒冷却，最多两名，空场保留召唤',()=>{
+  const g=battle(['kokomi'])
+  assert.equal(levels[25].reward,'kokomi')
+  assert.ok(!levels[25].roster.includes('kokomi')&&levels[26].recommended.includes('kokomi'))
   const money=g.money
-  assert.equal(g.place('kirara',2,1),undefined)
-  assert.equal(g.money,money-50)
-  const a=mob(g,'rock',4),air=mob(g,'cryo',2),b=mob(g,'rock',5,3),out=mob(g,'rock',6,2)
-  a.speed=.2;out.speed=.2
+  assert.equal(g.place('kokomi',1,1),undefined)
+  assert.equal(g.money,money-150)
+  const u=g.at(1,1)
+  u.hp=200
+  advance(g,14.95)
+  assert.equal(g.place('kokomi',3,1),'部署冷却中')
+  assert.deepEqual([u.hp,u.shots,u.jelly],[200,undefined,undefined])
+  advance(g,.05)
+  assert.equal(g.place('kokomi',3,1),undefined)
+  assert.match(g.available('kokomi'),/最多 2 名/)
+  mob(g,'scout',8,0)
+  advance(g,1.9)
+  assert.ok(u.jelly&&!g.at(3,1).jelly)
+})
+test('心海普攻命中才治疗，跨三路按生命比例、前排排序，含自己且不溢出',()=>{
+  const events=[]
+  const g=battle(['kokomi'],null,(type,u,d)=>{if(type==='heal')events.push([u.kind,d.restored])})
+  const u=unit(g,'kokomi',1),front=unit(g,'noelle',4,1),back=unit(g,'gold',0,3),far=unit(g,'gold',2,0)
+  const air=mob(g,'anemo',5)
+  u.hp=299;front.hp=600;back.hp=150;far.hp=1
   advance(g,1.2)
-  assert.equal(g.units.length,0)
-  assert.deepEqual([a.armor,air.hp,b.armor],[1100,140,1100])
-  assert.ok(a.slowUntil>g.time+5&&b.slowUntil>g.time+5&&!air.slowUntil&&!out.slowUntil)
-  const ax=a.x,ox=out.x
-  advance(g,1)
-  assert.ok(Math.abs((ax-a.x)-.1)<1e-6)
-  assert.ok(Math.abs((ox-out.x)-.2)<1e-6)
+  assert.equal(g.arrows.length,1)
+  assert.equal(air.hp,enemies.anemo.hp)
+  assert.equal(events.length,0)
+  advance(g,.6)
+  assert.equal(air.hp,enemies.anemo.hp-8)
+  assert.deepEqual(events,[['noelle',40]])
+  advance(g,2)
+  assert.equal(back.hp,190)
+  front.hp=1200;back.hp=300
+  advance(g,2)
+  assert.equal(u.hp,300)
+  advance(g,2)
+  assert.deepEqual(events,[['noelle',40],['gold',40],['kokomi',1]])
+  assert.equal(far.hp,1)
+  assert.equal(u.shots,4)
+})
+test('化海月固定三行，逐波重判边界、入场和冻结，四次后消失，12 秒再召唤',()=>{
+  const times=[]
+  const g=battle(['kokomi'],null,t=>{if(t==='ripple')times.push(Math.round(g.time*60))})
+  const u=unit(g,'kokomi',1)
+  const a=mob(g,'scout',7.6,1),b=mob(g,'scout',9,3),c=mob(g,'scout',9.01,3),outside=mob(g,'scout',8,0)
+  b.aura='ice';b.stacks=2
+  advance(g,1.8)
+  assert.deepEqual(times,[])
+  advance(g,1/60)
+  assert.deepEqual([u.jelly.x,u.jelly.row,a.aura,c.aura,outside.aura],[7.6,2,'water',null,null])
+  assert.ok(b.frozenUntil>g.time)
+  a.x=6.09;c.x=6.1
+  advance(g,6)
+  assert.deepEqual(times,[109,229,349,469])
+  assert.equal(a.hp,enemies.scout.hp-4)
+  assert.equal(c.hp,enemies.scout.hp-12)
+  assert.equal(u.jelly,null)
+  assert.equal(u.shots,undefined)
+  advance(g,6)
+  assert.equal(u.jelly.x,6.09)
+  assert.equal(times[4],829)
+})
+test('元素盾、失去目标、心海阵亡或移除均不触发治疗，离场收回水母',()=>{
+  for(const mode of ['ward','miss','fallen','removed']){
+    const g=battle(['kokomi'])
+    const u=unit(g,'kokomi',1),ally=unit(g,'gold',0,1)
+    ally.hp=100
+    const m=mob(g,mode==='ward'?'hammer':'scout',7)
+    if(mode==='ward')m.ward=8
+    advance(g,1.9)
+    assert.ok(u.jelly&&g.arrows.length)
+    if(mode==='miss')m.dead=true
+    if(mode==='fallen')g.damageHero(u,300)
+    if(mode==='removed')g.place('remove',u.row,u.col)
+    advance(g,2)
+    assert.equal(ally.hp,100,mode)
+    if(mode==='fallen'||mode==='removed'){
+      assert.equal(u.jelly,null)
+      assert.equal(m.hp,enemies.scout.hp-12)
+    }
+  }
+})
+test('雷腾格挡游鱼不回血，邻行化海月一次挂水即可打断炎威',()=>{
+  const g=battle(['kokomi'])
+  const u=unit(g,'kokomi',1)
+  u.hp=200
+  const thunder=mob(g,'raikou',4.5,2,1)
+  const fire=mob(g,'enwai',6,3)
+  unit(g,'noelle',4,3)
+  advance(g,1.7)
+  assert.equal(thunder.cast.count,1)
+  assert.equal(u.hp,200)
+  assert.ok(fire.cast)
+  advance(g,.2)
+  assert.equal(thunder.cast.count,2)
+  assert.equal(thunder.aura,null)
+  assert.ok(!fire.cast&&fire.heldUntil>g.time)
+  assert.equal(fire.armor,enemies.enwai.armor-4)
+  assert.equal(u.hp,200)
+})
+test('冰飘浮灵封印心海的第四次出手，击败施法者后恢复攻击',()=>{
+  const g=battle(['kokomi'])
+  const u=unit(g,'kokomi',1)
+  const ice=mob(g,'cryo',5)
+  mob(g,'scout',6)
+  advance(g,7.3)
+  assert.equal(u.shots,3)
+  assert.equal(u.locks[0].source,ice)
+  g.hit(ice,{...heroes.ember,damage:500})
+  advance(g,1/60)
+  assert.equal(u.shots,4)
 })
 test('阵刀番在入场后主动走满 1.5 格才拔刀，残盾震晕、击退打断',()=>{
   const g=battle()
@@ -595,7 +705,7 @@ test('雷腾格挡弱击且不附着，40 点破势。结对死亡给另一只 4
   assert.ok(q.enraged)
 })
 test('九关推荐阵容在不同随机序列下使用合法部署通关',()=>{
-  for(const level of levels.slice(18))for(let seed of [1,7,42]){
+  for(const level of levels.slice(18,27))for(let seed of [1,7,42]){
     const rng=()=>((seed=seed*16807%2147483647)/2147483647)
     const result=round(rng,planFor(level),false,level)
     assert.equal(result[0],'won',level.code+' '+result)

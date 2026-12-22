@@ -1,0 +1,468 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {heroes,enemies,levels}=require('../rules')
+const {Game}=require('../engine')
+const sumeruBattle=require('../sumerubattle')
+const {round,planFor}=require('./round.cjs')
+const chapter=levels.filter(l=>l.region==='sumeru')
+const units=Object.keys(enemies).filter(k=>enemies[k].sumeru)
+function game(...ids){
+  const g=new Game(()=>{},()=>.5,chapter.at(-1))
+  assert.equal(g.chooseTeam([...new Set([...ids,...g.pool])].slice(0,g.stage.teamSize),'cyno'),undefined)
+  g.start()
+  return g
+}
+const tick=(g,n)=>{for(let i=0;i<n;i++)g.tick(1/60)}
+const mob=(g,x=4,row=2,kind='scout')=>Object.assign(g.spawn(row,kind),{x,speed:0})
+const apply=(g,m,element,amount=1,damage=0)=>g.hit(m,{element,amount,damage,antiAir:true})
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' vs '+y)
+function core(g,m){
+  apply(g,m,'grass')
+  apply(g,m,'water')
+}
+test('须弥九关按顺序解锁，场景、敌人首遇和推荐队均匹配',()=>{
+  assert.deepEqual(chapter.map(l=>l.scene),[...Array(4).fill('forest'),...Array(5).fill('desert')])
+  assert.deepEqual(chapter.map(l=>l.unlock),['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya'])
+  assert.equal(units.length,16)
+  assert.equal(units.filter(k=>enemies[k].air).length,5)
+  for(const id of units)assert.equal(levels.find(l=>l.waves.flat().some(a=>a[2]===id)).code,enemies[id].debut)
+  for(const l of chapter){
+    assert.equal(new Set(l.recommended).size,8)
+    if(l.unlock!=='cyno')assert.ok(l.recommended.includes(l.unlock),l.code)
+    assert.ok(l.recommended.every(k=>l.roster.includes(k)))
+  }
+})
+test('激化只启动一次，零附着直击也强化，间接伤害不递归，5 秒不续期',()=>{
+  const g=game(),m=mob(g),hp=m.hp
+  apply(g,m,'electro')
+  apply(g,m,'grass',1,5)
+  assert.equal(m.hp,hp-25)
+  tick(g,60)
+  apply(g,m,'grass',0,2)
+  apply(g,m,'electro',1,2)
+  apply(g,m,'grass',1,2)
+  g.hit(m,{element:'electro',amount:0,damage:2,indirect:true})
+  assert.equal(m.hp,hp-63)
+  assert.equal(m.quickUntil,5)
+  tick(g,240)
+  apply(g,m,'grass',0,2)
+  assert.equal(m.hp,hp-65)
+})
+test('燃烧每四分之一秒结算，草延时水缩时，冰草共存时融化后触发燃烧',()=>{
+  const g=game(),m=mob(g),hp=m.hp
+  apply(g,m,'ice')
+  apply(g,m,'grass')
+  apply(g,m,'fire',1)
+  assert.equal(m.burnUntil,2)
+  tick(g,14);assert.equal(m.hp,hp)
+  tick(g,1);assert.equal(m.hp,hp-2)
+  apply(g,m,'grass',.5)
+  assert.equal(m.burnUntil,2.5)
+  apply(g,m,'water',.25)
+  assert.equal(m.burnUntil,2)
+  tick(g,120)
+  assert.equal(m.hp,hp-16)
+  const t=mob(g,7)
+  apply(g,t,'grass');apply(g,t,'fire');apply(g,t,'water')
+  tick(g,121)
+  assert.equal(t.hp,hp)
+})
+test('草原核上限五枚、先进先爆，五秒到期，烈绽放只覆盖本路半格且不连锁',()=>{
+  const g=game(),m=mob(g),hp=m.hp,edge=mob(g,4.5),far=mob(g,4.51),side=mob(g,4,1)
+  for(let i=0;i<6;i++)core(g,m)
+  assert.equal(g.cores.length,5)
+  assert.equal(m.hp,hp-10)
+  tick(g,299);assert.equal(m.hp,hp-10)
+  tick(g,1);assert.equal(m.hp,hp-60)
+  core(g,m)
+  apply(g,edge,'fire',0,1)
+  assert.equal(m.hp,hp-80)
+  assert.equal(edge.hp,hp-81)
+  assert.equal(far.hp,hp);assert.equal(side.hp,hp)
+  assert.equal(g.cores.length,0)
+})
+test('多枚超绽放分配不同近敌，超额飞离，敌方引雷只反追我方',()=>{
+  const g=game(),a=mob(g),b=mob(g,4.4),hp=a.hp
+  for(let i=0;i<3;i++)core(g,a)
+  apply(g,a,'electro',0,0)
+  assert.deepEqual(g.flights.map(f=>f.target?.id),[a.id,b.id,undefined])
+  tick(g,27)
+  assert.equal(a.hp,hp-30);assert.equal(b.hp,hp-30)
+  a.x=7;b.x=8
+  const source=mob(g,3.5,2,'sporeLeaf')
+  g.add('gold',2,3)
+  const u=g.units[0]
+  mob(g,5,2,'stretchVolt')
+  core(g,source)
+  tick(g,133)
+  assert.equal(u.hp,heroes.gold.hp-90)
+  assert.equal(g.flights[0].target,u)
+  tick(g,27)
+  assert.equal(u.hp,heroes.gold.hp-120)
+})
+test('提纳里主箭加四枚独立藤箭，跨路、对空、目标丢失均按落点结算',()=>{
+  const g=game('tighnari')
+  g.add('tighnari',2,1)
+  const a=mob(g,3),b=mob(g,3.5,1,'sporeLeaf'),c=mob(g,4,3),hp=a.hp
+  tick(g,71);assert.equal(g.arrows.length,0)
+  tick(g,1);assert.equal(g.arrows.length,1)
+  tick(g,14)
+  assert.equal(a.hp,hp-40)
+  assert.equal(g.flights.length,4)
+  assert.deepEqual(g.flights.map(f=>f.target.id),[b.id,c.id,a.id,b.id])
+  c.dead=true
+  tick(g,21)
+  assert.equal(c.hp,hp)
+  assert.equal(b.hp,enemies.sporeLeaf.hp-12)
+  assert.equal(a.hp,hp-48)
+})
+test('妮露第三拍可由邻路独立触发，坎蒂丝仅战死时释放水浪',()=>{
+  const g=game('nilou','candace')
+  g.add('nilou',2,2)
+  const a=mob(g,3.6),b=mob(g,2,1),hp=a.hp
+  tick(g,121)
+  assert.equal(a.hp,hp-16);assert.equal(b.hp,hp)
+  a.dead=true;tick(g,48)
+  assert.equal(b.hp,hp-8)
+  g.add('candace',1,1)
+  g.place('remove',1,1)
+  assert.equal(b.hp,hp-8)
+  g.add('candace',1,1)
+  const u=g.at(1,1)
+  g.damageHero(u,150)
+  assert.equal(u.hp,1200)
+  g.damageHero(u,1200);g.damageHero(u,1)
+  assert.equal(b.hp,hp-48)
+})
+test('风仪不叠加，三刃贯穿两个目标，远端不吃增益',()=>{
+  const g=game('wanderer','faruzan')
+  g.add('wanderer',2,1);g.add('faruzan',1,1);g.add('faruzan',3,1);g.add('wanderer',4,6)
+  const a=mob(g,3),b=mob(g,4),c=mob(g,5),hp=a.hp
+  assert.equal(g.units[0].windBuff,.35)
+  assert.equal(g.units[3].windBuff,0)
+  tick(g,249)
+  near(a.hp,hp-64*1.35);near(b.hp,hp-32*1.35);near(c.hp,hp)
+  g.place('remove',1,1);g.place('remove',3,1)
+  assert.equal(g.units[0].windBuff,0)
+})
+test('炽砂护域按比例增减生命，炎拳不引爆拳路外的核',()=>{
+  const g=game('dehya','candace')
+  g.add('candace',1,2)
+  const u=g.units[0]
+  u.hp=525
+  g.add('dehya',2,2);g.add('dehya',0,2)
+  near(u.hp,577.5);assert.equal(u.shield,150)
+  const a=mob(g,4),b=mob(g,4.1)
+  core(g,b);tick(g,73)
+  assert.equal(g.cores.length,1)
+  assert.equal(a.hp,enemies.scout.hp-24)
+  g.place('remove',2,2);near(u.hp,577.5)
+  g.place('remove',0,2);near(u.hp,525)
+})
+test('镜域十二斩逐次重选地面和浮空目标，只在第 1、4、7、10 斩附草',()=>{
+  const g=game('alhaitham')
+  const a=mob(g,4),b=mob(g,2,3),c=mob(g,3,1,'sporeLeaf')
+  a.hp=c.hp=1000
+  g.add('alhaitham',2,2)
+  tick(g,47);assert.equal(a.hp,1000)
+  for(let n=1;n<=12;n++){
+    tick(g,n===1?1:12)
+    assert.equal(g.units.length,0)
+    assert.equal(a.hp,1000-60*n)
+    assert.equal(c.hp,a.hp)
+    assert.equal(c.aura,[1,4,7,10].includes(n)?'grass':null)
+    near(c.stacks,c.aura?1:0)
+    c.aura=null;c.stacks=0
+    b.x=7
+  }
+  near(g.time,3)
+  tick(g,24)
+  assert.equal(c.hp,280)
+  assert.equal(b.hp,enemies.scout.hp-60)
+})
+test('边列镜域不打未入场目标，漂浮敌人中途进入按镜域总斩数附草',()=>{
+  const g=game('alhaitham'),a=mob(g,9.1,1,'sporeLeaf'),b=mob(g,9.1)
+  g.add('alhaitham',2,8)
+  tick(g,120)
+  assert.equal(a.hp,enemies.sporeLeaf.hp)
+  assert.equal(b.hp,enemies.scout.hp)
+  a.x=8.9
+  tick(g,24)
+  assert.equal(a.hp,enemies.sporeLeaf.hp-120)
+  assert.equal(a.stacks,0)
+  a.hp=300
+  tick(g,12)
+  assert.equal(a.hp,240)
+  near(a.stacks,1)
+})
+test('赛诺逐爪重选、首爪附雷、每路独立两次、同敌不重触发',()=>{
+  const g=game(),a=mob(g,0,2,'sporeGale')
+  a.hp=2000
+  tick(g,6);assert.equal(a.hp,2000)
+  tick(g,1);assert.equal(a.hp,1840)
+  const b=mob(g,2)
+  b.hp=900
+  tick(g,24)
+  assert.equal(a.hp,1520);assert.equal(b.hp,580);assert.equal(b.stacks,0)
+  tick(g,340);assert.equal(g.guardRows[2].remaining,1)
+  mob(g,0);tick(g,1)
+  assert.equal(g.guardRows[2].remaining,0)
+  assert.equal(g.guardRows[1].remaining,2)
+})
+function casting(id){
+  const g=game(),m=mob(g,id==='stretchStone'?4:4.4,2,id)
+  m.walked=2;m.enteredAt=-10
+  g.add('gold',2,3);g.add('gold',2,2)
+  const [front,back]=g.units
+  front.hp=back.hp=1000
+  const ally=mob(g,5,3)
+  ally.hp=100
+  g.advanceEnemy(m,1/60)
+  assert.ok(m.cast,id)
+  const cast=()=>g.advanceEnemy(m,enemies[id].cast)
+  return {g,m,front,back,ally,cast}
+}
+test('每种须弥敌人都有可中断的施法，间接伤害不计数，打断耗次数',()=>{
+  for(const id of units){
+    const {g,m}=casting(id),e=enemies[id]
+    g.hit(m,{damage:1,indirect:true,antiAir:true})
+    assert.equal(m.cast.count,0,id)
+    const power=e.stop==='single'||e.stop==='damage'?e.threshold:e.stop==='armor'?m.armor:1
+    const el=e.stop==='water'?'water':'grass'
+    const hits=e.stop==='hits'?e.threshold:e.stop==='catalyze'?3:1
+    for(let n=0;n<hits;n++){
+      assert.ok(m.cast,id)
+      apply(g,m,el,e.stop==='catalyze'?.5:1,power)
+    }
+    assert.equal(m.cast,null,id)
+    assert.equal(m.casts,1,id)
+    assert.equal(m.heldUntil,1,id)
+    assert.equal(m.readyAt,e.cd,id)
+  }
+})
+test('七种蕈兽分别锁格、治疗、加速、跳跃、扫火、召雷、修壳',()=>{
+  for(const [id,d] of [['sporeLeaf',60],['stretchGale',75],['stretchFlare',130],['stretchVolt',90]]){
+    const {front,back,cast}=casting(id)
+    cast();assert.equal(front.hp,1000-d,id);assert.equal(back.hp,1000,id)
+  }
+  const heal=casting('sporeTide')
+  heal.cast();assert.equal(heal.ally.hp,180)
+  const wind=casting('sporeGale')
+  wind.cast();assert.equal(wind.ally.galeUntil,4)
+  const g=game(),m=mob(g,4,2,'stretchStone')
+  g.add('gold',2,3)
+  m.armor=55
+  g.advanceEnemy(m,0);g.advanceEnemy(m,2.5)
+  assert.equal(m.armor,145)
+  g.hit(m,{damage:145})
+  near(m.speed,1/4.5)
+})
+test('镀金旅团锁定后排、焚沙留场不叠加、外圈回轮、护盾拆解不溢出',()=>{
+  const hunt=casting('galeHuntress')
+  hunt.cast();assert.equal(hunt.back.hp,855);assert.equal(hunt.front.hp,1000)
+  const sand=casting('scorchNarrator')
+  sand.cast();sand.m.readyAt=0;sand.g.advanceEnemy(sand.m,0);sand.cast()
+  sand.m.dead=true;tick(sand.g,180)
+  assert.equal(sand.front.hp,695)
+  const dance=casting('leafDancer')
+  dance.cast();dance.m.dead=true;tick(dance.g,36)
+  assert.equal(dance.front.hp,890);assert.equal(dance.back.hp,1000)
+  const stone=casting('stoneEnchanter')
+  stone.front.shield=150;stone.cast()
+  assert.equal(stone.front.hp,810);assert.equal(stone.front.shield,0)
+})
+test('圣骸兽各自的范围与破甲状态。破甲当击不吃增伤，三秒后恢复正常',()=>{
+  for(const id of units.filter(k=>enemies[k].family==='圣骸兽')){
+    const {g,m,cast,front,back}=casting(id)
+    cast()
+    const [hit,splash]={boneVulture:[150,0],boneCroc:[260,100],boneFang:[220,0],boneScorpion:[150,0],boneSerpent:[90,90]}[id]
+    assert.equal(front.hp,1000-hit,id)
+    assert.equal(back.hp,1000-splash,id)
+    const hp=m.hp
+    apply(g,m,null,0,m.armor+4);assert.equal(m.hp,hp-4)
+    assert.equal(m.heldUntil,3);assert.equal(m.exposedUntil,3)
+    apply(g,m,null,0,40);assert.equal(m.hp,hp-54)
+    g.hit(m,{damage:4,indirect:true,antiAir:true});assert.equal(m.hp,hp-58)
+    tick(g,180)
+    if(id==='boneScorpion')assert.equal(front.hp,790)
+    apply(g,m,null,0,40);assert.equal(m.hp,hp-98)
+  }
+})
+test('所有须弥关卡用推荐阵容与正常资源可通关',()=>{
+  for(const l of chapter)for(const n of [1,7,42]){
+    let seed=n
+    const [state]=round(()=>((seed=seed*16807%2147483647)/2147483647),planFor(l),false,l)
+    assert.equal(state,'won',l.code+' seed '+n)
+  }
+})
+
+test('雷电影费用及须弥角色再部署时间、前排生命',()=>{
+  assert.equal(heroes.raiden.price,250)
+  const cooldowns={tighnari:8,nilou:30,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:30}
+  for(const [id,cd] of Object.entries(cooldowns)){
+    const g=game(id)
+    assert.equal(g.place(id,2,3),undefined)
+    assert.equal(g.cool[id],cd)
+    if(['nilou','candace'].includes(id))assert.equal(g.at(2,3).hp,1200)
+  }
+})
+test('提纳里四箭单敌 8+4+4+4，多目标先分散，每次发射重新计算',()=>{
+  for(const count of [1,2,3,4]){
+    const g=game('tighnari')
+    g.add('tighnari',2,1)
+    const targets=[mob(g,3),mob(g,3,1),mob(g,3,3),mob(g,4,2)]
+    g.mobs.length=count
+    for(let i=1;i<=2;i++){
+      tick(g,i===1?110:270)
+      const damage=g.mobs.reduce((sum,m)=>sum+270-m.hp,0)
+      assert.equal(damage,i*(40+count*8+(4-count)*4))
+    }
+    if(count===1)assert.equal(targets[0].hp,150)
+  }
+})
+test('流浪者第三次出手对前两名敌人分别结算两刃，停手后回到单刃',()=>{
+  const g=game('wanderer'),hits=[]
+  g.emit=(type,m,d)=>{if(type==='hit')hits.push([m.id,d.damage])}
+  g.add('wanderer',2,1)
+  const a=mob(g,3),b=mob(g,4)
+  tick(g,249)
+  assert.deepEqual(hits,[[a.id,16],[a.id,16],[a.id,16],[a.id,16],[b.id,16],[b.id,16]])
+  g.mobs.length=0
+  tick(g,241)
+  mob(g,3)
+  tick(g,1)
+  assert.equal(g.units[0].step,1)
+  assert.equal(g.arrows[0].pierce,false)
+})
+test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒引爆一次并附草 2',()=>{
+  const g=game('nahida')
+  const a=mob(g),b=mob(g,5,1,'sporeGale'),out=mob(g,9.3,4),lost=mob(g,6,4)
+  assert.equal(g.place('nahida',2,3),undefined)
+  tick(g,48)
+  assert.equal(a.hp,260)
+  near(a.seedUntil,5.8)
+  assert.ok(b.seedUntil&&!out.seedUntil)
+  const before=b.hp
+  a.x=2;a.row=3;a.aura=null;a.stacks=0
+  out.x=7
+  lost.dead=true
+  tick(g,299)
+  assert.equal(a.hp,260)
+  tick(g,1)
+  assert.deepEqual([a.hp,a.aura,a.stacks,a.seedUntil,b.hp,out.hp,lost.hp],[250,'grass',2,0,before-10,270,260])
+  tick(g,301)
+  assert.equal(a.hp,250)
+})
+test('纳西妲冷却仅按草反应次数缩减，含激化增伤和草原核触发，不重复计入持续伤害',()=>{
+  const g=game('nahida')
+  const a=mob(g)
+  core(g,a)
+  assert.equal(g.cool.nahida,undefined)
+  g.cool.nahida=30
+  g.touchCores('electro',()=>true)
+  near(g.cool.nahida,29.5)
+  const b=mob(g,6)
+  core(g,b)
+  g.touchCores('fire',()=>true)
+  near(g.cool.nahida,28.5)
+  const c=mob(g,4,3)
+  apply(g,c,'grass');apply(g,c,'fire')
+  near(g.cool.nahida,28)
+  tick(g,60)
+  near(g.cool.nahida,28)
+  const d=mob(g,4,1)
+  apply(g,d,'electro');apply(g,d,'grass')
+  apply(g,d,'grass');apply(g,d,'electro')
+  near(g.cool.nahida,26.5)
+  const e=mob(g,5,4)
+  apply(g,e,'water');apply(g,e,'ice')
+  near(g.cool.nahida,26.5)
+  g.cool.nahida=g.time+.2
+  core(g,mob(g))
+  near(g.cool.nahida,g.time)
+  tick(g,60)
+  core(g,mob(g))
+  near(g.cool.nahida,g.time-1)
+})
+test('纳西妲初击与草之印各自触发反应并缩减冷却，元素盾挡下初击也留印',()=>{
+  const g=game('nahida'),a=mob(g),b=mob(g,5,3,'hammer')
+  b.ward=8
+  // Leave enough water after the 0.8 s cast to consume the full grass aura.
+  apply(g,a,'water',3)
+  g.place('nahida',2,3)
+  tick(g,48)
+  near(b.seedUntil,5.8)
+  assert.ok(b.ward>0)
+  const shieldedHp=b.hp
+  b.ward=0
+  near(g.cool.nahida,29.5)
+  apply(g,a,'water',2)
+  tick(g,300)
+  near(g.cool.nahida,29)
+  assert.ok(!a.seedUntil&&!b.seedUntil)
+  assert.deepEqual([b.hp,b.aura,b.stacks],[shieldedHp-10,'grass',2])
+})
+test('草之印可穿盾标记，五秒后仍有盾时按当时的盾量结算引爆',()=>{
+  const g=game('nahida'),m=mob(g,4,2,'hammer')
+  m.ward=8
+  const hp=m.hp
+  g.place('nahida',2,3)
+  tick(g,48)
+  near(m.seedUntil,5.8)
+  const spent=8-m.ward
+  assert.ok(spent>0)
+  tick(g,300)
+  assert.deepEqual([m.hp,m.ward,m.seedUntil],[hp,8-2*spent,0])
+  near(g.cool.nahida,30)
+})
+
+test('妮露的 3×3 领域只按生成位置升级新核，含斜角、队友触发和重复覆盖',()=>{
+  const g=game('nilou')
+  const edge=mob(g,5,1),outside=mob(g,5.01,1),far=mob(g,3.5,4)
+  core(g,edge)
+  g.add('nilou',2,3)
+  g.add('nilou',1,3)
+  for(const m of [edge,outside,far])core(g,m)
+  assert.deepEqual(g.cores.map(p=>p.bountiful),[false,true,false,false])
+  assert.deepEqual(g.cores.map(p=>p.expires),[5,1,5,5])
+  g.place('remove',1,3)
+  g.place('remove',2,3)
+  tick(g,60)
+  assert.equal(g.cores.length,3)
+  assert.equal(edge.hp,enemies.scout.hp-20)
+  assert.equal(far.hp,enemies.scout.hp)
+})
+test('丰穰之核不受敌我雷和草触发，1 秒后只伤落点本路半格，不二次减冷却',()=>{
+  const g=game('nilou'),m=mob(g,4),edge=mob(g,4.5),far=mob(g,4.51),side=mob(g,4,1)
+  g.add('nilou',2,3)
+  g.cool.nahida=30
+  core(g,m)
+  sumeruBattle.touch(g,'electro',()=>true,true)
+  apply(g,m,'electro',0)
+  apply(g,m,'grass',0)
+  tick(g,59)
+  assert.equal(g.cores.length,1)
+  assert.equal(g.flights.length,0)
+  assert.equal(m.hp,enemies.scout.hp)
+  tick(g,1)
+  assert.deepEqual([m,edge,far,side].map(a=>enemies.scout.hp-a.hp),[20,20,0,0])
+  assert.equal(g.cores.length,0)
+  near(g.cool.nahida,29.5)
+  assert.ok(g.signals.some(s=>s.kind==='丰穰之核'))
+})
+test('同次雷击只消耗普通核，丰穰之核保留火引爆与全场上限',()=>{
+  const g=game('nilou'),m=mob(g),hp=m.hp
+  core(g,m)
+  g.add('nilou',2,3)
+  core(g,m)
+  g.touchCores('electro',()=>true)
+  assert.equal(g.flights.length,1)
+  assert.equal(g.cores.length,1)
+  assert.ok(g.cores[0].bountiful)
+  for(let i=0;i<5;i++)core(g,m)
+  assert.equal(m.hp,hp-20)
+  assert.equal(g.cores.length,5)
+  g.touchCores('fire',()=>true)
+  assert.equal(m.hp,hp-120)
+  assert.equal(g.cores.length,0)
+})

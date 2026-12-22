@@ -24,6 +24,8 @@ let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,a
 function resize(){
   const k=Math.min(innerWidth/1536,innerHeight/864)
   $('game').style.transform='scale('+k+') translate(-50%,-50%)'
+  // HUD 分两档：舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
+  document.body.dataset.hud=1536*k<800-1e-6?'narrow':'wide'
 }
 resize()
 window.addEventListener('resize',resize)
@@ -44,6 +46,8 @@ document.addEventListener('pointerdown',unlock)
 function say(msg,ms=1600){toast=msg;until=performance.now()+ms}
 function onBattleEvent(type,u,data){
   if(type==='thunder'||type==='musou'||type==='tenko')tone(1200,.65,72,.13)
+  if(type==='claw')tone(730,.18,80,.06)
+  if(type==='sumeruAttack')tone(u.kind==='dehya'?200:640,.16,130,.04)
   if(type==='firework')tone(980,.26,240,.08)
   if(type==='alert')tone(480,.22,760,.035)
   if(type==='cancel')tone(1320,.21,720,.055)
@@ -70,6 +74,8 @@ function onBattleEvent(type,u,data){
     else tone(180,.1,60)
   }
   if(type==='rifle')tone(245,.16,43,.09)
+  if(type==='jelly')tone(620,.36,1240)
+  if(type==='heal'&&data.source.kind==='kokomi')tone(880,.25,1320)
   if(type==='summon')tone(510,.38,1180)
   if(type==='wardUp')tone(300,.48,670)
   if(type==='wardHit'&&data.broken)tone(1250,.36,210)
@@ -88,6 +94,7 @@ function reset(index=levelIndex){
   stage=Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
   document.body.dataset.region=stage.region
+  document.body.dataset.scene=stage.scene||''
   total=stage.waves.flat().length
   keys=game.team||[]
   editingTeam=false
@@ -135,7 +142,7 @@ function skill(h){
   if(h.type==='meteor')return '蓄力 '+h.first+' 秒，以自身为中心 3×3 破岩盾、造成 '+h.damage+' 岩伤并石化 '+h.stone+' 秒，各路最前排获得 '+h.jade+' 玉璋护盾'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
   if(h.splash)return '每次歇 '+Number((h.period-h.windup).toFixed(1))+' 秒、蓄力 '+h.windup+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'
-  if(h.type==='shield')return '初始护盾 '+h.shield+'，每 '+h.period+' 秒恢复至满盾'
+  if(h.type==='shield')return '初始普通护盾 '+h.shield+'，每 '+h.period+' 秒恢复至满盾'
   if(h.type==='mint'){
     const second=h.second?'，再过 '+h.second+' 秒产出第二次':''
     const timing='首次 '+h.first+' 秒'+second+'，之后每 '+h.period+' 秒产出 '+h.yield+' 原石'
@@ -152,12 +159,12 @@ let draft,guardChoice,editingTeam=false
 const fieldHints={
   thoma:'立即给本路最前排 600 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
   yoimiya:'每秒一箭 10 火伤，连续命中同一目标 4 次引爆烟花追加 40 火伤',
-  ayaka:'1 秒后放出球形雪暴，遇敌停驻并定身，每 0.2 秒 40 冰伤，最多 20 次',
+  ayaka:'1 秒后放出球形雪暴，遇敌停驻并定身，每 '+heroes.ayaka.interval+' 秒 '+heroes.ayaka.damage+' 冰伤，最多 '+heroes.ayaka.hits+' 次',
   ayato:'水影每 0.7 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
   yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒回收，三路大型落雷 80 雷伤',
   itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
-  raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力。离场横斩整行，满 6 层追加身前一列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
-  kirara:'50 原石，向右冲刺最多 3 格，落点 3×3 范围减速 6 秒，不造成伤害'
+  raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
+  kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
 }
 $('editTeam').onclick=()=>{
   if(modal||game.state!=='ready'||game.units.length)return
@@ -226,36 +233,57 @@ $('mute').style.display='none'
 $('pause').onclick=()=>openModal('pause')
 $('codex').onclick=()=>openModal('codex')
 $('level').onclick=()=>openModal('levels')
+function reactionTable(){
+  const keys=Object.keys(Rules.reactions)
+  const columns=keys.map(k=>'<th scope="col">'+elements[k].name+'</th>').join('')
+  const rows=keys.map(k=>{
+    const cells=keys.map(base=>{
+      const rate=Rules.reactions[k][base]?.consume
+      return '<td data-rate="'+(rate??0)+'">'+(rate??'—')+'</td>'
+    }).join('')
+    return '<tr><th scope="row">'+elements[k].name+'</th>'+cells+'</tr>'
+  }).join('')
+  return '<table class="reactionTable" aria-label="每单位新附着消耗的底元素量"><thead><tr><th>附着 ↓　底 →</th>'+
+    columns+'</tr></thead><tbody>'+rows+'</tbody></table>'
+}
 function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
     '<p><b>超导</b>　冰雷相遇，目标和周围一格内的敌人受到的护甲伤害提高 10%，持续到破甲，不叠加。</p>',
-    '<p><b>扩散</b>　风不附着。风命中火、水、雷、冰会清空附着，造成 20 扩散伤害。周围一格内的其他敌人受到 20 点对应元素伤害并附着 1 单位，可继续触发反应。</p>',
+    '<p><b>扩散</b>　1 单位风消耗 0.5 单位火、水、雷或冰，目标额外受到 20 伤害。周围一格内的其他敌人受到 20 点对应元素伤害并附着 1 单位，可继续触发反应。</p>',
+    '<p><b>结晶与草反应</b>　岩与风的消耗量相同，均不残留。草与火、水、雷分别触发燃烧、绽放、激化，双向等量消耗。结晶只消耗元素。</p>',
+    '<p><b>燃烧</b>　持续 2 秒，每 0.25 秒造成 2 点伤害。每单位草延长 1 秒，每单位水缩短 2 秒。</p>',
+    '<p><b>激化</b>　触发时额外造成 20 点伤害。随后 5 秒内的草、雷直击分别触发蔓激化、超激化，每击增加 10 点伤害。</p>',
+    '<p><b>绽放</b>　落下草原核，场上至多 5 枚。5 秒后或超过上限时，最早的核在 1×1 内造成 10 点伤害。</p>',
+    '<p><b>丰穰之核</b>　妮露周围 3×3 内生成的核，1 秒后在 1×1 内造成 20 点伤害。雷、草无法触发，火可提前引爆。与普通核共用上限。</p>',
+    '<p><b>烈绽放与超绽放</b>　火触核改为 20 点范围伤害。雷触核追踪最近且未被其他核锁定的敌人，造成 30 点伤害。敌方引雷时会反过来追踪我方角色。</p>',
     '<p>周围一格包含斜角。</p>'
   ].join('')
   const tactics=(stage.tip?'<p><b>'+stage.code+' · '+stage.name+'</b>　'+stage.tip+'</p>':'')+
-    (air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
+    (air&&stage.region==='sumeru'?'<p><b>空中拦截</b>　浮游蕈兽与飞行圣骸兽越过前排，可用弓箭、法器、守护或艾尔海森的镜域拦截。</p>':air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
     (stage.paired?'<p><b>海乱鬼结对</b>　一方倒下后另一方蓄势 4 秒，恢复最多 240 生命，接触秒伤增加 30 点。</p>':'')
   const guardian=Rules.guardians[editingTeam?guardChoice:game.guardian]
-  const slots=Math.min(game.pool.length,Rules.teamSize)
+  const slots=Math.min(game.pool.length,stage.teamSize)
   const basics=tactics+'<p>先选角色，再点战场空格部署。开战 '+stage.firstWaveDelay+' 秒后出现第一波敌人。敌人越过左边界 1 格扣 1 点生命，漏掉 '+stage.lives+' 只即失败。移除角色不返还原石。</p>'+
     '<p>常驻攻击角色（甘雨除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
     '<p>首波逐只入场，间隔至少 '+stage.pacing.cycle+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
-    (stage.waves.at(-1)[0][3]!=null?'<p>最后两波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+stage.pacing.cycle+' 秒。</p>':'')+
+    (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+stage.pacing.cycle+' 秒。</p>':'')+
     '<p>每 '+stage.incomePeriod+' 秒获得 '+stage.income+' 原石，后续每波补给 '+stage.waveBonus+' 原石。</p>'+
     (guardian?'<p><b>守护 · '+guardian.name+'</b>　敌人抵达左边界时触发，每路 '+guardian.uses+' 次。</p>':'')+
     '<p>'+(stage.guardians.length?'守护不占出战位。　':'')+(slots>1?'1～'+slots:'1')+' 选角　 R 移除　 右键取消　 空格开战或暂停</p>'
-  const reactions='<p><b>附着</b>　元素量上限 3，每秒衰减 0.2。元素量为 0 的伤害不会触发反应或改变附着。</p>'+
+  const reactions='<p><b>元素消耗</b>　每 1 单位新附着（行）消耗表中数值的底元素（列）。横线表示不消耗。</p>'+
+    reactionTable()+
+    '<p><b>冰草共存</b>　先消耗冰，再用剩余的攻击元素量与草反应。每种附着上限 3，各自每秒衰减 0.2。零附着量不改变附着，草雷直击仍享受激化增伤，雷火直击也能触发普通草原核。</p>'+
     '<p><b>冻结</b>　水冰等量消耗，首次定身 1 秒，此后每次 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
     '<p><b>感电</b>　水雷等量消耗，每次反应独立造成 3 次伤害，每秒 10 点。</p>'+
-    '<p><b>蒸发</b>　水打火 2 倍，火打水 1.5 倍。1 单位水消耗 2 单位火。</p>'+
+    '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
   const shields='<p><b>物理护盾</b>　棍棒、岩盾与暴徒木盾按伤害点数抵挡，溢出部分扣生命。超导增伤只作用于物理护盾。</p>'+
     '<p><b>元素护盾</b>　雷锤、冰胖走完一格后各开一次 8 单位护盾。开盾时清除附着，盾量不衰减。按反应消耗比例削盾，破盾这一击也不伤本体。</p>'+
-    '<p><b>雷盾</b>　1 单位火、水或冰削去 1 单位雷盾。</p>'+
+    '<p><b>雷盾</b>　1 单位火、水、冰或草削去 1 单位雷盾。</p>'+
     '<p><b>冰盾</b>　1 单位火削去 2 单位冰盾，1 单位雷或水削去 1 单位冰盾。</p>'+
-    '<p><b>风</b>　带元素量的风可一次清空两种盾。零附着、同元素和不发生反应的攻击无效。削盾本身不追加反应伤害。</p>'
+    '<p><b>风与岩</b>　1 单位风或岩削去 0.5 单位雷盾或冰盾。零附着、同元素和不发生反应的攻击无效。削盾本身不追加反应伤害。</p>'
   return {元素反应:reactions,怪物护盾:shields,关卡规则:basics}
 }
 function closeModal(){
@@ -287,7 +315,7 @@ function chapterMenu(){
         const hint=levelUnlockHint(level)
         entry.title=invaders(level).join(' · ')
         entry.dataset.cleared=String(cleared.has(level.code))
-        entry.innerHTML='<strong><b>'+level.code+'</b>'+level.name+'</strong><span>'+status+level.waves.length+' 波</span><small>'+hint+'</small><canvas width="270" height="200"></canvas>'
+        entry.innerHTML='<strong><b>'+level.code+'</b>'+level.name+'</strong><span>'+status+(level.scene?(level.scene==="forest"?"雨林 · ":"沙漠 · "):"")+level.waves.length+' 波</span><small>'+hint+'</small><canvas width="270" height="200"></canvas>'
         entry.lastChild.dataset.art=level.unlock
         portrait(entry.lastChild,level.unlock)
         entry.onclick=()=>i===levelIndex&&!['won','lost'].includes(game.state)?closeModal():reset(i)
@@ -322,7 +350,11 @@ function showIntel(){
           const chip=document.createElement('button')
           chip.className=e.air?'air':''
           chip.innerHTML='<canvas width="96" height="96"></canvas>'+e.name.split('·').at(-1)
-          const paint=()=>sprite(chip.firstChild.getContext('2d'),key,48,90,81,true)
+          const paint=()=>{
+            const c=chip.firstChild.getContext('2d')
+            if(e.sumeru)islandPose(c,key,false,48,90,82,92,true)
+            else sprite(c,key,48,90,81,true)
+          }
           if(document.readyState==='complete')paint()
           else window.addEventListener('load',paint,{once:true})
           chip.onclick=()=>{
@@ -396,7 +428,7 @@ function paintTeam(){
 }
 function showTeam(button){
   editingTeam=true
-  const size=Math.min(Rules.teamSize,game.pool.length)
+  const size=Math.min(stage.teamSize,game.pool.length)
   const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
   const foes=kinds.filter(k=>k!=='scout'&&k!=='guard').map(k=>enemies[k].name.replace('愚人众',''))
   const air=kinds.some(k=>enemies[k].air)
@@ -413,7 +445,7 @@ function showTeam(button){
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
     if(air&&IslandBattle.canHitAir(h))pick.insertAdjacentHTML('beforeend','<b class="airFlag">对空</b>')
     pick.title=h.name+' · '+cardRole(h)+' · '+h.cooldown+' 秒冷却'
-    const describe=()=>write('pickInfo',h.name+'　·　'+h.cooldown+' 秒冷却　·　'+(fieldHints[id]||skill(h)))
+    const describe=()=>write('pickInfo',h.name+'　·　'+h.cooldown+' 秒冷却　·　'+(fieldHints[id]||h.tip||skill(h)))
     pick.onpointerenter=pick.onfocus=describe
     pick.onclick=()=>{
       const i=draft.indexOf(id)
@@ -441,7 +473,7 @@ function showTeam(button){
   button('冒险图鉴',()=>openModal('codex'),'secondary')
   if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary')
   button('推荐阵容',()=>{
-    if(stage.recommended)guardChoice=stage.guardians.includes('sara')?'sara':'xiao'
+    if(stage.recommended)guardChoice=stage.guardians.at(-1)
     const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
     draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
     write('pickInfo','已应用推荐阵容')
@@ -471,12 +503,13 @@ function showTeam(button){
     let info='不占出战位'
     if(guard){
       const effect=guardChoice==='diluc'?'整行 '+guard.damage+' 火伤'
+        :guardChoice==='cyno'?'三爪各 '+guard.damage+' 雷伤 · 冷却 6 秒'
         :guardChoice==='xiao'?guard.damage+' 风伤 · 击退 '+guard.push+' 格'
         :'本路 '+guard.damage+' / 邻路 '+guard.adjacent+' 雷伤'
       info=(air?'对空 · ':'')+'每路 '+guard.uses+' 次 · '+effect
     }
     const hasAir=!!guard||draft.some(id=>IslandBattle.canHitAir(heroes[id]))
-    write('guardInfo',air&&!hasAir&&draft.length===size?'本关含飘浮灵，建议带对空角色或守护':info)
+    write('guardInfo',air&&!hasAir&&draft.length===size?'本关含飞行敌人，建议带对空角色或守护':info)
   }
   const debut=kinds.map(k=>enemies[k]).filter(e=>e.debut===stage.code)
   const briefing=debut.length?'初次登场　·　'+debut.map(e=>e.name).join(' / '):'按选择顺序编排卡牌'
@@ -503,8 +536,8 @@ field.onclick=e=>{
       const h=heroes[u.kind]
       const parts=[h.name+'　生命 '+Math.ceil(u.hp)+'/'+h.hp]
       if(u.kind==='raiden')parts.push('愿力 '+(u.wishes||0)+'/'+h.capacity)
-      const shields=(u.flame||0)+u.shield+u.jade
-      if(shields)parts.push('盾 '+Math.ceil(shields))
+      if(u.shield)parts.push('普通盾 '+Math.ceil(u.shield))
+      if(u.jade)parts.push('玉璋盾 '+Math.ceil(u.jade))
       say(parts.join(' · '))
     }else if(stage.code==='1-1'&&!game.units.length)say('先选角色，再点空地部署')
     return
@@ -556,7 +589,7 @@ function endgameHint(){
 }
 function update(){
   const ready=game.state==='ready'
-  $('editTeam').hidden=!ready||!!game.units.length||(!stage.guardians.length&&game.pool.length<=Rules.teamSize)
+  $('editTeam').hidden=!ready||!!game.units.length||(!stage.guardians.length&&game.pool.length<=stage.teamSize)
   if($('lives').dataset.n!==String(game.lives)){
     $('lives').dataset.n=game.lives
     $('lives').innerHTML=Array.from({length:stage.lives},(_,i)=>'<svg class="'+(i<game.lives?'':'empty')+'"><use href="#heart"/></svg>').join('')

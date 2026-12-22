@@ -6,20 +6,32 @@
   const nearest=m=>(a,b)=>Math.hypot(m.x-a.x,m.row-a.row)-Math.hypot(m.x-b.x,m.row-b.row)
   const adjacent=(a,b)=>Math.abs(a.x-b.x)<=1+eps&&Math.abs(a.row-b.row)<=1
   const sameLane=(g,m)=>g.units.filter(u=>u.hp>0&&m.row===u.row)
-  const shielded=u=>u.flame>0||u.shield>0||u.jade>0
+  const shielded=u=>u.shield>0||u.jade>0
   const airWeapon=h=>h.weapon==='bow'||h.weapon==='catalyst'
   const canHitAir=h=>airWeapon(h)||!!h.antiAir
   function canHit(m,h){
     return !enemies[m.kind].air||canHitAir(h)
   }
   function detach(u){
-    if(u.holder){u.holder.flame=0;u.holder=null}
+    if(u.jelly)u.jelly=null
+    if(u.holder){
+      const v=u.holder
+      v.shield=Math.max(0,v.shield-(v.thomaGrant||0))
+      v.shieldMax=v.shield
+      v.thomaGrant=0
+      v.flareReady=false
+      u.holder=null
+    }
   }
   function flame(g,u,h){
     if(g.time+eps<u.next)return
     detach(u)
     u.holder=sameLane(g,u).sort(leftmost).at(-1)
-    u.holder.flame=h.barrier
+    const v=u.holder
+    v.shield+=h.barrier
+    v.shieldMax=v.shield
+    v.thomaGrant=h.barrier
+    v.flareReady=true
     u.next=g.time+h.period
     g.emit('flame',u,u.holder)
   }
@@ -32,15 +44,17 @@
         u.power=Math.min(h.capacity,(u.power||0)+1)
       }
     }
-    if(!u.flame)return damage
-    const spent=Math.min(damage,u.flame)
-    u.flame-=spent
-    if(u.flame<eps){
+    // One ordinary shield pool. Track the unspent grant only for transfer.
+    const spent=Math.min(damage,u.shield)
+    u.shield-=spent
+    if(u.thomaGrant)u.thomaGrant=Math.max(0,u.thomaGrant-spent)
+    if(u.flareReady&&u.shield<eps){
       const h=heroes.thoma
-      u.flame=0
+      u.flareReady=false
       g.emit('flare',u,h.range)
+      g.touchCores('fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of g.mobs)if(m.row===u.row&&m.x>=u.x&&m.x<=u.x+h.range)
-        g.hit(m,{damage:h.burst,element:h.element,amount:h.amount})
+        g.hit(m,{areaHit:true,damage:h.burst,element:h.element,amount:h.amount})
     }
     return damage-spent
   }
@@ -97,10 +111,11 @@
           u.chargeStart=null
           u.next=g.time+h.first
           const strikes=[]
-          const hit={damage:h.burstDamage,element:h.element,amount:h.burstAmount,weapon:h.weapon}
+          const hit={areaHit:true,damage:h.burstDamage,element:h.element,amount:h.burstAmount,weapon:h.weapon}
           for(const {row,target} of lanes){
             if(!target)continue
             strikes.push({row,x:target.x})
+            g.touchCores('electro',p=>p.row===row&&Math.abs(p.x-target.x)<=h.burstRadius+eps)
             for(const m of g.mobs){
               if(!m.dead&&g.entered(m)&&m.row===row&&Math.abs(m.x-target.x)<=h.burstRadius+eps)g.hit(m,hit)
             }
@@ -138,23 +153,36 @@
       u.next=g.time+h.period
       u.wishes=Math.min((u.wishes||0)+1,h.capacity)
       g.emit('slash',u,{range:h.range,element:h.element})
+      g.touchCores('electro',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of targets)g.hit(m,h)
-    },
-    parcel(g,u,h){
-      if(g.time+eps<u.next)return
-      const end=Math.min(g.stage.cols,u.x+h.range)
-      const x=Math.min(end,u.x+(g.time-u.next)*h.speed)
-      const m=g.mobs.filter(m=>!m.dead&&!enemies[m.kind].air&&m.row===u.row&&m.x>=u.x&&m.x<=x+eps).sort(leftmost)[0]
-      u.boxX=m?.x??x
-      if(!m&&x<end-eps)return
-      const center={x:u.boxX,row:u.row}
-      g.emit('parcel',u,center)
-      u.hp=0
-      for(const t of g.area(center)){
-        if(!canHit(t,h))continue
-        t.slowUntil=Math.max(t.slowUntil||0,g.time+h.slowDuration)
-      }
     }
+  }
+  function jellyCenter(g,u){
+    const first=g.mobs.filter(m=>!m.dead&&g.entered(m)&&m.x>=u.x&&Math.abs(m.row-u.row)<=1).sort(leftmost)[0]
+    return first&&{x:first.x,row:u.row}
+  }
+  // A jellyfish is anchored to the field, never to its first target.
+  function tide(g,u,h){
+    const j=h.jelly
+    if(!u.jelly&&g.time+eps>=(u.nextJelly??0)){
+      const center=jellyCenter(g,u)
+      if(!center)return
+      u.nextJelly??=g.time+j.delay
+      if(g.time+eps<u.nextJelly)return
+      u.jelly={...center,next:g.time,left:j.pulses}
+      u.nextJelly=g.time+j.period
+      g.emit('jelly',u,center)
+    }
+    const f=u.jelly
+    if(!f||g.time+eps<f.next)return
+    f.next=g.time+j.interval
+    f.left--
+    g.emit('ripple',f,{x:f.x,row:f.row})
+    for(const m of g.area(f)){
+      if(u.hp<=0)break
+      if(g.entered(m))g.hit(m,{...j,element:h.element,weapon:h.weapon},true)
+    }
+    if(!f.left)u.jelly=null
   }
   function burst(g,u){
     const h=heroes.raiden
@@ -169,12 +197,18 @@
     // in the intersection is eligible for the second, non-applying strike.
     const targets=g.mobs.filter(m=>!m.dead&&g.entered(m)&&canHit(m,h))
     const blade={...h,damage:h.finisher,amount:h.burstAmount}
+    g.touchCores('electro',p=>p.row===u.row)
     for(const m of targets)if(m.row===u.row)g.hit(m,blade,true)
     if(column!=null){
+      const inColumns=p=>{
+        const c=Math.min(Math.floor(p.x),g.stage.cols-1)
+        return c>=column&&c<column+h.columns
+      }
+      g.touchCores('electro',inColumns)
       const follow={...blade,amount:0,columnCut:true}
       for(const m of targets){
         // Include the rightmost entry line in the last playable column.
-        if(!m.dead&&Math.min(Math.floor(m.x),g.stage.cols-1)===column)g.hit(m,follow,true)
+        if(!m.dead&&inColumns(m))g.hit(m,follow,true)
       }
     }
     return true
@@ -461,7 +495,7 @@
       return f.ticks
     })
   }
-  const api={actions,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,sealed,interrupt,burn}
+  const api={actions,tide,jellyCenter,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,sealed,interrupt,burn}
   if(typeof module!=='undefined')module.exports=api
   else root.IslandBattle=api
 })(globalThis)

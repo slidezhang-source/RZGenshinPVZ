@@ -2,7 +2,7 @@ const {Game}=require('../engine')
 function teamFor(level,plan){
  if(level.recommended)return level.recommended
  const {roster}=level
- return [...new Set([...plan.map(p=>p[1]),'klee','noelle',...roster])].filter(k=>roster.includes(k)).slice(0,6)
+ return [...new Set([...plan.map(p=>p[1]),'klee','noelle',...roster])].filter(k=>roster.includes(k)).slice(0,level.teamSize)
 }
 function round(rng,plan,log=false,level){
  let g=new Game((type,u,data)=>{if(log&&['breach','wave','fallen'].includes(type))console.log(Math.round(g.time),type,u?.row,u?.kind,data)},rng,level)
@@ -21,13 +21,30 @@ function play(g,plan,level){
    if(!i)g.start()
    if(plan.length&&i%60===0&&level.roster.includes('klee')){
      for(const m of g.mobs){
+       if(level.region==='sumeru'){
+         if(m.x>9)continue
+         const row=m.row
+         const place=(kind,col)=>g.team.includes(kind)&&!g.at(row,col)&&!g.place(kind,row,col)
+         if(m.x<7&&m.hp+m.armor>390){
+           if(!place('alhaitham',Math.floor(m.x)))place('candace',Math.max(0,Math.floor(m.x)-1))
+         }
+         if(g.units.filter(u=>u.row===row&&u.x<m.x&&u.kind!=='gold').length<3){
+           const col=[2,3,1,4,5,0].find(c=>!g.at(row,c)&&c+.5<m.x)
+           if(col!=null)for(const k of ['yoimiya','wanderer','tighnari','lisa','ember','ganyu'])if(place(k,col))break
+         }
+         if(m.x<7&&m.x>4){
+           for(const k of ['nilou','dehya','candace','kokomi'])if(place(k,5))break
+         }
+         if(g.mobs.length>=4)place('nahida',7)
+         continue
+       }
        if(level.recommended){
          if(m.kind==='destroyer'&&m.cast&&m.x>6.5){
            for(const kind of ['noelle','thoma'])if(g.team.includes(kind)&&!g.place(kind,m.row,6))break
          }
          if(['defender','enwai','raikou','jintou'].includes(m.kind)&&m.x<=8.5&&m.x>=4.5){
            const col=Math.max(2,Math.min(6,Math.floor(m.x)-1))
-           for(const kind of ['itto','raiden','noelle','thoma','ayato','kirara']){
+           for(const kind of ['itto','raiden','noelle','thoma','ayato']){
              if(g.team.includes(kind)&&!g.place(kind,m.row,col))break
            }
          }
@@ -50,9 +67,10 @@ function play(g,plan,level){
            const row=[1,3,2].find(r=>!g.at(r,2))
            if(row!=null)g.place('xianyun',row,2)
          }
-         if(g.team.includes('kirara')&&m.x<7.5&&m.x>1.5&&!(m.slowUntil>g.time)&&m.hp+m.armor>200){
-           const col=[0,1,2,3,4].find(c=>!g.at(m.row,c)&&c+.5<m.x)
-           if(col!=null)g.place('kirara',m.row,col)
+         if(g.team.includes('kokomi')&&m.x<9){
+           const row=m.row<2?1:3
+           const col=[1,0,2].find(c=>!g.at(row,c))
+           if(col!=null&&!g.units.some(u=>u.kind==='kokomi'&&u.row===row))g.place('kokomi',row,col)
          }
          if(g.team.includes('raiden')&&!g.units.some(u=>u.kind==='raiden')&&m.x<8&&m.x>3&&['enwai','raikou','defender'].includes(m.kind)){
            const col=Math.max(2,Math.min(6,Math.floor(m.x)-1))
@@ -96,6 +114,15 @@ function planFor(level){
   const {roster,region}=level
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
+  if(region==='sumeru'){
+    const plan=lanes.map(row=>[0,'gold',row,0])
+    for(const row of lanes.slice(0,Math.floor((level.budget-250)/50)))plan.push([0,'gold',row,1])
+    for(const row of lanes)plan.push([1,'ember',row,2])
+    const main=['yoimiya','wanderer','tighnari','ganyu'].find(id=>level.recommended.includes(id))
+    for(const row of lanes)plan.push([2,main,row,3])
+    for(const row of lanes)plan.push([2,'ganyu',row,4])
+    return plan
+  }
   if(level.recommended){
     const rec=level.recommended
     const plan=lanes.map(row=>[0,'gold',row,0])

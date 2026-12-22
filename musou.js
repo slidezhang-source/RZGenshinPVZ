@@ -34,12 +34,38 @@ const Musou=(()=>{
     stroke('#6f28fe75',5)
     stroke('#efdfff',1.4)
   }
-  // Local +x is the strike direction. The second pass turns through 90 degrees.
-  // The clipping rectangle spans precisely the cells used for damage.
+  // Straighten the diagonal ink stroke once, preserving the circular crest.
+  const eye=new Image()
+  eye.src='assets/raiden-slash.png'
+  let ink
+  function eyeTexture(){
+    if(ink||!eye.naturalWidth)return ink
+    ink=document.createElement('canvas')
+    ink.width=1672;ink.height=450
+    const c=ink.getContext('2d')
+    c.setTransform(1,.152,0,1,0,-350)
+    c.drawImage(eye,0,0,1672,941)
+    c.resetTransform()
+    c.globalCompositeOperation='destination-in'
+    const mask=c.createLinearGradient(0,0,0,ink.height)
+    for(const [p,a] of [[0,0],[.18,.18],[.32,1],[.68,1],[.82,.18],[1,0]])
+      mask.addColorStop(p,'rgba(0,0,0,'+a+')')
+    c.fillStyle=mask
+    c.fillRect(0,0,ink.width,ink.height)
+    // Feather the narrow tips so the straightened texture never shows its black corners.
+    c.translate(ink.width/2,ink.height/2)
+    c.scale(ink.width/2,ink.height/2)
+    const taper=c.createRadialGradient(0,0,0,0,0,1.05)
+    taper.addColorStop(.63,'#fff')
+    taper.addColorStop(1,'#fff0')
+    c.fillStyle=taper
+    c.fillRect(-1,-1,2,2)
+    return ink
+  }
   function scar(x,y,len,breadth,elapsed,vertical){
     if(elapsed<0||elapsed>.50||len<=0)return
-    const front=ease(elapsed/.15),tail=mix(elapsed,.18,.50)
-    const tilt=Math.min(breadth*.22,len*.07)
+    const front=ease(elapsed/.15),tail=mix(elapsed,.21,.50)
+    const radius=Math.min(vertical?100:48,breadth*.5)
     ctx.save()
     ctx.translate(x,y)
     if(vertical)ctx.rotate(Math.PI/2)
@@ -48,28 +74,34 @@ const Musou=(()=>{
     ctx.clip()
     ctx.globalAlpha*=1-tail
     const band=ctx.createLinearGradient(0,-breadth/2,0,breadth/2)
-    band.addColorStop(0,'#632aff0a')
-    band.addColorStop(.35,'#3d1a9599')
-    band.addColorStop(.5,'#100538')
-    band.addColorStop(.65,'#3d1a9599')
-    band.addColorStop(1,'#632aff0a')
+    band.addColorStop(0,'#632aff0d')
+    band.addColorStop(.5,'#100538e6')
+    band.addColorStop(1,'#632aff0d')
     ctx.fillStyle=band
     ctx.fillRect(0,-breadth/2,len,breadth)
-    const seed=Math.floor(elapsed*17)
-    filament(0,tilt,len,-2*tilt,6,seed)
-    if(!vertical){
-      ray(0,tilt,-.035,len*.52,3,'#f9ecff')
-      ray(len,-tilt,Math.PI-.035,len*.52,3,'#f9ecff')
+    const seed=Math.floor(elapsed*21)
+    const open=ease(elapsed/.12)*(1-tail**2)
+    ctx.translate(len/2,0)
+    // Only stretch the two brush tips. The pupil keeps its aspect ratio.
+    const img=eyeTexture()
+    if(img&&open>0){
+      const s=radius/184
+      const w=213*s,h=img.height*s*open
+      ctx.drawImage(img,0,0,635,450,-len/2,-h/2,len/2-w,h)
+      ctx.drawImage(img,635,0,426,450,-w,-h/2,w*2,h)
+      ctx.drawImage(img,1061,0,611,450,w,-h/2,len/2-w,h)
     }
-    for(let i=0;i<2;i++){
-      const side=i===0?1:-1
-      ctx.beginPath()
-      ctx.moveTo(0,tilt)
-      ctx.bezierCurveTo(.42*len,tilt+side*breadth*.36,.49*len,-tilt+side*breadth*.48,len,-tilt)
-      stroke('#914bff65',10)
-      stroke('#e2ceff',1.6)
+    for(const sign of [-1,1]){
+      const offset=sign*radius*.7*open
+      filament(sign*len*.5,0,-sign*len*.39,offset,4,seed+sign)
+      for(let i=0;i<8;i++){
+        const p=(.166+i*.071+elapsed*.28)%1
+        const px=sign*len*p*.5,py=(i%2?1:-1)*radius*(.93-p*.55)
+        star(px,py,3+3*Math.sin(i+elapsed*16),'#e8d6ff')
+      }
     }
-    spark(front*len,tilt*(1-2*front),32*(1-tail),-.15)
+    spark(len*(front-.5),0,27*(1-tail),0)
+    if(front>.6)spark(-len*.5,0,18*(1-tail),0)
     ctx.restore()
   }
   function paint(f){
@@ -80,7 +112,10 @@ const Musou=(()=>{
     ctx.fillRect(0,0,1536,864)
     if(age>=rowAt){
       scar(left,y,stage.cols*cw,ch,age-rowAt,false)
-      if(column!=null)scar(X(column+.5),topY,ch*stage.rows,cw,age-columnAt,true)
+      if(column!=null){
+        const width=Math.min(stage.cols-column,heroes.raiden.columns)
+        scar(X(column+width/2),topY,ch*stage.rows,cw*width,age-columnAt,true)
+      }
     }
     ctx.save()
     ctx.globalAlpha=fade

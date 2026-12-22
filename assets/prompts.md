@@ -89,7 +89,7 @@ Adapt the supplied Ningguang art into two separate full-body chibi sprites facin
 - `assets/itto.png`（荒泷一斗 · 岩系前排）：保留红尖银白刺发、红鬼角、赤瞳、身纹与紫白粗绳、黑金带刺岩元素狼牙棒。左侧扛棒张扬待机（`[135, 60, 502, 677]`），右侧前冲猛挥巨棒伴随金色岩晶雷光（`[643, 86, 667, 638]`）。
 - `assets/sara.png`（九条裟罗 · 雷系守护角色）：保留深蓝短发、侧戴红天狗面具、金瞳、黑白军装与黄腰结、绒球裙饰、红木高齿天狗木屐与漆黑天狗双翼。左侧收翼持弓警戒待机（`[124, 43, 484, 690]`），右侧展翼前踏拉弓蓄发紫电雷矢与落羽（`[684, 60, 609, 672]`）。
 - `assets/raiden.png`（雷电影 · 神明角色）：保留深紫长麻花辫、蓝金花扇发饰、紫瞳、紫白雷纹宽袖和服与长袜。左侧端立神姿、掌心浮现雷巴纹光环（`[140, 74, 450, 660]`），右侧双瞳绽放紫光、挥出炽亮雷电梦想一心太刀（`[696, 73, 572, 661]`）。
-- `assets/kirara.png`（绮良良 · 草系）：保留米金双猫耳发髻与青黑蝴蝶结、翠绿猫瞳与小虎牙、青金和风短裙、猫脸邮包、双条猫又尾巴与肉球猫爪脚。左侧举爪俏皮待机（`[111, 52, 406, 670]`），右侧参考猫箱急件实机截图，化身狛荷屋猫猫盒（头顶绑带小包裹、额头交叉胶带与花饰、荧光竖瞳猫眼、黄白条纹蝴蝶结、底部露爪、身后双尾）并环绕草元素半透明护盾光弧（`[634, 166, 647, 488]`）。
+- 已退役素材 `assets/kirara.png`（绮良良 · 草系）：保留米金双猫耳发髻与青黑蝴蝶结、翠绿猫瞳与小虎牙、青金和风短裙、猫脸邮包、双条猫又尾巴与肉球猫爪脚。左侧举爪俏皮待机（`[111, 52, 406, 670]`），右侧参考猫箱急件实机截图，化身狛荷屋猫猫盒（头顶绑带小包裹、额头交叉胶带与花饰、荧光竖瞳猫眼、黄白条纹蝴蝶结、底部露爪、身后双尾）并环绕草元素半透明护盾光弧（`[634, 166, 647, 488]`）。
 
 ## inazuma.png · 鸣神岛「樱庭暮雷」
 
@@ -166,7 +166,7 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 ## 角色战斗姿态单图
 
-[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [196 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)
+[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [199 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)
 
 ## 雷电影无想一刀
 
@@ -195,3 +195,23 @@ Create a stunning wide 16:9 original anime cinematic cut-in illustration for Rai
 ```text
 Single beautiful edge to edge wide 16:9 ink and lightning special-effect plate, an adaptation of this supplied reference for a game. Blackest midnight indigo void, a single spectacular BRUSHSTROKE shaped like an elongated eye across the center; exactly one stylized WHITE threefold rotational Mitsudomoe mark (three white comma shapes making one circular crest) inside the dark purple center. Use the same crest shape as reference. The final silhouette of that eye is much wider than tall, from far left edge to far right, on a very slight diagonal from lower left to upper right, its two long thin pointed corners cutting all the way to frame edges. Expressive sharp layers of violet and white Japanese dry brush, jet black tattered sumi ink, fine white hot electric filament tracing each edge, a few blue-violet particles like scattered distant stars. Deep almost black ink above and below. White symbol center precisely at the center of the canvas. Graphic extremely high contrast, luminous anime effect on DARK backdrop, very clean. Absolutely NO player controls, NO text, no letters, no subtitles, no UI, NO watermarks, no human iris, no people or characters, no additional symbols. The entire frame is only a blade slash in darkness.
 ```
+
+<a id="kokomi"></a>
+## 珊瑚宫心海 · 3-9
+
+参考图为用户上传的《珊瑚宫心海_立绘.png》。使用内置 imagegen 生成透明九宫格，朝右，逐行依次为待机、警戒、起手、普攻、收势、召唤、治疗、受击、退场。动作帧见[原画目录](./珊瑚宫心海/)，[静态双帧](./kokomi.png)取待机和普攻，裁切为 [20,20,303,399] 和 [520,20,439,382]。
+
+```text
+Use case: style-transfer. Create ONE transparent PNG character animation sprite sheet asset, square canvas, 3 columns x 3 rows equal cells, exactly nine full-body isolated poses of the SAME chibi Kokomi based closely on the user's illustrated reference. Image 1 defines her hairstyle, fin ornaments, white navy and lavender dress, coral pink twin flowing hair tails with pale blue ends, violet eyes and white stockings. All poses for side-scrolling tower defense facing RIGHT 3/4, consistent petite 2.3 heads tall, large head and short legs, elegant chibi proportions, crisp dark indigo ink silhouette, detailed professional anime cel shading, readable at tiny 90px. Each sprite must be self-contained and completely separated with transparent space on all sides and NO overlapping hair. Each occupies 78% of cell height, horizontally centered inside its own cell, feet at equal baseline within cells, all hair & shoes in frame. Strict reading order:
+top row: 1 relaxed idle hands by sides serene, 2 alert stance one hand up to chest looking right, 3 windup drawing both hands back holding tiny glowing water pearl;
+middle row: 4 attacking lean to RIGHT, straight outstretched hand with small aqua fish at palm, 5 recovery arms back dress trailing, 6 summoning both arms raised overhead looking up;
+bottom row: 7 healing hands together at heart mint glint smiling eyes closed, 8 hurt leaning back grimace shoulders hunched, 9 graceful retreat bow with eyes closed and dress billowing.
+Remove background ocean, remove large swirls, remove all scenic props. No jellyfish, no weapons, no ground shadows, no scenery, no text or borders, no grid lines, absolutely clear transparent background. Do not crop.
+```
+
+
+## 第四章 · 须弥
+
+- [角色参考与提示词](../须弥角色设计/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
+- [怪物参考与场景提示词](../须弥怪物设计/美术提示词.md)　[敌人图集](sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
+- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](sumeru/forest.webp)与[沙漠](sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
