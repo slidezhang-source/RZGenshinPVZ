@@ -17,8 +17,8 @@ const mob=(g,x=4,row=2,kind='scout')=>Object.assign(g.spawn(row,kind),{x,speed:0
 const apply=(g,m,element,amount=1,damage=0)=>g.hit(m,{element,amount,damage,antiAir:true})
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' vs '+y)
 function core(g,m){
-  apply(g,m,'grass')
-  apply(g,m,'water')
+  g.hit(m,{element:'grass',amount:1,damage:0,antiAir:true,ignoreAuraCooldown:true})
+  g.hit(m,{element:'water',amount:1,damage:0,antiAir:true,ignoreAuraCooldown:true})
 }
 test('须弥九关按顺序解锁，场景、敌人首遇和推荐队均匹配',()=>{
   assert.deepEqual(chapter.map(l=>l.scene),[...Array(4).fill('forest'),...Array(5).fill('desert')])
@@ -170,7 +170,7 @@ test('镜域十二斩逐次重选地面和浮空目标，只在第 1、4、7、1
     assert.equal(g.units.length,0)
     assert.equal(a.hp,1000-60*n)
     assert.equal(c.hp,a.hp)
-    assert.equal(c.aura,[1,4,7,10].includes(n)?'grass':null)
+    assert.equal(c.aura,n===1?'grass':null)
     near(c.stacks,c.aura?1:0)
     c.aura=null;c.stacks=0
     b.x=7
@@ -396,8 +396,9 @@ test('纳西妲初击与草之印各自触发反应并缩减冷却，元素盾�
   const shieldedHp=b.hp
   b.ward=0
   near(g.cool.nahida,29.5)
+  tick(g,102)
   apply(g,a,'water',2)
-  tick(g,300)
+  tick(g,198)
   near(g.cool.nahida,29)
   assert.ok(!a.seedUntil&&!b.seedUntil)
   assert.deepEqual([b.hp,b.aura,b.stacks],[shieldedHp-10,'grass',2])

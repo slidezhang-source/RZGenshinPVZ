@@ -507,8 +507,10 @@
     const first=levels.find(level=>level.unlock===id)
     return first&&first!==levels[0]?'从 '+first.code+' 起可用':'初始角色'
   }
+  const auraCooldown=2.5
+  const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={revenge,firstAttackDelay,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
+  const rules={revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules

@@ -1,8 +1,21 @@
 (function(root){
-  const {heroes,guardians,enemies,revenge,stage,reactions,breachX}=typeof module!=='undefined'?require('./rules.js'):root.Rules
+  const {heroes,guardians,enemies,revenge,auraCooldown,auraElements,stage,reactions,breachX}=typeof module!=='undefined'?require('./rules.js'):root.Rules
   const iz=typeof module!=='undefined'?require('./islandbattle.js'):root.IslandBattle
   const sm=typeof module!=='undefined'?require('./sumerubattle.js'):root.SumeruBattle
   const epsilon=1e-8
+  function auraTimers(){
+    return Object.fromEntries(auraElements.map(k=>[k,-Infinity]))
+  }
+  function canAttach(target,element,now,hit){
+    if(!auraElements.includes(element))return false
+    if(hit?.ignoreAuraCooldown)return true
+    return now+epsilon>=(target.auraUntil?.[element]??-Infinity)
+  }
+  function markAttached(target,element,now){
+    if(!auraElements.includes(element))return
+    target.auraUntil??=auraTimers()
+    target.auraUntil[element]=now+auraCooldown
+  }
   function setAura(target,element,amount){
     target.stacks=amount>epsilon?Math.min(stage.cap,amount):0
     target.aura=target.stacks?element:null
@@ -29,16 +42,21 @@
     const aura=target.aura
     let reaction=null,extraReaction=null
     if(element && amount>0){
+      target.auraUntil??=auraTimers()
       const thaw=element==='fire' && target.frozenUntil>now+epsilon
       // Thaw determines the damage bonus. Spend against the actual remaining aura.
       const pair=reactions[element]?.[aura]
       reaction=thaw?reactions.fire.ice:pair??null
       if(thaw)target.frozenUntil=0
       const persistent=element!=='wind'&&element!=='geo'
+      const attachable=persistent&&canAttach(target,element,now,hit)
       if((aura==='ice'||aura==='grass')&&(element==='ice'||element==='grass')){
-        const ice=aura==='ice'?target.stacks:0
-        const grass=aura==='grass'?target.stacks:target.grassStacks||0
-        setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
+        if(attachable){
+          const ice=aura==='ice'?target.stacks:0
+          const grass=aura==='grass'?target.stacks:target.grassStacks||0
+          setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
+          markAttached(target,element,now)
+        }
       }else if(pair&&target.grassStacks){
         const ice=target.stacks-amount*pair.consume
         const surplus=-ice/pair.consume
@@ -46,16 +64,25 @@
         if(surplus>epsilon&&grassRule){
           extraReaction=grassRule
           const grass=target.grassStacks-surplus*grassRule.consume
-          if(grass<0)setAura(target,element,-grass/grassRule.consume)
-          else setAura(target,'grass',grass)
+          if(grass<0){
+            if(attachable){
+              setAura(target,element,-grass/grassRule.consume)
+              markAttached(target,element,now)
+            }else setAura(target,null,0)
+          }else setAura(target,'grass',grass)
         }else setIceGrass(target,ice,target.grassStacks)
       }else if(pair){
         const remaining=target.stacks-amount*pair.consume
         const carry=pair.effect==='overload'||element==='water'||aura==='water'||element==='grass'||aura==='grass'
-        if(remaining<0&&persistent&&carry)setAura(target,element,-remaining/pair.consume)
-        else setAura(target,aura,remaining)
-      }else if(!thaw&&persistent&&(!aura||aura===element)){
+        if(remaining<0&&persistent&&carry){
+          if(attachable){
+            setAura(target,element,-remaining/pair.consume)
+            markAttached(target,element,now)
+          }else setAura(target,null,0)
+        }else setAura(target,aura,remaining)
+      }else if(!thaw&&attachable&&(!aura||aura===element)){
         setAura(target,element,amount+(aura===element?target.stacks:0))
+        markAttached(target,element,now)
       }
     }
     if(reaction?.effect==='freeze'){
@@ -407,6 +434,7 @@
       if(e.summonedBy && (!source||source.dead||source.kind!==e.summonedBy))return
       const x=source?source.x+enemies[source.kind].summon.behind:this.stage.cols+.5
       const m={id:++this.id,kind,row,x,hp:e.hp,armor:e.armor,stacks:0,aura:null,grassStacks:0,
+        auraUntil:auraTimers(),
         speed:(e.pace??1)/(lo+(hi-lo)*this.rng()),biting:false,heldUntil:0,
         walked:0,ward:0,actionIn:e.summon?.period??e.rifle?.period}
       this.mobs.push(m)
