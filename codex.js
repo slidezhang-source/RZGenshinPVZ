@@ -65,6 +65,7 @@ function codexEntry(key){
   if(h.yield)Object.assign(stats,{每次产出:h.yield+' 原石'})
   if(h.doubleChance)stats.双倍概率=h.doubleChance*100+'%（仅蒙德）'
   if(h.rearRate)stats.后排间隔=Number((h.period/h.rearRate).toFixed(2))+' 秒（仅璃月）'
+  if(h.tags?.length)stats.标签=h.tags.join(' / ')
   return {name:h.name,art:key,source,stats,text:h.description||descriptions[key]?.()||'',compact:!!h.description,color:h.color||'#ff986d'}
 }
 
