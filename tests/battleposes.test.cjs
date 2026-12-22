@@ -1,7 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {Game}=require('../engine.js')
-const {levels,teamSize}=require('../rules.js')
+const {levels}=require('../rules.js')
 const poses=require('../battleposes.js')
 const {roster}=require('../assets/角色动作清单.json')
 
@@ -13,7 +13,7 @@ function sample(kind,guard=null){
     const action=poses.release(type,unit,data)
     if(action)Object.assign(motion,{action,cast:g.time})
   },()=>.4,levels.at(-1))
-  assert.equal(g.chooseTeam([...new Set([kind,...g.pool])].slice(0,teamSize),guard),undefined)
+  assert.equal(g.chooseTeam([...new Set([kind,...g.pool])].slice(0,g.stage.teamSize),guard),undefined)
   assert.equal(g.place(kind,2,2),undefined)
   const u=g.at(2,2)
   g.start()

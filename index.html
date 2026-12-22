@@ -33,9 +33,6 @@
 <symbol id="atlas-icon" viewBox="0 0 32 32">
   <path d="M8 3h16l4 5-12 21L4 8ZM4 8l8 4 4-9 4 9 8-4M12 12l4 17 4-17M2 18l5 2m23-2-5 2"/>
 </symbol>
-<symbol id="book-icon" viewBox="0 0 32 32">
-  <path d="M16 9Q10 4 3 6V25Q10 23 16 27Q22 23 29 25V6Q22 4 16 9V27M7 12l5 1.5M7 17l5 1.5M20 13.5l5-1.5M20 18.5l5-1.5"/>
-</symbol>
 <symbol id="team-icon" viewBox="0 0 32 32">
   <path d="M3 26v-3c0-8 18-8 18 0v3ZM20 6a5 5 0 0 1 0 10m4 3q5 1 5 7h-4"/>
   <circle cx="12" cy="10" r="5.5"/>
@@ -48,7 +45,7 @@
 <header>
   <button id="level" title="切换关卡" aria-label="切换关卡">
     <svg class="emblem"><use href="#compass"/></svg>
-    <div><h1></h1><div class="subline"><div id="lives"></div><span>选关</span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></div></div>
+    <div><h1></h1><div class="subline"><div id="lives"></div><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></div></div>
   </button>
   <div id="wave">
     <div class="waveTitle"><strong id="phase"></strong><span id="count"></span></div>
@@ -56,7 +53,6 @@
   </div>
   <nav aria-label="战斗工具">
     <button id="codex" title="冒险图鉴"><svg><use href="#atlas-icon"/></svg>图鉴</button>
-    <button id="book" title="作战手册" aria-label="作战手册"><svg><use href="#book-icon"/></svg>手册</button>
     <i></i>
     <button id="sound" title="音效" aria-label="音效"><svg viewBox="0 0 32 32"><path d="M4 12H9L17 5V27L9 20H4ZM22 11Q26 16 22 21M26 6Q34 16 26 26"/><path id="mute" d="M3 3L29 29" stroke="#ff9d80" stroke-width="3"/></svg></button>
     <button id="speed" title="切换速度">1×</button>
@@ -67,7 +63,7 @@
 <div id="dock">
   <div id="wallet" title="每 8 秒自动获得 25 原石">
     <div class="jewel"><svg><use href="#gem"/></svg></div>
-    <div>原石<b id="money"></b></div><i><span id="incomeBar"></span></i>
+    <div>原石<b id="money"></b><span id="bonus"></span></div><i><span id="incomeBar"></span></i>
   </div>
   <button id="editTeam"><svg><use href="#team-icon"/></svg>阵容</button>
   <section id="cards" aria-label="可部署角色"></section>
@@ -79,7 +75,7 @@
   <div id="content"></div><footer></footer>
 </div></section>
 </main>
-<script src="rules.js"></script><script src="islandbattle.js"></script><script src="engine.js"></script>
+<script src="rules.js"></script><script src="islandbattle.js"></script><script src="sumerubattle.js"></script><script src="engine.js"></script>
 <script src="poseatlas.js"></script><script src="battleposes.js"></script>
-<script src="scene.js"></script><script src="effects.js"></script><script src="codex.js"></script><script src="game.js"></script>
+<script src="scene.js"></script><script src="musou.js"></script><script src="sumerufx.js"></script><script src="effects.js"></script><script src="codex.js"></script><script src="game.js"></script>
 </body></html>

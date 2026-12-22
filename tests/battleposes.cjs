@@ -21,7 +21,7 @@ module.exports=function checkBattlePoses(){
   const gameFor=(id,guard=null)=>{
     fx.length=0
     const g=new Engine.Game(effect,()=>.5,level)
-    const team=[...new Set([id,...g.pool])].slice(0,Rules.teamSize)
+    const team=[...new Set([id,...g.pool])].slice(0,g.stage.teamSize)
     const error=g.chooseTeam(team,guard)
     if(error)throw Error(error)
     return g
@@ -45,9 +45,10 @@ module.exports=function checkBattlePoses(){
       advance(g,45)
       actors(g)
       const m=dummy(g)
+      if(id==='candace')m.x=3.35
       g.start()
       let last
-      for(let frame=0;frame<(id==='noelle'?31:21)*60;frame++){
+      for(let frame=0;frame<(['noelle','thoma'].includes(id)?31:21)*60;frame++){
         if(id==='jean'&&frame===120)m.x=8
         if(id==='jean'&&frame===576)m.x=3.9
         // Leave Xianyun's three lanes empty for a generation cycle, then return.
@@ -56,10 +57,18 @@ module.exports=function checkBattlePoses(){
         if(id==='itto'&&frame===136)g.damageHero(u,300)
         if(id==='raiden'&&frame===960&&!g.burst(u))throw Error('Missing burst')
         if(id==='noelle'&&frame===175)g.damageHero(u,u.shield)
-        if(frame===33&&!['klee','zhongli','ayaka','kirara'].includes(id))g.damageHero(u,1)
+        if(frame===33&&!['klee','zhongli','ayaka'].includes(id))g.damageHero(u,1)
         advance(g)
         if(!g.units.length){
+          sumeruEffects(g)
           paintEffects()
+          if(id==='raiden'){
+            advance(g,39)
+            paintEffects()
+            advance(g,11)
+            paintEffects()
+            break
+          }
           advance(g,id==='zhongli'?34:20)
           paintEffects()
           break
@@ -71,7 +80,7 @@ module.exports=function checkBattlePoses(){
           last=action
         }
       }
-      if(g.units.length){g.damageHero(u,1e5);advance(g);paintEffects()}
+      if(g.units.length){g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()}
     }
     for(const id of Object.keys(Rules.guardians)){
       const g=gameFor('ember',id)
@@ -83,7 +92,16 @@ module.exports=function checkBattlePoses(){
         actors(g)
         paintEffects()
       }
-      advance(g,id==='xiao'?19:Math.round(durations[id==='sara'?'thunder':'phoenix']*25))
+      if(id==='xiao'){
+        // Sample the leap, the grounded spear strike and the return independently.
+        for(const frames of [7,13,12]){
+          advance(g,frames)
+          actors(g)
+          paintEffects()
+        }
+        continue
+      }
+      advance(g,Math.round(durations[id==='sara'?'thunder':'phoenix']*25))
       actors(g)
       paintEffects()
     }

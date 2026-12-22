@@ -88,7 +88,7 @@ test('阿贝多第 6、18、42、66 秒仅在蒙德独立判定双倍产出，�
   for(const lvl of [levels[9],levels[18]]){
     const other=[]
     const h=new Game((type,unit,amount)=>{if(type==='income'&&unit)other.push(amount)},()=>0,lvl)
-    h.chooseTeam(['gold',...h.pool.filter(k=>k!=='gold')].slice(0,6))
+    h.chooseTeam(['gold',...h.pool.filter(k=>k!=='gold')].slice(0,h.stage.teamSize))
     h.place('gold',0,0)
     h.start()
     advance(h,20)
@@ -96,7 +96,7 @@ test('阿贝多第 6、18、42、66 秒仅在蒙德独立判定双倍产出，�
   }
 })
 test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，后续间隔不变',()=>{
-  const attacks=new Set(['shoot','slash','bolt','combo','crane'])
+  const attacks=new Set(['shoot','slash','bolt','combo','crane','sumeruAttack'])
   for(const [kind,h] of Object.entries(heroes)){
     if(!h.damage||!h.period)continue
     const firstFrame=Math.round(h.first*60)
@@ -105,12 +105,12 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
       const g=new Game((event,u)=>{
         if(attacks.has(event)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
       },()=>.5,levels.at(-1))
-      g.chooseTeam([kind,...core.filter(k=>k!==kind)].slice(0,6))
+      g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
       const deployed=g.time
       assert.equal(g.place(kind,2,0),undefined,kind)
       if(ready){advance(g,5);g.start()}
-      const m=target(g,2,2)
+      const m=target(g,2,Math.min(2,.5+h.range))
       advance(g,(firstFrame-1)/60)
       assert.deepEqual(frames,[],kind)
       assert.equal(m.hp,270,kind)
@@ -244,6 +244,8 @@ const electro={element:'electro',amount:1,damage:20}
 test('最终关角色、两名温迪上限和部署冷却',()=>{
   assert.equal(new Game().place('lisa',0,0),'本关未开放此角色')
   const g=encounter()
+  // Keep both units alive for two cooldowns, independent of the first wave matchup.
+  g.stage={...g.stage,firstWaveDelay:120}
   assert.equal(levels[8].roster.length,8)
   assert.equal(heroes.lisa.hp,fire.hp)
   assert.equal(heroes.lisa.period,fire.period)
@@ -264,6 +266,7 @@ test('最终关角色、两名温迪上限和部署冷却',()=>{
   assert.equal(g.place('venti',1,1),undefined)
   g.money=500
   advance(g,50)
+  assert.equal(g.units.filter(u=>u.kind==='venti').length,2)
   assert.match(g.place('venti',2,2),/最多/)
   g.place('remove',0,0)
   assert.equal(g.place('venti',2,2),undefined)
@@ -352,9 +355,9 @@ test('琴差一帧未蓄满时普攻 40 无元素，重新蓄满后 80 风伤可
   m.x=3
   advance(g,1/60)
   assert.deepEqual(hits.slice(1),[['wind',80],['fire',20]])
-  assert.deepEqual([m.x,m.aura,g.reactionCount],[3.5,null,1])
+  assert.deepEqual([m.x,m.aura,g.reactionCount],[3.5,'fire',1])
 })
-test('琴普攻不消耗元素盾，只有蓄力攻击破盾并击退',()=>{
+test('琴普攻不消耗元素盾，只有蓄力攻击削盾并击退',()=>{
   const g=encounter()
   g.place('jean',1,1)
   const m=target(g,1,3,'hammer')
@@ -365,7 +368,7 @@ test('琴普攻不消耗元素盾，只有蓄力攻击破盾并击退',()=>{
   advance(g,7.5)
   m.x=3
   advance(g,1/60)
-  assert.deepEqual([m.ward,m.x],[0,3.5])
+  assert.deepEqual([m.ward,m.x],[7.5,3.5])
 })
 test('温迪每 8 秒一发，在命中点身后 0.2 格聚怪 2 秒，每 0.4 秒 10 伤共 5 段',()=>{
   const g=encounter()
@@ -424,27 +427,29 @@ test('双向超导的 10% 只增幅护甲伤害，溢出按原始伤害结算',(
     assert.deepEqual([b.armor,b.hp],[0,260])
   }
 })
-test('风扩散清空源附着，邻居再触发两倍融化，也支持水扩散',()=>{
+test('风扩散按 0.5 倍消耗源附着，邻居再触发两倍融化，也支持水扩散',()=>{
   const g=encounter()
   const a=target(g,1,4,'scout','fire',3)
   const b=target(g,2,5,'scout','ice',3)
   const c=target(g,0,3)
   g.hit(a,wind)
-  assert.deepEqual([a.aura,a.hp,b.hp,b.stacks,c.hp,c.aura,c.stacks],[null,245,230,1,250,'fire',1])
+  assert.deepEqual([a.aura,a.hp,b.hp,b.stacks,c.hp,c.aura,c.stacks],['fire',245,230,1,250,'fire',1])
+  assert.equal(a.stacks,2.5)
   assert.equal(g.melts,1)
   a.aura='water';a.stacks=2
   g.hit(a,wind)
   assert.equal(c.aura,'water')
-  assert.equal(a.stacks,0)
+  assert.equal(a.stacks,1.5)
 })
 test('直接进入任意关卡，阵容累计到本关，守护独立于角色卡',()=>{
   const order=['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti',
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
-    'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kirara']
+    'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
+    'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
-    if(id==='diluc'||id==='xiao'||id==='sara')guards.push(id)
+    if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
     assert.equal(level.reward,order[i+1])
@@ -466,7 +471,7 @@ test('每关使用当时解锁的角色通关，空场判负',()=>{
   }
 })
 test('蒙德没有愚人众，璃月四种主敌逐关首登，召唤物不编入波次',()=>{
-  assert.equal(levels.length,27)
+  assert.equal(levels.length,36)
   assert.deepEqual(levels.slice(0,9).map(l=>l.waves.flat().length),[8,13,22,25,29,36,46,51,80])
   const first=kind=>levels.find(l=>l.waves.flat().some(e=>e[2]===kind))?.code
   for(const l of levels){
@@ -580,7 +585,7 @@ test('雷锤和冰胖自主前进一格各开一次盾，强制位移不计，�
   g.hit(hammer,wind)
   g.hit(cryo,wind)
   advance(g,10)
-  assert.deepEqual([cryo.ward,hammer.ward],[0,0])
+  assert.deepEqual([cryo.ward,hammer.ward],[7.5,7.5])
   assert.deepEqual(openings,['hammer','cryoGunner'])
 })
 
@@ -853,7 +858,7 @@ test('凝光首次 6 秒，仅在璃月最左两列后续生产速度 +75%，蒙
   assert.deepEqual(events,[[6,0,25],[6,1,25],[6,2,25],[second,0,25],[second,1,25],[30,2,25],[third,0,25],[third,1,25]])
   const other=[]
   const h=new Game((type,u)=>{if(type==='income'&&u)other.push(Number(h.time.toFixed(2)))},()=>0,{...levels.at(-1),budget:300})
-  h.chooseTeam(core)
+  h.chooseTeam([...core,'lisa','klee'])
   h.place('ningguang',0,0)
   h.start()
   advance(h,31)
@@ -875,7 +880,7 @@ test('诺艾尔和闲云的部署冷却均为 30 秒',()=>{
   advance(g,1/60)
   for(const id of ['noelle','xianyun'])assert.equal(g.available(id),undefined)
 })
-test('闲云 1.2 秒蓄好首个机关，之后每 4 秒蓄一个机关，部分蓄力时齐射不重置进度，持续有敌时每次仅发一鹤',()=>{
+test('闲云 1.2 秒蓄好首个机关，之后每 3.3 秒蓄一个机关，部分蓄力时齐射不重置进度，持续有敌时每次仅发一鹤',()=>{
   const casts=[]
   const g=craneBattle((type,u,data)=>{if(type==='crane')casts.push([Math.round(g.time*60),data.length])})
   const u=g.units[0]
@@ -888,21 +893,21 @@ test('闲云 1.2 秒蓄好首个机关，之后每 4 秒蓄一个机关，部分
   advance(g,1/60)
   assert.equal(u.stored,0)
   advance(g,7)
-  assert.deepEqual(casts,[[193,1],[312,1],[552,1]])
+  assert.deepEqual(casts,[[193,1],[270,1],[468,1]])
   assert.equal(m.hp,180)
 })
-test('闲云仅索敌本行与上下相邻行，最多存四鹤，满蓄齐射后重新等待 4 秒',()=>{
+test('闲云仅索敌本行与上下相邻行，最多存四鹤，满蓄齐射后重新等待 3.3 秒',()=>{
   const g=craneBattle(),u=g.units[0]
   const outside=[target(g,0,3.5),target(g,4,3.5)]
   for(const n of [1,2,3,4,4]){
-    advance(g,4)
+    advance(g,n===1?1.2:3.3)
     assert.equal(u.stored,n)
   }
   const inRange=[target(g,2,2),target(g,1,5),target(g,3,6),target(g,2,7)]
   advance(g,1/60)
   assert.equal(u.stored,0)
   assert.deepEqual(g.cranes.map(c=>c.target.id),inRange.map(m=>m.id))
-  advance(g,4-1/60)
+  advance(g,3.3-1/60)
   assert.deepEqual(outside.map(m=>m.hp),[270,270])
   assert.deepEqual(inRange.map(m=>m.hp),[240,240,240,240])
   assert.equal(g.cranes.length,0)
@@ -933,33 +938,34 @@ test('闲云同轮四鹤集火 75 点，两名闲云各自计算减伤',()=>{
 })
 test('闲云飞行中丢失目标仅在原范围内重选，按实际命中减伤，越界不追击',()=>{
   const g=craneBattle(undefined,0,0)
-  advance(g,5.2)
+  advance(g,4.5)
   const first=target(g,1,4),next=target(g,0,6),outside=target(g,2,2)
   advance(g,.1)
   assert.equal(g.cranes.length,2)
   first.dead=true
   advance(g,1)
   assert.deepEqual([next.hp,outside.hp],[225,270])
-  advance(g,3)
+  advance(g,2.3)
   assert.equal(g.cranes.length,1)
   g.move(next,5,2,.32)
   advance(g,1)
   assert.equal(g.cranes.length,0)
   assert.deepEqual([next.hp,outside.hp],[225,270])
 })
-test('闲云只有每轮首鹤能触发扩散和破元素盾',()=>{
+test('闲云只有每轮首鹤能触发扩散和削元素盾',()=>{
   const g=craneBattle()
   advance(g,5.2)
   const back=target(g,2,2,'scout','fire',1)
   const warded=target(g,3,7,'hammer')
   warded.ward=8
   advance(g,1)
-  assert.equal(back.aura,null)
+  assert.equal(back.aura,'fire')
+  assert.ok(Math.abs(back.stacks-.55)<1e-8)
   assert.equal(back.hp,220)
   assert.equal(warded.ward,8)
   back.dead=true
   advance(g,4)
-  assert.equal(warded.ward,0)
+  assert.equal(warded.ward,7.75)
 })
 test('魈只在守护线触发，身后 1 格至前方 3 格各受 400 风伤并击退 3 格',()=>{
   const casts=[]
@@ -975,7 +981,7 @@ test('魈只在守护线触发，身后 1 格至前方 3 格各受 400 风伤并
   const rear=target(g,2,-1,'rock')
   advance(g,1/60)
   assert.deepEqual(casts,[[-1,3]])
-  assert.deepEqual([front.hp,edge.armor,ward.ward,rear.armor],[510,700,0,700])
+  assert.deepEqual([front.hp,edge.armor,ward.ward,rear.armor],[510,700,7.5,700])
   assert.deepEqual([front.x,edge.x,ward.x,rear.x],[3,6,4,2])
   assert.deepEqual([outside.hp,side.hp,outside.x,side.x],[270,270,3.01,2])
   assert.equal(g.lives,3)
@@ -985,7 +991,7 @@ test('魈只在守护线触发，身后 1 格至前方 3 格各受 400 风伤并
 })
 function encounterWithXiao(emit){
   const g=new Game(emit,()=>.5,levels.at(-1))
-  assert.equal(g.chooseTeam(core,'xiao'),undefined)
+  assert.equal(g.chooseTeam([...core,'lisa','klee'],'xiao'),undefined)
   g.start()
   return g
 }
@@ -1056,7 +1062,7 @@ test('胡桃从 2-7 起可用，175 原石，前方 2 格逐个造成 40 火伤�
 test('阵容与守护校验，守护独立且可不选，战斗锁定阵容',()=>{
   const level={...levels.at(-1),guardians:['xiao']}
   const g=new Game(undefined,Math.random,level)
-  const team=core.slice()
+  const team=[...core,'lisa','klee']
   g.start()
   assert.equal(g.state,'ready')
   assert.ok(g.chooseTeam(team.slice(1)))
@@ -1082,4 +1088,16 @@ test('阵容与守护校验，守护独立且可不选，战斗锁定阵容',()=
   assert.deepEqual(few.team,['ember'])
   few.start()
   assert.equal(few.state,'running')
+})
+
+test('稻妻、须弥各增加一个出战位，回到之前的关卡恢复对应上限',()=>{
+  for(const [index,size] of [[17,6],[18,7],[26,7],[27,8],[35,8],[17,6]]){
+    const level=levels[index]
+    const g=new Game(undefined,Math.random,level)
+    assert.equal(level.teamSize,size)
+    assert.ok(g.chooseTeam(g.pool.slice(0,size-1)))
+    assert.ok(g.chooseTeam(g.pool.slice(0,size+1)))
+    assert.equal(g.chooseTeam(level.recommended??g.pool.slice(0,size)),undefined)
+    assert.equal(g.team.length,size)
+  }
 })

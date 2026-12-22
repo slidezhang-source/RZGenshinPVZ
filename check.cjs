@@ -59,6 +59,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       if(notice.width&&notice.bottom>field.top+field.height*218/864)issues.push('notice overlaps board')
       const content=document.querySelector('#content')
       if(content.scrollWidth>content.clientWidth+1)issues.push('menu overflow')
+      const stageWidth=Math.min(innerWidth,innerHeight*16/9)
+      if(document.body.dataset.hud!==(stageWidth<800-1e-6?'narrow':'wide'))issues.push('HUD mode')
       return issues
     })
     assert.deepEqual(problems,[])
@@ -72,25 +74,45 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       }else await page.getByText('推荐阵容',{exact:true}).click()
       await page.click('#confirmTeam')
     }
-    assert.equal(await page.locator('.card').count(),await page.evaluate(()=>Math.min(Rules.teamSize,game.pool.length)))
+    assert.equal(await page.locator('.card').count(),await page.evaluate(()=>Math.min(game.stage.teamSize,game.pool.length)))
   }
   const switchLevel=()=>page.locator('#overlay').isVisible().then(visible=>
     visible?page.getByText('选择关卡',{exact:true}).click():page.click('#level'))
   assert.deepEqual(await page.evaluate(()=>game.team),['ember'])
   await checkLayout()
   await snapshot('opening')
+  // HUD switches to the narrow phone layout below 800px of displayed stage width.
+  for(const [width,height,hud] of [[1024,768,'wide'],[800,450,'wide'],[799,450,'narrow'],[844,390,'narrow'],[390,844,'narrow'],[1536,864,'wide']]){
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(want=>document.body.dataset.hud===want,hud)
+  }
+  assert.equal(await page.locator('#book').count(),0)
+  assert.ok(await page.locator('#notice').isHidden())
+  await page.click('#pause')
+  assert.ok(await page.locator('.summary').isHidden())
+  await page.keyboard.press('Escape')
+  await page.click('#remove')
+  assert.ok(await page.locator('#notice').isHidden())
+  await page.click('#remove')
   await page.click('#level')
   assert.equal(await page.locator('.choice:disabled').count(),0)
   const levelNames=()=>page.locator('.choice small').allTextContents().then(entries=>
-    entries.map(text=>text.replace(/^本关新增 · /,'').split(' · ')[0]))
+    entries.map(text=>text.replace(/^\+ /,'').split(' · ')[0]))
   assert.deepEqual(await levelNames(),['安柏','阿贝多','凯亚','丽莎','可莉','迪卢克（守护）','诺艾尔','琴','温迪'])
   await snapshot('menu')
   await page.getByText('第2章 · 璃月',{exact:true}).click()
   assert.deepEqual(await levelNames(),['凝光','行秋','甘雨','白术','刻晴','魈（守护）','胡桃','闲云','钟离'])
-  assert.match(await page.locator('.choice').first().textContent(),/本关新增 · 凝光/)
+  assert.match(await page.locator('.choice').first().textContent(),/\+ 凝光/)
   await snapshot('harbor-menu')
   await page.getByText('第3章 · 稻妻',{exact:true}).click()
-  assert.deepEqual(await levelNames(),['托马','宵宫','神里绫华','神里绫人','八重神子','荒泷一斗','九条裟罗（守护）','雷电影','绮良良'])
+  assert.deepEqual(await levelNames(),['托马','宵宫','神里绫华','神里绫人','八重神子','荒泷一斗','九条裟罗（守护）','雷电影','珊瑚宫心海'])
+  await page.getByText('第4章 · 须弥',{exact:true}).click()
+  const sumeruNames=['提纳里','妮露','纳西妲','流浪者','赛诺（守护）','珐露珊','艾尔海森','坎蒂丝','迪希雅']
+  assert.deepEqual(await levelNames(),sumeruNames)
+  assert.equal(await page.locator('.choice').filter({hasText:'雨林'}).count(),4)
+  assert.equal(await page.locator('.choice').filter({hasText:'沙漠'}).count(),5)
+  await snapshot('sumeru-menu')
+  await page.getByText('第3章 · 稻妻',{exact:true}).click()
   await snapshot('inazuma-menu')
   await page.click('.choice:nth-child(3)')
   assert.equal(await page.locator('[data-pick=ayato],[data-guard=sara]').count(),0)
@@ -98,11 +120,13 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.getByText('推荐阵容',{exact:true}).click()
   await snapshot('inazuma-team')
   await page.getByText('波次情报',{exact:true}).click()
+  assert.equal(await page.textContent('.tactic'),'点击敌人查看对策')
+  assert.ok(await page.locator('.scoutTip').isVisible())
   assert.equal(await page.locator('.routes .air').count(),4)
   await page.locator('.routes .air').first().click()
   assert.match(await page.textContent('.tactic'),/飘浮灵/)
   await page.getByText('返回选人',{exact:true}).click()
-  assert.equal(await page.locator('[data-pick][aria-pressed=true]').count(),6)
+  assert.equal(await page.locator('[data-pick][aria-pressed=true]').count(),7)
   await switchLevel()
   await page.getByText('第2章 · 璃月',{exact:true}).click()
   await page.click('.choice:nth-child(7)')
@@ -179,12 +203,14 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.doesNotMatch(await page.textContent('#content'),/魈/)
   await page.click('#guardian')
   await snapshot('team-1-8')
+  await page.hover('[data-pick=jean]')
+  assert.match(await page.textContent('#pickInfo'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
   await choose(['ember','gold','lisa','klee','noelle','jean'])
   await page.click('[data-kind=jean]')
   await page.mouse.click(256,450)
   assert.equal(await page.evaluate(()=>game.at(2,0).kind),'jean')
   await snapshot('direct-1-8')
-  assert.match(await page.getAttribute('[data-kind=jean]','title'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
+  assert.match(await page.getAttribute('[data-kind=jean]','title'),/^琴 · 风 · 蓄力击退 · 7\.5 秒冷却$/)
   const blade=await page.evaluate(()=>{
     start()
     const advanceFrames=n=>{
@@ -202,7 +228,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     advanceFrames(270)
     return [charged,enemy.x,enemy.hp,fx.find(f=>f.type==='slash').data.element??null]
   })
-  assert.deepEqual(blade,[[2.5,190,'wind'],2.5,110,null])
+  assert.deepEqual(blade,[[2.5,190,'wind'],2.5,150,null])
   await page.click('#level')
   await page.click('.choice:nth-child(2)')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember','gold'])
@@ -210,12 +236,20 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.equal(await page.evaluate(()=>cleared.size),0)
   await page.reload()
   await page.click('#start')
+  await page.waitForFunction(()=>$('phase').textContent.startsWith('首波 '))
+  assert.equal(await page.textContent('#count'),'共 2 波')
+  assert.equal(await page.textContent('#start'),'暂停')
+  await page.click('#start')
+  assert.ok(await page.locator('.summary').isVisible())
+  await page.keyboard.press('Escape')
   await page.evaluate(()=>{
     while(!game.wave)game.tick(1/60)
     until=0
     update()
   })
-  assert.match(await page.textContent('#notice'),/第 2 路.*丘丘人.*[89] 秒/)
+  assert.equal(await page.textContent('#phase'),'波次 1 / 2')
+  assert.match(await page.textContent('#count'),/^击败 0 \/ /)
+  assert.ok(await page.locator('#notice').isHidden())
   await page.evaluate(()=>{
     while(!game.warningLeft){
       for(const m of game.mobs)game.hit(m,{damage:999})
@@ -224,12 +258,12 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     update()
   })
-  assert.match(await page.textContent('#notice.warning'),/最终波将在 [78] 秒后到达.*第 1 路/)
+  assert.match(await page.textContent('#notice.warning'),/^最终波 [78]s$/)
   await snapshot('warning')
   await page.reload()
   await choose()
   await page.click('#codex')
-  for(const [i,count] of [9,9,9,9,8,7].entries()){
+  for(const [i,count] of [9,9,9,9,9,8,7,7,4,5].entries()){
     await page.locator('.tabs button').nth(i).click()
     const entries=page.locator('.entries button')
     assert.equal(await entries.count(),count)
@@ -237,6 +271,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       await entry.click()
       assert.equal(await page.locator('article strong').textContent(),await entry.textContent())
       assert.ok(await page.locator('article p').textContent())
+      assert.doesNotMatch(await page.locator('article').textContent(),/undefined|NaN/)
       assert.ok(await page.evaluate(()=>content.scrollHeight<=content.clientHeight),await entry.textContent())
       assert.ok(await page.locator('article canvas').evaluate(c=>c.getContext('2d')
         .getImageData(0,0,c.width,c.height).data.some((v,j)=>j%4===3&&v>200)))
@@ -298,7 +333,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     })
     await page.addScriptTag({content:play.toString()})
     const result=await page.evaluate(plan=>{
-      if(stage.region==='inazuma'){
+      if(['inazuma','sumeru'].includes(stage.region)){
         const tick=game.tick.bind(game)
         const drawn=new Set()
         game.tick=dt=>{
@@ -323,23 +358,28 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     if(i===8)assert.match(await page.textContent('.reward'),/已解锁 · 凝光/)
     if(i===17)assert.match(await page.textContent('.reward'),/已解锁 · 托马/)
     if(i===23)assert.match(await page.textContent('.reward'),/已解锁 · 九条裟罗（守护）/)
-    if(i===26)assert.match(await page.textContent('.reward'),/全部关卡通关/)
+    if(i===26)assert.match(await page.textContent('.reward'),/已解锁 · 提纳里/)
+    if(i>=27&&i<35)assert.ok((await page.textContent('.reward')).includes('已解锁 · '+sumeruNames[i-26]),level.code)
+    if(i===35)assert.match(await page.textContent('.reward'),/全部关卡通关/)
     if(i===13)assert.match(await page.textContent('.reward'),/已解锁 · 魈（守护）/)
     if(i===14)assert.match(await page.textContent('.reward'),/已解锁 · 胡桃/)
     if(i===0){
       assert.match(await page.textContent('.reward'),/已解锁 · 阿贝多/)
       await page.reload()
       assert.deepEqual(await page.evaluate(()=>game.pool),['ember','gold'])
-      assert.match(await page.textContent('#notice'),/本关新增 · 阿贝多/)
+      assert.ok(await page.locator('#notice').isHidden())
     }else if(i<levels.length-1)await page.getByText('进入下一关',{exact:true}).click()
   }
   await page.getByText('再来一局',{exact:true}).click()
-  assert.equal(await page.evaluate(()=>stage.code),'3-9')
+  assert.equal(await page.evaluate(()=>stage.code),'4-9')
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','noelle','xingqiu','ganyu','keqing'])
-  await page.click('#book')
+  await page.click('#codex')
   await page.getByText('怪物护盾',{exact:true}).click()
   assert.match(await page.locator('.manual:visible').textContent(),/1 单位火削去 2 单位冰盾/)
+  assert.match(await page.locator('.manual:visible').textContent(),/1 单位风或岩削去 0.5 单位/)
+  await page.getByText('元素反应',{exact:true}).click()
+  await snapshot('reaction-table')
   await page.click('.tabs button:last-child')
   assert.match(await page.locator('.manual:visible').textContent(),/迪卢克/)
   await page.click('footer button')
@@ -365,7 +405,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     return [...samples,game.summoned]
   })
-  assert.deepEqual(encounter,[2,0,2,1320,2])
+  assert.deepEqual(encounter,[2,0,2,1200-3*60,2])
   await page.waitForTimeout(80)
   await snapshot('harbor')
   // Deploy through the 2-8 card, charge through preparation, then release all four.
@@ -374,7 +414,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.match(await page.getAttribute('[data-kind=xianyun]','title'),/30 秒冷却/)
   await page.click('[data-kind=xianyun]')
   await page.mouse.move(384,450)
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('首鹤'))
+  await page.waitForSelector('[data-kind=xianyun].selected')
+  assert.ok(await page.locator('#notice').isHidden())
   await checkLayout()
   await snapshot('crane-range')
   await page.mouse.click(384,450)
@@ -406,7 +447,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   }),[2,1,3,2])
   await snapshot('crane-volley')
   await page.evaluate(()=>reset(Rules.levels.length-1))
-  await choose(['ember','noelle','ningguang','xingqiu','ganyu','xianyun'])
+  await choose(['ember','noelle','ningguang','xingqiu','ganyu','xianyun','gold','lisa'])
   await page.evaluate(()=>{
     game.place('noelle',2,3)
     game.place('ember',2,1)
@@ -436,11 +477,25 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.setViewportSize({width:844,height:390})
   await checkLayout()
   await page.click('#codex')
-  await page.locator('.tabs button').nth(3).click()
+  await page.locator('.tabs button').nth(4).click()
   await page.click('.entries button:last-child')
   assert.equal(await page.locator('article strong').textContent(),'愚人众冰胖')
   await checkLayout()
   await snapshot('mobile-codex')
+  await page.getByText('元素反应',{exact:true}).click()
+  assert.match(await page.textContent('.manual'),/冻结.*感电.*蒸发.*融化.*超载.*超导.*扩散/)
+  assert.equal(await page.locator('.reactionTable td').count(),49)
+  assert.equal(await page.locator('.reactionTable [data-rate="0.5"]').count(),10)
+  assert.match(await page.textContent('.manual'),/先消耗冰.*剩余.*草/)
+  assert.ok(await page.locator('.manual').evaluate(m=>m.scrollWidth<=m.clientWidth))
+  await snapshot('reaction-mobile')
+  assert.doesNotMatch(await page.textContent('.manual'),/可莉|琴/)
+  await page.getByText('关卡规则',{exact:true}).click()
+  assert.doesNotMatch(await page.textContent('.manual'),/飘浮灵|海乱鬼|璃月防线/)
+  await checkLayout()
+  await snapshot('mobile-rules')
+  await page.locator('.tabs button').first().click()
+  assert.ok(await page.locator('.entries').isVisible())
   await page.keyboard.press('Escape')
   await page.click('[data-kind=ember]')
   await page.mouse.click(260,279)
@@ -479,16 +534,17 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.reload()
   await page.click('#guardianXiao')
   assert.equal(await page.getAttribute('#guardianXiao','aria-pressed'),'true')
-  assert.match(await page.textContent('#guardInfo'),/每路 3 次.*冷却 1 秒.*击退 3 格/)
+  assert.match(await page.textContent('#guardInfo'),/每路 3 次.*400 风伤.*击退 3 格/)
   await snapshot('xiao-team')
   await page.setViewportSize({width:844,height:390})
   await checkLayout()
   await snapshot('mobile-team')
-  await choose(['ningguang','keqing','lisa','zhongli','xianyun','baizhu'])
+  await choose(['ningguang','keqing','lisa','zhongli','xianyun','baizhu','gold','ember'])
   await checkLayout()
   await snapshot('mobile-hud')
   await page.click('[data-kind=xianyun]')
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('首鹤'))
+  await page.waitForSelector('[data-kind=xianyun].selected')
+  assert.ok(await page.locator('#notice').isHidden())
   await checkLayout()
   await snapshot('mobile-skill')
   await page.click('[data-kind=xianyun]')
@@ -523,12 +579,22 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     modal='snapshot'
     return [game.at(2,3).x,Number(game.at(0,0).next.toFixed(2)),fx.filter(f=>f.type==='cut'&&f.data).length,fx.some(f=>f.type==='bolt'),game.cranes.length===1,fx.some(f=>f.type==='xiaoDash')]
   })
-  assert.deepEqual(sample,[3.5,Number((6+24/1.75).toFixed(2)),3,true,true,true])
+  // Ningguang's production bonus only applies in Liyue. The fixture is in Inazuma.
+  assert.deepEqual(sample,[3.5,6+24,3,true,true,true])
   await snapshot('skills')
+  await page.evaluate(()=>{
+    for(let i=0;i<8;i++){
+      animationTime+=1/60
+      game.tick(1/60)
+      advanceEffects(1/60)
+    }
+    draw(game,null,null,0,idle)
+  })
+  await snapshot('xiao-plunge')
   // The enemy is still within attack reach after knockback, but off the trigger line.
   assert.deepEqual(await page.evaluate(()=>{
     const rock=game.mobs.find(m=>m.row===3&&m.x===3)
-    for(let i=0;i<120;i++){
+    for(let i=0;i<112;i++){
       animationTime+=1/60
       game.tick(1/60)
       advanceEffects(1/60)
@@ -538,7 +604,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     return [rock.armor,rock.x,game.guardRows[3].remaining,game.protection[3],game.lives]
   }),[700,3,2,true,3])
   await snapshot('xiao-return')
-  // Enter the final warning with an empty field and inspect the next group in the HUD.
+  // Enter the final warning with an empty field and verify the next group spawns silently.
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','ganyu','noelle','klee','frost'])
   const preview=await page.evaluate(()=>{
@@ -560,10 +626,20 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     draw(game,null,null,0,0)
     return [warning,$('notice').textContent,game.spawned,total]
   })
-  assert.match(preview[0],/最终波将在 8 秒后到达.*35 只分批进攻.*1 → 2 → 3 → 5 → 4/)
-  assert.match(preview[1],/第 1 批.*第 3 路.*雷锤.*2 秒后到达.*随后路线 5 → 4/)
+  assert.equal(preview[0],'最终波 8s')
+  assert.equal(preview[1],'')
+  assert.equal(await page.textContent('#bonus'),'+100')
+  assert.ok(await page.evaluate(()=>$('bonus').getBoundingClientRect().bottom<=$('wallet').getBoundingClientRect().top))
   assert.deepEqual(preview.slice(2),[2,96])
   await snapshot('rush')
+  assert.deepEqual(await page.evaluate(()=>{
+    game.spawned=stage.waves.at(-1).length
+    game.mobs.length=0
+    const target=Object.assign(game.spawn(2,'hammer'),{ward:8,biting:true})
+    const thunder=endgameHint()
+    target.kind='cryoGunner'
+    return [thunder,endgameHint()]
+  }),['3路 破雷盾（火/水/冰/风）','3路 破冰盾（火/水/雷/风）'])
   await page.evaluate(()=>reset(26))
   await page.getByText('波次情报',{exact:true}).click()
   await page.click('.tabs button:last-child')
@@ -572,9 +648,44 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await snapshot('inazuma-intel')
   await page.keyboard.press('Escape')
   await page.click('#guardianSara')
+  for(const id of ['venti','raiden','zhongli','kokomi'])assert.equal(await page.locator('[data-pick='+id+'] .airFlag').count(),1)
+  assert.equal(await page.locator('[data-pick=xingqiu] .airFlag').count(),0)
   await snapshot('inazuma-full')
-  await choose(['ayato','thoma','itto','yae','raiden','yoimiya'])
+  await choose(['ayato','thoma','itto','yae','raiden','yoimiya','gold'])
   await checkLayout()
+  // Capture canvas text separately from sprites, shields and particle effects.
+  const labels=await page.evaluate(()=>{
+    const texts=[],original=ctx.fillText
+    ctx.save()
+    ctx.fillText=(text,x,y)=>texts.push([String(text),x,y])
+    try{
+      const g=new Engine.Game(()=>{},Math.random,stage)
+      g.add('raiden',2,3)
+      const u=Object.assign(g.units[0],{wishes:heroes.raiden.capacity,locks:[{until:2}],bud:{until:2,source:{}}})
+      drawHero(u,g,0)
+      const m=Object.assign(g.spawn(2,'jintou'),{x:6,heldUntil:1,aura:'ice',stacks:2.2})
+      Engine.resolve(m,{element:'grass',amount:1,damage:0})
+      drawEnemy(m,g)
+      m.cast={left:1.2}
+      castLabels(g)
+      crystalPrison(false,0)
+      crystalPrison(true,0)
+      const hit={damage:20,element:'water',amount:2.5}
+      effect('hit',m,{...Engine.resolve(m,hit),element:hit.element})
+      advanceEffects(0)
+      paintLabels()
+      return texts
+    }finally{
+      fx.length=0
+      ctx.fillText=original
+      ctx.restore()
+    }
+  })
+  const words=labels.map(([text])=>text)
+  assert.ok(['硬直','冰','草','突进 1.2','20','封攻','寄生','绽放'].every(t=>words.includes(t)))
+  assert.equal(words.filter(t=>t==='冻结').length,1)
+  assert.doesNotMatch(words.join('|'),/无想一刀|减速|石化|冰 2|拔刀突进/)
+  assert.notDeepEqual(labels.find(a=>a[0]==='封攻').slice(1),labels.find(a=>a[0]==='寄生').slice(1))
   // Exercise the new battle art, enemy poses and live visual states.
   await page.evaluate(()=>{
     for(const [k,e] of Object.entries(enemies))if(e.island){
@@ -603,8 +714,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     if(!game.at(2,3).wishes)throw Error('missing energy')
     target.dead=true
     for(const [id,row,x,walked] of [['jintou',0,6.75,1.5],['hydro',0,8.3],['kikou',1,6.25],
-       ['enwai',2,5.4],['cryo',2,7.4],['defender',3,6.7],['scout-machine',3,7.65],
-       ['raikou',4,6.1,1],['electro',4,8.35]]){
+       ['enwai',2,5.4],['cryo',2,7.4],['scout',2,.7],['scout',2,8.7],['defender',3,6.7],['scout-machine',3,7.65],
+       ['raikou',4,6.1,1],['electro',4,8.35],['scout',4,4.5],['scout',0,4.5]]){
       Object.assign(game.spawn(row,id),{x,walked:walked||0})
     }
     game.tick(1/60)
@@ -613,18 +724,247 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.waitForTimeout(260)
   await snapshot('inazuma-battle')
   await page.click('#remove')
+  await page.mouse.move(640,450)
+  await snapshot('musou-range')
   await page.mouse.click(640,450)
   assert.equal(await page.evaluate(()=>!!game.at(2,3)),false)
   assert.equal(await page.locator('#modal[data-mode=burst]').count(),0)
-  await page.waitForTimeout(200)
+  await page.waitForFunction(()=>document.body.classList.contains('musou'))
+  // Yae can also strike a scout while the cursor is over the board.
+  assert.deepEqual(await page.evaluate(()=>fx.filter(f=>f.type==='hit'&&f.kind==='scout'&&f.y===Y(2)
+    &&f.data.element==='electro'&&f.data.damage===1500).map(f=>f.x<X(3.5)?'rear':'front')),['rear','front'])
+  const stoppedAt=await page.evaluate(()=>game.time)
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(()=>game.time),stoppedAt)
   await snapshot('inazuma-musou')
+  await page.keyboard.press('Space')
+  const pausedAt=await page.evaluate(()=>Musou.active().age)
+  await page.waitForTimeout(80)
+  assert.equal(await page.evaluate(()=>Musou.active().age),pausedAt)
+  await page.keyboard.press('Space')
+  // Sample the same effect clock as the live game, without screenshot timing drift.
+  await page.evaluate(()=>{modal='capture'})
+  for(const [name,age] of [['draw',.42],['row',.94],['column',1.22]]){
+    const impacts=await page.evaluate(t=>{
+      draw(game,null,null,Math.max(0,t-Musou.active().age),idle)
+      return fx.filter(f=>f.type==='hit'&&f.data.columnCut&&f.age>=0).length
+    },age)
+    assert.equal(impacts>0,name==='column')
+    await snapshot('musou-'+name)
+  }
+  await page.evaluate(()=>{modal=null})
+  await page.waitForFunction(()=>!Musou.active()&&game.time>0&&!document.body.classList.contains('musou'))
+  assert.ok(await page.evaluate(()=>game.time)>stoppedAt)
+  // Removing an uncharged Raiden must not draw or damage a column.
+  assert.deepEqual(await page.evaluate(()=>{
+    game.mobs.length=fx.length=0
+    game.add('raiden',2,3)
+    const front=Object.assign(game.spawn(2,'hydro'),{x:4.5})
+    const side=Object.assign(game.spawn(1,'hydro'),{x:4.5})
+    game.place('remove',2,3)
+    modal='capture'
+    draw(game,null,null,Musou.columnAt+.12,idle)
+    return [!!front.dead,!!side.dead,Musou.active().data.column,fx.some(f=>f.data?.columnCut)]
+  }),[true,false,null,false])
+  await snapshot('musou-single')
+  await page.evaluate(()=>{modal=null})
+  await page.waitForFunction(()=>!Musou.active())
+  // A lethal hit on Raiden can finish the wave within one simulation step.
+  // Victory must not hide either strike, even at double speed.
+  assert.deepEqual(await page.evaluate(()=>{
+    game.mobs.length=0
+    game.wave=stage.waves.length
+    game.spawned=stage.waves.at(-1).length
+    game.nextWaveAt=null
+    game.add('raiden',2,3)
+    const u=game.at(2,3)
+    u.wishes=6
+    const last=Object.assign(game.spawn(1,'scout'),{x:4.5})
+    $('speed').click()
+    game.damageHero(u,1000)
+    game.tick(1/60)
+    return [last.dead,game.state,speed,Musou.frozen(),modal]
+  }),[true,'won',2,true,null])
+  await page.waitForFunction(()=>Musou.active()?.age>=Musou.rowAt)
+  assert.equal(await page.evaluate(()=>modal),null)
+  await page.waitForFunction(()=>modal==='won'&&!Musou.active())
+  await page.evaluate(()=>reset(26))
+  await choose(['kokomi','noelle','gold','ganyu','yae','raiden','ember'])
+  await checkLayout()
+  assert.deepEqual(await page.evaluate(()=>{
+    for(const [id,row,col] of [['kokomi',2,1],['noelle',1,4],['gold',3,0],['ganyu',4,2]]){
+      const error=game.place(id,row,col)
+      if(error)throw Error(error)
+    }
+    start()
+    modal='snapshot'
+    const ally=game.at(1,4)
+    ally.hp=740
+    for(const [id,row,x] of [['rock',1,6.6],['scout',2,5.7],['cryo',3,6.9],['guard',4,7.7],['scout',0,8.4]]){
+      Object.assign(game.spawn(row,id),{x,speed:0})
+    }
+    for(let i=0;i<128;i++){
+      animationTime+=1/60
+      game.tick(1/60)
+      advanceEffects(1/60)
+    }
+    update()
+    draw(game,null,null,0,0)
+    return [ally.hp,game.at(2,1).jelly.left,game.mobs[2].aura]
+  }),[780,3,'water'])
+  await snapshot('kokomi')
+  await page.setViewportSize({width:844,height:390})
+  await checkLayout()
+  await snapshot('kokomi-mobile')
+  await page.setViewportSize({width:1536,height:864})
   // Simulate an older save that was complete before the addition of Chapter III.
   await page.evaluate(()=>localStorage.setItem(saveKey,JSON.stringify(Rules.levels.slice(0,18).map(l=>l.code))))
   await page.reload()
   assert.equal(await page.evaluate(()=>stage.code),'3-1')
   assert.equal(await page.locator('[data-pick=thoma]').count(),1)
   assert.equal(await page.locator('[data-pick=yoimiya]').count(),0)
+  await page.evaluate(()=>localStorage.setItem(saveKey,JSON.stringify(Rules.levels.slice(0,27).map(l=>l.code))))
+  await page.reload()
+  assert.equal(await page.evaluate(()=>stage.code),'4-1')
+  assert.equal(await page.locator('[data-pick=tighnari]').count(),1)
+  await page.setViewportSize({width:844,height:390})
+  // Jump backwards as well as forwards to catch stale cards and guardian buttons.
+  for(const i of [34,29,32,30,31,33,35]){
+    await page.evaluate(i=>reset(i),i)
+    const picks=await page.locator('[data-pick]').evaluateAll(all=>all.map(b=>b.dataset.pick))
+    assert.deepEqual(picks,levels[i].roster,levels[i].code)
+    assert.equal(await page.locator('#guardianCyno').count(),i>=31?1:0)
+    await page.getByText('推荐阵容',{exact:true}).click()
+    await checkLayout()
+    if(i===35){
+      assert.equal(await page.locator('[data-pick]').count(),32)
+      assert.equal(await page.locator('#guardianCyno').getAttribute('aria-pressed'),'true')
+      assert.doesNotMatch(await page.textContent('#guardInfo'),/undefined|NaN/)
+    }
+    await snapshot('sumeru-team-'+i)
+    await page.getByText('波次情报',{exact:true}).click()
+    await page.locator('.tabs button').last().click()
+    await page.locator('.routes button').first().click()
+    await checkLayout()
+    await page.getByText('返回选人',{exact:true}).click()
+    await page.click('#confirmTeam')
+    await checkLayout()
+    assert.equal(await page.evaluate(()=>document.body.dataset.scene),levels[i].scene)
+    assert.ok(await page.evaluate(()=>getComputedStyle(document.getElementById('game')).backgroundImage.includes('data:image/webp')))
+  }
+  // Sample the live Sumeru effects with an isolated combat clock.
+  await page.setViewportSize({width:1536,height:864})
+  await page.evaluate(()=>reset(35))
+  await page.click('#guardianCyno')
+  await choose(['wanderer','faruzan','tighnari','nahida','alhaitham','candace','gold','ember'])
+  assert.match(await page.getAttribute('[data-kind=nahida]','title'),/30 秒冷却/)
+  for(const [key,id] of [['7','gold'],['8','ember']]){
+    await page.keyboard.press(key)
+    assert.equal(await page.evaluate(()=>selected),id)
+  }
+  await page.keyboard.press('8')
+  await page.evaluate(async()=>{
+    await Promise.all([...keys,'cyno'].map(id=>battleImage(id).decode()))
+    game.money=1600
+    for(const [k,r,c] of [['wanderer',0,1],['faruzan',1,1],['tighnari',2,1],['nahida',3,2],['alhaitham',2,5],['candace',3,3]]){
+      const err=game.place(k,r,c)
+      if(err)throw Error(err)
+    }
+    start()
+    modal='capture'
+    for(const [r,x,k] of [[0,8,'sporeLeaf'],[1,5,'stretchStone'],[2,6,'boneCroc'],[3,5,'stretchVolt'],[4,0,'jintou'],[4,2.6,'defender']])
+      Object.assign(game.spawn(r,k),{x,hp:3000,speed:0})
+    Object.assign(game.spawn(1,'hammer'),{x:7.6,ward:8,speed:0})
+    Object.assign(game.spawn(3,'sporeTide'),{x:6.6,hp:3000,speed:0})
+  })
+  for(const [n,name] of [[25,'claw'],[32,'mirror'],[38,'wind'],[38,'split'],[52,'mirror12'],[48,'double'],[125,'seed']]){
+    const result=await page.evaluate(n=>{
+      for(let i=0;i<n;i++){
+        game.tick(1/60)
+        animationTime+=1/60
+        advanceEffects(1/60)
+      }
+      update()
+      draw(game,null,null,0,idle)
+      return [game.at(0,1).windBuff,game.signals.map(s=>s.kind),game.arrows.some(a=>a.kind==='wanderer'&&a.pierce),game.flights.length,game.mobs.some(m=>m.seedUntil>game.time),game.mobs.some(m=>m.ward>0&&m.seedUntil>game.time)]
+    },n)
+    assert.equal(result[0],.35)
+    if(name==='claw')assert.ok(result[1].includes('cyno'))
+    if(name==='mirror')assert.ok(result[1].includes('domain')&&result[4]&&result[5])
+    if(name==='split'){
+      assert.equal(result[3],4)
+      assert.deepEqual(await page.evaluate(()=>game.flights.filter(f=>f.target?.kind==='sporeTide').map(f=>f.damage)),[8])
+    }
+    if(name==='mirror12'){
+      assert.ok(await page.evaluate(()=>game.signals.some(f=>f.kind==='mirror'&&f.step===12)))
+      // The blue fungus also takes the initial mark and one of the four split arrows.
+      const hp=await page.evaluate(()=>game.mobs.find(m=>m.kind==='sporeTide').hp)
+      assert.equal(hp,3000-10-8-12*60)
+    }
+    if(name==='wind')assert.ok(await page.evaluate(()=>game.arrows.some(a=>a.kind==='wanderer'&&!a.pierce)))
+    if(name==='double')assert.ok(result[2])
+    if(name==='seed')assert.ok(result[1].includes('seedBurst')&&!result[4])
+    await snapshot('sumeru-'+name)
+  }
+  await page.evaluate(async()=>{
+    reset(35)
+    keys=['nilou','tighnari','faruzan','wanderer','candace','baizhu','gold','ember']
+    if(game.chooseTeam(keys,'xiao'))throw Error('Nilou team')
+    editingTeam=false
+    buildCards()
+    closeModal()
+    await Promise.all([...keys,'xiao'].map(id=>battleImage(id).decode()))
+    game.money=1000
+    game.place('nilou',2,4)
+    game.place('tighnari',2,1)
+    start()
+    modal='capture'
+    Object.assign(game.spawn(2,'scout'),{x:5.28,hp:3000,speed:0})
+  })
+  for(const [n,name] of [[130,'lotus'],[56,'burst']]){
+    const result=await page.evaluate(n=>{
+      for(let i=0;i<n;i++){
+        animationTime+=1/60
+        game.tick(1/60)
+        advanceEffects(1/60)
+      }
+      update()
+      draw(game,null,null,0,idle)
+      return [game.cores.some(p=>p.bountiful),game.signals.some(f=>f.kind==='丰穰之核')]
+    },n)
+    assert.ok(result[name==='lotus'?0:1],name)
+    await snapshot('nilou-'+name)
+  }
+  await page.setViewportSize({width:844,height:390})
+  await page.goto('file://'+process.cwd()+'/风起地-角色汇总.html#sumeru')
+  const sumeruOrder=levels.slice(27).map(l=>[l.unlock,l.code])
+  assert.deepEqual(await page.locator('#sumeru tr[data-id]:visible').evaluateAll(rows=>rows.map(r=>[r.dataset.id,r.dataset.stage])),sumeruOrder)
+  await page.locator('#sumeru tbody button').first().click()
+  assert.equal(await page.locator('.trio figure:visible').count(),3)
+  await page.keyboard.press('Escape')
+  for(const scene of ['forest','desert']){
+    await page.click('[data-scene='+scene+'].plate')
+    for(const view of await page.locator('.view-buttons button').all()){
+      await view.click()
+      assert.ok(await page.locator('.scenePanel img:visible').evaluate(img=>img.naturalWidth>0))
+    }
+    await page.keyboard.press('Escape')
+  }
+  await page.goto('file://'+process.cwd()+'/风起地-角色汇总.html#sumeru-monsters')
+  await page.waitForFunction(()=>document.getElementById('beastCount').textContent==='16 种')
+  await page.locator('.enemy-title').first().click()
+  assert.match(await page.textContent('#beastBody'),/打断.*首遇/)
+  await page.keyboard.press('Escape')
+  await page.click('#beastViews [data-mode=links]')
+  assert.equal(await page.locator('th button[data-mon]').count(),16)
+  await page.goto('file://'+process.cwd()+'/须弥角色设计/须弥战斗图鉴.html')
+  assert.deepEqual(await page.locator('.picks .pick').allTextContents(),sumeruNames.map(s=>s.replace('（守护）','')))
+  for(const [i,name] of sumeruNames.entries()){
+    await page.locator('.picks .pick').nth(i).click()
+    assert.equal(await page.textContent('.intro h1'),name.replace('（守护）',''))
+    assert.ok((await page.textContent('.intro .tag')).includes(sumeruOrder[i][1]))
+  }
   assert.deepEqual(errors,[])
-  console.log('All three chapters, 27 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
+  console.log('All four chapters, 36 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
  }finally{await browser.close()}
 })()

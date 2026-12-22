@@ -6,18 +6,21 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  sumeruAttack:.4,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
-  crane:.42,windDrop:.56,xiaoDash:.48,
-  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:.76,parcel:.57,sprout:.48,
+  crane:.42,windDrop:.56,xiaoDash:.76,
+  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:Musou.duration,jelly:.58,ripple:.84,
   cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
 }
+const plungeAt=.38
+const plungeDelay=durations.xiaoDash*plungeAt
 const reactionColors={
   融化:'#ffdc89',蒸发:'#ffe4b8',冻结:'#a6f5ff',感电:'#ddbbff',
-  超导:'#bdc8ff',超载:'#ff9589',扩散:'#8cffdb'
+  超导:'#bdc8ff',超载:'#ff9589',扩散:'#8cffdb',
+  结晶:'#ffd77a',燃烧:'#ff9955',绽放:'#b2f98a',激化:'#d1f97c'
 }
 function effect(type,u,data){
   if(type==='hurt'){motionOf(u).hit=animationTime;return}
@@ -26,8 +29,8 @@ function effect(type,u,data){
   if(type==='deploy')state.entry=animationTime
   if(type==='summon'||type==='rifle')state.cast=animationTime
   if(type==='wardHit'){
-    state.hit=animationTime
-    const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42)
+    state.hit=animationTime+(data.plunge?plungeDelay:0)
+    const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42&&!!f.data.plunge===!!data.plunge&&f.data.columnCut===data.columnCut)
     if(previous){
       previous.data.spent+=data.spent
       previous.data.broken=data.broken
@@ -46,26 +49,33 @@ function effect(type,u,data){
     }
   }
   if(type==='hit'){
-    state.hit=animationTime
+    state.hit=animationTime+(data.plunge?plungeDelay:0)
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
-    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0)
+    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&!data.plunge&&f.data.columnCut===data.columnCut)
     if(previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
-      if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,aura:data.aura,element:data.element})
+      if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,extraReaction:data.extraReaction,aura:data.aura,element:data.element})
       return
     }
   }
-  const x=X(u.boxX??u.x),y=Y(u.row)
+  const x=X(u.x),y=Y(u.row)
   const f={type,id:u.id,x,y,kind:u.kind,age:0,t:0,data,action}
+  if(data?.columnCut)f.age=Musou.rowAt-Musou.columnAt
+  if(data?.plunge){
+    f.age=-plungeDelay
+    if(type==='push')state.plungeMotion=u.motion
+  }
   if(type==='death')f.form=u.kind==='brute'&&u.enraged?'rage':enemies[u.kind].broken||u.kind
   fx.push(f)
 }
 function advanceEffects(dt){
+  const cut=Musou.active()
+  const hold=cut?Math.max(0,Math.min(dt,Musou.rowAt-cut.age)):0
   let count=0
   for(const f of fx){
-    f.age+=dt
-    f.t=f.age/durations[f.type]
+    f.age+=f===cut?dt:dt-hold
+    f.t=Math.max(0,f.age/durations[f.type])
     if(f.t<1)fx[count++]=f
   }
   fx.length=count
@@ -75,13 +85,13 @@ function advanceEffects(dt){
 // Resolve positions once per impact. A crowd can share a number when all
 // targets at that position took the same damage from the same reaction.
 function layoutDamage(){
-  const numbers=fx.filter(f=>f.type==='hit'&&!f.grouped)
+  const numbers=fx.filter(f=>f.type==='hit'&&f.age>=0&&!f.grouped)
   const placed=numbers.filter(f=>f.labelX!=null && f.age<.54)
   const groups=new Map()
   for(const f of numbers){
     if(f.labelX!=null)continue
     const {damage,reaction,element}=f.data
-    const key=[f.x,f.y,damage,element,reaction?.name].join('/')
+    const key=[f.x,f.y,damage,element,reaction?.name,f.data.extraReaction?.name].join('/')
     const first=groups.get(key)
     if(first){
       first.count++
@@ -93,7 +103,7 @@ function layoutDamage(){
   }
   for(const f of groups.values()){
     const digits=String(Number(f.data.damage.toFixed(1))).length
-    f.width=Math.max(f.data.reaction?60:40,digits*15+(f.count>1?44:4))
+    f.width=Math.max(f.data.extraReaction?112:f.data.reaction?60:40,digits*15+(f.count>1?44:4))
     f.labelX=f.x+54
     f.offsetY=0
     for(const dx of [54,-54,116,-116,0]){
@@ -224,7 +234,7 @@ function heroCircle(h,clock,charge,follow){
 }
 function chargeEffect(kind,color,t,clock,action){
   ctx.save()
-  const [dx,dy]=releaseOffset(kind,action==='起手'?'满弓':action)
+  const [dx,dy]=releaseOffset(kind,kind==='tighnari'?'普攻':action==='起手'?'满弓':action)
   ctx.translate(dx,dy)
   glow(0,0,12+t*26,color)
   const radius=28-t*16
@@ -333,7 +343,6 @@ function crystalPrison(stone,phase){
     ray(x-6,26-h,-.2,9,2,'#fff')
   }
   if(!stone)star(39,-45,10+Math.sin(phase*2)*4,'#fff')
-  label(stone?'石化':'冻结',0,17,17,edge)
 }
 
 // A curved blade with a bright leading edge and transparent inner wake.
@@ -418,9 +427,15 @@ function projectile(a,clock){
   ctx.beginPath()
   ctx.rect(-Math.max(0,travelled-12),-38,travelled+56,76)
   ctx.clip()
-  const water=a.kind==='xingqiu'
+  if(a.kind==='wanderer'){
+    SumeruFX.windBlade(a.pierce,clock)
+    ctx.restore()
+    return
+  }
+  const fish=a.kind==='kokomi'
+  const water=fish||a.kind==='xingqiu'
   const ice=a.kind==='ganyu'
-  const tint=water?'#29a5ff':ice?'#74eaff':'#ff5710'
+  const tint=heroes[a.kind]?.sumeru?heroes[a.kind].color:water?'#29a5ff':ice?'#74eaff':'#ff5710'
   const trail=ctx.createLinearGradient(-111,0,4,0)
   trail.addColorStop(0,tint+'00')
   trail.addColorStop(.8,tint+'d9')
@@ -433,7 +448,16 @@ function projectile(a,clock){
     stroke(trail,i===1?11:3.2)
   }
   glow(0,0,26,tint)
-  if(water){
+  if(fish){
+    const sway=4*Math.sin(clock*25)
+    polygon([-12,0,-31,-12+sway,-26,sway,-31,12+sway],'#55ceff','#f4ffff')
+    polygon([6,-6,-10,-15,-6,-4],'#c7fcff','#fff')
+    oval(1,0,17,9,'#48caff')
+    arc(1,0,17,9,0,tau,'#eaffff',2)
+    oval(8,-2,2.4,2.4,'#2858ac')
+    star(-4,-1,5,'#fff')
+    for(let i=0;i<4;i++)arc(-40-i*16,10*Math.sin(i*4+clock*15),3,3,0,tau,'#b5faff',1.4)
+  }else if(water){
     polygon([-44,-6,0,-6,23,0,0,6,-44,6],'#79e5ff','#fff')
     ray(-44,0,0,60,3,'#2787ec')
     box(-61,-2,19,4,2,'#c6ffff')
@@ -442,7 +466,7 @@ function projectile(a,clock){
     for(let i=1;i<=4;i++)oval(-18*i,Math.sin(clock*22+i*4)*11,4-i*.4,2,'#e6faff')
   }else{
     ray(10,0,Math.PI,91,4,'#fff8cb')
-    polygon([18,0,-10,-10,-4,0,-10,10],ice?'#adfdff':'#ffad32','#fff')
+    polygon([18,0,-10,-10,-4,0,-10,10],a.kind==='tighnari'?'#b5ff56':ice?'#adfdff':'#ffad32','#fff')
     for(let i=0;i<5;i++){
       const px=-16*i-8,py=Math.cos(i*4+clock*18)*9
       if(ice)star(px,py,5,'#fff')
@@ -566,42 +590,113 @@ function windDropBurst(t){
   petals(t,64,'#5cf2ca')
   burst(t,52,'#7effdf',8)
 }
-function xiaoDashEffect(t,data){
+function jadeLance(x,y,height,lean,phase){
+  if(phase<=0||phase>=1)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(lean)
+  const h=height*ease(phase*4)*(1-clamp((phase-.68)/.32)**2)
+  const w=height*.092
+  ctx.globalAlpha*=clamp((1-phase)*3)
+  ray(0,0,-Math.PI/2,h*1.18,2.7*w,'#10ffcf44')
+  ray(0,0,-Math.PI/2,h,3.6,'#bcfff5')
+  polygon([0,-h,w,-h*.52,w*.38,-h*.39,0,-h*.28,-w*.38,-h*.39,-w,-h*.52],'#0a575e','#66ffe5',2)
+  polygon([0,-h,w,-h*.52,0,-h*.39],'#00c9b3')
+  polygon([0,-h,-w,-h*.52,0,-h*.39],'#85ffed')
+  for(const s of [-1,1]){
+    polygon([0,-h*.33,s*w*1.55,-h*.5,s*w*1.1,-h*.33,0,-h*.21],'#159589','#73ffe5',1.4)
+  }
+  diamond(0,-h*.34,w*.6,'#fffccb')
+  ray(0,-h,Math.PI/2,h*.6,1.5,'#e6fffd')
+  ctx.restore()
+}
+function xiaoPlunge(t,data,y){
   const span=(data.reach-Rules.breachX)*cw
   const home=(guardHomeX-Rules.breachX)*cw
-  const progress=ease(Math.min(t/.43,(1-t)/.41))
-  const [tip]=releaseOffset('xiao','守护攻击',92)
-  const pos=home+(span-tip-home)*progress
-  const action=BattlePoses.special('xiaoDash',t)
-  const wind=ctx.createLinearGradient(-32,0,span,0)
-  wind.addColorStop(0,'#0b363400')
-  wind.addColorStop(.3,'#126f61cc')
-  wind.addColorStop(.8,'#54ffd9e0')
-  wind.addColorStop(1,'#ecfffa')
-  for(let i=-2;i<=2;i++){
-    ctx.beginPath()
-    ctx.moveTo(-22,i*14+Math.sin(t*22+i)*8)
-    ctx.bezierCurveTo(span*.35,i*-20,span*.7,i*18,span*(.42+.58*ease(t*2.6)),i*6)
-    stroke(wind,i===0?16*(1-t*.7):5*(1-t*.7))
-  }
-  for(let i=0;i<10;i++){
-    const px=span*((i/10+t*1.3)%1)
-    const py=Math.sin(i*4.7+t*11)*26
-    if(i%2)ray(px,py,Math.PI,38*(1-t),4.5*(1-t),i%4?'#62ffe0':'#10373a')
-    else star(px,py,8*(1-t),'#d4fff6')
-  }
-  for(const f of [.28,.62]){
+  const land=span*.38
+  const height=Math.min(170,y-182)
+  const up=clamp(t/.23),drop=clamp((t-.23)/(plungeAt-.23))
+  const back=clamp((t-.60)/.40)
+  const hit=clamp((t-plungeAt)/(1-plungeAt))
+  const lift=height*(up*(2-up)-drop*drop)
+  const pos=home+(land-home)*(ease(t/plungeAt)-ease(back))
+  const floor=42
+  ctx.globalAlpha=1
+  oval(pos,floor,31-lift*.075,7,'#17263b77')
+  if(t<plungeAt){
+    // A corkscrew of wind traces the ascent, then collapses into the spear point.
+    for(let i=0;i<3;i++){
+      const angle=t*18+i*tau/3
+      const radius=51-24*drop
+      arc(pos,floor-lift-34+i*13,radius,14,angle,2,'#042d4099',7,-.24)
+      arc(pos,floor-lift-34+i*13,radius,14,angle,2,'#72ffdb',2.6,-.24)
+    }
+    for(let i=0;i<9;i++){
+      const f=(i*.23+t*2)%1
+      const x=home+(pos-home)*f+Math.sin(i*7+f*6)*32
+      ray(x,floor-lift*f,-1.3,42*f,3*f,'#79ffde')
+    }
+    if(drop>0){
+      const tipY=floor-lift
+      ray(land,tipY,-Math.PI/2,120,17,'#01daa398')
+      ray(land,tipY,-Math.PI/2,132,4,'#eefffa')
+      star(land,tipY,13,'#bffff6')
+    }
+  }else{
     ctx.save()
-    ctx.globalAlpha*=.34*(1-t)
-    battlePose('xiao','守护攻击',92,home+(pos-home)*f,42)
+    ctx.globalAlpha=clamp((1-hit)*2.7)
+    const r=ease(hit*2)
+    const center=span*.5
+    const shadow=ctx.createLinearGradient(0,floor-35,0,floor+27)
+    shadow.addColorStop(0,'#04283a22')
+    shadow.addColorStop(.55,'#021c27cc')
+    shadow.addColorStop(1,'#0ecba746')
+    oval(center,floor-5,span*.5*r,32*r,shadow)
+    for(let j=0;j<11;j++){
+      const a=j*2.4,dx=Math.cos(a)*span*.47*r,dy=Math.sin(a)*30*r
+      ctx.beginPath()
+      ctx.moveTo(center,floor-5)
+      ctx.lineTo(center+dx*.54+7,floor-12+dy*.5)
+      ctx.lineTo(center+dx,floor-5+dy)
+      stroke(j%3?'#06232cc0':'#61ffd9b0',2.5)
+    }
+    for(let i=0;i<3;i++)arc(center,floor-5,span*(.5-i*.04)*r,(33-i*5)*r,hit*6+i*2,4,i?'#95ffe8':'#10deb0',i?2:5)
+    for(let i=0;i<26;i++){
+      const phase=(i*.618)%1
+      const dx=(phase*span-land)
+      const x=land+dx*ease(hit*1.8)
+      const py=floor-(22+79*((i*3)%7)/6)*Math.sin(hit*Math.PI)
+      const size=(6+i%8)*(1-hit)
+      ctx.save()
+      ctx.translate(x,py)
+      ctx.rotate(i+hit*6)
+      polygon([-size,0,-size*.5,-size*1.6,size,.3*size,size*.32,size],'#0c2535','#0c635c')
+      ctx.restore()
+      if(i%3===0)star(x+6,py-9,size,'#88ffda')
+    }
+    for(const [i,f] of [.08,.20,.55,.7,.84,.94].entries()){
+      const delay=Math.abs(f-.38)*.28
+      jadeLance(span*f,floor-(i%2?21:1),[88,124,105,136,93,120][i],(f-.38)*.57,(hit-delay)/(1-delay))
+    }
+    glow(land,floor,80*(1-hit),'#20ebba')
     ctx.restore()
   }
   ctx.save()
-  ctx.globalAlpha=data.index===data.total?clamp((1-t)*5):1
-  ctx.translate(pos,42)
-  glow(38,-36,52*(1-t*.5),'#35e6bf')
-  battlePose('xiao',action,92)
-  if(action==='守护攻击')crescent(tip-25,-28,66,30,-.18+t*.35,'#2ef2c5')
+  if(data.index===data.total)ctx.globalAlpha=clamp((1-t)*4)
+  ctx.translate(pos,floor-lift-44*Math.sin(back*Math.PI))
+  if(t<.23){
+    battlePose('xiao',t<.055?'守护起手':'折返',96)
+  }else if(BattlePoses.special('xiaoDash',t)==='守护攻击'){
+    // Pivot about the weapon tip as the masked guard lands, then recover.
+    const [sx,sy]=releaseOffset('xiao','守护攻击',96)
+    const tilt=1.25*(1-ease(hit*2.35))
+    ctx.translate(land-pos,sy*ease(hit*3.1))
+    ctx.rotate(tilt)
+    ctx.translate(-sx*(1-.63*ease(hit*2.35)),-sy)
+    battlePose('xiao','守护攻击',96)
+  }else{
+    battlePose('xiao','折返',92)
+  }
   ctx.restore()
 }
 function phoenixFlight(t){
@@ -693,7 +788,8 @@ function lightningCuts(t,combo){
 }
 function healTrail(t,source,x,y){
   const [sx,sy]=castPoint(source.kind,'治疗')
-  const dx=X(source.x)-x+sx
+  const dx=X(source.x)-x+sx,dy=Y(source.row)-y+sy
+  const fish=source.kind==='kokomi'
   if(t<.55){
     const p=clamp(t/.52)
     const ribbon=ctx.createLinearGradient(dx,0,0,0)
@@ -701,12 +797,14 @@ function healTrail(t,source,x,y){
     ribbon.addColorStop(.5,'#b2ff8290')
     ribbon.addColorStop(1,'#fcffc5')
     ctx.beginPath()
-    ctx.moveTo(dx,sy)
-    ctx.quadraticCurveTo(dx*.5,-95,0,-10)
+    ctx.moveTo(dx,dy)
+    ctx.quadraticCurveTo(dx*.5,dy*.5-85,0,-10)
     stroke(ribbon,4)
-    leaf(dx*(1-p),sy*(1-p)**2-190*p*(1-p)-10*p*p,-.5+p,12,'#56e568')
+    const px=dx*(1-p),py=dy*(1-p)-170*p*(1-p)-10*p*p
+    if(fish)star(px,py,11,'#cafffb')
+    else leaf(px,py,-.5+p,12,'#56e568')
   }
-  petals(t,58,'#48f49a')
+  petals(t,58,fish?'#69fbe4':'#48f49a')
   for(let i=0;i<3;i++){
     const p=(t+i/3)%1
     const dx=(i-1)*33,dy=18-66*p
@@ -765,6 +863,8 @@ function reactionBurst(data,t){
       ray(0,0,angle,84*(1-t),9*(1-t),i%2?'#ff5515':'#f454da')
     }
     burst(t,117,'#ff6761')
+  }else if(!data.reaction.multiplier){
+    burst(t,63,color,8)
   }else if(data.reaction.name==='蒸发'){
     for(let i=0;i<7;i++){
       const x=Math.sin(8*i+t*2)*42
@@ -819,7 +919,9 @@ function paintGroundEffects(g){
     const {type,x,y,t,kind,data}=f
     ctx.save()
     ctx.globalAlpha=clamp((1-t)*2)
-    if(type==='meteor'){
+    if(type==='ripple'){
+      jellyArea(data,t)
+    }else if(type==='meteor'){
       seal(X(data.x),y+14,cw*1.45,'#ffdc72',.52*t,.7)
     }else if(type==='blast'){
       oval(x,y+12,cw*1.45,ch*1.45,'#ff55072b')
@@ -1008,8 +1110,11 @@ function drawSnowSphere(x,y,clock){
   ctx.restore()
 }
 function paintEffects(){
+  const cut=Musou.active()
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
+    const pending=f.age<0||(cut&&cut.age<Musou.rowAt&&f.age===0)
+    if(type==='musou'||(pending&&type!=='death'))continue
     ctx.save()
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
@@ -1061,23 +1166,6 @@ function paintEffects(){
         ctx.restore()
         break
       }
-      case 'musou':{
-        const span=cw*heroes.raiden.range
-        ctx.save()
-        box(0,-ch*.56,span,ch*1.12,12,'#5e24b854','#e3bcff',2)
-        drawBolt(span,0,t)
-        ray(0,28,-.08,span,28*(1-t),'#cfa0ff')
-        ray(0,-8,0,span,16*(1-t),'#ffffff')
-        ray(span,-24,Math.PI-.08,span,12*(1-t),'#f6dcff')
-        for(let i=0;i<5;i++){
-          const px=span*(i+.5)/5
-          star(px,Math.sin(i*3.1+t*9)*24,18*(1-t),'#fff2ff')
-        }
-        shards(t,span*.62,'#b873ff',14)
-        ctx.restore()
-        lastPose(f,BattlePoses.special(type,t))
-        break
-      }
       case 'tenko':
         for(const s of data.strikes){
           drawYaeBolt(0,-20,X(s.x)-x,Y(s.row)-y,t,true)
@@ -1087,12 +1175,13 @@ function paintEffects(){
         iceFlower(t,60)
         lastPose(f,BattlePoses.special(type,t))
         break
-      case 'parcel':
-        seal(0,0,128*ease(t),'#cef764',t*3,.81)
-        burst(t,146,'#adff64',20)
-        lastPose(f,BattlePoses.special(type,t))
+      case 'jelly':{
+        const [sx,sy]=castPoint(kind,'召唤')
+        star(sx,sy,28*(1-t),'#d0fbff')
+        for(let i=0;i<6;i++)star(sx+(i-2.5)*11,sy-42*t+8*Math.cos(i),6*(1-t),'#ffdef8')
         break
-      case 'restore':case 'sprout':petals(t,50,'#a3ff86');break
+      }
+      case 'restore':petals(t,50,'#a3ff86');break
       case 'flare':ray(0,0,0,data*cw,39*(1-t),'#ff7c36');break
       case 'firework':fireworkExplosion(t);break
       case 'cancel':case 'parry':
@@ -1199,7 +1288,7 @@ function paintEffects(){
         windDropBurst(t)
         break
       case 'xiaoDash':
-        xiaoDashEffect(t,data)
+        xiaoPlunge(t,data,y)
         break
       case 'heal':
         healTrail(t,data.source,x,y)
@@ -1235,17 +1324,18 @@ function paintEffects(){
           else sprite(ctx,f.form||kind,0,0,87,!!f.form)
           ctx.restore()
         }
-        burst(t,62,f.form?'#ffbc6b':'#adffff',10)
+        if(!pending)burst(t,62,f.form?'#ffbc6b':'#adffff',10)
         break
     }
     ctx.restore()
   }
+  if(cut)Musou.paint(cut)
 }
 
 function paintLabels(){
   for(const f of fx){
     const {type,x,y,t,data,kind}=f
-    if(f.grouped)continue
+    if(f.grouped||f.age<0)continue
     ctx.save()
     ctx.globalAlpha=clamp((1-t)*3.6)
     if(type==='hit'){
@@ -1254,27 +1344,24 @@ function paintLabels(){
       const pop=1+.23*Math.sin(Math.PI*clamp(t*4))
       ctx.translate(f.labelX,y-6-ease(t)*38-f.offsetY)
       ctx.scale(pop,pop)
-      if(reaction)label(reaction.name,0,-23,21,color)
+      if(data.extraReaction){
+        label(reaction.name,-25,-23,20,color)
+        label(data.enhanced||data.extraReaction.name,25,-23,20,reactionColors[data.extraReaction.name])
+      }else if(data.enhanced)label(data.enhanced,0,-23,21,'#ceff88')
+      else if(reaction)label(reaction.name,0,-23,21,color)
       const suffix=f.count>1?' ×'+f.count:''
       label(Number(data.damage.toFixed(1))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){
-        const name=elements[data.shield].name+'盾'
-        const text=data.broken?'破盾':data.spent?name+' −'+Number(data.spent.toFixed(2)):'免疫'
+        const text=data.spent?'−'+Number(data.spent.toFixed(2)):'免疫'
         label(text,x-59,y+17-30*t,19,elements[data.shield].color)
       }
       if(type==='rifle')label('−'+enemies[kind].rifle.damage,X(data.x),height,21,'#ffb57a')
-      if(type==='income')label((data>heroes[kind].yield?'双倍 ':'')+'+'+data,x,height-12,24,'#fff0a3')
-      if(type==='heal'){
-        const parts=[]
-        if(data.restored)parts.push('+'+Math.ceil(data.restored))
-        if(data.shield)parts.push('盾 +'+data.shield)
-        label(parts.join('  ')||'护盾已满',x,height,19,'#adffbc')
-      }
-      if(type==='refresh')label('护盾刷新',x-51,y+12-23*t,18,'#ffe484')
-      if(type==='push')label('击退',x+32,y+25-23*t,19,'#83ffdd')
-      if(type==='break')label(kind==='brute'?'狂暴':'破甲',x,y+24-16*t,20,'#ffca75')
+      if(type==='income')label('+'+data+(data>heroes[kind].yield?'!':''),x,height-12,24,'#fff0a3')
+      if(type==='heal'&&data.restored)label('+'+Math.ceil(data.restored),x,height,19,'#adffbc')
+      if(type==='heal'&&data.shield)label('+'+data.shield,x,height,19,'#80faff')
+      if(type==='break'&&kind==='brute')label('狂暴',x,y+24-16*t,20,'#ffca75')
       if(type==='breach')label('−1 ♥',x,y-40*t,32,'#ff8984')
     }
     ctx.restore()
@@ -1282,6 +1369,57 @@ function paintLabels(){
 }
 
 // Threats are drawn under the actors. The reticle stays on the marked tile.
+function jellyArea(center,t){
+  const x=X(center.x),y=Y(center.row)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
+  ctx.clip()
+  box(x-1.5*cw,y-1.5*ch,3*cw,3*ch,17,'#43dafa35','#a6f6ffbb',2)
+  if(t>0){
+    const r=ease(t)
+    arc(x,y,1.5*cw*r,1.5*ch*r,0,tau,'#b3fbff',4*(1-t))
+    for(let i=0;i<16;i++){
+      const a=i*tau/16
+      const px=x+1.34*cw*r*Math.cos(a),py=y+1.34*ch*r*Math.sin(a)-16*t
+      arc(px,py,5,5,0,tau,'#b2fcff',1.5)
+      oval(px-2,py-2,1.5,1.5,'#fff')
+    }
+  }
+  ctx.restore()
+}
+function drawJelly(f,clock){
+  ctx.save()
+  // Offset the bell to leave the center of the enemy sprite visible.
+  ctx.translate(X(f.x)-46,Y(f.row)-22+4*Math.sin(clock*4))
+  const beat=Math.cos((f.next-clock)*Math.PI)
+  glow(0,0,44,'#4f9dff')
+  for(let i=-2;i<=2;i++){
+    const x=i*8,sway=7*Math.sin(clock*5+i)
+    ctx.beginPath()
+    ctx.moveTo(x,0)
+    ctx.bezierCurveTo(x+sway,13,x-sway,21,x+sway,42-i*i*5)
+    stroke('#657be8',5)
+    stroke(i%2?'#baffff':'#ffe1fb',2.8)
+  }
+  ctx.scale(1+.08*beat,1-.07*beat)
+  const bell=ctx.createLinearGradient(0,-28,0,8)
+  bell.addColorStop(0,'#ebffff')
+  bell.addColorStop(.48,'#62dcff')
+  bell.addColorStop(1,'#996dfa')
+  ctx.beginPath()
+  ctx.moveTo(-26,2)
+  ctx.bezierCurveTo(-26,-37,26,-37,26,2)
+  for(let x=26;x>-25;x-=13)ctx.quadraticCurveTo(x-6.5,12,x-13,2)
+  ctx.fillStyle=bell
+  ctx.fill()
+  stroke('#474fbc',4)
+  stroke('#d3fcff',2)
+  arc(0,-1,20,20,3.52,1,'#fff',3)
+  diamond(0,-7,8,'#fff6ce')
+  for(const side of [-1,1])oval(12*side,-5,2,2,'#e5fffd')
+  ctx.restore()
+}
 function islandField(g){
   const clock=g.time
   function link(m,t,color){
@@ -1309,10 +1447,12 @@ function islandField(g){
     ctx.restore()
   }
   for(const m of g.mobs){
+    if(m.dead)continue
     if(m.links)for(const t of m.links)link(m,t,'#ffce62')
     const c=m.cast
     if(!c)continue
     const x=X(m.x),y=Y(m.row)
+    if(enemies[m.kind].sumeru){sumeruIntent(m,c,clock);continue}
     if(c.target){
       const t=c.target,color=m.kind==='hitsuke'?'#ff9c5c':m.kind==='hydro'?'#81eaff':'#e9b7ff'
       link(m,t,color)
@@ -1324,5 +1464,107 @@ function islandField(g){
       const color=m.kind==='jintou'?'#fff3d0':'#ff684a'
       polygon([x,y,x-dist,y-41,x-dist,y+41],color+'42',color,1.8)
     }
+  }
+}
+
+// Forecast the locked cell or path, even if the original defender is removed.
+function sumeruIntent(m,c,clock){
+  const e=enemies[m.kind],p=c.point
+  const color=e.stop==='water'||m.kind==='boneVulture'?'#ff9446':
+    ['stretchVolt','boneScorpion'].includes(m.kind)?'#d5a2ff':
+    ['sporeGale','sporeTide','stretchStone'].includes(m.kind)?'#81ffde':'#ff795a'
+  const x=X(m.x),y=Y(m.row),tx=X(p.x),ty=Y(p.row)
+  const tile=(x,y,w,h)=>box(x-w*cw/2+2,y-h*ch/2+2,w*cw-4,h*ch-4,9,color+'33',color,2)
+  const line=['stretchGale','boneSerpent','boneFang','stretchFlare'].includes(m.kind)
+  if(line){
+    const d=Math.min(m.x,m.unmasked?1:e.reach)*cw
+    polygon([x-d,y,x-d+24,y-28,x-d+24,y-18,x,y-18,x,y+18,x-d+24,y+18,x-d+24,y+28],color+'55',color,2)
+  }else if(m.kind==='leafDancer'){
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(i||j)tile(tx+cw*i,ty+ch*j,1,1)
+  }else{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);stroke(color,2)
+    const area=m.kind==='sporeGale'
+    tile(tx,ty,area?3:1,area||m.kind==='boneVulture'&&!m.unmasked?3:1)
+    if(m.kind==='boneCroc'&&!m.unmasked)tile(tx-cw,ty,1,1)
+    seal(tx,ty,33,color,clock*3,.8)
+  }
+  arc(x,y+18,41,16,-Math.PI/2,tau*clamp(1-c.left/e.cast),color,4)
+}
+
+function sumeruEffects(g){
+  for(const u of g.units){
+    if(u.maxHp>heroes[u.kind].hp)diamond(X(u.x)+25,Y(u.row)-25,6,'#ffb461')
+    if(u.linked)for(const v of u.linked){
+      const a=Math.atan2(Y(v.row)-Y(u.row),X(v.x)-X(u.x))
+      ray(X(u.x)+Math.cos(a)*28,Y(u.row)+Math.sin(a)*28,a,14,5,'#82ffe0')
+    }
+  }
+  for(const p of g.cores){
+    // Offset coincident cores on screen only. Damage always uses the original drop point.
+    const pile=g.cores.filter(q=>q.row===p.row&&Math.abs(q.x-p.x)<.15)
+    const slot=pile.indexOf(p)-(pile.length-1)*.5
+    const x=X(p.x)+slot*29,y=Y(p.row)+26+Math.sin(g.time*5+p.x)*3
+    if(p.bountiful){
+      SumeruFX.bountifulCore(x,y,p.expires-g.time)
+      continue
+    }
+    glow(x,y,24,'#abff41')
+    diamond(x,y,13,'#35612e');diamond(x,y,10,'#efff83')
+    leaf(x+2,y-8,-.6,9,'#91ed59')
+    arc(x,y,16,16,-Math.PI/2,tau*clamp((p.expires-g.time)/5),'#fff7b5',2)
+  }
+  for(const f of g.flights){
+    const t=clamp((g.time-f.start)/f.duration)
+    const tracking=f.target&&!f.target.dead&&f.target.hp>0
+    const dx=tracking?X(f.target.x)-X(f.x):cw,dy=tracking?Y(f.target.row)-Y(f.row):-Y(f.row)-50
+    const color=f.hostile?'#ff605d':f.core?'#df98ff':'#bcff5d'
+    for(let i=6;i>=0;i--){
+      const k=Math.max(0,t-i*.022),bend=Math.sin(k*Math.PI)
+      const x=X(f.x)+k*dx+(f.side||0)*bend*38,y=Y(f.row)+dy*k-(57+(f.side||0)*12)*bend+(f.core?27*(1-k):0)
+      if(!i){glow(x,y,18,color);star(x,y,10,'#fff')}
+      oval(x,y,7-i,7-i,color)
+    }
+  }
+  for(const f of g.signals){
+    const t=clamp((g.time-f.start)/f.duration),r=ease(t),k=f.kind
+    ctx.save()
+    ctx.translate(X(f.x),Y(f.row))
+    ctx.globalAlpha=clamp((1-t)*2.4)
+    if(k==='alhaitham'||k==='nahida'||k==='candace'){
+      battlePose(k,{alhaitham:'空间斩',nahida:'赋种',candace:'决潮'}[k],116*unitScale,0,41*unitScale)
+    }
+    if(k==='domain'||k==='mirror'){
+      SumeruFX.fieldClip(X(f.x),Y(f.row))
+      if(k==='domain')SumeruFX.domain(t)
+      else SumeruFX.reflection(f.step,t)
+    }else if(k==='seedBurst'){
+      seal(0,0,12+40*r,'#eaff8a',t*5,.88)
+      burst(t,51,'#b7ff53',12)
+      for(let i=0;i<4;i++){ctx.rotate(tau/4);leaf(8+41*r,0,t+.6,15*(1-t),'#ccff76')}
+    }else if(k==='leaf'){
+      seal(0,0,34,'#dcff82',t*3,1)
+      for(let i=0;i<4;i++){ctx.rotate(tau/4);leaf(9,0,.6,16,'#c7ff70')}
+    }else if(k==='cyno'){
+      SumeruFX.claw(f.step,t)
+    }else if(k==='ring'||k==='candace'||k==='echo'){
+      const color=k==='echo'?'#daff72':'#84eeff'
+      seal(0,0,cw*1.5*r,color,t*5,ch/cw)
+      for(let j=0;j<3;j++)arc(0,0,cw*1.4*r,ch*1.4*r,t*5+j*tau/3,1.5,color,7)
+    }else if(k==='dance'||k==='punch'||k==='spear'){
+      if(k==='spear')ray(0,0,0,cw*r,5,'#fff6bd')
+      else arc(0,0,cw*1.5*r,41,-1.2+r*.5,1.8,k==='punch'?'#ff9141':'#91edff',10)
+    }else if(k==='sand'){
+      seal(0,24,48,'#ff992c',g.time*3,.48)
+      for(let i=0;i<8;i++)star(35*Math.cos(i),24-((i*.19+g.time)%1)*61,5,'#ffce63')
+    }else if(k==='impact'){
+      burst(t,44,'#ffbf78')
+    }else if(k==='丰穰之核'){
+      SumeruFX.bountifulBurst(t)
+    }else if(k.endsWith('绽放')){
+      const color=k==='烈绽放'?'#ffac61':k==='超绽放'?'#efbaff':'#dbff73'
+      burst(t,54,color)
+      label(k,0,23-31*t,18,color)
+    }
+    ctx.restore()
   }
 }

@@ -7,6 +7,7 @@
 
   function release(type,u,data){
     switch(type){
+      case 'sumeruAttack':return data
       case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
       case 'slash':
         if(data.step)return ['一段斩','二段斩','三段斩'][data.step-1]
@@ -18,7 +19,7 @@
       case 'heal':return '治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
-      case 'plant':case 'tenko':return '召唤'
+      case 'jelly':case 'plant':case 'tenko':return '召唤'
       case 'flame':return '赋盾'
     }
     return null
@@ -36,13 +37,12 @@
     switch(h.type){
       case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
       case 'snow':case 'meteor':return left>.54?'起手':'蓄力'
-      case 'parcel':return u.boxX!=null?'猫箱冲刺':left>.24?'起手':'变身'
       case 'mint':
         if(left<.32)return '聚晶'
         return left<.67?'准备':'待机'
       case 'heal':{
         const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
-        const injured=lane.some(a=>a.hp<heroes[a.kind].hp-1e-8)
+        const injured=lane.some(a=>a.hp<(a.maxHp??heroes[a.kind].hp)-1e-8)
         const front=lane.slice().sort((a,b)=>b.col-a.col)[0]
         const needShield=front&&(h.barrierCap==null||front.shield<h.barrierCap-1e-8)
         if(!injured&&!needShield)return '待机'
@@ -83,6 +83,13 @@
   }
   function hero(g,u,m,now,frames){
     const age=now-m.cast
+    const h=heroes[u.kind]
+    if(h.sumeru){
+      if(m.action&&age<.26)return m.action
+      if(g.state!=='running'||!frames.起手)return '待机'
+      if(h.once||u.charge!=null||u.kind==='dehya'&&now-m.entry<.8)return '起手'
+      return u.next-g.time<.3&&g.mobs.some(t=>g.inRange(t,u,h))?'起手':'待机'
+    }
     const recovery=recovering(u.kind,m.action,age)
     // Always show the release event, even if the last target died this tick.
     if(recovery&&age<.18)return recovery
@@ -95,11 +102,13 @@
   function exit(kind,frames){
     if(frames.退场)return '退场'
     if(frames.受击)return '受击'
-    return kind==='kirara'?'起手':'待机'
+    return '待机'
   }
   // A guardian can prepare only on its own lane. Its actual attack is event-driven.
   function guard(g,row){
     const kind=g.guardian
+    const elapsed=g.time-g.guardRows[row].clawAt
+    if(kind==='cyno'&&elapsed<.68)return elapsed<.1?'伏身':'雷爪'
     if(!kind||g.guardRows[row].readyAt>g.time)return '驻守'
     let nearest=Infinity
     for(const m of g.mobs){
@@ -107,6 +116,7 @@
       nearest=Math.min(nearest,m.x)
     }
     if(nearest>1.8)return '驻守'
+    if(kind==='cyno')return '伏身'
     if(nearest>.68)return '警戒'
     if(kind==='diluc')return nearest>.16?'起手':'举剑'
     if(kind==='xiao')return nearest>.16?'戴面具':'守护起手'
@@ -119,8 +129,7 @@
       case 'meteor':return t<.49?'天星':'退场'
       case 'blast':return '退场'
       case 'snow':return t<.51?'技能释放':'退场'
-      case 'parcel':return '开箱'
-      case 'musou':return t<.15?'奥义起手':'无想一刀'
+      case 'musou':return t<.38?'胸口拔刀':t<.50?'奥义起手':'无想一刀'
     }
   }
   const api={release,hero,guard,special,exit}
