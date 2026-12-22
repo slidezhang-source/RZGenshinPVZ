@@ -22,18 +22,50 @@ function play(g,plan,level){
    if(plan.length&&i%60===0&&level.roster.includes('klee')){
      for(const m of g.mobs){
        if(level.recommended){
-         // Spend banked income actively. Intercept beams, break shield walls
-         // and replace archers lost to stray bombs or a full-lane laser.
-         if(m.kind==='destroyer'&&m.cast&&m.x>6.5)g.place('noelle',m.row,6)
-         if(['defender','enwai','raikou'].includes(m.kind)&&m.x<=8.5&&m.x>=6.5){
-           const col=Math.floor(m.x)-1
-           for(const kind of ['kirara','itto','raiden','noelle']){
+         if(m.kind==='destroyer'&&m.cast&&m.x>6.5){
+           for(const kind of ['noelle','thoma'])if(g.team.includes(kind)&&!g.place(kind,m.row,6))break
+         }
+         if(['defender','enwai','raikou','jintou'].includes(m.kind)&&m.x<=8.5&&m.x>=4.5){
+           const col=Math.max(2,Math.min(6,Math.floor(m.x)-1))
+           for(const kind of ['itto','raiden','noelle','thoma','ayato','kirara']){
              if(g.team.includes(kind)&&!g.place(kind,m.row,col))break
            }
          }
-         if(!q.length&&m.x<9){
-           const col=[3,5,4,2,1,0].find(c=>!g.at(m.row,c)&&c+.5<m.x)
-           if(col!=null)g.place('ganyu',m.row,col)
+         for(const u of g.units){
+           if(u.kind==='raiden'&&u.wishes===6&&g.mobs.some(e=>!e.dead&&e.row===u.row&&e.x>=u.x&&e.x<=u.x+2&&e.hp+e.armor>400)){
+             g.place('remove',u.row,u.col)
+           }
+         }
+         if(g.team.includes('ayaka')&&m.x<7.5&&m.x>2.5&&m.hp+m.armor>300){
+           const col=[0,1,2,3].find(c=>!g.at(m.row,c)&&c+.5<m.x)
+           if(col!=null)g.place('ayaka',m.row,col)
+         }
+         if(g.team.includes('yae')&&g.units.filter(u=>u.kind==='yae').length<2){
+           for(const row of [1,3]){
+             const col=[2,3,1,4].find(c=>!g.at(row,c))
+             if(col!=null&&!g.place('yae',row,col))break
+           }
+         }
+         if(g.team.includes('xianyun')&&g.money>=300){
+           const row=[1,3,2].find(r=>!g.at(r,2))
+           if(row!=null)g.place('xianyun',row,2)
+         }
+         if(g.team.includes('kirara')&&m.x<7.5&&m.x>1.5&&!(m.slowUntil>g.time)&&m.hp+m.armor>200){
+           const col=[0,1,2,3,4].find(c=>!g.at(m.row,c)&&c+.5<m.x)
+           if(col!=null)g.place('kirara',m.row,col)
+         }
+         if(g.team.includes('raiden')&&!g.units.some(u=>u.kind==='raiden')&&m.x<8&&m.x>3&&['enwai','raikou','defender'].includes(m.kind)){
+           const col=Math.max(2,Math.min(6,Math.floor(m.x)-1))
+           g.place('raiden',m.row,col)
+         }
+         if(g.team.includes('klee')&&m.x<7.5&&m.x>1&&m.hp+m.armor>250)g.place('klee',m.row,Math.floor(m.x))
+         if(m.x<9){
+           const col=[3,4,5,2,1,0].find(c=>!g.at(m.row,c)&&c+.5<m.x)
+           if(col!=null){
+             for(const kind of ['yoimiya','ember','ganyu','ayato','xingqiu']){
+               if(g.team.includes(kind)&&!g.place(kind,m.row,col))break
+             }
+           }
          }
          continue
        }
@@ -42,10 +74,18 @@ function play(g,plan,level){
          const col=[0,1,2,3,4,5].find(c=>c+.5<m.x&&!g.at(m.row,c))
          if(col!=null)g.place('ember',m.row,col)
        }
+       if(!q.length&&m.x<9){
+         const col=[5,4,3,2,6].find(c=>!g.at(m.row,c)&&c+.5<m.x)
+         if(col!=null){
+           for(const kind of ['ganyu','ember'])if(g.team.includes(kind)&&!g.place(kind,m.row,col))break
+         }
+       }
        if(m.x>=7.8||m.x<1)continue
-       if(m.kind==='rock'&&m.armor>200)g.place('klee',m.row,Math.floor(m.x))
-       // Save Noelle's deployment cooldown for rock shields and brutes.
-       if(level.roster.includes('noelle')&&['rock','brute'].includes(m.kind)&&m.armor>0&&m.x>5.5&&!g.at(m.row,5))g.place('noelle',m.row,5)
+       if((m.kind==='rock'&&m.armor>200)||(['brute','cryoGunner','cicinMage'].includes(m.kind)&&m.x<7.5))g.place('klee',m.row,Math.floor(m.x))
+       if(level.roster.includes('noelle')&&['rock','brute','cryoGunner'].includes(m.kind)&&(m.armor>0||m.ward>0)&&m.x>3.5){
+         const col=Math.min(5,Math.floor(m.x)-1)
+         if(col>=2&&!g.at(m.row,col))g.place('noelle',m.row,col)
+       }
      }
    }
    g.tick(1/60)
@@ -53,34 +93,56 @@ function play(g,plan,level){
  }
 }
 function planFor(level){
-  const {roster}=level
+  const {roster,region}=level
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
-  if(roster.includes('ganyu')){
-    // Two alchemists per lane fund alternating fire and frost volleys.
+  const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
+  if(level.recommended){
+    const rec=level.recommended
     const plan=lanes.map(row=>[0,'gold',row,0])
     const extra=Math.floor((level.budget-250)/50)
     for(const row of lanes.slice(0,extra))plan.push([0,'gold',row,1])
     for(const [i,row] of lanes.entries()){
-      plan.push([1,'ember',row,2])
+      plan.push([1,rec.includes('yae')&&(row===1||row===3)?'yae':'ember',row,2])
       if(i+extra<lanes.length)plan.push([1,'gold',lanes[i+extra],1])
     }
-    for(const col of [3,4,5])for(const row of lanes)plan.push([1,col===4?'ember':'ganyu',row,col])
+    const mainDps=rec.includes('yoimiya')?'yoimiya':'ember'
+    for(const row of lanes)plan.push([1,mainDps,row,3])
+    if(rec.includes('xianyun'))plan.push([1,'xianyun',1,4],[1,'xianyun',3,4])
+    if(rec.includes('thoma'))for(const row of lanes)plan.push([1,'thoma',row,4])
+    if(rec.includes('itto'))for(const row of lanes)plan.push([1,'itto',row,5])
+    if(rec.includes('ayato'))for(const row of lanes)plan.push([1,'ayato',row,4])
+    if(rec.includes('xingqiu'))for(const row of lanes)plan.push([1,'xingqiu',row,4])
+    if(rec.includes('raiden'))plan.push([1,'raiden',2,5])
+    for(const row of lanes)plan.push([1,'ganyu',row,4])
+    for(const row of lanes)plan.push([1,'ember',row,5])
+    return plan
+  }
+  if(roster.includes('ganyu')){
+    const plan=lanes.map(row=>[0,mint,row,0])
+    const extra=Math.floor((level.budget-250)/50)
+    for(const row of lanes.slice(0,extra))plan.push([0,mint,row,1])
+    for(const [i,row] of lanes.entries()){
+      plan.push([1,'ember',row,2])
+      if(i+extra<lanes.length)plan.push([1,mint,lanes[i+extra],1])
+    }
+    for(const col of [3,4,5])for(const row of lanes)plan.push([1,col===3?'ember':col===4?'ganyu':'ember',row,col])
     return plan
   }
   if(!roster.includes('gold'))return lanes.map((row,i)=>[i<3?0:1,'ember',row,0])
-  const plan=lanes.map(row=>[0,'gold',row,0])
+  const plan=lanes.map(row=>[0,mint,row,0])
   let budget=level.budget-250
   for(const row of lanes){
     plan.push([budget>=100?0:1,'ember',row,1])
     budget-=100
   }
-  const support=roster.includes('lisa')?'lisa':'ember'
+  const support=roster.includes('noelle')?'ember':roster.includes('lisa')?'lisa':'ember'
   // Reinforce lanes facing the opening guards before doubling up elsewhere.
   const guards=level.waves[0].filter(e=>e[2]==='guard').map(e=>e[1])
   for(const row of new Set([...guards,...lanes]))plan.push([1,support,row,2])
 
   for(const row of lanes)plan.push([1,'ember',row,3])
-  if(roster.includes('venti'))plan.push([1,'venti',2,4],[1,'venti',1,4])
+  for(const row of lanes)plan.push([1,'ember',row,4])
+  if(roster.includes('venti'))plan.push([1,'venti',2,5],[1,'venti',1,5])
   return plan
 }
 module.exports={teamFor,round,planFor,play}

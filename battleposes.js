@@ -18,7 +18,7 @@
       case 'heal':return '治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
-      case 'plant':return '召唤'
+      case 'plant':case 'tenko':return '召唤'
       case 'flame':return '赋盾'
     }
     return null
@@ -37,12 +37,21 @@
       case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
       case 'snow':case 'meteor':return left>.54?'起手':'蓄力'
       case 'parcel':return u.boxX!=null?'猫箱冲刺':left>.24?'起手':'变身'
-      case 'mint':case 'heal':
-        if(left<.32)return h.type==='heal'?'聚气':'聚晶'
+      case 'mint':
+        if(left<.32)return '聚晶'
         return left<.67?'准备':'待机'
+      case 'heal':{
+        const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
+        const injured=lane.some(a=>a.hp<heroes[a.kind].hp-1e-8)
+        const front=lane.slice().sort((a,b)=>b.col-a.col)[0]
+        const needShield=front&&(h.barrierCap==null||front.shield<h.barrierCap-1e-8)
+        if(!injured&&!needShield)return '待机'
+        if(left<.32)return '聚气'
+        return left<.67?'准备':'待机'
+      }
       case 'shrine':{
         const rows=1+Number(u.row>0)+Number(u.row<g.stage.rows-1)
-        if((u.flowers?.length||0)>=rows)return '待机'
+        if((u.flowers?.length||0)>=rows)return u.chargeStart!=null&&g.time-u.chargeStart>=h.charge-1.2?'结印':'警戒'
         return left<.34?'结印':left<.72?'警戒':'待机'
       }
       case 'flame':return left<.26?'起手':left<.68?'警戒':'待机'

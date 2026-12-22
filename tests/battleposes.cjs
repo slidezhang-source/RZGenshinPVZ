@@ -47,7 +47,7 @@ module.exports=function checkBattlePoses(){
       const m=dummy(g)
       g.start()
       let last
-      for(let frame=0;frame<21*60;frame++){
+      for(let frame=0;frame<(id==='noelle'?31:21)*60;frame++){
         if(id==='jean'&&frame===120)m.x=8
         if(id==='jean'&&frame===576)m.x=3.9
         // Leave Xianyun's three lanes empty for a generation cycle, then return.

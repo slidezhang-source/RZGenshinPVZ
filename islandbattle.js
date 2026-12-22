@@ -57,18 +57,28 @@
     flame,
     snow(g,u,h){
       if(g.time+eps<u.next)return
-      g.snow.push({x:u.x,row:u.row,hit:new Set()})
+      g.snow.push({x:u.x,row:u.row,strikes:0,nextHit:g.time,target:null})
       u.hp=0
       g.emit('snow',u)
     },
     torrent(g,u,h,targets){
-      if(g.time+eps<u.next||!u.step&&!targets.length)return
-      const step=u.step||0
-      u.step=(step+1)%3
-      u.next=g.time+(u.step?h.interval:h.period-2*h.interval)
-      g.emit('slash',u,{range:h.range,element:h.element,step:step+1})
-      for(const m of step===2?targets:targets.sort(leftmost).slice(0,1))
-        g.hit(m,{...h,damage:step===2?h.finish:h.damage,amount:step===1?0:h.amount})
+      if(u.strikes>0&&u.lastSlash!=null&&g.time-u.lastSlash>h.rest+eps)u.strikes=0
+      if(!targets.length||g.time+eps<u.next)return
+      const index=u.strikes||0
+      const last=index===h.maxStrikes-1
+      const step=last?3:(index%2)+1
+      const amount=(last||index%h.icd===0)?h.amount:0
+      u.lastSlash=g.time
+      if(last){
+        u.strikes=0
+        u.next=g.time+h.rest
+      }else{
+        u.strikes=index+1
+        u.next=g.time+h.period
+      }
+      g.emit('slash',u,{range:h.range,element:h.element,step,strike:index+1,final:last})
+      for(const m of last?targets:targets.sort(leftmost).slice(0,1))
+        g.hit(m,{...h,amount})
     },
     shrine(g,u,h){
       u.flowers??=[]
@@ -77,6 +87,26 @@
         u.flowers.push({kind:u.kind,row:rows[u.flowers.length],x:u.x,next:g.time})
         u.next=g.time+h.interval
         g.emit('plant',u,u.flowers.at(-1))
+        if(u.flowers.length>=rows.length)u.chargeStart=g.time
+      }
+      if(u.chargeStart!=null&&g.time-u.chargeStart>=h.charge-eps){
+        const lanes=rows.map(row=>({row,target:g.mobs.filter(m=>!m.dead&&g.entered(m)&&m.row===row).sort(leftmost)[0]}))
+        if(lanes.some(l=>l.target)){
+          u.flowers=[]
+          u.chargeStart=null
+          u.next=g.time+h.first
+          const strikes=[]
+          const hit={damage:h.burstDamage,element:h.element,amount:h.burstAmount,weapon:h.weapon}
+          for(const {row,target} of lanes){
+            if(!target)continue
+            strikes.push({row,x:target.x})
+            for(const m of g.mobs){
+              if(!m.dead&&g.entered(m)&&m.row===row&&Math.abs(m.x-target.x)<=h.burstRadius+eps)g.hit(m,hit)
+            }
+          }
+          g.emit('tenko',u,{strikes})
+          return
+        }
       }
       for(const f of u.flowers){
         if(g.time+eps<f.next)continue
@@ -121,33 +151,53 @@
       u.hp=0
       for(const t of g.area(center)){
         if(!canHit(t,h))continue
-        if(!t.ward)t.markUntil=g.time+h.mark
-        g.hit(t,h)
+        t.slowUntil=Math.max(t.slowUntil||0,g.time+h.slowDuration)
       }
     }
   }
   function burst(g,u){
     const h=heroes.raiden
-    if(g.state!=='running'||u?.kind!=='raiden'||u.hp<=0||!g.units.includes(u)||u.wishes!==h.capacity)return false
+    if(g.state!=='running'||u?.kind!=='raiden'||u.bursted||!g.units.includes(u)||u.wishes!==h.capacity)return false
+    u.bursted=true
     g.emit('musou',u)
     u.hp=0
+    detach(u)
     g.units.splice(g.units.indexOf(u),1)
-    for(const m of g.mobs)if(g.entered(m)&&Math.abs(m.row-u.row)<=1)
-      g.hit(m,{damage:h.finisher,element:h.element,amount:h.burstAmount})
+    for(const m of g.mobs){
+      if(!m.dead&&g.entered(m)&&m.row===u.row&&m.x>=u.x-eps&&m.x<=u.x+h.range+eps)
+        g.hit(m,{damage:h.finisher,element:h.element,amount:h.burstAmount,weapon:h.weapon})
+    }
     return true
   }
   function advanceSnow(g,dt){
     const h=heroes.ayaka
     g.snow=g.snow.filter(s=>{
-      const end=Math.min(g.stage.cols,s.x+dt*h.speed)
-      for(const m of g.mobs){
-        if(m.dead||m.row!==s.row||m.x<s.x-eps||m.x>end+eps||s.hit.has(m)||!canHit(m,h))continue
-        s.hit.add(m)
-        if(!m.ward)m.rootUntil=g.time+h.root
-        g.hit(m,h)
+      if(s.target&&(s.target.dead||s.target.row!==s.row||Math.abs(s.target.x-s.x)>h.radius+eps))s.target=null
+      if(!s.target){
+        const end=Math.min(g.stage.cols,s.x+dt*h.speed)
+        const hit=g.mobs.filter(m=>!m.dead&&m.row===s.row&&canHit(m,h)&&m.x>=s.x-.3-eps&&m.x<=end+.3+eps).sort(leftmost)[0]
+        if(hit){
+          s.x=Math.min(end,Math.max(s.x,hit.x))
+          s.target=hit
+        }else{
+          s.x=end
+          return end<g.stage.cols-eps
+        }
       }
-      s.x=end
-      return end<g.stage.cols-eps
+      if(g.time+eps>=s.nextHit){
+        const hitList=g.mobs.filter(m=>!m.dead&&m.row===s.row&&canHit(m,h)&&Math.abs(m.x-s.x)<=h.radius+eps)
+        if(hitList.length){
+          const amount=s.strikes%h.icd===0?h.amount:0
+          for(const m of hitList){
+            if(!m.ward)m.rootUntil=Math.max(m.rootUntil||0,g.time+h.root)
+            g.hit(m,{...h,amount})
+          }
+          s.strikes++
+          s.nextHit=g.time+h.interval
+          if(s.target?.dead)s.target=null
+        }
+      }
+      return s.strikes<h.hits&&s.x<g.stage.cols-eps
     })
   }
 
