@@ -8,34 +8,81 @@
 </head>
 <body>
 <main id="game">
-<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
-<linearGradient id="prism" x2="0" y2="1"><stop stop-color="#f7a0da"/><stop offset=".5" stop-color="#c4dbff"/><stop offset="1" stop-color="#398bff"/></linearGradient>
-<symbol id="gem" viewBox="0 0 48 48">
-<path d="M24 1L32 16 47 24 32 32 24 47 16 32 1 24 16 16Z" fill="url(#prism)" stroke="#fff" stroke-linejoin="round" stroke-width="1.5"/>
-<path d="M24 2V24L16 16M46 24H24L32 16" fill="#fff5fe"/><path d="M2 24H24L16 32M24 46V24L32 32" fill="#83f2ff"/>
-<path d="M24 10L28 20 38 24 28 28 24 38 20 28 10 24 20 20Z" fill="#fff"/>
+<linearGradient id="prism" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f9b4e3"/><stop offset="50%" stop-color="#cde2ff"/><stop offset="100%" stop-color="#4096ff"/></linearGradient>
+<linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4cc"/><stop offset="100%" stop-color="#d4a558"/></linearGradient>
+<symbol id="gem" viewBox="0 0 24 24">
+  <path d="M12 1.2 15.8 8.2 22.8 12 15.8 15.8 12 22.8 8.2 15.8 1.2 12 8.2 8.2Z" fill="url(#prism)" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M12 2.2V12L8.2 8.2ZM21.8 12H12L15.8 8.2Z" fill="#fff6fe" opacity=".88"/>
+  <path d="M2.2 12H12L8.2 15.8ZM12 21.8V12L15.8 15.8Z" fill="#89f0ff" opacity=".85"/>
+  <path d="M12 6.2 13.7 10.3 17.8 12 13.7 13.7 12 17.8 10.3 13.7 6.2 12 10.3 10.3Z" fill="#fff"/>
 </symbol>
-<symbol id="heart" viewBox="0 0 32 32">
-  <path fill="currentColor" d="M16 29 4 17C-5 7 8-2 16 7 24-2 37 7 28 17Z"/>
-  <path fill="#fff" opacity=".45" d="M5 12Q5 5 12 7Z"/>
+<symbol id="heart" viewBox="0 0 24 24">
+  <path fill="currentColor" stroke="rgba(255,244,214,.42)" stroke-width=".9" d="M12 21.2 3.6 12.6C.4 9.2 2.4 3.5 7 3.5c2.4 0 4 1.3 5 2.8 1-1.5 2.6-2.8 5-2.8 4.6 0 6.6 5.7 3.4 9.1Z"/>
+  <path fill="#fff" opacity=".52" d="M12 7.8 12.9 10.4 15.5 11.3 12.9 12.2 12 14.8 11.1 12.2 8.5 11.3 11.1 10.4Z"/>
 </symbol>
 <symbol id="compass" viewBox="0 0 100 100">
-  <circle cx="50" cy="50" r="35" fill="#123041" fill-opacity=".62" stroke="currentColor"/>
-  <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" stroke-dasharray="1 4.41"/>
-  <path d="M21 21 50 34 79 21 66 50 79 79 50 66 21 79 34 50Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
-  <path d="M50 2 60 40 97 50 60 60 50 98 40 60 3 50 40 40Z" fill="#fff0bd" stroke="#ffedb5" stroke-linejoin="round"/>
-  <path d="M50 2V50L60 40ZM97 50H50L60 60ZM50 98V50L40 60ZM3 50H50L40 40Z" fill="#c18f50"/>
-  <path d="M50 25 58 42 72 50 58 58 50 75 42 58 28 50 42 42Z" fill="#153545"/>
-  <path d="M50 31 56 44 67 50 56 56 50 69 44 56 33 50 44 44Z" fill="#7be4d0"/>
-  <path d="M50 36 54 46 63 50 54 54 50 64 46 54 37 50 46 46Z" fill="#f7ffea"/>
+  <circle cx="50" cy="50" r="36" fill="#0d2636" fill-opacity=".72" stroke="currentColor" stroke-width="1.6"/>
+  <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" stroke-dasharray="1.5 4.6" stroke-width="1.4"/>
+  <path d="M21 21 50 34 79 21 66 50 79 79 50 66 21 79 34 50Z" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".88"/>
+  <path d="M50 3 60 40 97 50 60 60 50 97 40 60 3 50 40 40Z" fill="#fff0bd" stroke="#ffedb5" stroke-linejoin="round"/>
+  <path d="M50 3V50L60 40ZM97 50H50L60 60ZM50 97V50L40 60ZM3 50H50L40 40Z" fill="#c18f50"/>
+  <path d="M50 25 58 42 72 50 58 58 50 75 42 58 28 50 42 42Z" fill="#133343"/>
+  <path d="M50 31 56 44 67 50 56 56 50 69 44 56 33 50 44 44Z" fill="#6de8cf"/>
+  <path d="M50 37 54 46 63 50 54 54 50 63 46 54 37 50 46 46Z" fill="#f7ffea"/>
 </symbol>
-<symbol id="atlas-icon" viewBox="0 0 32 32">
-  <path d="M8 3h16l4 5-12 21L4 8ZM4 8l8 4 4-9 4 9 8-4M12 12l4 17 4-17M2 18l5 2m23-2-5 2"/>
+<symbol id="atlas-icon" viewBox="0 0 24 24">
+  <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.5 5.2A2.2 2.2 0 0 1 6.7 3H19v16.5H6.7a2.2 2.2 0 0 0-2.2 2.2V5.2Zm0 14.3A2.2 2.2 0 0 1 6.7 17.3H19"/>
+  <path fill="url(#goldGrad)" d="M12.2 6.8 13.1 9.2 15.5 10.1 13.1 11 12.2 13.4 11.3 11 8.9 10.1 11.3 9.2Z"/>
 </symbol>
-<symbol id="team-icon" viewBox="0 0 32 32">
-  <path d="M3 26v-3c0-8 18-8 18 0v3ZM20 6a5 5 0 0 1 0 10m4 3q5 1 5 7h-4"/>
-  <circle cx="12" cy="10" r="5.5"/>
+<symbol id="team-icon" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9.2" cy="8.2" r="3.4"/>
+    <path d="M2.8 19.6c0-3.5 2.8-5.4 6.4-5.4s6.4 1.9 6.4 5.4"/>
+    <circle cx="16.9" cy="9.4" r="2.4"/>
+    <path d="M16.9 14.4c2.4 0 4.3 1.4 4.3 4.1"/>
+  </g>
+</symbol>
+<symbol id="ic-sound" viewBox="0 0 24 24">
+  <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9.2H7.6L13 4.6V19.4L7.6 14.8H4Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16.4 8.6a4.8 4.8 0 0 1 0 6.8M19.3 5.8a8.6 8.6 0 0 1 0 12.4"/>
+</symbol>
+<symbol id="ic-speed" viewBox="0 0 24 24">
+  <path fill="currentColor" d="M3.5 6.4 11.2 12 3.5 17.6V6.4Zm8.8 0L20 12l-7.7 5.6V6.4Z"/>
+</symbol>
+<symbol id="ic-pause" viewBox="0 0 24 24">
+  <rect x="6.4" y="4.8" width="3.8" height="14.4" rx="1.6" fill="currentColor"/>
+  <rect x="13.8" y="4.8" width="3.8" height="14.4" rx="1.6" fill="currentColor"/>
+</symbol>
+<symbol id="ic-battle" viewBox="0 0 24 24">
+  <path fill="currentColor" d="M6.4 4.3 19.6 12 6.4 19.7 9.4 12Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3.4 12h4.2"/>
+</symbol>
+<symbol id="ic-remove" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.8 6.4 4.2 11 8.8 15.6"/>
+    <path d="M4.8 11h9.6a5 5 0 0 1 0 10H11.5"/>
+  </g>
+</symbol>
+<symbol id="ic-air" viewBox="0 0 24 24">
+  <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M2.8 14.5 9.2 8.2 12 11l2.8-2.8 6.4 6.3"/>
+  <path fill="currentColor" d="M12 3.2 14.2 7 12 9.2 9.8 7Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 13v7.5"/>
+</symbol>
+<symbol id="ic-cancel" viewBox="0 0 24 24">
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8"/>
+</symbol>
+<symbol id="ic-chevron" viewBox="0 0 14 9">
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m1 1 6 6 6-6"/>
+</symbol>
+<symbol id="ic-wave" viewBox="0 0 24 24">
+  <path fill="currentColor" d="M12 2.5 14.9 9.1 21.5 12 14.9 14.9 12 21.5 9.1 14.9 2.5 12 9.1 9.1Z"/>
+</symbol>
+<symbol id="ic-shield" viewBox="0 0 24 24">
+  <path fill="currentColor" d="M12 2.2 4.2 5.4v6.2c0 5.1 3.3 9.4 7.8 10.6 4.5-1.2 7.8-5.5 7.8-10.6V5.4Z"/>
+  <path fill="#1b2e3a" opacity=".55" d="M12 5.4 7 7.5v4.1c0 3.3 2 6.2 5 7.2 3-1 5-3.9 5-7.2V7.5Z"/>
+  <path fill="#fff5d0" d="M12 7.6 13.2 10.6 16.2 11.8 13.2 13 12 16 10.8 13 7.8 11.8 10.8 10.6Z"/>
 </symbol>
 <symbol id="flourish" viewBox="0 0 164 24">
   <path fill="currentColor" d="M0 12 107 11 120 6 112 12 120 18 107 13ZM134 12l-7-4-7 4 7 4ZM151 0q1 11 13 12-12 1-13 12-1-11-13-12Q150 11 151 0Z"/>
@@ -45,30 +92,33 @@
 <header>
   <button id="level" title="切换关卡" aria-label="切换关卡">
     <svg class="emblem"><use href="#compass"/></svg>
-    <div><h1></h1><div class="subline"><div id="lives"></div><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></div></div>
+    <div><h1></h1><div class="subline"><div id="lives"></div><span class="lvlCue">切关</span><svg viewBox="0 0 14 9"><use href="#ic-chevron"/></svg></div></div>
   </button>
   <div id="wave">
     <div class="waveTitle"><strong id="phase"></strong><span id="count"></span></div>
     <div id="track"><div id="fill"></div></div>
   </div>
   <nav aria-label="战斗工具">
-    <button id="codex" title="冒险图鉴"><svg><use href="#atlas-icon"/></svg>图鉴</button>
+    <button id="codex" title="冒险图鉴"><svg><use href="#atlas-icon"/></svg><span>图鉴</span></button>
     <i></i>
-    <button id="sound" title="音效" aria-label="音效"><svg viewBox="0 0 32 32"><path d="M4 12H9L17 5V27L9 20H4ZM22 11Q26 16 22 21M26 6Q34 16 26 26"/><path id="mute" d="M3 3L29 29" stroke="#ff9d80" stroke-width="3"/></svg></button>
-    <button id="speed" title="切换速度">1×</button>
-    <button id="pause" title="暂停 / 空格" aria-label="暂停"><svg viewBox="0 0 32 32"><path d="M11 8V24M21 8V24" stroke-width="4.5"/></svg></button>
+    <button id="sound" title="音效" aria-label="音效"><svg viewBox="0 0 24 24"><use href="#ic-sound"/><path id="mute" d="M3 3L21 21" stroke="#ff9d80" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="speed" title="切换速度 / Tab"><svg><use href="#ic-speed"/></svg><span>1×</span></button>
+    <button id="pause" title="暂停 / 空格" aria-label="暂停"><svg><use href="#ic-pause"/></svg></button>
   </nav>
 </header>
 <div id="notice"></div>
+<aside id="cardTip" hidden aria-live="polite"></aside>
+<aside id="unitInspector" hidden aria-label="已部署角色详情"></aside>
+<button id="cancelFab" hidden aria-label="取消选中"><svg><use href="#ic-cancel"/></svg><span>取消</span></button>
+<div id="dragGhost" hidden></div>
 <div id="dock">
   <div id="wallet" title="每 8 秒自动获得 25 原石">
     <div class="jewel"><svg><use href="#gem"/></svg></div>
     <div>原石<b id="money"></b><span id="bonus"></span></div><i><span id="incomeBar"></span></i>
   </div>
-  <button id="editTeam"><svg><use href="#team-icon"/></svg>阵容</button>
   <section id="cards" aria-label="可部署角色"></section>
-  <button id="remove" title="移除角色，不返还原石 (R)"><svg viewBox="0 0 32 32"><path d="M4 8H28M12 8V4H20V8M7 8L9 28H23L25 8M13 13V23M19 13V23"/></svg>移除</button>
-  <button id="start">开始战斗</button>
+  <button id="remove" title="移除角色，不返还原石 (R)"><svg><use href="#ic-remove"/></svg><span>移除</span></button>
+  <button id="start"><svg><use id="startIcon" href="#ic-battle"/></svg><span>开始战斗</span></button>
 </div>
 <section id="overlay" hidden><div id="modal" role="dialog" aria-labelledby="modalTitle">
   <div class="heading"><svg><use href="#flourish"/></svg><h2 id="modalTitle"></h2><svg><use href="#flourish"/></svg></div>

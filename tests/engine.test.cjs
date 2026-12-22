@@ -16,15 +16,15 @@ function sandbox(emit,rng=()=>.5){
 }
 test('两种融化、元素上限、超量消耗',()=>{
   const m={hp:270,armor:0,stacks:0}
-  for(let i=0;i<5;i++)resolve(m,fire)
+  for(let i=0;i<5;i++)resolve(m,fire,i*2.5)
   assert.equal(m.stacks,3)
-  assert.equal(resolve(m,ice).damage,60)
+  assert.equal(resolve(m,ice,20).damage,60)
   assert.equal(m.stacks,2.5)
   assert.equal(m.aura,'fire')
   m.aura='ice';m.stacks=3
-  assert.equal(resolve(m,fire).damage,40)
+  assert.equal(resolve(m,fire,25).damage,40)
   assert.equal(m.stacks,1)
-  assert.equal(resolve(m,fire).damage,40)
+  assert.equal(resolve(m,fire,28).damage,40)
   assert.equal(m.stacks,0)
   assert.equal(m.aura,null)
 })
