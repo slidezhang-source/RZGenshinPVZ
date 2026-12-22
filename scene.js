@@ -222,7 +222,7 @@ function getBoardTheme(s){
   if(s.region==='sumeru')return BOARD_THEMES[s.scene==='desert'?'desert':'forest']
   return BOARD_THEMES[s.region]||BOARD_THEMES.mond
 }
-function drawBoardGuides(theme,right,bottom,rows){
+function drawBoardGuides(theme,right,bottom,rows,firstLane=null){
   ctx.save()
   const guardLine=ctx.createLinearGradient(0,topY,0,bottom)
   guardLine.addColorStop(0,'transparent')
@@ -234,18 +234,18 @@ function drawBoardGuides(theme,right,bottom,rows){
   ctx.moveTo(left-2,topY+10)
   ctx.lineTo(left-2,bottom-10)
   ctx.stroke()
-  ctx.strokeStyle='rgba(255,235,190,.48)'
-  ctx.lineWidth=1.9
   ctx.lineJoin='round'
   ctx.lineCap='round'
   for(let r=0;r<rows;r++){
-    const cy=Y(r)
+    const cy=Y(r),lit=firstLane===r
+    ctx.strokeStyle=lit?'#ffe59c':'rgba(255,235,190,.48)'
+    ctx.lineWidth=lit?2.8:1.9
     ctx.beginPath()
     ctx.moveTo(right+16,cy-7)
     ctx.lineTo(right+9,cy)
     ctx.lineTo(right+16,cy+7)
     ctx.stroke()
-    ctx.globalAlpha=.5
+    ctx.globalAlpha=lit?.9:.5
     ctx.beginPath()
     ctx.moveTo(right+23,cy-5)
     ctx.lineTo(right+18,cy)
@@ -314,7 +314,8 @@ function board(g,selected,hover){
     ctx.restore()
   }
   if(jelly)jellyArea(jelly,0)
-  drawBoardGuides(theme,right,bottom,stage.rows)
+  const firstLane=g.state==='running'&&!g.wave?g.stage.waves[0][0][1]:null
+  drawBoardGuides(theme,right,bottom,stage.rows,firstLane)
   box(left-2,topY-2,right-left+4,bottom-topY+4,5,'transparent',theme.border,1.8)
   for(const x of [left,right])for(const y of [topY,bottom]){
     ctx.save()
@@ -329,17 +330,6 @@ function board(g,selected,hover){
     diamond(0,0,8.5,'#14333d');diamond(0,0,6.2,'#ffe4a2');diamond(0,0,2.8,'#ad803d')
     ctx.restore()
   }
-  const firstLane=g.state==='running'&&!g.wave?g.stage.waves[0][0][1]:null
-  ctx.save()
-  ctx.font='600 17px Georgia,serif'
-  ctx.textAlign='center'
-  for(let r=0;r<stage.rows;r++){
-    const y=Y(r),lit=firstLane===r
-    box(left-29,y-14,25,28,5,lit?'#ffdfa0':'#0d2636d4',lit?'#fffae1':theme.accent+'90',1.3)
-    ctx.fillStyle=lit?'#503420':'#fff4d5'
-    ctx.fillText(r+1,left-16.5,y+6)
-  }
-  ctx.restore()
   if(hover&&heroes[selected]&&!g.at(hover.row,hover.col)){
     ctx.save()
     ctx.globalAlpha=.68

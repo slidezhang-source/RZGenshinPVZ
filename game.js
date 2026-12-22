@@ -20,10 +20,13 @@ function levelUnlockHint(level){
 }
 const gem='<svg><use href="#gem"/></svg>'
 
-const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',candace:'water'}
-function heroElement(id){return heroes[id]?.element||VISUAL_ELEMENT[id]||'geo'}
+const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',candace:'water',diluc:'fire',xiao:'wind',sara:'electro',cyno:'electro'}
+function heroElement(id){return (heroes[id]||Rules.guardians[id])?.element||VISUAL_ELEMENT[id]||'geo'}
+const UNIT_REGION=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
+function unitRegion(id){return UNIT_REGION[id]||'mond'}
 const airIcon='<svg viewBox="0 0 24 24"><use href="#ic-air"/></svg>'
-const ELEMENT_FILTERS=[['all','全部'],['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
+const shieldIcon='<svg viewBox="0 0 24 24"><use href="#ic-shield"/></svg>'
+const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
 
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
@@ -105,9 +108,8 @@ function showTip(id){
   const h=heroes[id]
   if(!h||modal)return
   const tip=$('cardTip'),el=heroElement(id)
-  const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
   tip.dataset.element=el
-  tip.innerHTML='<div class="tipHead"><strong>'+h.name+'</strong><span class="tipMeta">'+summary+' · '+h.price+' 原石 · '+h.cooldown+'s 冷却</span></div><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'
+  tip.innerHTML='<strong>'+h.name+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'
   tip.hidden=false
 }
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
@@ -122,18 +124,8 @@ function showInspector(u){
   if(u.jade)stats.push('玉璋盾 '+Math.ceil(u.jade))
   ins.innerHTML='<div class="insHead"><canvas width="270" height="200"></canvas><div><strong>'+h.name+'</strong><small>生命 '+Math.ceil(u.hp)+' / '+h.hp+'</small></div></div>'+
     '<div class="insHp"><i style="width:'+Math.max(0,Math.min(100,u.hp/h.hp*100))+'%"></i></div>'+
-    (stats.length?'<div class="insStats">'+stats.join(' · ')+'</div>':'')+
-    '<div class="insActions"><button type="button" class="danger" data-act="remove">撤离</button><button type="button" data-act="close">关闭</button></div>'
+    (stats.length?'<div class="insStats">'+stats.join(' · ')+'</div>':'')
   portrait(ins.querySelector('canvas'),u.kind)
-  ins.querySelector('[data-act="close"]').onclick=hideInspector
-  ins.querySelector('[data-act="remove"]').onclick=()=>{
-    const target=inspectedUnit
-    hideInspector()
-    if(!target)return
-    const err=game.place('remove',target.row,target.col)
-    if(err)return deploymentError(err,'remove')
-    tone(410,.18,850)
-  }
   ins.hidden=false
 }
 function reset(index=levelIndex){
@@ -219,13 +211,6 @@ const fieldHints={
   itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
   raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
   kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
-}
-$('editTeam').onclick=()=>{
-  if(modal||game.state!=='ready'||game.units.length)return
-  selected=hover=null
-  draft=keys.slice()
-  guardChoice=game.guardian
-  openModal('team')
 }
 function cardRole(h){
   if(h.title||h.role)return h.title||h.role
@@ -554,6 +539,9 @@ function openModal(mode){
   button(end?'再来一局':'重新开始',()=>reset(),end?'':'secondary')
   if(mode==='won'&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
   if(end)button('选择关卡',()=>openModal('levels'),'secondary')
+  if(!end&&game.state==='ready'&&!game.units.length&&(stage.guardians.length||game.pool.length>stage.teamSize)){
+    button('调整阵容',()=>{draft=keys.slice();guardChoice=game.guardian;openModal('team')},'secondary')
+  }
   if(!end)button(game.state==='ready'?'继续布阵':'继续战斗',closeModal)
   if(end)mode==='won'?tone(523,.9,1568,.1):tone(330,1,82,.1)
 }
@@ -565,63 +553,85 @@ function showTeam(button){
   editingTeam=true
   const size=Math.min(stage.teamSize,game.pool.length)
   const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
-  const foes=kinds.filter(k=>k!=='scout'&&k!=='guard').map(k=>enemies[k].name.replace('愚人众',''))
   const air=kinds.some(k=>enemies[k].air)
   document.querySelector('h2').textContent='出战阵容'
+  const presentRegions=new Set([...game.pool,...stage.guardians].map(unitRegion))
+  const regionOptions=Rules.chapters.filter(c=>presentRegions.has(c.region))
+    .map(c=>'<option value="'+c.region+'">'+c.name+'</option>').join('')
   const filterHtml='<div class="teamFilter" role="toolbar" aria-label="筛选角色">'+
-    ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="'+(k==='all')+'">'+(k!=='all'?'<i class="filterDot"></i>':'')+n+'</button>').join('')+
-    (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button><span class="legend">'+airIcon+'可对空</span>':'')+
-    '</div>'
-  $('content').innerHTML=`<div class="teamIntro"><strong>`+stage.code+' · '+stage.name+
-    '</strong><span>'+(stage.tip||foes.join(' / '))+'</span><b id="teamCount"></b></div>'+
-    filterHtml+'<div id="pool"></div><div id="pickInfo"></div>'+
-    '<div class="guardRow"><div>守护（可选）</div>'+
-    '<div class="guardList"></div><span id="guardInfo"></span></div>'
-  const pickButtons=[]
+    '<select id="regionFilter" aria-label="按国家筛选"><option value="all">全部国家</option>'+regionOptions+'</select>'+
+    ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="false"><i class="filterDot"></i>'+n+'</button>').join('')+
+    (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button>':'')+
+    '<span class="filterTail">'+
+    (air?'<span class="legend">'+airIcon+'对空</span>':'')+
+    (stage.guardians.length?'<span class="legend guardLegend">'+shieldIcon+'守护(可选)</span>':'')+
+    '<b id="teamCount"></b></span></div>'
+  $('content').innerHTML=filterHtml+'<div id="pool"></div>'
+  const allPoolButtons=[]
   for(const id of game.pool){
     const h=heroes[id],pick=document.createElement('button')
     const canAir=IslandBattle.canHitAir(h)
     pick.dataset.pick=id
     pick.dataset.element=heroElement(id)
+    pick.dataset.region=unitRegion(id)
     pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
     if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
-    pick.title=h.name+' · '+cardRole(h)+' · '+h.cooldown+' 秒冷却'
-    const describe=()=>write('pickInfo',h.name+'　·　'+h.cooldown+' 秒冷却　·　'+(fieldHints[id]||h.tip||skill(h)))
-    pick.onpointerenter=pick.onfocus=describe
+    pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
     pick.onclick=()=>{
       const i=draft.indexOf(id)
       if(i>=0)draft.splice(i,1)
       else if(draft.length<size)draft.push(id)
-      else return write('pickInfo','阵容已满')
-      describe()
+      else return say('阵容已满')
       refresh()
     }
-    pickButtons.push(pick)
+    allPoolButtons.push(pick)
     $('pool').append(pick)
   }
-  const filterBtns=[...$('content').querySelectorAll('.teamFilter button')]
-  for(const fb of filterBtns){
-    fb.onclick=()=>{
-      const f=fb.dataset.filter
-      for(const other of filterBtns)other.setAttribute('aria-pressed',other===fb)
-      for(const pb of pickButtons){
-        pb.hidden=f==='all'?false:f==='air'?pb.dataset.air!=='true':pb.dataset.element!==f
-      }
-    }
-  }
-  const guardList=$('content').querySelector('.guardList')
   const guardBtns=stage.guardians.map(id=>{
-    const b=document.createElement('button')
+    const g=Rules.guardians[id],b=document.createElement('button')
     b.id=id==='diluc'?'guardian':'guardian'+id[0].toUpperCase()+id.slice(1)
-    b.className='guardBtn'
     b.dataset.guard=id
-    b.innerHTML='<canvas width="270" height="200"></canvas>'+Rules.guardians[id].name
-    b.title=Rules.unlockCondition(id)
+    b.dataset.element=heroElement(id)
+    b.dataset.region=unitRegion(id)
+    b.dataset.air='true'
+    const effect=id==='diluc'?'整行 '+g.damage+' 火伤'
+      :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
+      :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
+      :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
+    b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+g.uses+'</small></span>'
+    if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+    b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+' · 每路 '+g.uses+' 次 · '+effect
     b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
-    guardList.append(b)
+    allPoolButtons.push(b)
+    $('pool').append(b)
     return b
   })
+  let regionSel='all',elSel=null,airOnly=false
+  const regionSelect=$('regionFilter')
+  const elBtns=[...$('content').querySelectorAll('.teamFilter button[data-filter]')]
+  function applyFilters(){
+    for(const btn of allPoolButtons){
+      const okRegion=regionSel==='all'||btn.dataset.region===regionSel
+      const okEl=!elSel||btn.dataset.element===elSel
+      const okAir=!airOnly||btn.dataset.air==='true'
+      btn.hidden=!(okRegion&&okEl&&okAir)
+    }
+  }
+  regionSelect.onchange=()=>{regionSel=regionSelect.value;applyFilters()}
+  for(const fb of elBtns){
+    fb.onclick=()=>{
+      const f=fb.dataset.filter
+      if(f==='air'){
+        airOnly=!airOnly
+        fb.setAttribute('aria-pressed',airOnly)
+      }else{
+        elSel=elSel===f?null:f
+        for(const other of elBtns)if(other.dataset.filter!=='air')other.setAttribute('aria-pressed',other.dataset.filter===elSel)
+      }
+      applyFilters()
+    }
+  }
   const footer=document.querySelector('footer')
   const fNav=document.createElement('div');fNav.className='footerNav'
   const fAct=document.createElement('div');fAct.className='footerAct'
@@ -633,12 +643,11 @@ function showTeam(button){
     if(stage.recommended)guardChoice=stage.guardians.at(-1)
     const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
     draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
-    write('pickInfo','已应用推荐阵容')
     refresh()
   },'secondary',fAct)
   const confirm=button('确认出战',()=>{
     const err=game.chooseTeam(draft,guardChoice)
-    if(err)return write('pickInfo',err)
+    if(err)return say(err)
     editingTeam=false
     keys=game.team
     buildCards()
@@ -648,28 +657,14 @@ function showTeam(button){
   confirm.id='confirmTeam'
   function refresh(){
     write('teamCount','已选 '+draft.length+' / '+size)
-    for(const b of $('pool').children){
+    for(const b of $('pool').querySelectorAll('[data-pick]')){
       const index=draft.indexOf(b.dataset.pick)
       b.setAttribute('aria-pressed',index>=0)
       b.querySelector('i').textContent=index>=0?index+1:''
     }
     confirm.disabled=draft.length!==size
     for(const b of guardBtns)b.setAttribute('aria-pressed',guardChoice===b.dataset.guard)
-    const guard=Rules.guardians[guardChoice]
-    let info='不占出战位'
-    if(guard){
-      const effect=guardChoice==='diluc'?'整行 '+guard.damage+' 火伤'
-        :guardChoice==='cyno'?'三爪各 '+guard.damage+' 雷伤 · 冷却 6 秒'
-        :guardChoice==='xiao'?guard.damage+' 风伤 · 击退 '+guard.push+' 格'
-        :'本路 '+guard.damage+' / 邻路 '+guard.adjacent+' 雷伤'
-      info=(air?'对空 · ':'')+'每路 '+guard.uses+' 次 · '+effect
-    }
-    const hasAir=!!guard||draft.some(id=>IslandBattle.canHitAir(heroes[id]))
-    write('guardInfo',air&&!hasAir&&draft.length===size?'本关含飞行敌人，建议带对空角色或守护':info)
   }
-  const debut=kinds.map(k=>enemies[k]).filter(e=>e.debut===stage.code)
-  const briefing=debut.length?'初次登场　·　'+debut.map(e=>e.name).join(' / '):'按选择顺序编排卡牌'
-  write('pickInfo',briefing)
   paintTeam()
   refresh()
 }
@@ -763,7 +758,6 @@ function endgameHint(){
 function update(){
   const ready=game.state==='ready'
   document.body.dataset.phase=game.state
-  $('editTeam').hidden=!ready||!!game.units.length||(!stage.guardians.length&&game.pool.length<=stage.teamSize)
   if($('lives').dataset.n!==String(game.lives)){
     const lost=lastLives!==null&&game.lives<lastLives
     lastLives=game.lives
