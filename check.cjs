@@ -45,7 +45,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       Math.min(innerWidth,innerHeight*16/9))<1)
     const problems=await page.evaluate(()=>{
       const issues=[]
-      const opts='#level,#wave,nav,#wallet,#editTeam,.card,#remove,#start,#notice,#modal'
+      const opts='#level,#wave,nav,#wallet,.card,#remove,#start,#notice,#modal'
       for(const node of document.querySelectorAll(opts)){
         const rect=node.getBoundingClientRect()
         if(!rect.width)continue
@@ -185,7 +185,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember','gold','frost','lisa','klee'])
   assert.equal(await page.evaluate(()=>game.guardian),'diluc')
   assert.deepEqual(await page.evaluate(()=>game.protection),[true,true,true,true,true])
-  await page.waitForSelector('#editTeam')
+  assert.equal(await page.locator('#editTeam').count(),0)
   await snapshot('direct-1-6')
   await page.click('#level')
   await page.click('.choice:nth-child(7)')
@@ -204,7 +204,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.click('#guardian')
   await snapshot('team-1-8')
   await page.hover('[data-pick=jean]')
-  assert.match(await page.textContent('#pickInfo'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
+  assert.match(await page.getAttribute('[data-pick=jean]','title'),/普攻.*40.*7.5 秒.*80.*1 单位风.*0.5 格/)
   await choose(['ember','gold','lisa','klee','noelle','jean'])
   await page.click('[data-kind=jean]')
   await page.mouse.click(256,450)
@@ -299,7 +299,10 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   // Drive the same legal placements as the combat tests through the live engine.
   for(const [i,level] of levels.entries()){
     assert.deepEqual(await page.evaluate(()=>game.pool),level.roster)
-    if(i===5||i===6)await page.click('#editTeam')
+    if(i===5||i===6){
+      await page.click('#pause')
+      await page.getByText('调整阵容',{exact:true}).click()
+    }
     if(i>=5){
       assert.equal(await page.isDisabled('#guardian'),false)
       const guards=await page.locator('[data-guard]').evaluateAll(buttons=>buttons.map(b=>b.dataset.guard))
@@ -534,7 +537,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.reload()
   await page.click('#guardianXiao')
   assert.equal(await page.getAttribute('#guardianXiao','aria-pressed'),'true')
-  assert.match(await page.textContent('#guardInfo'),/每路 3 次.*400 风伤.*击退 3 格/)
+  assert.match(await page.getAttribute('#guardianXiao','title'),/每路 3 次.*400 风伤.*击退 3 格/)
   await snapshot('xiao-team')
   await page.setViewportSize({width:844,height:390})
   await checkLayout()
@@ -839,7 +842,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     if(i===35){
       assert.equal(await page.locator('[data-pick]').count(),32)
       assert.equal(await page.locator('#guardianCyno').getAttribute('aria-pressed'),'true')
-      assert.doesNotMatch(await page.textContent('#guardInfo'),/undefined|NaN/)
+      assert.doesNotMatch(await page.getAttribute('#guardianCyno','title'),/undefined|NaN/)
     }
     await snapshot('sumeru-team-'+i)
     await page.getByText('波次情报',{exact:true}).click()

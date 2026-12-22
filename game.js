@@ -20,7 +20,16 @@ function levelUnlockHint(level){
 }
 const gem='<svg><use href="#gem"/></svg>'
 
+const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',candace:'water',diluc:'fire',xiao:'wind',sara:'electro',cyno:'electro'}
+function heroElement(id){return (heroes[id]||Rules.guardians[id])?.element||VISUAL_ELEMENT[id]||'geo'}
+const UNIT_REGION=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
+function unitRegion(id){return UNIT_REGION[id]||'mond'}
+const airIcon='<svg viewBox="0 0 24 24"><use href="#ic-air"/></svg>'
+const shieldIcon='<svg viewBox="0 0 24 24"><use href="#ic-shield"/></svg>'
+const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
+
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
+let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
 function resize(){
   const k=Math.min(innerWidth/1536,innerHeight/864)
   $('game').style.transform='scale('+k+') translate(-50%,-50%)'
@@ -89,12 +98,43 @@ function onBattleEvent(type,u,data){
   if(type==='breach')tone(210,.55,48,.14)
   effect(type,u,data)
 }
+function setStartLabel(live){
+  $('start').classList.toggle('live',live)
+  $('start').querySelector('span').textContent=live?'暂停':'开始战斗'
+  $('startIcon').setAttribute('href',live?'#ic-pause':'#ic-battle')
+}
+function hideTip(){clearTimeout(tipTimer);tipTimer=null;$('cardTip').hidden=true}
+function showTip(id){
+  const h=heroes[id]
+  if(!h||modal)return
+  const tip=$('cardTip'),el=heroElement(id)
+  tip.dataset.element=el
+  tip.innerHTML='<strong>'+h.name+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'
+  tip.hidden=false
+}
+function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
+function showInspector(u){
+  if(!u||u.dead||!game.units.includes(u))return hideInspector()
+  inspectedUnit=u
+  const h=heroes[u.kind],el=heroElement(u.kind),ins=$('unitInspector')
+  ins.dataset.element=el
+  const stats=[]
+  if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
+  if(u.shield)stats.push('普通盾 '+Math.ceil(u.shield))
+  if(u.jade)stats.push('玉璋盾 '+Math.ceil(u.jade))
+  ins.innerHTML='<div class="insHead"><canvas width="270" height="200"></canvas><div><strong>'+h.name+'</strong><small>生命 '+Math.ceil(u.hp)+' / '+h.hp+'</small></div></div>'+
+    '<div class="insHp"><i style="width:'+Math.max(0,Math.min(100,u.hp/h.hp*100))+'%"></i></div>'+
+    (stats.length?'<div class="insStats">'+stats.join(' · ')+'</div>':'')
+  portrait(ins.querySelector('canvas'),u.kind)
+  ins.hidden=false
+}
 function reset(index=levelIndex){
   levelIndex=index
   stage=Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
   document.body.dataset.region=stage.region
   document.body.dataset.scene=stage.scene||''
+  document.body.dataset.phase=game.state
   total=stage.waves.flat().length
   keys=game.team||[]
   editingTeam=false
@@ -103,36 +143,42 @@ function reset(index=levelIndex){
   document.querySelector('h1').innerHTML='<span>'+stage.code+'</span>'+stage.name
   buildCards()
   buildTrack()
-  selected=modal=hover=null;until=acc=0;speed=1;fx.length=0
+  selected=modal=hover=pendingRemove=null;lastLives=game.lives;until=acc=0;speed=1;fx.length=0
+  hideTip();hideInspector()
+  $('dragGhost').hidden=true
   document.body.classList.remove('musou')
+  $('game').classList.remove('hurt','removing')
   $('overlay').hidden=true
-  $('speed').textContent='1×'
+  $('speed').querySelector('span').textContent='1×'
   $('speed').classList.remove('fast')
   $('bonus').getAnimations().forEach(a=>a.cancel())
-  $('start').classList.remove('live')
-  $('start').textContent='开始战斗'
+  setStartLabel(false)
   update()
   if(!game.team)openModal('team')
 }
 function start(){
   if(modal)return
   if(game.state!=='ready'){openModal('pause');return}
-  selected=null;until=0;game.start()
-  $('start').classList.add('live')
-  $('start').textContent='暂停'
+  selected=null;until=0;hideTip();hideInspector();game.start()
+  document.body.dataset.phase=game.state
+  setStartLabel(true)
 }
 function deploymentError(error,k){
   tone(110)
   const target=error==='原石不足'?$('wallet'):error==='部署冷却中'?cards[k]:null
-  if(target)target.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'-3px'},{translate:'0'}],{duration:240})
-  else say(error)
+  if(target){
+    target.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'-3px'},{translate:'0'}],{duration:240})
+    if(target===$('wallet')){target.classList.add('broke');setTimeout(()=>target.classList.remove('broke'),520)}
+  }else say(error)
 }
 function select(k){
   if(modal||Musou.frozen())return
-  if(selected===k){selected=null;until=0;return}
+  hideTip()
+  if(selected===k){selected=null;pendingRemove=null;until=0;return}
   const err=k!=='remove'&&game.available(k)
   if(err)return deploymentError(err,k)
-  selected=k;until=0;tone(520,.1,780)
+  hideInspector()
+  selected=k;pendingRemove=null;until=0;tone(520,.1,780)
 }
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
@@ -166,13 +212,6 @@ const fieldHints={
   raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
   kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
 }
-$('editTeam').onclick=()=>{
-  if(modal||game.state!=='ready'||game.units.length)return
-  selected=hover=null
-  draft=keys.slice()
-  guardChoice=game.guardian
-  openModal('team')
-}
 function cardRole(h){
   if(h.title||h.role)return h.title||h.role
   if(h.duration)return '聚怪'
@@ -181,24 +220,100 @@ function cardRole(h){
   return {mint:'产石',shot:'单体',cleave:'群攻',lightning:'传导',bomb:'爆炸',shield:'护盾',
     meteor:'石化',heal:'治疗护盾',combo:'连击',crane:'三路蓄鹤'}[h.type]||'部署'
 }
+function bindCardInteractions(b,k){
+  let longPressed=false,downX=0,downY=0,dragging=false,pid=null
+  b.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='mouse'&&!dragState){
+      clearTimeout(tipTimer)
+      tipTimer=setTimeout(()=>showTip(k),220)
+    }
+  })
+  b.addEventListener('pointerleave',e=>{
+    if(e.pointerType==='mouse')hideTip()
+  })
+  b.addEventListener('pointerdown',e=>{
+    lastPointerType=e.pointerType||'mouse'
+    if(modal||Musou.frozen()||(e.pointerType==='mouse'&&e.button!==0))return
+    longPressed=false;dragging=false;pid=e.pointerId;downX=e.clientX;downY=e.clientY
+    if(e.pointerType==='touch'){
+      clearTimeout(tipTimer)
+      tipTimer=setTimeout(()=>{
+        if(!dragging){longPressed=true;showTip(k)}
+      },340)
+    }
+  })
+  const onMove=e=>{
+    if(e.pointerId!==pid)return
+    const dist=Math.hypot(e.clientX-downX,e.clientY-downY)
+    if(!dragging&&dist>12&&!longPressed&&!game.available(k)){
+      clearTimeout(tipTimer);hideTip()
+      dragging=true
+      selected=k;hideInspector();until=0
+      const ghost=$('dragGhost')
+      ghost.innerHTML='<canvas width="160" height="160"></canvas>'
+      portrait(ghost.firstChild,k)
+      ghost.hidden=false
+      dragState={kind:k,pointerType:e.pointerType}
+    }
+    if(dragging){
+      const yOff=e.pointerType==='touch'?-56:0
+      const gr=$('game').getBoundingClientRect()
+      const sx=(e.clientX-gr.left)*1536/gr.width
+      const sy=(e.clientY+yOff-gr.top)*864/gr.height
+      $('dragGhost').style.left=sx+'px'
+      $('dragGhost').style.top=sy+'px'
+      hover=point({clientX:e.clientX,clientY:e.clientY+yOff})
+    }
+  }
+  const onUp=e=>{
+    if(e.pointerId!==pid)return
+    pid=null
+    clearTimeout(tipTimer);tipTimer=null
+    if(longPressed)setTimeout(hideTip,1400)
+    if(dragging){
+      const yOff=e.pointerType==='touch'?-56:0
+      const p=point({clientX:e.clientX,clientY:e.clientY+yOff})
+      $('dragGhost').hidden=true
+      dragState=null;dragging=false
+      if(p){
+        const err=game.place(k,p.row,p.col)
+        if(err)deploymentError(err,k)
+        else{tone(410,.18,850);selected=null;until=0}
+      }
+      hover=null
+      // Swallow trailing click after drag release
+      const block=ev=>{ev.stopImmediatePropagation();ev.preventDefault()}
+      b.addEventListener('click',block,{capture:true,once:true})
+      setTimeout(()=>b.removeEventListener('click',block,{capture:true}),60)
+    }
+  }
+  const signal=cardAbort.signal
+  window.addEventListener('pointermove',onMove,{signal})
+  window.addEventListener('pointerup',onUp,{signal})
+  window.addEventListener('pointercancel',onUp,{signal})
+  b.addEventListener('click',e=>{
+    if(longPressed){e.stopImmediatePropagation();longPressed=false;return}
+    select(k)
+  })
+}
 function buildCards(){
+  cardAbort?.abort()
+  cardAbort=new AbortController()
   preparePoses(keys,game.guardian)
   cards={}
   $('cards').replaceChildren()
   $('dock').classList.toggle('compact',keys.length>3)
-  const shades={hutao:"#833434",ningguang:"#995825",xingqiu:"#134e9b",ganyu:"#506fbc",keqing:"#623794",zhongli:"#815122",baizhu:"#167764",xianyun:"#1b6d6c",noelle:'#973f5f',ember:'#a13637',gold:'#98652b',frost:'#2b5991',lisa:'#63369d',klee:'#af3930',jean:'#247885',venti:'#117556'}
   for(const [i,k] of keys.entries()){
     const h=heroes[k]
     const b=cards[k]=document.createElement('button')
     b.className='card'
     b.dataset.kind=k
-    b.style.setProperty('--tint',h.color)
-    b.style.setProperty('--dark',shades[k]||'#375879')
+    b.dataset.element=heroElement(k)
     const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
     const role=keys.length<=3?'<i>'+summary+'</i>':''
     b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small><em></em>'
     b.title=h.name+' · '+summary+' · '+h.cooldown+' 秒冷却'
-    b.onclick=()=>select(k)
+    bindCardInteractions(b,k)
     $('cards').append(b)
   }
   paintCards()
@@ -219,11 +334,15 @@ window.addEventListener('load',()=>{
   if(modal==='levels')for(const canvas of document.querySelectorAll('.choice canvas'))portrait(canvas,canvas.dataset.art)
 })
 $('remove').onclick=()=>select('remove')
+$('cancelFab').onclick=()=>{selected=null;pendingRemove=null;until=0;hideTip()}
 $('start').onclick=start
 $('speed').onclick=()=>{
   speed=speed===1?2:1
-  $('speed').classList.toggle('fast',speed===2)
-  $('speed').textContent=speed+'×';tone(450*speed)
+  const sp=$('speed')
+  sp.classList.toggle('fast',speed===2)
+  sp.querySelector('span').textContent=speed+'×'
+  sp.animate([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:200})
+  tone(450*speed)
 }
 $('sound').onclick=()=>{
   sound=!sound;$('mute').style.display=sound?'none':''
@@ -373,6 +492,7 @@ function showIntel(){
   tabs.firstChild.click()
 }
 function openModal(mode){
+  hideTip();hideInspector()
   $('modal').dataset.mode=mode
   $('modal').classList.toggle('teamPanel',mode==='team')
   $('modal').classList.toggle('catalog',mode==='codex')
@@ -397,8 +517,8 @@ function openModal(mode){
   $('content').scrollTop=0
   const footer=document.querySelector('footer')
   footer.replaceChildren()
-  function button(text,fn,style=''){
-    const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=style;footer.append(b)
+  function button(text,fn,style='',host=footer){
+    const b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=style;host.append(b);return b
   }
   if(mode==='intel'){
     showIntel()
@@ -419,6 +539,9 @@ function openModal(mode){
   button(end?'再来一局':'重新开始',()=>reset(),end?'':'secondary')
   if(mode==='won'&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
   if(end)button('选择关卡',()=>openModal('levels'),'secondary')
+  if(!end&&game.state==='ready'&&!game.units.length&&(stage.guardians.length||game.pool.length>stage.teamSize)){
+    button('调整阵容',()=>{draft=keys.slice();guardChoice=game.guardian;openModal('team')},'secondary')
+  }
   if(!end)button(game.state==='ready'?'继续布阵':'继续战斗',closeModal)
   if(end)mode==='won'?tone(523,.9,1568,.1):tone(330,1,82,.1)
 }
@@ -430,90 +553,118 @@ function showTeam(button){
   editingTeam=true
   const size=Math.min(stage.teamSize,game.pool.length)
   const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
-  const foes=kinds.filter(k=>k!=='scout'&&k!=='guard').map(k=>enemies[k].name.replace('愚人众',''))
   const air=kinds.some(k=>enemies[k].air)
   document.querySelector('h2').textContent='出战阵容'
-  $('content').innerHTML=`<div class="teamIntro"><strong>`+stage.code+' · '+stage.name+
-    '</strong><span>'+(stage.tip||foes.join(' / '))+'</span><b id="teamCount"></b></div>'+
-    '<div id="pool"></div><div id="pickInfo"></div>'+
-    '<div class="guardRow"><div>守护（可选）</div>'+
-    '<div class="guardList"></div><span id="guardInfo"></span></div>'
+  const presentRegions=new Set([...game.pool,...stage.guardians].map(unitRegion))
+  const regionOptions=Rules.chapters.filter(c=>presentRegions.has(c.region))
+    .map(c=>'<option value="'+c.region+'">'+c.name+'</option>').join('')
+  const filterHtml='<div class="teamFilter" role="toolbar" aria-label="筛选角色">'+
+    '<select id="regionFilter" aria-label="按国家筛选"><option value="all">全部国家</option>'+regionOptions+'</select>'+
+    ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="false"><i class="filterDot"></i>'+n+'</button>').join('')+
+    (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button>':'')+
+    '<span class="filterTail">'+
+    (air?'<span class="legend">'+airIcon+'对空</span>':'')+
+    (stage.guardians.length?'<span class="legend guardLegend">'+shieldIcon+'守护(可选)</span>':'')+
+    '<b id="teamCount"></b></span></div>'
+  $('content').innerHTML=filterHtml+'<div id="pool"></div>'
+  const allPoolButtons=[]
   for(const id of game.pool){
     const h=heroes[id],pick=document.createElement('button')
+    const canAir=IslandBattle.canHitAir(h)
     pick.dataset.pick=id
-    pick.style.setProperty('--tone',h.color)
+    pick.dataset.element=heroElement(id)
+    pick.dataset.region=unitRegion(id)
+    pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
-    if(air&&IslandBattle.canHitAir(h))pick.insertAdjacentHTML('beforeend','<b class="airFlag">对空</b>')
-    pick.title=h.name+' · '+cardRole(h)+' · '+h.cooldown+' 秒冷却'
-    const describe=()=>write('pickInfo',h.name+'　·　'+h.cooldown+' 秒冷却　·　'+(fieldHints[id]||h.tip||skill(h)))
-    pick.onpointerenter=pick.onfocus=describe
+    if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+    pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
     pick.onclick=()=>{
       const i=draft.indexOf(id)
       if(i>=0)draft.splice(i,1)
       else if(draft.length<size)draft.push(id)
-      else return write('pickInfo','阵容已满')
-      describe()
+      else return say('阵容已满')
       refresh()
     }
+    allPoolButtons.push(pick)
     $('pool').append(pick)
   }
-  const guardList=$('content').querySelector('.guardList')
   const guardBtns=stage.guardians.map(id=>{
-    const b=document.createElement('button')
+    const g=Rules.guardians[id],b=document.createElement('button')
     b.id=id==='diluc'?'guardian':'guardian'+id[0].toUpperCase()+id.slice(1)
-    b.className='guardBtn'
     b.dataset.guard=id
-    b.innerHTML='<canvas width="270" height="200"></canvas>'+Rules.guardians[id].name
-    b.title=Rules.unlockCondition(id)
+    b.dataset.element=heroElement(id)
+    b.dataset.region=unitRegion(id)
+    b.dataset.air='true'
+    const effect=id==='diluc'?'整行 '+g.damage+' 火伤'
+      :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
+      :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
+      :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
+    b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+g.uses+'</small></span>'
+    if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+    b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+' · 每路 '+g.uses+' 次 · '+effect
     b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
-    guardList.append(b)
+    allPoolButtons.push(b)
+    $('pool').append(b)
     return b
   })
-  button('选择关卡',()=>openModal('levels'),'secondary')
-  button('冒险图鉴',()=>openModal('codex'),'secondary')
-  if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary')
+  let regionSel='all',elSel=null,airOnly=false
+  const regionSelect=$('regionFilter')
+  const elBtns=[...$('content').querySelectorAll('.teamFilter button[data-filter]')]
+  function applyFilters(){
+    for(const btn of allPoolButtons){
+      const okRegion=regionSel==='all'||btn.dataset.region===regionSel
+      const okEl=!elSel||btn.dataset.element===elSel
+      const okAir=!airOnly||btn.dataset.air==='true'
+      btn.hidden=!(okRegion&&okEl&&okAir)
+    }
+  }
+  regionSelect.onchange=()=>{regionSel=regionSelect.value;applyFilters()}
+  for(const fb of elBtns){
+    fb.onclick=()=>{
+      const f=fb.dataset.filter
+      if(f==='air'){
+        airOnly=!airOnly
+        fb.setAttribute('aria-pressed',airOnly)
+      }else{
+        elSel=elSel===f?null:f
+        for(const other of elBtns)if(other.dataset.filter!=='air')other.setAttribute('aria-pressed',other.dataset.filter===elSel)
+      }
+      applyFilters()
+    }
+  }
+  const footer=document.querySelector('footer')
+  const fNav=document.createElement('div');fNav.className='footerNav'
+  const fAct=document.createElement('div');fAct.className='footerAct'
+  footer.append(fNav,fAct)
+  button('选择关卡',()=>openModal('levels'),'secondary',fNav)
+  button('冒险图鉴',()=>openModal('codex'),'secondary',fNav)
+  if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary',fNav)
   button('推荐阵容',()=>{
     if(stage.recommended)guardChoice=stage.guardians.at(-1)
     const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
     draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
-    write('pickInfo','已应用推荐阵容')
     refresh()
-  },'secondary')
-  button('确认出战',()=>{
+  },'secondary',fAct)
+  const confirm=button('确认出战',()=>{
     const err=game.chooseTeam(draft,guardChoice)
-    if(err)return write('pickInfo',err)
+    if(err)return say(err)
     editingTeam=false
     keys=game.team
     buildCards()
     closeModal()
     update()
-  })
-  const confirm=document.querySelector('footer button:last-child')
+  },'',fAct)
   confirm.id='confirmTeam'
   function refresh(){
     write('teamCount','已选 '+draft.length+' / '+size)
-    for(const b of $('pool').children){
+    for(const b of $('pool').querySelectorAll('[data-pick]')){
       const index=draft.indexOf(b.dataset.pick)
       b.setAttribute('aria-pressed',index>=0)
       b.querySelector('i').textContent=index>=0?index+1:''
     }
     confirm.disabled=draft.length!==size
     for(const b of guardBtns)b.setAttribute('aria-pressed',guardChoice===b.dataset.guard)
-    const guard=Rules.guardians[guardChoice]
-    let info='不占出战位'
-    if(guard){
-      const effect=guardChoice==='diluc'?'整行 '+guard.damage+' 火伤'
-        :guardChoice==='cyno'?'三爪各 '+guard.damage+' 雷伤 · 冷却 6 秒'
-        :guardChoice==='xiao'?guard.damage+' 风伤 · 击退 '+guard.push+' 格'
-        :'本路 '+guard.damage+' / 邻路 '+guard.adjacent+' 雷伤'
-      info=(air?'对空 · ':'')+'每路 '+guard.uses+' 次 · '+effect
-    }
-    const hasAir=!!guard||draft.some(id=>IslandBattle.canHitAir(heroes[id]))
-    write('guardInfo',air&&!hasAir&&draft.length===size?'本关含飞行敌人，建议带对空角色或守护':info)
   }
-  const debut=kinds.map(k=>enemies[k]).filter(e=>e.debut===stage.code)
-  const briefing=debut.length?'初次登场　·　'+debut.map(e=>e.name).join(' / '):'按选择顺序编排卡牌'
-  write('pickInfo',briefing)
   paintTeam()
   refresh()
 }
@@ -523,24 +674,39 @@ function point(e){
   const row=Math.floor(((e.clientY-rect.top)*864/rect.height-topY)/ch)
   return col>=0&&col<stage.cols&&row>=0&&row<stage.rows?{row,col}:null
 }
+field.onpointerdown=e=>{lastPointerType=e.pointerType||'mouse'}
 field.onpointermove=e=>{hover=point(e)}
 field.onpointerleave=()=>{hover=null}
-field.oncontextmenu=e=>{e.preventDefault();selected=null;until=0}
+field.oncontextmenu=e=>{e.preventDefault();selected=null;pendingRemove=null;until=0}
 field.onclick=e=>{
   if(modal||Musou.frozen())return
+  hideTip()
   const p=point(e)
-  if(!p){selected=null;return}
+  if(!p){selected=null;pendingRemove=null;hideInspector();return}
   if(!selected){
     const u=game.at(p.row,p.col)
     if(u){
+      showInspector(u)
       const h=heroes[u.kind]
       const parts=[h.name+'　生命 '+Math.ceil(u.hp)+'/'+h.hp]
       if(u.kind==='raiden')parts.push('愿力 '+(u.wishes||0)+'/'+h.capacity)
       if(u.shield)parts.push('普通盾 '+Math.ceil(u.shield))
       if(u.jade)parts.push('玉璋盾 '+Math.ceil(u.jade))
       say(parts.join(' · '))
-    }else if(stage.code==='1-1'&&!game.units.length)say('先选角色，再点空地部署')
+    }else{
+      hideInspector()
+      if(stage.code==='1-1'&&!game.units.length)say('先选角色，再点空地部署')
+    }
     return
+  }
+  if(selected==='remove'&&lastPointerType==='touch'){
+    const u=game.at(p.row,p.col)
+    if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
+      pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
+      say(u.kind==='raiden'&&game.state==='running'?'再次点击雷电影：触发无想一刀并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
+      return
+    }
+    pendingRemove=null
   }
   const error=game.place(selected,p.row,p.col)
   if(error)return deploymentError(error,selected)
@@ -550,12 +716,14 @@ field.onclick=e=>{
 document.addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   unlock()
+  if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
   if(e.code==='Space'||e.key==='Escape'){
     e.preventDefault()
     if(modal){if(['pause','levels','codex','intel'].includes(modal))closeModal()}
     else if(e.code==='Space')start()
-    else if(selected){selected=null;until=0}
+    else if(selected){selected=null;pendingRemove=null;until=0}
+    else if(inspectedUnit){hideInspector()}
     else openModal('pause')
   }else if(keys[Number(e.key)-1])select(keys[Number(e.key)-1])
   else if(e.key.toLowerCase()==='r')select('remove')
@@ -589,10 +757,24 @@ function endgameHint(){
 }
 function update(){
   const ready=game.state==='ready'
-  $('editTeam').hidden=!ready||!!game.units.length||(!stage.guardians.length&&game.pool.length<=stage.teamSize)
+  document.body.dataset.phase=game.state
   if($('lives').dataset.n!==String(game.lives)){
+    const lost=lastLives!==null&&game.lives<lastLives
+    lastLives=game.lives
     $('lives').dataset.n=game.lives
-    $('lives').innerHTML=Array.from({length:stage.lives},(_,i)=>'<svg class="'+(i<game.lives?'':'empty')+'"><use href="#heart"/></svg>').join('')
+    $('lives').innerHTML=Array.from({length:stage.lives},(_,i)=>'<svg class="'+(i<game.lives?'':(lost&&i===game.lives?'empty just-lost':'empty'))+'"><use href="#heart"/></svg>').join('')
+    if(lost){
+      $('game').classList.add('hurt')
+      setTimeout(()=>$('game').classList.remove('hurt'),320)
+    }
+  }
+  $('game').classList.toggle('removing',selected==='remove')
+  $('cancelFab').hidden=!selected||!!modal||(document.body.dataset.hud!=='narrow'&&lastPointerType!=='touch')
+  if(inspectedUnit&&(inspectedUnit.dead||!game.units.includes(inspectedUnit)))hideInspector()
+  else if(inspectedUnit){
+    const h=heroes[inspectedUnit.kind],bar=$('unitInspector').querySelector('.insHp i'),sm=$('unitInspector').querySelector('small')
+    if(bar)bar.style.width=Math.max(0,Math.min(100,inspectedUnit.hp/h.hp*100))+'%'
+    if(sm)sm.textContent='生命 '+Math.ceil(inspectedUnit.hp)+' / '+h.hp
   }
   write('money',game.money)
   const count=total+game.summoned
