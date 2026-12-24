@@ -596,7 +596,7 @@ test('元素盾仅按反应比例扣量，零附着、同属性及持续伤害�
     const m=target(g,0,8.5,kind)
     const hp=m.hp
     m.ward=8
-    for(const attack of [{damage:9999},same,heroes.zhongli,{...fire,amount:0}])g.hit(m,attack)
+    for(const attack of [{damage:9999},same,heroes.itto,{...fire,amount:0}])g.hit(m,attack)
     assert.equal(m.ward,8)
     g.hit(m,opposite)
     g.hit(m,heroes.xingqiu)
@@ -612,19 +612,20 @@ test('元素盾仅按反应比例扣量，零附着、同属性及持续伤害�
   }
 })
 
-test('元素盾拦截天星、扩散及火凤凰伤害，物理盾溢出照常扣血',()=>{
+test('天星穿过元素盾直击本体，元素盾仍拦截扩散及火凤凰伤害，物理盾溢出照常扣血',()=>{
   const g=encounter()
   const a=target(g,1,4,'cryoGunner')
   a.ward=8
   g.place('zhongli',1,3)
+  g.place('remove',1,3)
   advance(g,1)
-  assert.deepEqual([a.ward,a.hp],[8,810])
+  assert.deepEqual([a.ward,a.hp],[8,610])
   const b=target(g,1,5,'scout','fire',1)
   g.hit(b,wind)
   assert.equal(a.ward,6)
   target(g,1,0)
   advance(g,1/60)
-  assert.deepEqual([a.ward,a.hp],[4,810])
+  assert.deepEqual([a.ward,a.hp],[4,610])
   const guard=target(g,2,6,'guard')
   g.hit(guard,{damage:400})
   assert.deepEqual([guard.armor,guard.hp],[0,240])
@@ -772,24 +773,37 @@ test('水火蒸发双向倍率与消耗',()=>{
   assert.equal(resolve(m,fire).damage,30)
   assert.equal(m.stacks,.5)
 })
-test('天星蓄力 1 秒，只破岩盾，石化六秒，前排 750 玉璋护盾顺序与延迟退场',()=>{
-  const g=encounter()
+test('钟离 0.6 秒给各行前排加盾，移除 1 秒后天星同时破盾、伤本体和石化',()=>{
+  const breaks=[]
+  const g=encounter((type,m)=>{
+    if(type==='break')breaks.push([m.kind,m.armor,m.hp,m.stoneUntil-g.time])
+  })
   g.add('noelle',1,2);g.add('gold',1,0);g.add('gold',4,1)
   const [front,back,last]=g.units
   const rock=target(g,1,1,'rock'),guard=target(g,3,4,'guard'),outer=target(g,4,2.5,'rock')
-  const center=target(g,2,2.5,'guard'),outside=target(g,2,4.01,'rock')
+  guard.hp=500 // Keep one target alive above its retreat threshold for the full petrification.
+  const center=target(g,2,2,'guard'),outside=target(g,2,4.01,'rock')
   assert.equal(g.place('zhongli',2,2),undefined)
-  advance(g,1-1/60)
-  assert.equal(g.at(2,2).kind,'zhongli')
+  advance(g,.6-1/60)
   assert.equal(g.money,300)
   assert.deepEqual([front.jade,rock.armor,guard.armor],[0,1100,370])
   advance(g,1/60)
-  guard.speed=.2
-  assert.equal(g.at(2,2),undefined)
-  assert.equal(g.cool.zhongli,50)
-  assert.deepEqual([center.armor,outside.armor],[170,1100])
-  assert.deepEqual([rock.armor,rock.hp,guard.armor,outer.armor],[0,70,170,1100])
+  assert.equal(g.at(2,2).jade,750)
   assert.deepEqual([front.shield,front.jade,back.jade,last.jade],[1200,750,0,750])
+  advance(g,1)
+  assert.equal(g.cool.zhongli,50)
+  assert.equal(g.at(2,2).kind,'zhongli')
+  g.place('remove',2,2)
+  assert.equal(g.at(2,2),undefined)
+  advance(g,59/60)
+  assert.deepEqual(breaks,[])
+  assert.equal(center.stoneUntil,undefined)
+  assert.equal(center.hp,270)
+  advance(g,1/60)
+  assert.deepEqual(breaks,[['rock',0,70,6],['guard',0,300,6],['guard',0,70,6]])
+  guard.speed=.2
+  assert.deepEqual([center.armor,outside.armor],[0,1100])
+  assert.deepEqual([rock.armor,rock.hp,guard.armor,outer.armor],[0,70,0,1100])
   front.shield=50
   target(g,1,3)
   advance(g,1)
@@ -797,6 +811,18 @@ test('天星蓄力 1 秒，只破岩盾，石化六秒，前排 750 玉璋护盾
   assert.equal(front.hp,1200)
   advance(g,4.9);assert.equal(guard.x,4)
   advance(g,.2);assert.ok(guard.x<4)
+})
+test('钟离未赋盾即牺牲，原格再部署不影响天星按落地时的位置选敌',()=>{
+  const g=encounter()
+  g.place('zhongli',2,2)
+  const incoming=target(g,2,5,'rock'),leaving=target(g,1,2,'rock')
+  g.damageHero(g.at(2,2),750)
+  advance(g,.5)
+  g.add('gold',2,2)
+  incoming.x=3.9;leaving.x=4.1
+  advance(g,.5)
+  assert.deepEqual([incoming.hp,leaving.hp,g.at(2,2).jade],[70,270,0])
+  assert.equal(g.delayed.length,0)
 })
 test('白术每 4 秒治疗：优先回血，全满后仅给前排加盾，血盾均满不触发',()=>{
   const heals=[]

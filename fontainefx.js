@@ -2,24 +2,238 @@
 
 // Fontaine battlefield VFX. Strictly follows simulation clock g.time (and cutscene clock f.age).
 const FontaineFX=(()=>{
-  function drawDroplet(x,y,t,expiresLeft){
+  // A dark limb, reflected sky and a caustic at the base keep the sphere
+  // readable against both the sunlit tiles and a water beam.
+  function waterOrb(x,y,phase,scale=1){
     ctx.save()
-    ctx.translate(x,y+Math.sin(t*4+x)*3)
-    const fade=expiresLeft<2.5?(.45+.55*Math.abs(Math.sin(t*9))):1
-    ctx.globalAlpha*=fade
-    glow(0,0,22,'#44baff')
-    ctx.beginPath()
-    ctx.moveTo(0,-15)
-    ctx.bezierCurveTo(11,-3,13,10,0,13)
-    ctx.bezierCurveTo(-13,10,-11,-3,0,-15)
-    const grad=ctx.createRadialGradient(-3,-2,1,0,2,14)
-    grad.addColorStop(0,'#ffffff')
-    grad.addColorStop(.45,'#7bd6ff')
-    grad.addColorStop(1,'#1c6bd8')
-    ctx.fillStyle=grad;ctx.fill()
-    stroke('#d9f6ff',1.6)
-    oval(-3,-3,3,2,'#ffffff')
+    ctx.translate(x,y)
+    ctx.scale(scale,scale)
+    glow(0,0,20,'#27ceff')
+    const lens=ctx.createRadialGradient(2,6,1,0,0,12)
+    lens.addColorStop(0,'#c4ffff')
+    lens.addColorStop(.27,'#5bf4ff')
+    lens.addColorStop(.63,'#128cf3')
+    lens.addColorStop(.9,'#1953bb')
+    lens.addColorStop(1,'#082f80')
+    oval(0,0,12,12,lens)
+    stroke('#d5ffff',1.45)
+    const sky=ctx.createLinearGradient(0,-11,0,3)
+    sky.addColorStop(0,'#f5ffffed')
+    sky.addColorStop(1,'#85dfff00')
+    oval(-.5,-4.6,9.2,5.9,sky)
+    arc(0,0,9.8,9.8,.4,1.75,'#98ffff',1.55)
+    arc(0,0,9.3,9.3,3.62,.91,'#ffffff',2.2)
+    oval(5,-6,1.3,1.3,'#ffffff')
+    star(-5,-5,3.7+Math.sin(phase)*1.3,'#ffffff')
+    star(4,5,2.6,'#f6ffff')
     ctx.restore()
+  }
+  function drawDroplet(d,clock){
+    const phase=clock*3.5+d.id*1.27
+    const left=d.expires-clock
+    ctx.save()
+    if(left<2.5)ctx.globalAlpha*=.45+.55*Math.abs(Math.sin(clock*9))
+    waterOrb(X(d.x),Y(d.row+d.offset)+Math.sin(phase)*2,phase)
+    ctx.restore()
+  }
+  // Each sheet narrows at the spring, fans out and folds over at its crest.
+  function tideJet(x,h,w,bend,phase){
+    ctx.save()
+    ctx.translate(x,0)
+    const tip=bend+3*Math.sin(phase)
+    const water=ctx.createLinearGradient(0,0,0,-h)
+    water.addColorStop(0,'#0849c8')
+    water.addColorStop(.42,'#118df4')
+    water.addColorStop(.76,'#26d6ff')
+    water.addColorStop(.94,'#92ffff')
+    water.addColorStop(1,'#ffffff')
+    ctx.beginPath()
+    ctx.moveTo(-w,0)
+    ctx.bezierCurveTo(-w*.6,-h*.45,tip-w*.45,-h*.66,tip-w*1.5,-h*.93)
+    ctx.quadraticCurveTo(tip-w*.95,-h*.9,tip-w*.65,-h*.81)
+    ctx.quadraticCurveTo(tip-w,-h*.97,tip-w*1.36,-h*1.04)
+    ctx.bezierCurveTo(tip-w*.22,-h*.98,tip-w*.3,-h*.88,tip,-h*.9)
+    ctx.quadraticCurveTo(tip+w*.02,-h*.99,tip+w*.4,-h*1.06)
+    ctx.quadraticCurveTo(tip+w*.35,-h*.91,tip+w*.6,-h*.85)
+    ctx.quadraticCurveTo(tip+w*1.2,-h,tip+w*1.8,-h*.99)
+    ctx.bezierCurveTo(tip+w*.46,-h*.83,w*.36,-h*.35,w,0)
+    ctx.fillStyle=water;ctx.fill()
+    stroke('#86faff',1.4)
+    ctx.clip()
+    const inner=ctx.createLinearGradient(-w,0,w,0)
+    inner.addColorStop(0,'#51eaff00')
+    inner.addColorStop(.52,'#e5ffffdc')
+    inner.addColorStop(1,'#51eaff00')
+    ctx.fillStyle=inner;ctx.fill()
+    // Streaks travel up the water instead of moving with the crest.
+    for(let i=0;i<9;i++){
+      const q=(phase*.13+i*.382)%1
+      const offset=w*Math.sin(i*11)
+      const xAt=p=>bend*p+offset+3*Math.sin(8*p+phase+i)
+      const end=q+.14+.2*(i%3)
+      ctx.beginPath()
+      ctx.moveTo(xAt(q),-h*q)
+      ctx.quadraticCurveTo(xAt((q+end)/2),-h*(q+end)/2,xAt(end),-h*end)
+      stroke(i%3?'#c4ffffaa':'#ffffff',i%3?2:4)
+    }
+    ctx.restore()
+  }
+  // Froth peels off the rising crown and falls away in broken spurts.
+  function tideCrest(t,h){
+    for(let i=0;i<52;i++){
+      const p=(t*3+i*.618)%1,side=i%2?1:-1
+      const x=side*(10+17*Math.cos(i*13)+p*(29+26*Math.sin(i*7)))
+      const y=-h*(.86+.09*Math.sin(i*27)+.64*p-.69*p*p)
+      const r=(1-p)*(.9+i%6)
+      oval(x,y,r*1.1,r,i%3?'#f0ffff':'#89faff')
+      if(i%4===0)star(x,y,r*2,'#ffffff')
+    }
+  }
+  function tideProgress(age){
+    const {surgeAt,duration}=heroes.neuvillette.recast
+    return clamp((age-surgeAt)/(duration-surgeAt))
+  }
+  // The surge originates at the caster's feet. Keep the tall water behind
+  // the actors so even the peak of the eruption leaves their poses visible.
+  function tideBehind(g){
+    for(const f of g.ftFx){
+      if(f.kind!=='returningTide')continue
+      const age=g.time-f.start,t=tideProgress(age)
+      const y=Y(f.row)+26
+      if(age<heroes.neuvillette.recast.surgeAt){
+        const p=clamp(age/heroes.neuvillette.recast.surgeAt)
+        const x=X(f.x)
+        ctx.save()
+        ctx.globalAlpha=ease(p*3)
+        glow(x,y-40,86*p,'#057bfc')
+        seal(x,y,96-54*p,'#92faff',p*2,.34)
+        for(let i=0;i<12;i++){
+          const angle=i*tau/12+p*.8
+          const radius=(1-p)*(72+18*(i%3))
+          const r=(2+i%3)*Math.sin(p*Math.PI)
+          oval(x+Math.cos(angle)*radius,y-44+Math.sin(angle)*radius*.6,r,r,'#d5ffff')
+        }
+        ctx.restore()
+        continue
+      }
+      const height=Math.min(216,y-136)
+      const rise=ease(t/.32),fall=1-clamp((t-.38)/.5)**2
+      ctx.save()
+      ctx.translate(X(f.x),y)
+      ctx.globalAlpha=clamp((1-t)*2.6)
+      const radius=cw*1.48*ease(t*2.5)
+      const pool=ctx.createRadialGradient(0,0,0,0,0,1)
+      pool.addColorStop(0,'#0472ffc9')
+      pool.addColorStop(.65,'#149aff7a')
+      pool.addColorStop(1,'#56ecff00')
+      ctx.save()
+      ctx.scale(radius+1,radius*.54+1)
+      oval(0,0,1,1,pool)
+      ctx.restore()
+      for(let i=0;i<2;i++){
+        const r=radius*(1-.2*i)
+        arc(0,0,r,r*.45,t*5+i*3,2.7,'#99faff',2.5*(1-t))
+      }
+      if(fall>0&&rise>0){
+        glow(0,-height*rise*fall*.46,112*rise*fall,'#19bbff')
+        for(const side of [-1,1]){
+          ctx.save()
+          ctx.scale(side,1)
+          for(let i=0;i<3;i++){
+            const p=ease((t-.018*i)/.32)*fall
+            const reach=(88+i*37+7*side)*p
+            const lift=height*p*(.7-i*.14+.055*Math.sin(t*17+i*4+side))
+            ctx.beginPath()
+            ctx.moveTo(3,0)
+            ctx.bezierCurveTo(32,-lift*.32,reach*.54,-lift,reach,-lift*.94)
+            ctx.bezierCurveTo(reach*.6,-lift*.83,49,-lift*.19,14,0)
+            ctx.fillStyle=i===1?'#0dbefccc':'#71f9ffca'
+            ctx.fill()
+            stroke('#c9ffff',1.4)
+            oval(reach+7,-lift*.94,4*p,2.7*p,'#e7ffff')
+          }
+          ctx.restore()
+        }
+        const h=height*rise*fall
+        tideJet(0,h,35,3*Math.sin(12*t),20*t)
+        for(const side of [-1,1]){
+          tideJet(19*side,h*(.75+.08*Math.sin(t*25+side)),11,16*side,t*27)
+          tideJet(8*side,h*(.97+.06*Math.sin(t*21+side)),9,6*side,t*21)
+        }
+        tideCrest(t,h)
+      }
+      ctx.restore()
+    }
+  }
+  function tideSpray(t,height){
+    // Ballistic paths with staggered launch times. The first burst is
+    // vertical, the second breaks outwards along the surface.
+    for(let i=0;i<90;i++){
+      const high=i<54
+      const age=t-(high?0:.09)-(i*37%53)/320
+      if(age<0)continue
+      const p=age/(high ? .78 : .55)
+      if(p>=1)continue
+      const vx=Math.sin(i*31.71)*(high?214:218)
+      const peak=high?height*(1.16-.66*Math.abs(vx)/225):38+i%5*8
+      const h=peak*(.66+.34*((i*67)%31)/30)
+      const x=vx*p,y=-4*h*p*(1-p)
+      if(Math.abs(x)<26&&y<-12&&y>-94)continue
+      const size=(1.2+i%6*.42)*(1-.45*p)
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.rotate(Math.atan2(-4*h*(1-2*p),vx))
+      const length=size*(1+2*Math.abs(1-2*p))
+      oval(0,0,length,size,i%3?'#70ecff':'#ffffff')
+      stroke('#eaffff',1)
+      oval(length*.35,-size*.2,size*.56,size*.56,'#ffffff')
+      ctx.restore()
+    }
+  }
+  function returningTide(y,age){
+    const skill=heroes.neuvillette.recast,t=tideProgress(age)
+    if(age<skill.surgeAt){
+      // The cane jewel rises from the waist to the chest with the hands.
+      const raised=age>=skill.eyesAt
+      const p=raised?clamp((age-skill.eyesAt)/(skill.surgeAt-skill.eyesAt)):0
+      const jewelY=raised?-19:-4
+      glow(0,jewelY,7+10*p,'#27dbff')
+      star(0,jewelY,3+6*p,'#efffff')
+      return
+    }
+    ctx.save()
+    ctx.translate(0,26)
+    const height=Math.min(216,y+26-136)
+    const surge=ease(t*4)*(1-t*t)
+    for(const side of [-1,1]){
+      ctx.save()
+      ctx.scale(side,1)
+      const w=161*surge,h=(57+side*9)*surge
+      const foam=ctx.createLinearGradient(0,-h,0,16)
+      foam.addColorStop(0,'#f3ffff')
+      foam.addColorStop(.36,'#38edff')
+      foam.addColorStop(.82,'#127fef')
+      foam.addColorStop(1,'#65efff')
+      ctx.beginPath()
+      ctx.moveTo(0,6)
+      ctx.quadraticCurveTo(w*.43,5,w*.6,-h*.65)
+      ctx.quadraticCurveTo(w*.59,-h*.27,w*.48,-h*.12)
+      ctx.bezierCurveTo(w*.68,-h*.2,w*.65,-h,w,-h)
+      ctx.bezierCurveTo(w*.74,-h*.88,w*.96,22,w*.31,17)
+      ctx.quadraticCurveTo(w*.23,17,0,6)
+      ctx.fillStyle=foam;ctx.fill()
+      stroke('#e1ffff',2)
+      for(let i=0;i<14;i++){
+        const p=(t*2+i*.27)%1
+        const r=(2+i%4)*surge
+        oval(p*w,9-h*p**3+Math.sin(i*2+t*16)*6,r*1.8,r,'#dfffff')
+      }
+      ctx.restore()
+    }
+    glow(0,0,62*(1-t),'#49e6ff')
+    tideSpray(t,height)
+    ctx.restore()
+    label(skill.name,0,y>Y(stage.rows-2)?-84-t*9:79-t*9,19,'#caffff')
   }
   // Full bodies, without badge backgrounds. Each row uses one scale across all poses.
   // Crops are [left,top,width,height] in salon-members.png, ordered idle / windup / strike.
@@ -714,7 +928,6 @@ const FontaineFX=(()=>{
         star(x+32,y-12,8+10*p,'#ffffff')
       }
     }
-    for(const d of g.droplets)drawDroplet(X(d.x),Y(d.row)+22,clock,d.expires-clock)
     for(const b of g.bubbles){
       const p=clamp((clock-b.start)/Math.max(.05,b.flight))
       const x=X(b.fromX)+(X(b.toX)-X(b.fromX))*p
@@ -735,6 +948,7 @@ const FontaineFX=(()=>{
       ctx.translate(x,y)
       ctx.globalAlpha=clamp((1-t)*2.2)
       switch(f.kind){
+        case 'returningTide':returningTide(y,clock-f.start);break
         case 'enemyStrike':enemyStrike(f,t);break
         case 'charlotte':
           ctx.beginPath();ctx.rect(left-x,topY-y,cw*g.stage.cols,ch*g.stage.rows);ctx.clip()
@@ -865,8 +1079,7 @@ const FontaineFX=(()=>{
           const inv=1-t
           const bx=inv**3*0+3*inv*inv*t*cx1+3*inv*t*t*cx2+t**3*tx
           const by=inv**3*0+3*inv*inv*t*cy1+3*inv*t*t*cy2+t**3*tr
-          glow(bx,by,18,'#78d4ff')
-          star(bx,by,10*(1-t*.3),'#ffffff')
+          waterOrb(bx,by,clock*5,1-.72*t*t)
           break
         }
         case 'dropletUp':
@@ -886,6 +1099,7 @@ const FontaineFX=(()=>{
       }
       ctx.restore()
     }
+    for(const d of g.droplets)drawDroplet(d,clock)
   }
-  return {draw,enemyIntent,balemoonGround,paintBalemoon}
+  return {draw,tideBehind,enemyIntent,balemoonGround,paintBalemoon}
 })()

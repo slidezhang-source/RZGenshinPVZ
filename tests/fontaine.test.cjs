@@ -382,6 +382,88 @@ test('阿蕾奇诺：初始 100 契、普攻耗 10% 加 5×消耗、损血增契
   assert.ok(!events.some(e=>e.type==='fallen'&&e.kind==='arlecchino'))
 })
 
+test('那维莱特花 300 原石再部署，原位释放 3×3 水伤后生成六滴，不刷新角色',()=>{
+  const id='neuvillette',g=makeGame([id])
+  g.money=600
+  assert.equal(g.place(id,2,3),undefined)
+  const u=g.at(2,3)
+  assert.equal(g.money,300)
+  assert.equal(g.cool[id],50)
+  assert.equal(g.place(id,2,3),'部署冷却中')
+  g.time=50
+  g.money=299
+  assert.equal(g.place(id,2,3),'原石不足')
+  g.money=300
+  g.add('gold',0,0)
+  assert.equal(g.place(id,0,0),'此处已有角色')
+  assert.equal(g.money,300)
+  const inside=[mob(g,2,1),mob(g,2.5,2),mob(g,5,3,'sporeLeaf')]
+  const outside=[mob(g,5.01,3),mob(g,3.5,4),mob(g,8,0)]
+  const immune=mob(g,4,3,'taintedCrusher')
+  const hits=[]
+  g.emit=(type,m,data)=>{if(type==='hit'&&!data.immune)hits.push([g.droplets.length,data.element,data.damage])}
+  Object.assign(u,{hp:300,chargeState:'charge',chargeLeft:6.8,absorbed:0})
+  assert.equal(g.place(id,0,7),undefined)
+  assert.deepEqual(hits,inside.map(()=>[0,'water',200]))
+  for(const m of inside)assert.deepEqual([m.hp,m.aura,m.stacks],[4800,'water',1])
+  for(const m of [...outside,immune])assert.equal(m.hp,5000)
+  assert.equal(g.money,0)
+  assert.equal(g.cool[id],100)
+  assert.equal(g.at(2,3),u)
+  assert.equal(g.at(0,7),undefined)
+  assert.deepEqual([u.hp,u.chargeState,u.chargeLeft],[300,'charge',6.8])
+  assert.equal(g.droplets.length,6)
+  assert.ok(g.droplets.every(d=>d.x>u.x&&d.row===u.row&&d.expires===65))
+  tick(g,1)
+  assert.equal(g.droplets.length,3)
+  assert.equal(u.hp,750)
+  near(u.chargeLeft,.8-1/60)
+})
+test('潮水啊，我已归来！按战斗时间敛目、启眸、归潮，蓄力完成不打断姿态',()=>{
+  const poses=require('../battleposes')
+  const id='neuvillette',g=makeGame([id]),motion={cast:-10}
+  g.emit=(type,u,action)=>{
+    if(type==='fontaineAttack')Object.assign(motion,{cast:g.time,action})
+  }
+  g.place(id,2,2)
+  const u=g.at(2,2),pose=()=>poses.hero(g,u,motion,g.time,{起手:true,推裁:true,敛目:true})
+  g.time=50
+  mob(g,3.5,2)
+  tick(g,1)
+  assert.equal(pose(),'起手')
+  u.chargeLeft=6.3
+  assert.equal(g.place(id,2,2),undefined)
+  assert.equal(pose(),'敛目')
+  tick(g,20)
+  assert.equal(u.chargeState,'beam')
+  assert.equal(motion.action,'推裁')
+  assert.equal(pose(),'启眸')
+  tick(g,10)
+  assert.equal(pose(),'归潮')
+  tick(g,49)
+  assert.equal(pose(),'推裁')
+  assert.equal(g.beams[0].owner,u)
+})
+test('那维莱特最右列原格再部署，已有水滴被六枚新水球替换，15 秒后消失',()=>{
+  const id='neuvillette',g=makeGame([id])
+  g.place(id,0,8)
+  const u=g.at(0,8)
+  g.time=50
+  ft.spawnDroplet(g,1,2)
+  assert.equal(g.place(id,0,8),undefined)
+  assert.equal(g.droplets.length,6)
+  assert.ok(g.droplets.every(d=>d.x>u.x&&d.x<g.stage.cols&&d.row===0))
+  assert.equal(new Set(g.droplets.map(d=>[d.x,d.offset].join(','))).size,6)
+  assert.equal(g.units.length,1)
+  assert.equal(g.at(0,8),u)
+  tick(g,900)
+  assert.equal(g.droplets.length,0)
+  g.place('remove',0,8)
+  g.time=100
+  assert.equal(g.place(id,1,0),undefined)
+  assert.equal(g.at(1,0).kind,id)
+  assert.equal(g.droplets.length,0)
+})
 test('那维莱特：7s 蓄力吸 3 滴减 2s 并回 20% 血，5×5 范围连线最低血并转火（不打 5×5 外）',()=>{
   const g=makeGame(['neuvillette'])
   g.place('neuvillette',2,2) // center x=2.5, row=2 -> 5x5 covers x in [0, 5], row in [0, 4]
@@ -592,7 +674,7 @@ test('终结技标签：雷电影与阿蕾奇诺在场花相同原石可静默�
   g.damageHero(a1,500)
   assert.ok(a1.hp<300&&a1.bond>150)
   const mobNearA=mob(g,3.5,2)
-  tick(g,30*60+1)
+  tick(g,50*60+1)
   const moneyBeforeA=g.money
   const hpBeforeA=mobNearA.hp
   events.length=0
@@ -606,4 +688,39 @@ test('终结技标签：雷电影与阿蕾奇诺在场花相同原石可静默�
   assert.ok(a2&&a2!==a1)
   assert.equal(a2.hp,750)
   assert.equal(a2.bond,100)
+})
+
+test('雷电影满愿力减 20 秒且只减一次，阿蕾奇诺每次出手仅减 1 秒',()=>{
+  const g=makeGame(['raiden','arlecchino'])
+  g.place('raiden',0,2)
+  g.place('arlecchino',1,2)
+  tick(g,72)
+  assert.deepEqual([g.cool.raiden,g.cool.arlecchino],[50,50])
+  for(const row of [0,1])for(const x of [3.5,3.8])mob(g,x,row)
+  tick(g,1)
+  assert.deepEqual([g.cool.raiden,g.cool.arlecchino],[50,49])
+  tick(g,540)
+  assert.equal(g.at(0,2).wishes,6)
+  assert.deepEqual([g.cool.raiden,g.cool.arlecchino],[30,45])
+  tick(g,120)
+  assert.deepEqual([g.cool.raiden,g.cool.arlecchino],[30,44])
+})
+test('四名终结技角色战前部署进入 50 秒冷却，钟离与纳西妲付费移位不触发终结技',()=>{
+  for(const id of ['zhongli','nahida','raiden','arlecchino']){
+    const g=new Game(()=>{},()=>.1,{...testLevel,budget:9999,firstWaveDelay:999})
+    g.chooseTeam([...new Set([id,...g.pool])].slice(0,g.stage.teamSize))
+    assert.equal(g.place(id,0,0),undefined)
+    assert.equal(g.cool[id],50)
+    assert.equal(g.place('remove',0,0),undefined)
+    assert.equal(g.delayed.length+g.signals.length,0)
+    if(!['zhongli','nahida'].includes(id))continue
+    g.start()
+    g.add(id,0,0)
+    const m=mob(g,1,0)
+    g.time=50
+    assert.equal(g.place(id,1,0),undefined)
+    assert.equal(g.units.length,1)
+    assert.equal(g.delayed.length+g.signals.length,0)
+    assert.equal(m.hp,5000)
+  }
 })

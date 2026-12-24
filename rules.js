@@ -28,7 +28,8 @@
     ningguang:{name:'凝光',price:50,type:'mint',tags:['原石'],hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
     xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',icd:3,color:'#54bcff'},
     ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.5,color:'#99eaff'},
-    zhongli:{name:'钟离',price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:6,jade:750,first:1,range:3,color:'#ffc65d'},
+    zhongli:{name:'钟离',tags:['终结技'],limit:1,price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:6,jade:750,first:.6,impactDelay:1,range:3,color:'#ffc65d',
+      title:'天动万象',description:'全场限 1 名。登场 0.6 秒后，为每行最前排角色（含自己）提供 750 点玉璋护盾。战斗中牺牲或移除时召唤天星，1 秒后落在原位。天星覆盖周围 3×3，落地瞬间击破普通护盾和岩盾，同时直接对本体造成 200 点岩伤并石化 6 秒。可对空，元素盾量不变。'},
     baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
     keqing:{name:'刻晴',price:150,type:'combo',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,period:2,range:2,damage:20,element:'electro',amount:.5,every:4,bonus:60,color:'#d09aff'},
     hutao:{name:'胡桃',price:175,type:'cleave',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,
@@ -51,8 +52,8 @@
       title:'乱神之怪力',description:'每 3 秒挥棒攻击同路前方 2 格内最近的敌人，造成 30 点岩伤。每累计承受 300 点伤害（含护盾吸收）获得 1 层怪力，最多 2 层。有怪力时消耗 1 层，改为对范围内全体造成 60 点岩伤，再各削减最多 60 点实体护甲。',tip:'让一斗站在最前排。托马的普通护盾既能保住他的生命，又能把敌人的攻击转化为下一棒的群体伤害。'},
     sara:{name:'九条裟罗',color:'#9e85ec',cooldown:6,uses:1,range:4,damage:750,element:'electro',amount:1,adjacent:120,
       title:'天狗咒雷',description:'敌人抵达守护线时，从左至右向身后 1 格至前方 4 格依次落雷。本路全体受到 750 点雷伤，附雷 1 单位；上下相邻路同范围各受 120 点雷伤，不附雷。每路守护 1 次，可对空，不击退。',tip:'单次本路爆发极高且可拦截飘浮灵。因为每路仅守护一次，需把握防线缺口。'},
-    raiden:{name:'雷电影',tags:['终结技'],color:'#9965eb',cooldown:30,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
-      title:'愿力与无想一刀',description:'每 1.8 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。战斗中阵亡或移除时横斩整行，满 6 层再纵斩身前两列。每刀造成 1500 点雷伤，只有横斩附雷 2 单位。普攻和两刀均可对空。场上限 1 名。',tip:'未满愿力也能横斩。满层后等强敌进入身前两列再移除，交叉处可连中两刀。'},
+    raiden:{name:'雷电影',tags:['终结技'],color:'#9965eb',cooldown:50,fullRefund:20,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
+      title:'愿力与无想一刀',description:'每 1.8 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。首次达到 6 层时，部署冷却缩短 20 秒。战斗中阵亡或移除时横斩整行，满 6 层再纵斩身前两列。每刀造成 1500 点雷伤，只有横斩附雷 2 单位。普攻和两刀均可对空。场上限 1 名。',tip:'未满愿力也能横斩。满层后等强敌进入身前两列再移除，交叉处可连中两刀。'},
     kokomi:{...ranged,name:'珊瑚宫心海',color:'#69e3ff',price:150,cooldown:15,limit:2,period:2,windup:0,damage:8,element:'water',healOnHit:40,
       jelly:{delay:1.8,period:12,interval:2,pulses:4,damage:4,amount:1},
       title:'游鱼疗愈',
@@ -83,8 +84,8 @@
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
       title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内已入场的地面和飞行敌人造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
-    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:30,type:'mark',refund:.5,markDelay:5,first:.8,once:true,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
-      title:'所闻遍计',description:'取景 0.8 秒后，对全场已入场敌人造成 10 草伤、附草 2，留下草之印并退场。护盾无法阻止留印。5 秒后印记引爆，再造成 10 草伤、附草 2。可对空。冷却期间每触发一次草元素反应，剩余冷却减少 0.5 秒。',tip:'看准五路元素附着，再一次点亮所有敌人。'}
+    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
+      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有已入场敌人造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
   })
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
@@ -99,10 +100,11 @@
       title:'玫瑰礼花',description:'不主动普攻。生命值每减少 600 点以及战斗牺牲时，召唤玫瑰礼花打击身前 1×1（前方 1.5 格内）所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
     furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
       title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
-    arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:30,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:1.5,damage:60,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
-      title:'赤月血契',description:'攻击前方 1.5 格地面敌人，基础 60 点火伤（第 1、3、5…斩附火 0.5）。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心 13 格（3×3 加延伸上下左右各 1 格，可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
-    neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:275,hp:750,cooldown:30,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
-      title:'衡平推裁',description:'以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'以自身为中心覆盖 5×5 范围（含斜向与身后）。配合希格雯的源水之滴可将蓄力从 7 秒压至 1 秒。'}
+    arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:1.5,damage:60,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
+      title:'赤月血契',description:'攻击前方 1.5 格地面敌人，基础 60 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心 13 格（3×3 加延伸上下左右各 1 格，可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
+    neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:300,hp:750,cooldown:50,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
+      recast:{name:'潮水啊，我已归来！',damage:200,amount:1,droplets:6,eyesAt:.22,surgeAt:.45,duration:1.3},
+      title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5。再次部署改为原地释放「潮水啊，我已归来！」，周围 3×3 造成 200 水伤、附水 1，召唤 6 枚源水之滴。'}
   })
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
@@ -155,7 +157,7 @@
     'destroyer':{island:true,sprite:'destroyer',name:'遗迹机兵·歼击者',family:'遗迹机兵',debut:'3-7',hp:420,armor:100,critical:1,dps:0,secondsPerCell:[6,6],cast:3,cd:7,steps:1,
       strike:180,threshold:100,stun:3,skill:'贯穿射线',description:'走满 1 格或被拦下便扎根。同路前方有角色时展开三瓣炮口，蓄力 3 秒，向左发射贯穿整路的射线，每名角色受 180 点伤害。冷却 7 秒。',counter:'射线遇到第一面护盾时，对持盾者正常结算后停止，即使该次击破护盾也不再穿透。蓄力时核心受到的弓箭直伤翻倍，累计 100 点即打断并瘫痪 3 秒。',tip:'甘雨一箭打中核心造成 120 点，可一次打断。护盾不足 180 点时余伤由持盾者承受。没有目标时原地待机，扎根期间不能被牵引。'},
     'defender':{island:true,sprite:'defender',name:'遗迹机兵·防卫者',family:'遗迹机兵',debut:'3-6',hp:480,armor:480,critical:1,dps:80,secondsPerCell:[7,7],
-      cap:20,melee:2,stun:3,skill:'合拢盾扇',description:'入场时合拢双盾。实体护甲尚在时，弓箭和法器每段直接伤害最多削去 20 点护甲。近战武器的贴身斩击、横扫和冲刺对护甲造成双倍伤害。',counter:'击破护甲后盾扇脱落，露出核心并瘫痪 3 秒。双盾是机械装甲，钟离的天星可石化它，但无法直接拆盾。',tip:'一斗强化横扫先削 120 点甲，再额外削 60 点。胡桃每枪削 80 点。近战加成只作用于护甲，溢出回到原倍率。行秋的飞剑按普通伤害结算。'},
+      cap:20,melee:2,stun:3,skill:'合拢盾扇',description:'入场时合拢双盾。实体护甲尚在时，弓箭和法器每段直接伤害最多削去 20 点护甲。近战武器的贴身斩击、横扫和冲刺对护甲造成双倍伤害。',counter:'击破护甲后盾扇脱落，露出核心并瘫痪 3 秒。钟离的天星可同时击破双盾、伤及本体并石化。',tip:'一斗强化横扫先削 120 点甲，再额外削 60 点。胡桃每枪削 80 点。近战加成只作用于护甲，溢出回到原倍率。行秋的飞剑按普通伤害结算。'},
     'pyro':{island:true,sprite:'pyro',name:'火飘浮灵',family:'飘浮灵',debut:'3-3',hp:100,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'fire',cast:2.5,cd:0,
       strike:220,skill:'余火俯冲',description:'首次降至半血且仍存活时，眼核变红，悬停 2.5 秒后向同路最近的角色投下火球，造成 220 点伤害，随后继续飞行。',counter:'蓄力时受到带冰附着量的命中，火球立即熄灭。直接击败也可阻止投弹。每只最多投弹一次。',tip:'甘雨首箭造成 60 点伤害后，火灵才开始蓄力。第二箭需要等 4.5 秒，单靠一名甘雨来不及阻止火球。直接击败不会留下火球。'},
     'hydro':{island:true,sprite:'hydro',name:'水飘浮灵',family:'飘浮灵',debut:'3-3',hp:120,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'water',cast:2,cd:8,delay:5,
@@ -167,7 +169,7 @@
     'anemo':{island:true,sprite:'anemo',name:'风飘浮灵',family:'飘浮灵',debut:'3-4',hp:100,armor:0,critical:1,dps:0,secondsPerCell:[3.5,3.5],air:'wind',cast:2,cd:0,steps:2,
       reach:2,boost:1.5,duration:4,skill:'顺风急行',description:'每主动飞行 2 格，双翼张开并悬停 2 秒。随后让同路身后 2 格内的地面敌人加速 50%，持续 4 秒。加速只刷新时间。',counter:'展翼时受到弓箭直接命中，气流立即消散，本次加速取消。单次攻击无需达到伤害门槛。',tip:'身后指靠近右边界的一侧。被温迪拖动的距离不计入行程。若加速已经发出，击败风灵不会提前清除这次加速。'},
     'geo':{island:true,sprite:'geo',name:'岩飘浮灵',family:'飘浮灵',debut:'3-6',hp:110,armor:120,critical:1,dps:0,secondsPerCell:[5.5,5.5],air:'geo',
-      plate:20,reflect:15,stun:2,skill:'六瓣岩壳',description:'外壳分 6 瓣，每瓣 20 点。每次可对空的直接命中固定震碎 1 瓣。破壳前不受元素附着和牵引。每破一瓣向同路最近角色反射 15 点碎石伤害。',counter:'每一段攻击都能震碎一瓣，多段攻击比单次爆发更快。外壳不向本体溢出伤害，最后一瓣脱落后停飞 2 秒。',tip:'岩壳上的直接命中也能累积宵宫的连射计数。烟花追加伤害同样破壳。温迪的 5 段风伤可拆 5 瓣。可莉爆炸只能破一瓣，钟离的天星也能破一瓣，一斗无法对空。'},
+      plate:20,reflect:15,stun:2,skill:'六瓣岩壳',description:'外壳分 6 瓣，每瓣 20 点。天星可直接击碎全部岩瓣并伤及本体，其他对空直击每次震碎 1 瓣。破壳前不受元素附着和牵引。每破一瓣向同路最近角色反射 15 点碎石伤害。',counter:'每一段攻击都能震碎一瓣，多段攻击比单次爆发更快。外壳不向本体溢出伤害，最后一瓣脱落后停飞 2 秒。',tip:'岩壳上的直接命中也能累积宵宫的连射计数。烟花追加伤害同样破壳。温迪的 5 段风伤可拆 5 瓣。可莉爆炸只能破一瓣，钟离的天星可直接击碎全部岩瓣，一斗无法对空。'},
     'dendro':{island:true,sprite:'dendro',name:'草飘浮灵',family:'飘浮灵',debut:'3-5',hp:130,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'grass',cast:2,cd:0,delay:5,
       duration:8,drain:25,skill:'寄生花苞',description:'入场 5 秒后向同路最近的产石角色落下花苞，预警 2 秒后寄生 8 秒。期间下一次产石减少 25 ，花苞随即消失。每只限 1 次。',counter:'预警期或寄生期间，带火附着量的直接命中可烧掉花苞。击败草灵同样可以解救生产者。草灵不会持续给其他怪物挂草。',tip:'无产石角色则继续飞行，直到出现目标。每次产出最多被扣 25，双倍产出仍能获得 25。多个花苞只刷新时间，不会叠扣。'}
   })

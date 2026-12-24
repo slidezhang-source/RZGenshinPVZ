@@ -36,7 +36,8 @@
   function preparing(g,u,h,left){
     switch(h.type){
       case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
-      case 'snow':case 'meteor':return left>.54?'起手':'蓄力'
+      case 'snow':return left>.54?'起手':'蓄力'
+      case 'meteor':return left===Infinity?'待机':left>.3?'起手':'蓄力'
       case 'mint':
         if(left<.32)return '聚晶'
         return left<.67?'准备':'待机'
@@ -85,6 +86,11 @@
     const age=now-m.cast
     const h=heroes[u.kind]
     if(h.fontaine){
+      // A charge may turn into a beam mid-cast. Its event must not cut the pose short.
+      if(u.kind==='neuvillette'&&u.tideAt!=null){
+        const t=g.time-u.tideAt,{eyesAt,surgeAt,duration}=h.recast
+        if(t>=0&&t<duration)return t<eyesAt?'敛目':t<surgeAt?'启眸':'归潮'
+      }
       if(m.action&&age<.32&&frames[m.action])return m.action
       if(u.kind==='neuvillette'){
         if(u.chargeState==='beam')return '推裁'

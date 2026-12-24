@@ -32,13 +32,29 @@
   function pushFx(g,kind,x,row,duration=.5,extra={}){
     g.ftFx.push({kind,x,row,start:g.time,duration,...extra})
   }
-  function spawnDroplet(g,x,row){
+  function spawnDroplet(g,x,row,offset=.24){
     const max=heroes.sigewinne.dropletCap||6
     const life=heroes.sigewinne.dropletLife||15
-    const clampedX=Math.max(.5,Math.min(g.stage.cols-.5,x))
-    g.droplets.push({id:++g.id,x:clampedX,row,expires:g.time+life})
+    const clampedX=Math.max(.1,Math.min(g.stage.cols-.1,x))
+    g.droplets.push({id:++g.id,x:clampedX,row,offset,expires:g.time+life})
     if(g.droplets.length>max)g.droplets.shift()
-    pushFx(g,'dropletUp',clampedX,row,.45)
+    pushFx(g,'dropletUp',clampedX,row+offset,.45)
+  }
+  function returningTide(g,u,h){
+    const skill=h.recast
+    const hit={element:h.element,weapon:h.weapon,antiAir:h.antiAir,areaHit:true,
+      damage:skill.damage*buffScale(g,u,h.element),amount:skill.amount}
+    u.tideAt=g.time
+    g.emit('fontaineAttack',u,'敛目')
+    pushFx(g,'returningTide',u.x,u.row,skill.duration)
+    for(const m of g.area(u))if(g.entered(m))g.hit(m,hit)
+    // Separate the two arcs even when only half a cell remains on the right.
+    const edge=u.col===g.stage.cols-1
+    for(let i=0;i<skill.droplets;i++){
+      const y=i%3-1
+      const x=(edge ? .14 : .48)+Math.floor(i/3)*.24+(y===0 ? (edge ? .02 : .07) : 0)
+      spawnDroplet(g,u.x+x,u.row,y*.32)
+    }
   }
   function onAdd(g,u){
     const h=heroes[u.kind]
@@ -347,7 +363,7 @@
         onHeroHpChange(g,u,restored)
         g.emit('heal',u,{restored,shield:0,source:u})
       }
-      pushFx(g,'absorb',d.x,d.row,.42,{tx:u.x,tr:u.row})
+      pushFx(g,'absorb',d.x,d.row+d.offset,.42,{tx:u.x,tr:u.row})
     }
   }
   function rotateBeam(g,b,dt){
@@ -448,6 +464,7 @@
     bondSlash(g,u,h,targets){
       if(!targets.length||g.time+eps<u.next)return
       u.next=g.time+h.period
+      g.reduceCooldown(u.kind,h.attackRefund)
       const idx=u.strikes||0
       u.strikes=idx+1
       const spent=(u.bond||0)*h.bondConsumeRate
@@ -661,7 +678,7 @@
     return true
   }
 
-  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inDiamond13,spawnDroplet}
+  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inDiamond13,spawnDroplet,returningTide}
   if(typeof module!=='undefined')module.exports=api
   else root.FontaineBattle=api
 })(globalThis)

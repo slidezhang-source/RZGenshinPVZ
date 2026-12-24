@@ -75,6 +75,7 @@ test('飘浮灵无视地面拦截与无对空能力的攻击，行秋的飞剑�
 test('天星可对空伤害并石化，保留范围和入场限制',()=>{
   const g=battle()
   unit(g,'zhongli',7)
+  g.place('remove',2,7)
   const air=Object.assign(mob(g,'hydro',9,1),{hp:300})
   const out=mob(g,'hydro',9.01),side=mob(g,'hydro',7,0)
   advance(g,1.1)
@@ -108,7 +109,7 @@ test('超载和感电继承触发者的对空资格',()=>{
   advance(g,3.1)
   assert.equal(air.hp,49)
 })
-test('宵宫和神里绫人各消耗 150 原石，绫华与雷电影在部署 30 秒后可再次出战',()=>{
+test('宵宫和神里绫人各消耗 150 原石，绫华和未满愿力的雷电影分别冷却 30、50 秒',()=>{
   for(const id of ['yoimiya','ayato']){
     const g=battle([id])
     g.money=149
@@ -124,7 +125,7 @@ test('宵宫和神里绫人各消耗 150 原石，绫华与雷电影在部署 30
     advance(g,2)
     if(id==='raiden')g.place('remove',2,2)
     assert.equal(g.units.length,0)
-    advance(g,28-1/60)
+    advance(g,(id==='raiden'?48:28)-1/60)
     assert.equal(g.place(id,2,2),'部署冷却中')
     advance(g,1/60)
     assert.equal(g.place(id,2,2),undefined)
@@ -585,13 +586,19 @@ test('机巧番只瞄准弓法，计入打在甲上的攻击，完全吸收不�
   assert.equal(u.jade,0)
   assert.ok(!u.locks)
 })
-test('防卫者弓法封顶，近战翻倍仅对护甲生效，天星不能直接破盾',()=>{
+test('防卫者弓法封顶，近战翻倍仅对护甲生效，天星同时击破双盾和岩瓣',()=>{
   const g=battle()
   const m=mob(g,'defender',4)
   g.hit(m,heroes.ganyu)
   assert.equal(m.armor,460)
+  const other=mob(g,'defender',3,1),shell=mob(g,'geo',3,3)
+  const hp=shell.hp
   unit(g,'zhongli')
+  g.place('remove',2,3)
+  m.x=6
   advance(g,1)
+  assert.deepEqual([other.armor,other.hp,shell.armor,shell.hp],[0,280,0,hp-200])
+  g.hit(m,{damage:200})
   assert.equal(m.armor,260)
   g.hit(m,{...heroes.frost,damage:150})
   assert.deepEqual([m.armor,m.hp],[0,460])

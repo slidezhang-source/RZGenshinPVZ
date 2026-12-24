@@ -597,13 +597,15 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     for(const [row,x] of [[1,5],[2,5],[3,5],[4,7.5],[3,8]]){
       // The guard survives Zhongli's meteor, leaving all three lanes for the burst.
       game.spawn(row,row===1?'guard':'rock')
+      if(row===1)game.mobs.at(-1).hp=500
       Object.assign(game.mobs.at(-1),{x,speed:0})
     }
     // Sample 12 frames after the fourth attack at 1.2 + 3 × 2 seconds.
     for(let i=0;i<444;i++){
       if(i===72&&fx.filter(f=>f.type==='cut'&&!f.data).length!==1)throw Error('刻晴普攻应只显示一次单体斩击')
       if(i===355)game.place('xianyun',1,1)
-      if(i===371)game.place('zhongli',0,4)
+      if(i===330)game.place('zhongli',0,4)
+      if(i===371)game.place('remove',0,4)
       if(i===427){
         game.spawn(3,'rock')
         Object.assign(game.mobs.at(-1),{x:0,speed:0})
@@ -901,7 +903,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   const doriSkill=await page.evaluate(()=>skill(heroes.dori))
   assert.match(doriSkill,/12 秒.*25、50 或 75 原石/)
   assert.doesNotMatch(doriCard+doriSkill,/紧张|战局|概率/)
-  assert.match(await page.getAttribute('[data-kind=nahida]','title'),/30 秒冷却/)
+  assert.match(await page.getAttribute('[data-kind=nahida]','title'),/50 秒冷却/)
   for(const [key,id] of [['7','gold'],['8','ember']]){
     await page.keyboard.press(key)
     assert.equal(await page.evaluate(()=>selected),id)
@@ -925,6 +927,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     const result=await page.evaluate(n=>{
       for(let i=0;i<n;i++){
         game.tick(1/60)
+        if(Math.abs(game.time-.8)<1e-8)game.place('remove',3,2)
         animationTime+=1/60
         advanceEffects(1/60)
       }

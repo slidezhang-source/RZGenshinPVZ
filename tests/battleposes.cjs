@@ -69,11 +69,19 @@ module.exports=function checkBattlePoses(){
         if(id==='xianyun'&&frame===120)m.row=0
         if(id==='xianyun'&&frame===390)m.row=2
         if(id==='itto'&&frame===136)g.damageHero(u,300)
+        if(id==='zhongli'&&frame===120)g.place('remove',2,2)
         if(id==='raiden'&&frame===960&&!g.burst(u))throw Error('Missing burst')
+        if(id==='neuvillette'&&frame===185){
+          g.cool[id]=g.time
+          g.money+=heroes[id].price
+          const error=g.place(id,u.row,u.col)
+          if(error)throw Error(error)
+        }
         if(id==='noelle'&&frame===175)g.damageHero(u,u.shield)
         if(frame===33&&!['klee','zhongli','ayaka'].includes(id))g.damageHero(u,1)
         advance(g)
         if(!g.units.length){
+          if(id==='zhongli')advance(g,59)
           sumeruEffects(g)
           paintEffects()
           if(id==='raiden'){
