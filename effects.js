@@ -6,13 +6,13 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  sumeruAttack:.4,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
   crane:.42,windDrop:.56,xiaoDash:.76,
-  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:Musou.duration,jelly:.58,ripple:.84,
+  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:Musou.duration,balemoon:Musou.balemoonDuration,jelly:.58,ripple:.84,
   cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
 }
 const plungeAt=.38
@@ -52,7 +52,7 @@ function effect(type,u,data){
     state.hit=animationTime+(data.plunge?plungeDelay:0)
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
-    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&!data.plunge&&f.data.columnCut===data.columnCut)
+    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.immune===data.immune&&!data.plunge&&f.data.columnCut===data.columnCut)
     if(previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
       if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,extraReaction:data.extraReaction,aura:data.aura,element:data.element})
@@ -71,7 +71,7 @@ function effect(type,u,data){
 }
 function advanceEffects(dt){
   const cut=Musou.active()
-  const hold=cut?Math.max(0,Math.min(dt,Musou.rowAt-cut.age)):0
+  const hold=cut?Math.max(0,Math.min(dt,Musou.hitAt(cut)-cut.age)):0
   let count=0
   for(const f of fx){
     f.age+=f===cut?dt:dt-hold
@@ -91,7 +91,7 @@ function layoutDamage(){
   for(const f of numbers){
     if(f.labelX!=null)continue
     const {damage,reaction,element}=f.data
-    const key=[f.x,f.y,damage,element,reaction?.name,f.data.extraReaction?.name].join('/')
+    const key=[f.x,f.y,damage,element,f.data.immune,reaction?.name,f.data.extraReaction?.name].join('/')
     const first=groups.get(key)
     if(first){
       first.count++
@@ -234,7 +234,7 @@ function heroCircle(h,clock,charge,follow){
 }
 function chargeEffect(kind,color,t,clock,action){
   ctx.save()
-  const [dx,dy]=releaseOffset(kind,kind==='tighnari'?'普攻':action==='起手'?'满弓':action)
+  const [dx,dy]=releaseOffset(kind,kind==='tighnari'||kind==='lyney'?'普攻':action==='起手'?'满弓':action)
   ctx.translate(dx,dy)
   glow(0,0,12+t*26,color)
   const radius=28-t*16
@@ -787,24 +787,26 @@ function lightningCuts(t,combo){
   }
 }
 function healTrail(t,source,x,y){
-  const [sx,sy]=castPoint(source.kind,'治疗')
+  const frames=poseAtlas.sheets[source.kind]?.frames||{}
+  const key=['治疗','普攻','闪拍','起手','待机'].find(k=>frames[k])||'待机'
+  const [sx,sy]=castPoint(source.kind,key)
   const dx=X(source.x)-x+sx,dy=Y(source.row)-y+sy
-  const fish=source.kind==='kokomi'
+  const cool=source.kind==='kokomi'||heroes[source.kind]?.fontaine
   if(t<.55){
     const p=clamp(t/.52)
     const ribbon=ctx.createLinearGradient(dx,0,0,0)
     ribbon.addColorStop(0,'#95ffab00')
-    ribbon.addColorStop(.5,'#b2ff8290')
-    ribbon.addColorStop(1,'#fcffc5')
+    ribbon.addColorStop(.5,cool?'#80e4ff90':'#b2ff8290')
+    ribbon.addColorStop(1,cool?'#f2fcff':'#fcffc5')
     ctx.beginPath()
     ctx.moveTo(dx,dy)
     ctx.quadraticCurveTo(dx*.5,dy*.5-85,0,-10)
     stroke(ribbon,4)
     const px=dx*(1-p),py=dy*(1-p)-170*p*(1-p)-10*p*p
-    if(fish)star(px,py,11,'#cafffb')
+    if(cool)star(px,py,11,'#cafffb')
     else leaf(px,py,-.5+p,12,'#56e568')
   }
-  petals(t,58,fish?'#69fbe4':'#48f49a')
+  petals(t,58,cool?'#69fbe4':'#48f49a')
   for(let i=0;i<3;i++){
     const p=(t+i/3)%1
     const dx=(i-1)*33,dy=18-66*p
@@ -968,10 +970,11 @@ function wardShell(m,ward,phase,crowded){
   else ctx.translate(0,-ry+5)
   box(-40,-14,80,28,10,'#162541f7',color,2)
   label((ice?'冰':'雷')+'盾 '+Number(m.ward.toFixed(2)),0,4,17,edge)
+  const gap=ward.amount>4?1:2,w=(70-gap*(ward.amount-1))/ward.amount
   for(let i=0;i<ward.amount;i++){
-    const f=clamp(m.ward-i)
-    box(-35+i*9,8,8,4,1,'#55627b')
-    if(f)box(-35+i*9,8,8*f,4,1,color)
+    const f=clamp(m.ward-i),x=-35+i*(w+gap)
+    box(x,8,w,4,1,'#55627b')
+    if(f)box(x,8,w*f,4,1,color)
   }
   ctx.restore()
 }
@@ -1012,6 +1015,28 @@ function lastPose(f,action,opacity=1){
   ctx.save()
   ctx.globalAlpha*=clamp(opacity)
   battlePose(f.kind,action,116*unitScale,0,7+41*unitScale)
+  ctx.restore()
+}
+// Each gem leaves the jinni's hand and fans out over the lamp.
+function lampTreasure(t,amount){
+  const n=Math.ceil(amount/heroes.dori.yield)
+  const lift=ease(t)
+  ctx.save()
+  ctx.scale(unitScale,unitScale)
+  ctx.globalAlpha*=clamp((1-t)*3)
+  for(let i=0;i<n;i++){
+    const side=i-(n-1)/2
+    const x=(side*24-29)*lift,y=-lift*27+Math.abs(side)*9*lift
+    const r=(12+Math.sin(t*Math.PI)*4)*clamp(t*9)
+    glow(x,y,r*1.7,'#f283f5')
+    star(x,y,r,'#fff8ce')
+    star(x,y,r*.78,'#73d9ff')
+    diamond(x,y,r*.32,'#fff4fc')
+  }
+  for(let j=0;j<7;j++){
+    const a=j*tau/7+lift*1.4
+    star(-lift*25+Math.cos(a)*lift*47,-lift*23+Math.sin(a)*lift*22,6*Math.sin(t*Math.PI),j%2?'#ffd372':'#ffc8fa')
+  }
   ctx.restore()
 }
 function castPoint(kind,action){
@@ -1113,8 +1138,8 @@ function paintEffects(){
   const cut=Musou.active()
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
-    const pending=f.age<0||(cut&&cut.age<Musou.rowAt&&f.age===0)
-    if(type==='musou'||(pending&&type!=='death'))continue
+    const pending=f.age<0||(cut&&cut.age<Musou.hitAt(cut)&&f.age===0)
+    if(type==='musou'||type==='balemoon'||(pending&&type!=='death'))continue
     ctx.save()
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
@@ -1299,7 +1324,8 @@ function paintEffects(){
         break
       case 'income':
         ctx.translate(...castPoint(kind,f.action))
-        if(kind==='ningguang'){
+        if(kind==='dori')lampTreasure(t,data)
+        else if(kind==='ningguang'){
           glow(0,0,24,'#ffba38')
           for(let j=0;j<4;j++){
             const a=t*4+j*tau/4
@@ -1350,7 +1376,7 @@ function paintLabels(){
       }else if(data.enhanced)label(data.enhanced,0,-23,21,'#ceff88')
       else if(reaction)label(reaction.name,0,-23,21,color)
       const suffix=f.count>1?' ×'+f.count:''
-      label(Number(data.damage.toFixed(1))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
+      label((data.immune?'免疫':Number(data.damage.toFixed(1)))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){
@@ -1452,6 +1478,7 @@ function islandField(g){
     const c=m.cast
     if(!c)continue
     const x=X(m.x),y=Y(m.row)
+    if(enemies[m.kind].fontaine){FontaineFX.enemyIntent(g,m,c);continue}
     if(enemies[m.kind].sumeru){sumeruIntent(m,c,clock);continue}
     if(c.target){
       const t=c.target,color=m.kind==='hitsuke'?'#ff9c5c':m.kind==='hydro'?'#81eaff':'#e9b7ff'

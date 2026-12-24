@@ -11,6 +11,23 @@
   const at=(g,p,kind,duration=.45,extra={})=>{
     g.signals.push({...point(p),kind,start:g.time,duration,...extra})
   }
+  // Sample once per lamp at payout time. Guardians and summons aren't grid units.
+  function lampIncome(g,h){
+    const f=h.fortune
+    const foes=g.mobs.filter(m=>!m.dead&&g.entered(m))
+    let pressure=0
+    if(foes.length){
+      const allies=g.units.filter(u=>u.hp>0).length-1
+      const nearestX=Math.max(0,Math.min(g.stage.cols,...foes.map(m=>m.x)))
+      pressure=f.allyWeight*Math.max(0,1-allies/f.allies)
+        +f.enemyWeight*Math.min(1,foes.length/f.enemies)
+        +f.advanceWeight*(1-nearestX/g.stage.cols)
+    }
+    const chance=([low,high])=>low+(high-low)*pressure
+    const roll=g.rng()
+    const [small,medium,large]=h.payouts
+    return roll<chance(f.jackpot)?large:roll<chance(f.bonus)?medium:small
+  }
   function buffs(g){
     const alive=g.units.filter(u=>u.hp>0)
     const fields=alive.filter(u=>u.kind==='dehya')
@@ -366,7 +383,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={buffs,direct,reaction,touch,split,tickFields,claws,wave,actions,breakArmor,interrupt,advance}
+  const api={lampIncome,buffs,direct,reaction,touch,split,tickFields,claws,wave,actions,breakArmor,interrupt,advance}
   if(typeof module!=='undefined')module.exports=api
   else root.SumeruBattle=api
 })(globalThis)

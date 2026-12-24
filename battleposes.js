@@ -7,7 +7,7 @@
 
   function release(type,u,data){
     switch(type){
-      case 'sumeruAttack':return data
+      case 'sumeruAttack':case 'fontaineAttack':return data
       case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
       case 'slash':
         if(data.step)return ['一段斩','二段斩','三段斩'][data.step-1]
@@ -16,7 +16,7 @@
       case 'combo':return data.burst?'技能释放':'普攻'
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
-      case 'heal':return '治疗'
+      case 'heal':return heroes[data?.source?.kind]?.fontaine?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -84,6 +84,22 @@
   function hero(g,u,m,now,frames){
     const age=now-m.cast
     const h=heroes[u.kind]
+    if(h.fontaine){
+      if(m.action&&age<.32&&frames[m.action])return m.action
+      if(u.kind==='neuvillette'){
+        if(u.chargeState==='beam')return '推裁'
+        if(u.chargeState==='charge')return '起手'
+      }
+      if(u.kind==='furina'&&u.revelryUntil>g.time)return '狂欢'
+      if(u.kind==='lyney'&&u.charge!=null)return '起手'
+      if(g.state!=='running'||!frames.起手)return '待机'
+      if(h.once||u.kind==='chevreuse'&&u.next-g.time<.35&&g.mobs.some(t=>g.inRange(t,u,h)))return '起手'
+      return '待机'
+    }
+    if(u.kind==='dori'){
+      if(m.action==='产石'&&age<.8)return '产石'
+      return g.state==='running'&&u.next-g.time<=.8?'擦灯':'待机'
+    }
     if(h.sumeru){
       if(m.action&&age<.26)return m.action
       if(g.state!=='running'||!frames.起手)return '待机'
@@ -104,11 +120,25 @@
     if(frames.受击)return '受击'
     return '待机'
   }
+  function clorindeState(elapsed){
+    if(!(elapsed>=0&&elapsed<2.45))return null
+    const easeOut=t=>1-(1-Math.min(1,Math.max(0,t)))**3
+    if(elapsed<.90)return {x:-.55,facing:1,action:'举铳',dash:0}
+    if(elapsed<1.08)return {x:-.55+3.55*easeOut((elapsed-.90)/.18),facing:1,action:'贯刺',dash:1}
+    if(elapsed<1.20)return {x:3.0,facing:elapsed<1.14?1:-1,action:'贯刺',dash:0}
+    if(elapsed<2.10)return {x:3.0,facing:-1,action:'举铳',dash:0}
+    if(elapsed<2.28)return {x:3.0-3.55*easeOut((elapsed-2.10)/.18),facing:-1,action:'贯刺',dash:1}
+    return {x:-.55,facing:1,action:'贯刺',dash:0}
+  }
   // A guardian can prepare only on its own lane. Its actual attack is event-driven.
   function guard(g,row){
     const kind=g.guardian
     const elapsed=g.time-g.guardRows[row].clawAt
     if(kind==='cyno'&&elapsed<.68)return elapsed<.1?'伏身':'雷爪'
+    if(kind==='clorinde'){
+      const cs=clorindeState(g.time-g.guardRows[row].clorindeAt)
+      if(cs)return cs.action
+    }
     if(!kind||g.guardRows[row].readyAt>g.time)return '驻守'
     let nearest=Infinity
     for(const m of g.mobs){
@@ -117,6 +147,7 @@
     }
     if(nearest>1.8)return '驻守'
     if(kind==='cyno')return '伏身'
+    if(kind==='clorinde')return '举铳'
     if(nearest>.68)return '警戒'
     if(kind==='diluc')return nearest>.16?'起手':'举剑'
     if(kind==='xiao')return nearest>.16?'戴面具':'守护起手'
@@ -130,9 +161,10 @@
       case 'blast':return '退场'
       case 'snow':return t<.51?'技能释放':'退场'
       case 'musou':return t<.38?'胸口拔刀':t<.50?'奥义起手':'无想一刀'
+      case 'balemoon':return t<.14?'嘘声':t<.70?'张翼':'如月'
     }
   }
-  const api={release,hero,guard,special,exit}
+  const api={release,hero,guard,special,exit,clorindeState}
   if(node)module.exports=api
   else root.BattlePoses=api
 })(globalThis)

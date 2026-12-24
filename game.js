@@ -20,7 +20,7 @@ function levelUnlockHint(level){
 }
 const gem='<svg><use href="#gem"/></svg>'
 
-const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',candace:'water',diluc:'fire',xiao:'wind',sara:'electro',cyno:'electro'}
+const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',dori:'electro',candace:'water',diluc:'fire',xiao:'wind',sara:'electro',cyno:'electro',clorinde:'electro'}
 function heroElement(id){return (heroes[id]||Rules.guardians[id])?.element||VISUAL_ELEMENT[id]||'geo'}
 const UNIT_REGION=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
 function unitRegion(id){return UNIT_REGION[id]||'mond'}
@@ -55,8 +55,12 @@ document.addEventListener('pointerdown',unlock)
 function say(msg,ms=1600){toast=msg;until=performance.now()+ms}
 function onBattleEvent(type,u,data){
   if(type==='thunder'||type==='musou'||type==='tenko')tone(1200,.65,72,.13)
+  if(type==='balemoon'){tone(220,.55,68,.12);tone(1280,.18,960,.06)}
   if(type==='claw')tone(730,.18,80,.06)
-  if(type==='sumeruAttack')tone(u.kind==='dehya'?200:640,.16,130,.04)
+  if(type==='sumeruAttack'||type==='fontaineAttack')tone(u.kind==='dehya'||u.kind==='navia'?200:u.kind==='neuvillette'?420:640,.16,130,.04)
+  if(type==='clorindeShot')tone(1120,.14,220,.06)
+  if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
+  if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
   if(type==='alert')tone(480,.22,760,.035)
   if(type==='cancel')tone(1320,.21,720,.055)
@@ -109,10 +113,22 @@ function showTip(id){
   if(!h||modal)return
   const tip=$('cardTip'),el=heroElement(id)
   tip.dataset.element=el
-  tip.innerHTML='<strong>'+h.name+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'
+  const tags=h.tags?.length?h.tags.map(t=>'<span class="tipTag">'+t+'</span>').join(''):''
+  const extra=h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
+  tip.innerHTML='<strong>'+h.name+tags+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'+extra
   tip.hidden=false
 }
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
+function salonStatus(u){
+  const remaining=end=>(Math.ceil((end-game.time-1e-8)*10)/10).toFixed(1)+' 秒'
+  const next=u.next>game.time+1e-8?'下次召唤　'+remaining(u.next):'召唤就绪，等待目标'
+  const members=game.salons.filter(s=>s.owner===u)
+  return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
+    ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
+}
+function lampStatus(u){
+  return '下次产石 '+Math.max(0,u.next-game.time).toFixed(1)+' 秒'
+}
 function showInspector(u){
   if(!u||u.dead||!game.units.includes(u))return hideInspector()
   inspectedUnit=u
@@ -120,6 +136,11 @@ function showInspector(u){
   ins.dataset.element=el
   const stats=[]
   if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
+  if(u.kind==='arlecchino')stats.push('生命之契 '+Math.round(u.bond||0))
+  if(u.kind==='dori')stats.push('<span id="lampStatus">'+lampStatus(u)+'</span>')
+  if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
+  if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
+  if(u.kind==='neuvillette')stats.push('源水之滴 '+(game.droplets?.length||0)+' / '+heroes.sigewinne.dropletCap)
   if(u.shield)stats.push('普通盾 '+Math.ceil(u.shield))
   if(u.jade)stats.push('玉璋盾 '+Math.ceil(u.jade))
   ins.innerHTML='<div class="insHead"><canvas width="270" height="200"></canvas><div><strong>'+h.name+'</strong><small>生命 '+Math.ceil(u.hp)+' / '+h.hp+'</small></div></div>'+
@@ -146,7 +167,7 @@ function reset(index=levelIndex){
   selected=modal=hover=pendingRemove=null;lastLives=game.lives;until=acc=0;speed=1;fx.length=0
   hideTip();hideInspector()
   $('dragGhost').hidden=true
-  document.body.classList.remove('musou')
+  document.body.classList.remove('musou','balemoon')
   $('game').classList.remove('hurt','removing')
   $('overlay').hidden=true
   $('speed').querySelector('span').textContent='1×'
@@ -311,7 +332,8 @@ function buildCards(){
     b.dataset.element=heroElement(k)
     const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
     const role=keys.length<=3?'<i>'+summary+'</i>':''
-    b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small><em></em>'
+    const tag=h.tags?.includes('终结技')?'<b class="cardTag">终结技</b>':''
+    b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small>'+tag+'<em></em>'
     b.title=h.name+' · '+summary+' · '+h.cooldown+' 秒冷却'
     bindCardInteractions(b,k)
     $('cards').append(b)
@@ -368,6 +390,8 @@ function reactionTable(){
 function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
+    '<p><b>终结技标签</b>　带有「终结技」标签的角色（雷电影、阿蕾奇诺）在场时，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
+    '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特蓄力可吸收最多 3 枚缩短 2 秒并回血 20%。阿蕾奇诺拒接治疗并持有生命之契，离场释放 13 格厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
     '<p><b>超导</b>　冰雷相遇，目标和周围一格内的敌人受到的护甲伤害提高 10%，持续到破甲，不叠加。</p>',
     '<p><b>扩散</b>　1 单位风消耗 0.5 单位火、水、雷或冰，目标额外受到 20 伤害。周围一格内的其他敌人受到 20 点对应元素伤害并附着 1 单位，可继续触发反应。</p>',
@@ -380,7 +404,7 @@ function rulePages(){
     '<p>周围一格包含斜角。</p>'
   ].join('')
   const tactics=(stage.tip?'<p><b>'+stage.code+' · '+stage.name+'</b>　'+stage.tip+'</p>':'')+
-    (air&&stage.region==='sumeru'?'<p><b>空中拦截</b>　浮游蕈兽与飞行圣骸兽越过前排，可用弓箭、法器、守护或艾尔海森的镜域拦截。</p>':air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
+    (stage.region==='fontaine'?'<p><b>枫丹</b>　全章敌人均为地面单位。浊水喷吐幻灵和浊水粉碎幻灵永久自挂水，免疫水伤，元素反应不会消耗其水附着。</p>':air&&stage.region==='sumeru'?'<p><b>空中拦截</b>　浮游蕈兽与飞行圣骸兽越过前排，可用弓箭、法器、守护或艾尔海森的镜域拦截。</p>':air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
     (stage.paired?'<p><b>海乱鬼结对</b>　一方倒下后另一方蓄势 4 秒，恢复最多 240 生命，接触秒伤增加 30 点。</p>':'')
   const guardian=Rules.guardians[editingTeam?guardChoice:game.guardian]
   const slots=Math.min(game.pool.length,stage.teamSize)
@@ -389,7 +413,7 @@ function rulePages(){
     '<p>首波逐只入场，间隔至少 '+(stage.pacing.setupGap??stage.pacing.cycle)+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
     (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+(stage.pacing.rushLaneGap??stage.pacing.cycle)+' 秒。</p>':'')+
     '<p>每 '+stage.incomePeriod+' 秒获得 '+stage.income+' 原石，后续每波补给 '+stage.waveBonus+' 原石。</p>'+
-    (guardian?'<p><b>守护 · '+guardian.name+'</b>　敌人抵达左边界时触发，每路 '+guardian.uses+' 次。</p>':'')+
+    (guardian?'<p><b>守护 · '+guardian.name+'</b>　敌人抵达左边界时触发，每路'+(Number.isFinite(guardian.uses)?' '+guardian.uses+' 次':'不限次数')+'。</p>':'')+
     '<p>'+(stage.guardians.length?'守护不占出战位。　':'')+(slots>1?'1～'+slots:'1')+' 选角　 R 移除　 右键取消　 空格开战或暂停</p>'
   const reactions='<p><b>元素消耗</b>　每 1 单位新附着（行）消耗表中数值的底元素（列）。横线表示不消耗。</p>'+
     reactionTable()+
@@ -399,7 +423,7 @@ function rulePages(){
     '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
   const shields='<p><b>物理护盾</b>　棍棒、岩盾与暴徒木盾按伤害点数抵挡，溢出部分扣生命。超导增伤只作用于物理护盾。</p>'+
-    '<p><b>元素护盾</b>　雷锤、冰胖走完一格后各开一次 8 单位护盾。开盾时清除附着，盾量不衰减。按反应消耗比例削盾，破盾这一击也不伤本体。</p>'+
+    '<p><b>元素护盾</b>　雷锤、冰胖走完一格后各开一次 '+enemies.hammer.ward.amount+' 单位护盾。开盾时清除附着，盾量不衰减。按反应消耗比例削盾，破盾这一击也不伤本体。</p>'+
     '<p><b>雷盾</b>　1 单位火、水、冰或草削去 1 单位雷盾。</p>'+
     '<p><b>冰盾</b>　1 单位火削去 2 单位冰盾，1 单位雷或水削去 1 单位冰盾。</p>'+
     '<p><b>风与岩</b>　1 单位风或岩削去 0.5 单位雷盾或冰盾。零附着、同元素和不发生反应的攻击无效。削盾本身不追加反应伤害。</p>'
@@ -412,6 +436,7 @@ function closeModal(){
 }
 function invaders(level){
   const kinds=new Set(level.waves.flat().map(e=>e[2]))
+  if(level.region==='fontaine')return [...kinds].map(k=>enemies[k].name)
   if(level.tip)return [level.tip,...[...kinds].map(k=>enemies[k].name)]
   return [...kinds].map(k=>enemies[k].name).filter(n=>n.startsWith('愚人众')).map(n=>n.slice(3))
 }
@@ -447,7 +472,7 @@ function chapterMenu(){
   if(game.time||game.units.length)$('content').insertAdjacentHTML('beforeend','<p class="switchAlert">切换关卡会重置本局进度</p>')
 }
 function showIntel(){
-  document.querySelector('h2').textContent=stage.code+' · '+stage.name
+  $('modalTitle').textContent=stage.code+' · '+stage.name
   $('content').innerHTML='<div class="tabs"></div><p class="scoutTip"></p><div class="routes"></div><p class="tactic"></p>'
   const [tabs,caption,routes,hint]=$('content').children
   for(const [i,wave] of stage.waves.entries()){
@@ -468,10 +493,11 @@ function showIntel(){
           const e=enemies[key]
           const chip=document.createElement('button')
           chip.className=e.air?'air':''
-          chip.innerHTML='<canvas width="96" height="96"></canvas>'+e.name.split('·').at(-1)
+          chip.title=e.name
+          chip.innerHTML='<canvas width="96" height="96"></canvas>'+e.name.split('·').at(-1).replace('特化型机关','特化型')
           const paint=()=>{
             const c=chip.firstChild.getContext('2d')
-            if(e.sumeru)islandPose(c,key,false,48,90,82,92,true)
+            if(e.sumeru||e.fontaine)islandPose(c,key,false,48,90,82,92,true)
             else sprite(c,key,48,90,81,true)
           }
           if(document.readyState==='complete')paint()
@@ -485,13 +511,14 @@ function showIntel(){
         }
         routes.append(lane)
       }
-      hint.textContent='点击敌人查看对策'
+      hint.textContent=stage.region==='fontaine'?'点击敌人查看技能':'点击敌人查看对策'
     }
     tabs.append(tab)
   }
   tabs.firstChild.click()
 }
 function hasPrimoTag(id){return !!heroes[id]?.tags?.includes('原石')}
+function hasFinisherTag(id){return !!heroes[id]?.tags?.includes('终结技')}
 function hideTeamWarn(){$('teamWarn')?.remove()}
 function showTeamWarn(onProceed,onAdjust){
   hideTeamWarn()
@@ -517,7 +544,7 @@ function openModal(mode){
   modal=mode
   const end=mode==='won'||mode==='lost'
   $('overlay').hidden=false
-  document.querySelector('h2').textContent=({codex:'冒险图鉴',levels:'选择关卡',pause:'战斗暂停',won:'守卫成功',lost:'防线失守'})[mode]
+  $('modalTitle').textContent=({codex:'冒险图鉴',levels:'选择关卡',pause:'战斗暂停',won:'守卫成功',lost:'防线失守'})[mode]
   $('content').innerHTML='<div class="stageName">'+stage.code+'　'+stage.name+'</div>'
   if(game.state!=='ready')$('content').insertAdjacentHTML('beforeend','<div class="summary">'+
     '<div>击败敌人<b>'+game.kills+'</b></div><div>元素反应<b>'+game.reactionCount+'</b></div>'+
@@ -572,7 +599,7 @@ function showTeam(button){
   const size=Math.min(stage.teamSize,game.pool.length)
   const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
   const air=kinds.some(k=>enemies[k].air)
-  document.querySelector('h2').textContent='出战阵容'
+  $('modalTitle').textContent='出战阵容'
   const presentRegions=new Set([...game.pool,...stage.guardians].map(unitRegion))
   const regionOptions=Rules.chapters.filter(c=>presentRegions.has(c.region))
     .map(c=>'<option value="'+c.region+'">'+c.name+'</option>').join('')
@@ -595,6 +622,7 @@ function showTeam(button){
     pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
     if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
+    if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="终结技：在场时花费相同原石可再次部署，静默移位并刷新状态" aria-label="终结技">终结技</b>')
     if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
     pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
     pick.onclick=()=>{
@@ -615,12 +643,13 @@ function showTeam(button){
     b.dataset.region=unitRegion(id)
     b.dataset.air='true'
     const effect=id==='diluc'?'整行 '+g.damage+' 火伤'
+      :id==='clorinde'?'无限次 · 3×80 雷枪 + 240 贯穿 · 冷却 '+g.cooldown+' 秒'
       :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
       :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
       :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
-    b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+g.uses+'</small></span>'
+    b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+(Number.isFinite(g.uses)?g.uses:'∞')+'</small></span>'
     if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
-    b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+' · 每路 '+g.uses+' 次 · '+effect
+    b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+(Number.isFinite(g.uses)?' · 每路 '+g.uses+' 次':'')+' · '+effect
     b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
     allPoolButtons.push(b)
     $('pool').append(b)
@@ -657,7 +686,7 @@ function showTeam(button){
   footer.append(fNav,fAct)
   button('选择关卡',()=>openModal('levels'),'secondary',fNav)
   button('冒险图鉴',()=>openModal('codex'),'secondary',fNav)
-  if(stage.tip)button('波次情报',()=>openModal('intel'),'secondary',fNav)
+  if(stage.tip||stage.region==='fontaine')button('波次情报',()=>openModal('intel'),'secondary',fNav)
   button('推荐阵容',()=>{
     if(stage.recommended)guardChoice=stage.guardians.at(-1)
     const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
@@ -743,7 +772,7 @@ field.onclick=e=>{
     const u=game.at(p.row,p.col)
     if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
       pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
-      say(u.kind==='raiden'&&game.state==='running'?'再次点击雷电影：触发无想一刀并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
+      say(u.kind==='raiden'&&game.state==='running'?'再次点击雷电影：触发无想一刀并退场':u.kind==='arlecchino'&&game.state==='running'?'再次点击阿蕾奇诺：触发如月长存并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
       return
     }
     pendingRemove=null
@@ -818,6 +847,8 @@ function update(){
     const h=heroes[inspectedUnit.kind],bar=$('unitInspector').querySelector('.insHp i'),sm=$('unitInspector').querySelector('small')
     if(bar)bar.style.width=Math.max(0,Math.min(100,inspectedUnit.hp/h.hp*100))+'%'
     if(sm)sm.textContent='生命 '+Math.ceil(inspectedUnit.hp)+' / '+h.hp
+    if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
+    if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }
   write('money',game.money)
   const count=total+game.summoned
@@ -832,7 +863,16 @@ function update(){
     b.classList.toggle('dim',!!game.available(k))
     b.classList.toggle('selected',k===selected)
     if(b.getAttribute('aria-pressed')!==String(k===selected))b.setAttribute('aria-pressed',k===selected)
-    const full=heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
+    const isFin=!!heroes[k].tags?.includes('终结技')
+    const onField=game.units.some(u=>u.kind===k)
+    const redeployReady=isFin&&onField&&remain<=1e-8
+    b.classList.toggle('redeploy',redeployReady)
+    const tagEl=b.querySelector('.cardTag')
+    if(tagEl){
+      const label=redeployReady?'移位':'终结技'
+      if(tagEl.textContent!==label)tagEl.textContent=label
+    }
+    const full=!isFin && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''
     if(text!==b.lastChild.textContent)b.lastChild.textContent=text
     b.lastChild.style.background=remain?'linear-gradient(0deg,#0d1e31c9 '+remain/heroes[k].cooldown*100+'%,transparent 0)':''
@@ -860,15 +900,23 @@ function frame(now){
     }
     const cut=Musou.active(),before=cut?.age
     update();draw(game,selected,hover,dt*speed,idle)
-    if(before<Musou.rowAt&&cut.age>=Musou.rowAt)tone(980,.32,63,.12)
-    if(cut?.data.column!=null&&before<Musou.columnAt&&cut.age>=Musou.columnAt)tone(540,.48,36,.14)
-    document.body.classList.toggle('musou',Musou.frozen())
+    if(cut?.type==='musou'){
+      if(before<Musou.rowAt&&cut.age>=Musou.rowAt)tone(980,.32,63,.12)
+      if(cut.data.column!=null&&before<Musou.columnAt&&cut.age>=Musou.columnAt)tone(540,.48,36,.14)
+    }else if(cut?.type==='balemoon'){
+      if(before<Musou.balemoonSnapAt&&cut.age>=Musou.balemoonSnapAt)tone(1450,.20,210,.11)
+      if(before<Musou.balemoonHitAt&&cut.age>=Musou.balemoonHitAt)tone(165,.56,34,.16)
+    }
+    const frozen=Musou.frozen()
+    document.body.classList.toggle('musou',frozen)
+    document.body.classList.toggle('balemoon',frozen&&Musou.active()?.type==='balemoon')
     if(!Musou.active()&&['won','lost'].includes(game.state))openModal(game.state)
   }
   requestAnimationFrame(frame)
 }
 function stageBackgroundUrl(s){
   if(s.region==='sumeru')return s.scene==='desert'?'assets/sumeru/desert.webp':'assets/sumeru/forest.webp'
+  if(s.region==='fontaine')return 'assets/fontaine/terrace.png'
   if(s.region==='liyue')return 'assets/harbor.png'
   if(s.region==='inazuma')return 'assets/inazuma.png'
   return 'assets/meadow.png'

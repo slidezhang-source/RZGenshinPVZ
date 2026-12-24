@@ -4,11 +4,11 @@ function codexEntry(key){
   if(enemy){
     const e=enemy
     const first=Rules.levels.find(l=>l.waves.some(w=>w.some(spawn=>spawn[2]===key)))
-    if(e.island||e.sumeru){
-      const rule=e.sumeru?(e.air?'飞越地面拦截，可用弓箭、法器或守护拦截。':e.family==='圣骸兽'?'破甲打断，露核 3 秒，直伤提高 25%。':''):e.air?'飞越地面拦截，同属性减伤 50%。弓箭、法器、钟离、雷电影和所有守护可命中。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
+    if(e.island||e.sumeru||e.fontaine){
+      const rule=e.fontaine?(e.cast?'蓄力 '+e.cast+' 秒，最多 '+e.uses+' 次。'+(e.armor?'破甲打断蓄力。':''):''):e.sumeru?(e.air?'飞越地面拦截，可用弓箭、法器或守护拦截。':e.family==='圣骸兽'?'破甲打断，露核 3 秒，直伤提高 25%。':''):e.air?'飞越地面拦截，同属性减伤 50%。弓箭、法器、钟离、雷电影和所有守护可命中。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
       return {name:e.name,art:key,enemy:true,source:'首次出现 · '+first.code+'　'+e.skill,
         stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',冷却:e.cd?e.cd+' 秒':'—'},
-        text:e.description+' <b>'+e.counter+'</b> '+rule,compact:true}
+        text:(e.selfAura?'永久自挂'+elements[e.selfAura].name+'，免疫'+elements[e.selfAura].name+'伤，反应不消耗附着。':'')+e.description+(e.counter?' <b>'+e.counter+'</b> ':'')+rule,compact:true}
     }
     const details={
       scout:'沿当前路线前进，接触角色时停下攻击。可用安柏在后排持续射击。',
@@ -31,6 +31,7 @@ function codexEntry(key){
   const source=Rules.unlockCondition(key)
   const h=heroes[key]||Rules.guardians[key]
   const stats=key==='diluc'?{守护次数:'每路一次',范围:'整行',部署:'不占格',对空:'可以'}
+    : key==='clorinde'?{守护次数:'无限次',每路冷却:h.cooldown+' 秒',范围:'前方 '+h.range+' 格',对空:'可以'}
     : key==='cyno'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',对空:'可以'}
     : key==='sara'?{守护次数:'每路 '+h.uses+' 次',对空:'可以',部署:'不占格'}
     : key==='xiao'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',击退:h.push+' 格',对空:'可以'}
@@ -60,9 +61,9 @@ function codexEntry(key){
     diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
     xiao:()=> `魈不占格。敌人抵线时跃起下落，攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
   }
-  if(h.heal)Object.assign(stats,{治疗:h.heal,普通护盾:h.barrier+' / 上限 '+h.barrierCap,治疗间隔:h.period+' 秒'})
+  if(h.heal)Object.assign(stats,{治疗:h.heal,...(h.barrier?{普通护盾:h.barrier+' / 上限 '+h.barrierCap}:{}),...(h.period?{治疗间隔:h.period+' 秒'}:{})})
   if(h.shield)Object.assign(stats,{普通护盾:h.shield,刷新间隔:key==='candace'?'不刷新':h.period+' 秒'})
-  if(h.yield)Object.assign(stats,{每次产出:h.yield+' 原石'})
+  if(h.yield)Object.assign(stats,{每次产出:(h.payouts?.join(' / ')??h.yield)+' 原石'})
   if(h.doubleChance)stats.双倍概率=h.doubleChance*100+'%（仅蒙德）'
   if(h.rearRate)stats.后排间隔=Number((h.period/h.rearRate).toFixed(2))+' 秒（仅璃月）'
   if(h.tags?.length)stats.标签=h.tags.join(' / ')
@@ -72,10 +73,12 @@ function codexEntry(key){
 function showCodex(container,rules){
   const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
   const ids=Object.keys(enemies)
-  groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru)],
+  groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru&&!enemies[id].fontaine)],
     ['稻妻地面',ids.filter(id=>enemies[id].island&&!enemies[id].air)],
     ['飘浮灵',ids.filter(id=>enemies[id].island&&enemies[id].air)],
-    ...['蕈兽','镀金旅团','圣骸兽'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]))
+    ...['蕈兽','镀金旅团','圣骸兽'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]),
+    ['枫丹生灵',ids.filter(id=>enemies[id].fontaine&&!enemies[id].mechanical)],
+    ['枫丹机关',ids.filter(id=>enemies[id].mechanical)])
   container.innerHTML='<div class="tabs"></div><div class="pages"><div class="entries"></div><article></article></div>'
   const tabs=container.querySelector('.tabs'),list=container.querySelector('.entries'),detail=container.querySelector('article')
   function drawPortrait(canvas,item){

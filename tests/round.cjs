@@ -12,6 +12,8 @@ function round(rng,plan,log=false,level){
 }
 function play(g,plan,level){
  const q=plan.slice()
+ const finale=plan.length&&(level.code==='5-8'||level.code==='5-9')
+ const order=level.waves[0].map(a=>a[1])
  for(let i=0;i<60*900;i++){
    while(q.length&&q[0][0]<=g.time){
      if(g.at(q[0][2],q[0][3])){q.shift();continue}
@@ -19,8 +21,39 @@ function play(g,plan,level){
      q.shift()
    }
    if(!i)g.start()
-   if(plan.length&&i%60===0&&level.roster.includes('klee')){
+   if(finale&&i%30===0){
+     const last=level.code==='5-9'
+     if(last&&g.time<110)for(const r of [2,1,3,0,4])for(const c of [4,5])g.place('gold',r,c)
+     if(g.wave>=1)for(const r of order)g.place('yoimiya',r,0)
+     if(g.wave>=2)for(const r of order)g.place(last?'xingqiu':'yoimiya',r,1)
+     const targets=g.mobs.filter(m=>m.x<9&&!m.dead).sort((a,b)=>a.x-b.x)
+     for(const m of targets){
+       if(m.dead||m.x<0||m.x>8.7)continue
+       const count=targets.filter(t=>!t.dead&&Math.abs(t.row-m.row)<=1&&Math.abs(t.x-m.x)<1.3).length
+       const r=m.row,c=Math.floor(m.x)
+       if(m.x>8.4&&count<3)continue
+       if(count>2&&!g.place('arlecchino',r,c)){g.place('remove',r,c);continue}
+       if((count>1||m.x<6.4)&&!g.place('alhaitham',r,c))continue
+       if(m.x>6.5||m.hp+m.armor<170)continue
+       if(!g.place('ayaka',r,c-1))continue
+       if(last&&count>=2&&!g.place('zhongli',r,c-1))continue
+       if(!g.place('klee',r,c))continue
+       if((m.x<4||count>1)&&!g.place('arlecchino',r,c))g.place('remove',r,c)
+     }
+   }else if(plan.length&&i%60===0&&level.roster.includes('klee')){
      for(const m of g.mobs){
+       if(level.region==='fontaine'){
+         if(m.x>9||m.dead)continue
+         const place=(k,r,c)=>g.team.includes(k)&&!g.at(r,c)&&!g.place(k,r,c)
+         const row=m.row
+         if(m.x<6.5&&m.x>=2&&m.armor+m.hp>330)place('alhaitham',row,Math.floor(m.x))
+         if(m.x<7&&m.x>=3&&m.armor+m.hp>300)place('navia',row,Math.floor(m.x)-1)
+         const col=[2,3,4,5,1,0].find(c=>!g.at(row,c)&&c+.5<m.x)
+         if(col!=null){
+           for(const k of ['yoimiya','ganyu','lyney','ember'])if(place(k,row,col))break
+         }
+         continue
+       }
        if(level.region==='sumeru'){
          if(m.x>9)continue
          const row=m.row
@@ -28,7 +61,7 @@ function play(g,plan,level){
          if(m.x<7&&m.hp+m.armor>390){
            if(!place('alhaitham',Math.floor(m.x)))place('candace',Math.max(0,Math.floor(m.x)-1))
          }
-         if(g.units.filter(u=>u.row===row&&u.x<m.x&&u.kind!=='gold').length<3){
+         if(g.units.filter(u=>u.row===row&&u.x<m.x&&u.kind!=='gold'&&u.kind!=='dori').length<3){
            const col=[2,3,1,4,5,0].find(c=>!g.at(row,c)&&c+.5<m.x)
            if(col!=null)for(const k of ['yoimiya','wanderer','tighnari','lisa','ember','ganyu'])if(place(k,col))break
          }
@@ -114,8 +147,17 @@ function planFor(level){
   const {roster,region}=level
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
+  if(region==='fontaine'){
+    if(level.code==='5-8'||level.code==='5-9')return [2,3].flatMap(c=>lanes.map(r=>[0,'gold',r,c]))
+    const plan=[0,1].flatMap(col=>lanes.map(row=>[0,'gold',row,col]))
+    for(const [col,id] of [[2,'yoimiya'],[3,'ganyu'],[4,'lyney']]){
+      for(const row of lanes)plan.push([1,id,row,col])
+    }
+    return plan
+  }
   if(region==='sumeru'){
     const plan=lanes.map(row=>[0,'gold',row,0])
+    if(level.recommended.includes('dori'))plan[0][1]='dori'
     for(const row of lanes.slice(0,Math.floor((level.budget-250)/50)))plan.push([0,'gold',row,1])
     for(const row of lanes)plan.push([1,'ember',row,2])
     const main=['yoimiya','wanderer','tighnari','ganyu'].find(id=>level.recommended.includes(id))

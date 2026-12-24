@@ -51,7 +51,7 @@
       title:'乱神之怪力',description:'每 3 秒挥棒攻击同路前方 2 格内最近的敌人，造成 30 点岩伤。每累计承受 300 点伤害（含护盾吸收）获得 1 层怪力，最多 2 层。有怪力时消耗 1 层，改为对范围内全体造成 60 点岩伤，再各削减最多 60 点实体护甲。',tip:'让一斗站在最前排。托马的普通护盾既能保住他的生命，又能把敌人的攻击转化为下一棒的群体伤害。'},
     sara:{name:'九条裟罗',color:'#9e85ec',cooldown:6,uses:1,range:4,damage:750,element:'electro',amount:1,adjacent:120,
       title:'天狗咒雷',description:'敌人抵达守护线时，从左至右向身后 1 格至前方 4 格依次落雷。本路全体受到 750 点雷伤，附雷 1 单位；上下相邻路同范围各受 120 点雷伤，不附雷。每路守护 1 次，可对空，不击退。',tip:'单次本路爆发极高且可拦截飘浮灵。因为每路仅守护一次，需把握防线缺口。'},
-    raiden:{name:'雷电影',color:'#9965eb',cooldown:30,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
+    raiden:{name:'雷电影',tags:['终结技'],color:'#9965eb',cooldown:30,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
       title:'愿力与无想一刀',description:'每 1.8 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。战斗中阵亡或移除时横斩整行，满 6 层再纵斩身前两列。每刀造成 1500 点雷伤，只有横斩附雷 2 单位。普攻和两刀均可对空。场上限 1 名。',tip:'未满愿力也能横斩。满层后等强敌进入身前两列再移除，交叉处可连中两刀。'},
     kokomi:{...ranged,name:'珊瑚宫心海',color:'#69e3ff',price:150,cooldown:15,limit:2,period:2,windup:0,damage:8,element:'water',healOnHit:40,
       jelly:{delay:1.8,period:12,interval:2,pulses:4,damage:4,amount:1},
@@ -68,6 +68,11 @@
       title:'藤引花箭',description:'同路向右至场边，蓄力 1.2 秒，每 4.5 秒发一箭，弹速 6。主箭命中首敌造成 40 草伤、附草 1。以落点为中心，横向差 ≤1.5 格、行差 ≤1 的区域内分出 4 支藤箭，优先分散。每支 8 草伤、附草 0.5，同轮对同一目标仅首支全伤，后续每支 4 草伤。主副箭均可对空。',tip:'单敌可吃满四支藤箭，共 20 点额外草伤。敌群越密，越容易打出四次全额伤害。'},
     nilou:{name:'妮露',sumeru:true,color:'#53bbff',price:150,hp:1200,cooldown:30,type:'dance',bountiful:{duration:1,damage:20},period:.8,range:1.5,weapon:'melee',damage:8,element:'water',amount:.5,reset:3,
       title:'莲步三拍',description:'自身 3×3 内生成的草原核变为丰穰之核，1 秒后在 1×1 内造成 20 点伤害，雷、草无法触发。每 0.8 秒一步，前两步斩击本路前方 1.5 格内最近的地面敌人，第三步以自身为中心攻击 3×3 内所有地面敌人。每步 8 水伤、附水 0.5，停手 3 秒重置，每路限 1 名。',tip:'将水草反应留在妮露周围 3×3 内，丰穰之核 1 秒后爆炸，雷击不会带走它。'},
+    dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:100,hp:300,cooldown:12,type:'mint',tags:['原石'],first:12,period:12,yield:25,
+      fortune:{allies:10,enemies:10,allyWeight:.3,enemyWeight:.3,advanceWeight:.4,bonus:[.20,.85],jackpot:[.02,.50]},
+      get payouts(){return [this.yield,this.yield*2,this.yield*3]},
+      title:'神灯百货',get description(){return '每 '+this.period+' 秒，灯灵随机送来 '+this.payouts[0]+'、'+this.payouts[1]+' 或 '+this.payouts[2]+' 原石。多莉不攻击，每名多莉独立计时。'},
+      tip:'放在后排保护神灯。开战前部署，首波到来前能收到两次原石。'},
     candace:{name:'坎蒂丝',sumeru:true,color:'#53bbff',price:100,hp:1200,cooldown:30,type:'spear',period:2.5,range:1,weapon:'melee',damage:12,amount:0,shield:150,burst:40,burstAmount:2,
       title:'守誓决潮',description:'入场自带 150 普通护盾，不自刷。每 2.5 秒刺击本路前方 1 格内最近的地面敌人，造成 12 物理伤害，无附着。生命归零时立即以原格为中心释放一次 3×3 水浪，范围内地面敌人各受 40 水伤、附水 2。',tip:'把她放在预计会失守的位置，倒下时为反击铺水。'},
     wanderer:{name:'流浪者',sumeru:true,color:'#68ebc9',price:200,hp:300,cooldown:8,type:'shot',period:1.2,range:Infinity,weapon:'catalyst',speed:7,windup:0,damage:16,element:'wind',amount:.5,reset:4,
@@ -81,6 +86,24 @@
     nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:30,type:'mark',refund:.5,markDelay:5,first:.8,once:true,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
       title:'所闻遍计',description:'取景 0.8 秒后，对全场已入场敌人造成 10 草伤、附草 2，留下草之印并退场。护盾无法阻止留印。5 秒后印记引爆，再造成 10 草伤、附草 2。可对空。冷却期间每触发一次草元素反应，剩余冷却减少 0.5 秒。',tip:'看准五路元素附着，再一次点亮所有敌人。'}
   })
+  Object.assign(heroes,{
+    lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
+      title:'隐具魔术箭',description:'休息 3 秒后蓄力 1.5 秒射出（周期 4.5 秒），命中同路前方首名敌人造成 60 点基础火伤，附着 0.5 单位火，可对空。每次攻击损失 25% 最大生命（最低降至 50%），实际伤害为：基础伤害 × (1 + 已损生命值百分比)。',tip:'满血射出后先扣至 75%（增伤 25%），再射扣至 50%（增伤 50%），配治疗可将血线拉高反复压榨伤害。'},
+    charlotte:{name:'夏洛蒂',fontaine:true,color:'#7be4ff',price:150,hp:300,cooldown:30,type:'snapshot',weapon:'catalyst',first:.6,once:true,limit:1,damage:40,element:'ice',amount:2,heal:200,
+      title:'广角确证',description:'一次性角色。部署 0.6 秒后对以自身为中心的 3×3 范围敌人（含对空）造成 40 点冰伤并附着 2 单位冰，同时为范围内所有受伤常驻友军（跳过阿蕾奇诺）回复 200 点生命，随后退场。',tip:'兼顾救场群疗与 3×3 强挂冰，可配合水队瞬间冻结敌群。'},
+    sigewinne:{name:'希格雯',fontaine:true,color:'#7bc8ff',price:150,hp:300,cooldown:15,type:'bubble',weapon:'bow',first:1.2,period:6,limit:2,range:Infinity,element:'water',amount:.5,bounces:[5,10,15,20],bounceInterval:.45,heal:50,droplets:2,dropletCap:6,dropletLife:15,
+      title:'弹跳激愈水球',description:'每 6 秒发射抛物线水泡泡，在敌人附近 3×3 范围内缓慢弹射 4 次（间隔 0.45 秒），依次造成 5、10、15、20 点水伤（可对空），首次与末次附着 0.5 单位水，末次造成 1×1 范围伤害。每次命中治疗本行及上下两行生命最低的受伤友军 50 点生命（跳过阿蕾奇诺）。结束时生成 2 枚源水之滴（场上上限 6 枚）。',tip:'兼顾挂水、群疗与为那维莱特生产源水之滴。'},
+    chevreuse:{name:'夏沃蕾',fontaine:true,color:'#d94b54',price:150,hp:300,cooldown:15,type:'shot',weapon:'musket',antiAir:true,first:1.2,period:4.5,windup:0,speed:8,range:Infinity,damage:40,element:'fire',amount:1,limit:2,buff:.3,buffDuration:5,
+      title:'超载特巡',description:'使用铳枪攻击，填充 4.5 秒，单体造成 40 点火伤并附着 1 单位火（可对空）。全场任意位置触发超载时，自身 3×3 范围内友方角色的火、雷直接伤害提高 30%，持续 5 秒，同名增益不叠加。',tip:'站在火雷主力附近，由队友触发超载即可维持光环。'},
+    navia:{name:'娜维娅',fontaine:true,color:'#f3c14b',price:100,hp:1200,cooldown:30,type:'navia',weapon:'melee',damage:80,element:'geo',amount:1,armorFactor:2,lossStep:600,range:1.5,
+      title:'玫瑰礼花',description:'不主动普攻。生命值每减少 600 点以及战斗牺牲时，召唤玫瑰礼花打击身前 1×1（前方 1.5 格内）所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
+    furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
+      title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
+    arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:30,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:1.5,damage:60,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
+      title:'赤月血契',description:'攻击前方 1.5 格地面敌人，基础 60 点火伤（第 1、3、5…斩附火 0.5）。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心 13 格（3×3 加延伸上下左右各 1 格，可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
+    neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:275,hp:750,cooldown:30,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
+      title:'衡平推裁',description:'以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'以自身为中心覆盖 5×5 范围（含斜向与身后）。配合希格雯的源水之滴可将蓄力从 7 秒压至 1 秒。'}
+  })
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -93,6 +116,8 @@
   guardians.sara=sara
   guardians.cyno={name:'赛诺',sumeru:true,color:'#bf86f9',cooldown:6,uses:2,range:3,damage:160,element:'electro',amount:1,count:3,first:.1,interval:.2,
       title:'冥裁雷爪',description:'敌人抵达守护线 x＝0 时，本路立即消耗一次。收杖伏身，在触发后 0.10、0.30、0.50 秒各挥一爪。每爪对本路 x＝−1 至 3 的所有合法敌人造成 160 雷伤，可对空。仅首爪附雷 1，其余附雷 0。',tip:'用两次短距离拦截，守住先后抵达的两批漏怪。'}
+  guardians.clorinde={name:'克洛琳德',fontaine:true,color:'#7f6bff',cooldown:30,uses:Infinity,range:3,shots:3,shotInterval:.3,shotDamage:80,shotAmount:.5,pierceDamage:240,pierceAmount:1,dashDuration:.18,turnDelay:.3,element:'electro',weapon:'gunblade',
+      title:'狩夜契铳',description:'无限次守护（每路独立冷却 30 秒）。敌人抵达守护线 x＝0 时，立即对本路最靠左敌人连射 3 次雷枪（间隔 0.3 秒，每次 80 点单体雷伤，首枪附雷 0.5），随后化作闪电贯穿前方 3 格所有地面与飞行敌人（240 点雷伤、附雷 1）并突进至 3 格处；转身再连射 3 次雷枪（每次 80，首枪附雷 0.5），再次化作闪电贯穿 3 格（240 点雷伤、附雷 1）返回原位。',tip:'去程与返程两轮「3 枪＋闪电贯穿」，总计 960 点爆发与两次贯穿清场。'}
   // Guard attacks can reach flyers without changing weapon-specific counters.
   for(const guard of Object.values(guardians))guard.antiAir=true
   for(const id of ['ember','ganyu','venti','yoimiya','sara'])(heroes[id]||guardians[id]).weapon='bow'
@@ -110,9 +135,9 @@
     cicinMage:{...body,name:'愚人众雷莹',sprite:'cicinMage',pace:.5,
       summon:{kind:'cicin',count:2,period:7,behind:1}},
     cicin:{...body,name:'雷莹',sprite:'cicin',pace:2,hp:40,critical:1,dps:body.dps/2,summonedBy:'cicinMage'},
-    hammer:{...body,name:'愚人众雷锤',sprite:'hammer',ward:{element:'electro',amount:8,after:1}},
+    hammer:{...body,name:'愚人众雷锤',sprite:'hammer',ward:{element:'electro',amount:4,after:1}},
     cryoGunner:{...body,name:'愚人众冰胖',sprite:'cryoGunner',pace:.5,hp:body.hp*3,critical:1,
-      ward:{element:'ice',amount:8,after:1}}
+      ward:{element:'ice',amount:4,after:1}}
   }
   Object.assign(enemies,{
     'jintou':{island:true,sprite:'jintou',name:'野伏·阵刀番',family:'野伏',debut:'3-1',hp:300,armor:60,critical:1,dps:85,secondsPerCell:[5,5],cast:1.6,cd:0,steps:1.5,
@@ -197,6 +222,56 @@
       skill:'棘尾扑杀',sign:'伏猎',description:'压身后向左扑进最多 2 格。撞上首个拦截者即停，造成 220 点伤害。没有撞人时，落地后移速提高 40%，持续 3 秒。走满 1 格后蓄力 2.8 秒，无需目标。冷却 11 秒，最多 2 次。定身中扑杀落空且不加速。最多扑至守护线。尾钩折断，扑距缩短为 1 格，撞击降为 150，扑空不再提速。',counter:'打断 · 累计施雷或施草合计 1.5 单位，或破甲。 看到爪印再在路径上补盾。满蓄花箭回射或全屏赋种都能截停。'}
   }
   for(const [sprite,unit] of Object.entries(sumeruEnemies))enemies[sprite]={sumeru:true,sprite,critical:1,...unit}
+  const fontaineEnemies={
+    bubbleFoal:{name:'泡泡海马',family:'原海异种',hp:259,armor:0,dps:46,secondsPerCell:[4.6,4.6],
+      skill:'浮沫弹',sign:'吐泡',cast:1.3,cd:8,reach:3,power:65,uses:2,
+      description:'锁定同路前方 3 格内首人的格子，泡弹命中造成 65 点伤害。'},
+    shellCrab:{name:'重甲蟹',family:'原海异种',hp:371,armor:220,dps:75,secondsPerCell:[6,6],pace:1,rage:1.6,
+      skill:'弃壳疾走',description:'护甲耗尽后永久提高 60% 移速，只触发一次。'},
+    ballOctopus:{name:'球球章鱼',family:'原海异种',hp:364,armor:0,dps:58,secondsPerCell:[4.8,4.8],
+      skill:'双腕抽击',sign:'连腕',cast:1.4,cd:6,reach:1.6,power:55,uses:3,hits:2,interval:.4,
+      description:'锁定同路前方 1.6 格内首人格，间隔 0.4 秒抽击两次，每次 55 点伤害。'},
+    bubbleStallion:{name:'泡泡雄海马',family:'原海异种',hp:378,armor:0,dps:60,secondsPerCell:[5.4,5.4],
+      skill:'海霆串珠',sign:'放电',cast:2.1,cd:9,reach:3,power:95,uses:2,spread:1,
+      description:'锁定同路前方 3 格内首人所在列，对该格及上下相邻格各造成 95 点伤害。'},
+    galeRogue:{name:'丘丘风行游侠',family:'丘丘游侠',hp:525,armor:0,dps:86,secondsPerCell:[4.5,4.5],
+      skill:'逐风跃斩',sign:'跃斩',cast:1.6,cd:9,reach:2,power:145,uses:2,steps:1,
+      description:'走满 1 格后向前跃进至多 2 格，遇首人停下并造成 145 点伤害。定身中跃斩落空。'},
+    tideRogue:{name:'丘丘水行游侠',family:'丘丘游侠',hp:595,armor:0,dps:85,secondsPerCell:[5.2,5.2],
+      skill:'回潮镰',sign:'回潮',cast:1.8,cd:8,reach:2,power:125,uses:3,
+      description:'挥镰横扫释放时同路前方 2 格内的所有角色，每人受到 125 点伤害。'},
+    taintedSpout:{name:'浊水喷吐幻灵',family:'浊水幻灵',selfAura:'water',hp:476,armor:0,dps:75,secondsPerCell:[5.6,5.6],
+      skill:'浊雨坠落',sign:'浊雨',cast:2.4,cd:8,reach:5,power:130,uses:3,
+      description:'锁定同路前方 5 格内最远角色的格子，浊雨落地造成 130 点伤害。'},
+    taintedCrusher:{name:'浊水粉碎幻灵',family:'浊水幻灵',selfAura:'water',hp:1204,armor:0,dps:115,secondsPerCell:[5.8,5.8],
+      skill:'怒潮重拳',sign:'碎浪',cast:2.2,cd:7,reach:1.5,power:185,uses:4,threshold:.5,boosted:255,
+      description:'锁定同路前方 1.5 格内首人格，重拳造成 185 点伤害。起手时生命不高于一半则强化为 255 点，波及上下相邻格。'},
+    recordHound:{name:'机关·侦察记录型',family:'发条机关',hp:315,armor:55,dps:62,secondsPerCell:[4,4],
+      skill:'快门疾驰',sign:'快门',cast:1,cd:0,uses:1,steps:1,boost:1.85,duration:3,
+      description:'入场走满 1 格后拍摄闪光，移速提高 85%，持续 3 秒。'},
+    clockAmp:{name:'机关·算力增幅器',family:'发条机关',hp:364,armor:85,dps:40,secondsPerCell:[5,5],
+      skill:'协同超频',sign:'超频',cast:1.8,cd:9,uses:3,boost:1.45,duration:5,
+      description:'释放时使周围 3×3 内其他机关的移速与接触秒伤提高 45%，持续 5 秒，再次生效刷新时间。'},
+    geoProbe:{name:'机关·地质勘探型',family:'发条机关',hp:455,armor:155,dps:72,secondsPerCell:[5.2,5.2],
+      skill:'地层穿钻',sign:'钻探',cast:2,cd:8,reach:3,power:120,uses:2,
+      description:'锁定同路前方 3 格内第二名角色的格子，仅有一人时锁定首人格。钻击造成 120 点伤害。'},
+    builderMek:{name:'建造特化型机关',family:'特化机关',hp:574,armor:185,dps:78,secondsPerCell:[5.6,5.6],
+      skill:'现场焊接',sign:'补甲',cast:1.6,cd:7,uses:3,repair:150,
+      description:'锁定周围 3×3 内缺甲最多且护甲尚存的其他机关，修复至多 150 点护甲。破甲、离场或离开范围时失效。'},
+    assaultMek:{name:'攻坚特化型机关',family:'特化机关',hp:651,armor:235,dps:100,secondsPerCell:[5.1,5.1],
+      skill:'破阵冲锤',sign:'冲锤',cast:1.9,cd:7,reach:1.6,power:165,uses:3,shieldFactor:2,
+      description:'锁定同路前方 1.6 格内首人格，冲锤造成 165 点伤害。命中时目标有普通盾或玉璋盾则伤害翻倍。'},
+    suppressionMek:{name:'压制特化型机关',family:'特化机关',hp:574,armor:160,dps:70,secondsPerCell:[5.4,5.4],
+      skill:'三联炮击',sign:'齐射',cast:2.1,cd:9,reach:4,power:70,uses:3,hits:3,interval:.3,
+      description:'锁定同路前方 4 格内首人格，每隔 0.3 秒轰击一次，共 3 次，每次 70 点伤害。'},
+    annihilationMek:{name:'歼灭特化型机关',family:'特化机关',hp:742,armor:260,dps:108,secondsPerCell:[4.8,4.8],
+      skill:'终幕贯刺',sign:'贯刺',cast:2.5,cd:9,reach:3.5,power:190,uses:3,
+      description:'刺穿释放时同路前方 3.5 格内的所有角色，每人受到 190 点伤害。'}
+  }
+  for(const [sprite,unit] of Object.entries(fontaineEnemies)){
+    const mechanical=['发条机关','特化机关'].includes(unit.family)
+    enemies[sprite]={fontaine:true,sprite,mechanical,critical:1,...unit}
+  }
   const revenge={duration:4,heal:240,bonus:30}
   const elements = {
     grass:{name:'草',color:'#aada67'},
@@ -227,7 +302,8 @@
   const pacing={
     cycle:heroes.ember.cooldown, minGap:heroes.ember.cooldown/2,
     rushGap:heroes.ember.cooldown/4,rushLimit:7,
-    heavy:['rock','brute','hammer','cryoGunner','cicinMage','defender','destroyer','enwai','raikou',...Object.keys(sumeruEnemies).filter(id=>sumeruEnemies[id].hp>=400)],
+    heavy:['rock','brute','hammer','cryoGunner','cicinMage','defender','destroyer','enwai','raikou',...Object.keys(sumeruEnemies).filter(id=>sumeruEnemies[id].hp>=400),
+      ...Object.keys(fontaineEnemies).filter(id=>enemies[id].hp+enemies[id].armor>=400)],
     natural:[25,31], remaining:[.50,.65], checkAfter:4.01, buffer:2,
     finalTimeout:45, warning:heroes.ember.cooldown
   }
@@ -465,9 +541,63 @@
     ['水母干扰火蝎。用提纳里挂草，漏怪抵线时由赛诺雷爪拦截。','wanderer','tighnari','kokomi'],
     ['珐露珊贴近流浪者增幅风刃。飞蛇盘身时集中破甲。','wanderer','yoimiya','faruzan'],
     ['前排错开躲避俯冲。毒蝎立尾时放下艾尔海森的镜域，连斩打断。','alhaitham','tighnari','kokomi'],
-    ['坎蒂丝挡住角鳄，盾后空一格。破甲露核时再放镜域。','alhaitham','tighnari','candace'],
+    ['多莉在后排每 12 秒产出原石。角鳄破甲露核时再放镜域。','alhaitham','tighnari','dori'],
     ['迪希雅提高周围队友的生命上限。趁角鳄露核时集中爆发。','nahida','tighnari','dehya']
   ]
+  const fontaineKinds={
+    b:'bubbleFoal',c:'shellCrab',o:'ballOctopus',h:'bubbleStallion',
+    g:'galeRogue',w:'tideRogue',s:'taintedSpout',t:'taintedCrusher',
+    d:'recordHound',a:'clockAmp',p:'geoProbe',m:'builderMek',
+    l:'assaultMek',f:'suppressionMek',x:'annihilationMek'
+  }
+  // First two waves are staggered lanes. Each space thereafter separates rush groups.
+  const fontaine=[
+    ['白露港潮声',500,[
+      'b3 o2 b4 c1 o5',
+      'c3 b2 o4 c5 b1 o3 b5',
+      'c2o4b1o5b3 o1c4b2b5o3 c3c1o5b4o2b3']],
+    ['双帆过隙',500,[
+      'h2 c4 o3 g5 b1',
+      'g1 b3 h5 o2 c4 g3 b2',
+      'c1g5h3b2o4 g1o5c3h4b2 h1c5g2b4o3g5']],
+    ['巡轨警报',525,[
+      'd4 b2 p3 o5 d1',
+      'p2 d4 c3 d1 h5 p4 b2',
+      'p2d3d4b1h5 d1c3p5g2o4 p4g3h2d5c1d4']],
+    ['发条共振',525,[
+      'p3 a2 d4 c1 w5',
+      'w4 p2 a3 d1 g5 p3 d2',
+      'p1a2d3w4c5 w1g3d5p4a4 c2p3a2d4h5w1',
+      'p1a2p3d5g4d1 w5d3h1p2a3c4 g3p4a5d2w1d4 p3p2a3g1h5w4']],
+    ['铆钉工坊',550,[
+      'l3 d1 p5 m4 b2',
+      'p1 m2 d4 l5 a4 w3 h2',
+      'l1d4p3a2m3 p5w1d2m4g3 l2p4m3h1d5a4',
+      'l3p2m3d4w5g1 p5l4a5d2m4o1 w3g5p1d2m1h4 l1l5a2d3p4m5 p3l4m3w2g1d5']],
+    ['陆桥封锁',550,[
+      'f2 o4 p3 h1 d5',
+      'c3 f3 l5 d2 m4 g1 f4',
+      'l1f1d3a2w5 p4f4m3d5h2 l2w1f2g4d3a5',
+      'c1f1p5a4d2g3 l3f3h2d4p1m2 p4w5f4a3g1d2 l5f5g4d3h1m4 l2p3f2a3d1w5']],
+    ['浊流回廊',575,[
+      's4 p3 c2 h5 g1',
+      'w2 s2 l4 d3 f1 s5 a4',
+      'c3s3g2h4o1 p5s5w1d4f2 l3s2h1a4p5d3',
+      'w1s1l5d2h3g4 p2a3s2f5m3d4 c4s4h5g1w3d2 l2f2p3a4s5g1 p5m4s3g2d1w5 l3s3h1d5f4p2']],
+    ['深水重压',600,[
+      't3 d2 h4 p1 s5',
+      'l4 s4 t2 g1 w3 a5 d2',
+      't1s1p3d5a4 t5f5w2h3g4 l2p4m3d1t3s5',
+      't2w4s2d1h5p3 l5a4m5g2f3d1 p1s1t4w3g5h2 l3f3a2d4p5m2 t1t5s3g2d4w3',
+      't3s3p2a1d5h4 l1m2f1w4p5g3 t5h1s5d3g4w2 p3m3a2d4l1f5 t2s2t4h3w5g1 l5f5g1d2p3a4 t1t3t5s2s4h3']],
+    ['终幕裁决',625,[
+      'x3 p5 g1 h2 d4',
+      'l2 x2 m3 t4 s5 d1 a4',
+      'x1p2a1g3h5 l5m4x5s2d3 t3f3w4o1d5x2',
+      'l1x1a2p3m4d5 t5s5w3g2h1p4 x4f4d1p2m3a5 t2g1s2c5w4h3 l3x3f5p1a2d4 x1x5m4g2d3w4',
+      'p2l3m2a4f3d5 x1s1t5g4h2w3 l4x4m5a3p2d1 t3s3f1w5g2h4 x5p4m5l1a2d3 t1t4s4w3h5g2 x2f2l5m4d1p3 x3t1t5s2s4x3']]
+  ].map(([name,budget,lines])=>[name,budget,lines.map((line,i)=>
+    i<2?wave(i?6:11,line,fontaineKinds):rush(i===2?7:6,line,fontaineKinds))])
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
       unlocks:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
@@ -476,35 +606,44 @@
     {name:'稻妻',region:'inazuma',stages:islands,
       unlocks:['thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi']},
     {name:'须弥',region:'sumeru',stages:sumeru,
-      unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya']}
+      unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
+    {name:'枫丹',region:'fontaine',stages:fontaine,
+      unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']}
   ]
   const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves],index)=>{
     const levelPacing=chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
+    ...(region==='fontaine'?{recommended:index>=7?
+      ['gold','yoimiya','alhaitham','arlecchino','ayaka','klee',unlocks[index],index===7?'ganyu':'zhongli']:
+      ['gold','yoimiya','ganyu','alhaitham',...unlocks.slice(0,index+1).filter(k=>heroes[k]).reverse(),'ember','xingqiu','klee']}:{}),
     ...(region==='sumeru'?{scene:index<4?'forest':'desert',tip:sumeruTips[index][0],
       recommended:['gold','ember','ganyu',...sumeruTips[index].slice(1)]}:{}),
     ...(region==='inazuma'?{tip:tactics[index][0],recommended:['gold','ember','ganyu',...tactics[index].slice(1)],paired:index===8}:{}),
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
-    code:(chapter+1)+'-'+(index+1),unlock:unlocks[index],
-    reward:unlocks[index+1]??chapters[chapter+1]?.unlocks[0],decay:.2,
+    code:(chapter+1)+'-'+(index+1),
+    unlock:unlocks[index],
+    unlocks:[unlocks[index]],
+    reward:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.
   const available=[]
   const guards=[]
   for(const level of levels){
-    if(heroes[level.unlock])available.push(level.unlock)
-    if(guardians[level.unlock])guards.push(level.unlock)
+    for(const id of level.unlocks){
+      if(heroes[id]&&!available.includes(id))available.push(id)
+      if(guardians[id]&&!guards.includes(id))guards.push(id)
+    }
     level.roster=available.slice()
     if(level.recommended){
-      const choices=[...level.recommended,'noelle','xingqiu','lisa','klee']
+      const choices=level.region==='fontaine'?level.recommended:[...level.recommended,'noelle','xingqiu','lisa','klee']
       level.recommended=[...new Set(choices)].filter(id=>available.includes(id)).slice(0,level.teamSize)
     }
     level.guardians=guards.slice()
   }
   function unlockCondition(id){
-    const first=levels.find(level=>level.unlock===id)
+    const first=levels.find(level=>level.unlocks.includes(id))
     return first&&first!==levels[0]?'从 '+first.code+' 起可用':'初始角色'
   }
   const auraCooldown=2.5
