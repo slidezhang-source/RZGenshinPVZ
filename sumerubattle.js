@@ -55,14 +55,8 @@
     if(!exposed&&!bonus)return h
     return {...h,damage:(h.damage+(bonus?quicken.bonus:0))*(exposed?1.25:1),enhanced:bonus}
   }
-  function grassReaction(g){
-    if(g.cool.nahida>g.time)g.cool.nahida=Math.max(g.time,g.cool.nahida-heroes.nahida.refund)
-  }
   function reaction(g,m,h,r){
     const type=r.extraReaction?.effect||r.reaction?.effect
-    // An enhanced hit during quicken is already one reaction, not a new quicken.
-    if(r.enhanced||type==='quicken')grassReaction(g)
-    if(type==='burn'||type==='bloom')grassReaction(g)
     if(m.burnUntil>g.time&&h.amount>0){
       if(h.element==='grass')m.burnUntil+=h.amount
       if(h.element==='water')m.burnUntil=Math.max(g.time,m.burnUntil-2*h.amount)
@@ -98,7 +92,6 @@
       if(!contains(p)||!g.cores.includes(p))continue
       g.cores.splice(g.cores.indexOf(p),1)
       g.reactionCount++
-      grassReaction(g)
       if(element==='fire'){explode(g,p,true);continue}
       const targets=hostile?g.units.filter(u=>u.hp>0):g.mobs.filter(t=>!t.dead&&g.entered(t))
       const target=targets.filter(t=>!g.flights.some(f=>f.core&&f.target===t)).sort(nearest(p))[0]
@@ -209,24 +202,33 @@
       })
       at(g,p,'alhaitham')
     },
-    mark(g,u,h){
-      if(g.time+eps<u.next)return
-      u.hp=0
-      at(g,u,'nahida')
-      for(const m of g.mobs)if(!m.dead&&g.entered(m)){
-        // The mark belongs to the target even when a shield absorbs the hit.
-        g.hit(m,h)
-        if(m.dead)continue
+    mark(g,u,h,targets){
+      if(!targets.length||g.time+eps<u.next)return
+      u.next=g.time+h.period
+      g.emit('sumeruAttack',u,'赋种')
+      // Sample without replacement from this attack's local list.
+      for(let i=0;i<h.maxTargets&&targets.length;i++){
+        const [m]=targets.splice(Math.floor(g.rng()*targets.length),1)
         at(g,m,'leaf')
-        const expires=g.time+h.markDelay
-        m.seedUntil=expires
-        repeat(g,h.markDelay,0,1,()=>{
-          if(m.seedUntil===expires)m.seedUntil=0
-          if(m.dead||!g.mobs.includes(m))return
-          at(g,m,'seedBurst',.6)
-          g.hit(m,h)
-        })
+        g.hit(m,h)
       }
+    }
+  }
+  function markAll(g,u,h){
+    at(g,u,'nahida')
+    for(const m of g.mobs)if(!m.dead&&g.entered(m)){
+      // The mark belongs to the target even when a shield absorbs the hit.
+      g.hit(m,h)
+      if(m.dead)continue
+      at(g,m,'leaf')
+      const expires=g.time+h.markDelay
+      m.seedUntil=expires
+      repeat(g,h.markDelay,0,1,()=>{
+        if(m.seedUntil===expires)m.seedUntil=0
+        if(m.dead||!g.mobs.includes(m))return
+        at(g,m,'seedBurst',.6)
+        g.hit(m,h)
+      })
     }
   }
   function finish(g,m,stun=0){
@@ -383,7 +385,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={lampIncome,buffs,direct,reaction,touch,split,tickFields,claws,wave,actions,breakArmor,interrupt,advance}
+  const api={lampIncome,buffs,direct,reaction,touch,split,tickFields,claws,wave,markAll,actions,breakArmor,interrupt,advance}
   if(typeof module!=='undefined')module.exports=api
   else root.SumeruBattle=api
 })(globalThis)

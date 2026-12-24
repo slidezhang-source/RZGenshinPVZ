@@ -151,7 +151,10 @@
     resolve(g,u,h,targets){
       if(!targets.length||g.time+eps<u.next)return
       u.next=g.time+h.period
-      u.wishes=Math.min((u.wishes||0)+1,h.capacity)
+      if((u.wishes||0)<h.capacity){
+        u.wishes=(u.wishes||0)+1
+        if(u.wishes===h.capacity)g.reduceCooldown(u.kind,h.fullRefund)
+      }
       g.emit('slash',u,{range:h.range,element:h.element})
       g.touchCores('electro',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of targets)g.hit(m,h)

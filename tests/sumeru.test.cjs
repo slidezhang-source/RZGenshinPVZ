@@ -300,7 +300,7 @@ test('所有须弥关卡用推荐阵容与正常资源可通关',()=>{
 
 test('雷电影费用及须弥角色再部署时间、前排生命',()=>{
   assert.equal(heroes.raiden.price,250)
-  const cooldowns={tighnari:8,nilou:30,dori:12,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:30}
+  const cooldowns={tighnari:8,nilou:30,dori:12,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:50}
   for(const [id,cd] of Object.entries(cooldowns)){
     const g=game(id)
     assert.equal(g.place(id,2,3),undefined)
@@ -336,11 +336,28 @@ test('流浪者第三次出手对前两名敌人分别结算两刃，停手后�
   assert.equal(g.units[0].step,1)
   assert.equal(g.arrows[0].pierce,false)
 })
+test('纳西妲每 6 秒全场随机选至多三个不同目标，普攻不留印',()=>{
+  const g=game('nahida')
+  g.place('nahida',2,5)
+  const targets=[mob(g,2,0),mob(g,2,1),mob(g,7,3),mob(g,4,4,'hydro'),mob(g,9.1)]
+  const hp=targets.map(m=>m.hp)
+  const losses=()=>targets.map((m,i)=>hp[i]-m.hp)
+  tick(g,359)
+  assert.deepEqual(losses(),[0,0,0,0,0])
+  tick(g,1)
+  assert.deepEqual(losses(),[0,10,10,10,0])
+  for(const m of targets.slice(1,4))assert.deepEqual([m.aura,m.stacks,m.seedUntil],['grass',2,undefined])
+  targets[2].dead=targets[3].dead=true
+  tick(g,360)
+  assert.deepEqual(losses(),[10,20,10,10,0])
+  assert.equal(g.at(2,5).kind,'nahida')
+})
 test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒引爆一次并附草 2',()=>{
   const g=game('nahida')
   const a=mob(g),b=mob(g,5,1,'sporeGale'),out=mob(g,9.3,4),lost=mob(g,6,4)
   assert.equal(g.place('nahida',2,3),undefined)
   tick(g,48)
+  g.damageHero(g.at(2,3),750)
   assert.equal(a.hp,260)
   near(a.seedUntil,5.8)
   assert.ok(b.seedUntil&&!out.seedUntil)
@@ -355,53 +372,48 @@ test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒�
   tick(g,301)
   assert.equal(a.hp,250)
 })
-test('纳西妲冷却仅按草反应次数缩减，含激化增伤和草原核触发，不重复计入持续伤害',()=>{
+test('纳西妲冷却不受草反应影响，含激化增伤和草原核触发，不重复计入持续伤害',()=>{
   const g=game('nahida')
   const a=mob(g)
   core(g,a)
   assert.equal(g.cool.nahida,undefined)
-  g.cool.nahida=30
+  g.place('nahida',2,3)
   g.touchCores('electro',()=>true)
-  near(g.cool.nahida,29.5)
+  near(g.cool.nahida,50)
   const b=mob(g,6)
   core(g,b)
   g.touchCores('fire',()=>true)
-  near(g.cool.nahida,28.5)
+  near(g.cool.nahida,50)
   const c=mob(g,4,3)
   apply(g,c,'grass');apply(g,c,'fire')
-  near(g.cool.nahida,28)
+  near(g.cool.nahida,50)
   tick(g,60)
-  near(g.cool.nahida,28)
+  near(g.cool.nahida,50)
   const d=mob(g,4,1)
   apply(g,d,'electro');apply(g,d,'grass')
   apply(g,d,'grass');apply(g,d,'electro')
-  near(g.cool.nahida,26.5)
+  near(g.cool.nahida,50)
   const e=mob(g,5,4)
   apply(g,e,'water');apply(g,e,'ice')
-  near(g.cool.nahida,26.5)
-  g.cool.nahida=g.time+.2
-  core(g,mob(g))
-  near(g.cool.nahida,g.time)
-  tick(g,60)
-  core(g,mob(g))
-  near(g.cool.nahida,g.time-1)
+  near(g.cool.nahida,50)
 })
-test('纳西妲初击与草之印各自触发反应并缩减冷却，元素盾挡下初击也留印',()=>{
+test('纳西妲初击与草之印各自触发反应且不缩减冷却，元素盾挡下初击也留印',()=>{
   const g=game('nahida'),a=mob(g),b=mob(g,5,3,'hammer')
   b.ward=8
   // Leave enough water after the 0.8 s cast to consume the full grass aura.
   apply(g,a,'water',3)
   g.place('nahida',2,3)
   tick(g,48)
+  g.place('remove',2,3)
   near(b.seedUntil,5.8)
   assert.ok(b.ward>0)
   const shieldedHp=b.hp
   b.ward=0
-  near(g.cool.nahida,29.5)
+  near(g.cool.nahida,50)
   tick(g,102)
   apply(g,a,'water',2)
   tick(g,198)
-  near(g.cool.nahida,29)
+  near(g.cool.nahida,50)
   assert.ok(!a.seedUntil&&!b.seedUntil)
   assert.deepEqual([b.hp,b.aura,b.stacks],[shieldedHp-10,'grass',2])
 })
@@ -411,12 +423,13 @@ test('草之印可穿盾标记，五秒后仍有盾时按当时的盾量结算�
   const hp=m.hp
   g.place('nahida',2,3)
   tick(g,48)
+  g.place('remove',2,3)
   near(m.seedUntil,5.8)
   const spent=8-m.ward
   assert.ok(spent>0)
   tick(g,300)
   assert.deepEqual([m.hp,m.ward,m.seedUntil],[hp,8-2*spent,0])
-  near(g.cool.nahida,30)
+  near(g.cool.nahida,50)
 })
 
 test('妮露的 3×3 领域只按生成位置升级新核，含斜角、队友触发和重复覆盖',()=>{
@@ -450,7 +463,7 @@ test('丰穰之核不受敌我雷和草触发，1 秒后只伤落点本路半格
   tick(g,1)
   assert.deepEqual([m,edge,far,side].map(a=>enemies.scout.hp-a.hp),[20,20,0,0])
   assert.equal(g.cores.length,0)
-  near(g.cool.nahida,29.5)
+  near(g.cool.nahida,30)
   assert.ok(g.signals.some(s=>s.kind==='丰穰之核'))
 })
 test('同次雷击只消耗普通核，丰穰之核保留火引爆与全场上限',()=>{

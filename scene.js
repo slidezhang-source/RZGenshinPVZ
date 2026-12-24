@@ -289,6 +289,7 @@ function board(g,selected,hover){
   const right=X(stage.cols),bottom=topY+ch*stage.rows
   const removing=selected==='remove'&&hover&&g.at(hover.row,hover.col)
   const burst=g.state==='running'&&removing?.kind==='raiden'
+  const caster=heroes[selected]?.recast&&g.units.find(u=>u.kind===selected&&u.hp>0)
   const base=ctx.createLinearGradient(0,topY,0,bottom)
   base.addColorStop(0,theme.top)
   base.addColorStop(.55,theme.mid)
@@ -301,7 +302,7 @@ function board(g,selected,hover){
     const hero=heroes[selected]
     const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=hover&&hero&&(hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
+    const range=!caster&&hover&&hero&&(hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
@@ -322,12 +323,16 @@ function board(g,selected,hover){
     if(hover&&['faruzan','dehya','nilou','candace','chevreuse','furina'].includes(selected)&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,7,hero.color+'26',hero.color+'a8',2)
     if(hover&&selected==='sigewinne'&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#7bc8ff18','#96dcff66',1)
-    if(hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
+    if(caster&&Math.abs(r-caster.row)<=1&&Math.abs(c-caster.col)<=1)
+      box(x+2,y+2,cw-4,ch-4,7,'#239af55c','#b9faff',2)
+    if(!caster&&hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
+    if(g.state==='running'&&removing?.kind==='zhongli'&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
+      box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
     if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
     if(active){
       const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
-      const occupied=existing&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
+      const occupied=existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
       const fill=selected==='remove'?'#e5404985':occupied?'#e5404948':'#ffffc75e'
       const edge=selected==='remove'||occupied?'#ff9d95':'#fff7ca'
       box(x+2,y+2,cw-4,ch-4,9,fill,edge,3.4)
@@ -363,7 +368,7 @@ function board(g,selected,hover){
     diamond(0,0,8.5,'#14333d');diamond(0,0,6.2,'#ffe4a2');diamond(0,0,2.8,'#ad803d')
     ctx.restore()
   }
-  if(hover&&heroes[selected]&&!g.at(hover.row,hover.col)){
+  if(!caster&&hover&&heroes[selected]&&!g.at(hover.row,hover.col)){
     ctx.save()
     ctx.globalAlpha=.68
     battlePose(selected,'待机',116*unitScale,X(hover.col+.5),Y(hover.row)+41*unitScale)
@@ -813,6 +818,7 @@ function draw(g,selected,hover,dt,idle){
   meadowMotes(idle,g.stage.region==='liyue')
   advanceEffects(dt)
   paintGroundEffects(g)
+  FontaineFX.tideBehind(g)
   islandField(g)
   const cut=Musou.active()
   if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
@@ -822,10 +828,18 @@ function draw(g,selected,hover,dt,idle){
   for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
-  if(selected==='nahida'&&hover){
+  // Finish the fall on the simulation frame that starts the impact effect.
+  for(const {meteor:p,next} of g.delayed){
+    if(!p||next-g.time>.35)continue
+    ctx.save()
+    ctx.translate(X(p.x),Y(p.row)-7)
+    meteor(.2*clamp(1-(next-g.time)/.35))
+    ctx.restore()
+  }
+  if(selected==='remove'&&hover&&g.state==='running'&&g.at(hover.row,hover.col)?.kind==='nahida'){
     const targets=g.mobs.filter(m=>!m.dead&&g.entered(m))
     for(const m of targets)if(['water','fire','electro'].includes(m.aura))seal(X(m.x),Y(m.row),37,elements[m.aura].color,g.time*2,.85)
-    label('取景 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
+    label('所闻遍计 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }
   sumeruEffects(g)
   FontaineFX.draw(g)

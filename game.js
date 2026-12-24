@@ -206,7 +206,6 @@ function skill(h){
   if(h===heroes.hutao)return '每 '+h.period+' 秒持枪冲刺，攻击同路前方 '+h.range+' 格内所有敌人，造成 '+h.damage+' 火伤并返回原位'
   if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌齐射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
   if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
-  if(h.type==='meteor')return '蓄力 '+h.first+' 秒，以自身为中心 3×3 破岩盾、造成 '+h.damage+' 岩伤并石化 '+h.stone+' 秒，各路最前排获得 '+h.jade+' 玉璋护盾'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
   if(h.splash)return '每次歇 '+Number((h.period-h.windup).toFixed(1))+' 秒、蓄力 '+h.windup+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'
   if(h.type==='shield')return '初始普通护盾 '+h.shield+'，每 '+h.period+' 秒恢复至满盾'
@@ -224,13 +223,14 @@ function skill(h){
 }
 let draft,guardChoice,editingTeam=false
 const fieldHints={
+  arlecchino:'每次普攻缩短 1 秒部署冷却。消耗生命之契提高伤害，牺牲或移除时释放「如月长存」',
   thoma:'立即给本路最前排 600 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
   yoimiya:'每秒一箭 10 火伤，连续命中同一目标 4 次引爆烟花追加 40 火伤',
   ayaka:'1 秒后放出球形雪暴，遇敌停驻并定身，每 '+heroes.ayaka.interval+' 秒 '+heroes.ayaka.damage+' 冰伤，最多 '+heroes.ayaka.hits+' 次',
   ayato:'水影每 0.7 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
   yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒回收，三路大型落雷 80 雷伤',
   itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
-  raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
+  raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力，首次满层缩短 20 秒部署冷却。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
   kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
 }
 function cardRole(h){
@@ -332,7 +332,7 @@ function buildCards(){
     b.dataset.element=heroElement(k)
     const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
     const role=keys.length<=3?'<i>'+summary+'</i>':''
-    const tag=h.tags?.includes('终结技')?'<b class="cardTag">终结技</b>':''
+    const tag=h.recast?'<b class="cardTag" hidden>归来</b>':h.tags?.includes('终结技')?'<b class="cardTag">终结技</b>':''
     b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small>'+tag+'<em></em>'
     b.title=h.name+' · '+summary+' · '+h.cooldown+' 秒冷却'
     bindCardInteractions(b,k)
@@ -390,8 +390,8 @@ function reactionTable(){
 function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
-    '<p><b>终结技标签</b>　带有「终结技」标签的角色（雷电影、阿蕾奇诺）在场时，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
-    '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特蓄力可吸收最多 3 枚缩短 2 秒并回血 20%。阿蕾奇诺拒接治疗并持有生命之契，离场释放 13 格厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
+    '<p><b>终结技标签</b>　带有「终结技」标签的角色（钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
+    '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特每次蓄力最多吸收 3 枚，每枚缩短 2 秒并回血 20%。再次部署时原地释放「潮水啊，我已归来！」，攻击周围 3×3 敌人并召唤 6 枚源水之滴。阿蕾奇诺拒接治疗并持有生命之契，离场释放 13 格厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
     '<p><b>超导</b>　冰雷相遇，目标和周围一格内的敌人受到的护甲伤害提高 10%，持续到破甲，不叠加。</p>',
     '<p><b>扩散</b>　1 单位风消耗 0.5 单位火、水、雷或冰，目标额外受到 20 伤害。周围一格内的其他敌人受到 20 点对应元素伤害并附着 1 单位，可继续触发反应。</p>',
@@ -409,7 +409,7 @@ function rulePages(){
   const guardian=Rules.guardians[editingTeam?guardChoice:game.guardian]
   const slots=Math.min(game.pool.length,stage.teamSize)
   const basics=tactics+'<p>先选角色，再点战场空格部署。开战 '+stage.firstWaveDelay+' 秒后出现第一波敌人。敌人越过左边界 1 格扣 1 点生命，漏掉 '+stage.lives+' 只即失败。移除角色不返还原石。</p>'+
-    '<p>常驻攻击角色（甘雨除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
+    '<p>常驻攻击角色（甘雨、纳西妲除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
     '<p>首波逐只入场，间隔至少 '+(stage.pacing.setupGap??stage.pacing.cycle)+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
     (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+(stage.pacing.rushLaneGap??stage.pacing.cycle)+' 秒。</p>':'')+
     '<p>每 '+stage.incomePeriod+' 秒获得 '+stage.income+' 原石，后续每波补给 '+stage.waveBonus+' 原石。</p>'+
@@ -423,7 +423,7 @@ function rulePages(){
     '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
   const shields='<p><b>物理护盾</b>　棍棒、岩盾与暴徒木盾按伤害点数抵挡，溢出部分扣生命。超导增伤只作用于物理护盾。</p>'+
-    '<p><b>元素护盾</b>　雷锤、冰胖走完一格后各开一次 '+enemies.hammer.ward.amount+' 单位护盾。开盾时清除附着，盾量不衰减。按反应消耗比例削盾，破盾这一击也不伤本体。</p>'+
+    '<p><b>元素护盾</b>　雷锤、冰胖走完一格后各开一次 '+enemies.hammer.ward.amount+' 单位护盾。开盾时清除附着，盾量不衰减。按反应消耗比例削盾，破盾这一击也不伤本体。钟离的天星可直接伤害本体，元素盾量不变。</p>'+
     '<p><b>雷盾</b>　1 单位火、水、冰或草削去 1 单位雷盾。</p>'+
     '<p><b>冰盾</b>　1 单位火削去 2 单位冰盾，1 单位雷或水削去 1 单位冰盾。</p>'+
     '<p><b>风与岩</b>　1 单位风或岩削去 0.5 单位雷盾或冰盾。零附着、同元素和不发生反应的攻击无效。削盾本身不追加反应伤害。</p>'
@@ -772,7 +772,8 @@ field.onclick=e=>{
     const u=game.at(p.row,p.col)
     if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
       pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
-      say(u.kind==='raiden'&&game.state==='running'?'再次点击雷电影：触发无想一刀并退场':u.kind==='arlecchino'&&game.state==='running'?'再次点击阿蕾奇诺：触发如月长存并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
+      const finisher=game.state==='running'&&{zhongli:'天动万象',nahida:'所闻遍计',raiden:'无想一刀',arlecchino:'如月长存'}[u.kind]
+      say(finisher?'再次点击'+heroes[u.kind].name+'：触发'+finisher+'并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
       return
     }
     pendingRemove=null
@@ -865,14 +866,19 @@ function update(){
     if(b.getAttribute('aria-pressed')!==String(k===selected))b.setAttribute('aria-pressed',k===selected)
     const isFin=!!heroes[k].tags?.includes('终结技')
     const onField=game.units.some(u=>u.kind===k)
-    const redeployReady=isFin&&onField&&remain<=1e-8
+    const recast=heroes[k].recast
+    const redeployReady=!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
     if(tagEl){
-      const label=redeployReady?'移位':'终结技'
+      if(recast&&tagEl.hidden===onField){
+        tagEl.hidden=!onField
+        b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
+      }
+      const label=recast?'归来':redeployReady?'移位':'终结技'
       if(tagEl.textContent!==label)tagEl.textContent=label
     }
-    const full=!isFin && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
+    const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''
     if(text!==b.lastChild.textContent)b.lastChild.textContent=text
     b.lastChild.style.background=remain?'linear-gradient(0deg,#0d1e31c9 '+remain/heroes[k].cooldown*100+'%,transparent 0)':''

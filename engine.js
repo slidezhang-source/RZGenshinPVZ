@@ -30,6 +30,13 @@
   }
   function resolve(target,hit,now=0){
     const {element,amount=0}=hit
+    // Commit every part of the impact before break/hit listeners see the target.
+    if(hit.type==='meteor'){
+      target.armor=target.armorBonus=0
+      target.hp-=hit.damage
+      target.stoneUntil=Math.max(target.stoneUntil||0,now+hit.stone)
+      return {damage:hit.damage,aura:target.aura,reaction:null,extraReaction:null}
+    }
     // Wards spend elemental units only. Even the breaking hit is fully blocked.
     if(target.ward>0){
       const shield=enemies[target.kind].ward.element
@@ -164,20 +171,9 @@
     },
     meteor(g,u,h){
       if(g.time+epsilon<u.next)return
-      const center={row:u.row,x:u.x}
-      g.emit('meteor',u,center)
-      for(const m of g.area(center)){
-        if(!iz.canHit(m,h)||(enemies[m.kind].air&&!g.entered(m)))continue
-        if((m.kind==='rock'||m.kind==='stretchStone')&&m.armor){
-          m.armor=0
-          g.breakArmor(m)
-        }
-        m.stoneUntil=g.time+h.stone
-        g.hit(m,h)
-      }
-      u.hp=0
+      u.next=Infinity
       for(let row=0;row<g.stage.rows;row++){
-        const front=g.units.filter(a=>a.row===row&&a.hp>0&&a.kind!==u.kind)
+        const front=g.units.filter(a=>a.row===row&&a.hp>0)
           .sort((a,b)=>b.col-a.col)[0]
         if(front){
           front.jade=h.jade
@@ -343,6 +339,24 @@
       if(h.type==='flame')actions.flame(this,unit,h)
     }
     burst(u){return iz.burst(this,u)}
+    reduceCooldown(kind,seconds){
+      if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
+    }
+    exitSkill(u){
+      if(this.state!=='running'||u.bursted||!['zhongli','nahida'].includes(u.kind))return false
+      u.bursted=true
+      const h=heroes[u.kind]
+      if(u.kind==='nahida'){
+        sm.markAll(this,u,h)
+        return true
+      }
+      const center={row:u.row,x:u.x}
+      this.delayed.push({meteor:center,next:this.time+h.impactDelay,interval:0,remaining:1,apply:()=>{
+        this.emit('meteor',u,center)
+        for(const m of this.area(center))if(this.entered(m))this.hit(m,h)
+      }})
+      return true
+    }
     touchCores(element,contains){sm.touch(this,element,contains)}
     at(row,col){return this.units.find(u=>u.col===col&&u.row===row)}
     available(kind){
@@ -350,7 +364,7 @@
       const isFin=!!h?.tags?.includes('终结技')
       if(!this.pool.includes(kind))return '本关未开放此角色'
       if(!this.team?.includes(kind))return '本局未选择此角色'
-      if(!isFin && h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
+      if(!isFin && !h.recast && h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
       if(this.cool[kind]>this.time+epsilon)return '部署冷却中'
       if(h.price>this.money)return '原石不足'
     }
@@ -364,7 +378,7 @@
         iz.detach(u)
         this.units.splice(this.units.indexOf(u),1)
         sm.buffs(this)
-        if(ft.onRemove(this,u))return
+        if(this.exitSkill(u)||ft.onRemove(this,u))return
         this.emit('removed',u)
         return
       }
@@ -372,12 +386,16 @@
       const isFin=!!h?.tags?.includes('终结技')
       const error=this.available(kind)
       if(error)return error
-      const existing=isFin?this.units.find(a=>a.kind===kind):null
+      const existing=(isFin||h.recast)?this.units.find(a=>a.kind===kind&&a.hp>0):null
       if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
       this.money-=h.price
-      if(this.state==='running'||h.type==='meteor'||h.once||h.sumeru)this.cool[kind]=this.time+h.cooldown
+      if(this.state==='running'||isFin||h.recast||h.once||h.sumeru)this.cool[kind]=this.time+h.cooldown
+      if(existing&&h.recast){
+        ft.returningTide(this,existing,h)
+        return
+      }
       if(existing){
         existing.hp=0
         iz.detach(existing)
@@ -480,7 +498,7 @@
         u.hp=0;iz.detach(u)
         sm.buffs(this)
         if(u.kind==='candace')sm.wave(this,u)
-        if(!ft.onHeroDeath(this,u))this.emit('fallen',u)
+        if(!this.exitSkill(u)&&!ft.onHeroDeath(this,u))this.emit('fallen',u)
       }
       else{
         ft.onHeroDamaged(this,u,hpLoss)
@@ -505,6 +523,7 @@
     }
     // The anticipation pose and the combat step must agree on eligible targets.
     inRange(m,u,h){
+      if(h.type==='mark')return !m.dead&&this.entered(m)&&iz.canHit(m,h)
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
       return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range
@@ -579,10 +598,12 @@
     hit(m,h,ranged=isRanged(h)){
       const e=enemies[m.kind]
       if(m.dead||!iz.canHit(m,h)||((ranged||e.air)&&!this.entered(m)))return
-      h=sm.direct(this,m,h)
-      if(e.island||this.mobs.some(s=>s.links?.includes(m))){
-        h=iz.modified(this,m,h)
-        if(!h||m.dead)return
+      if(h.type!=='meteor'){
+        h=sm.direct(this,m,h)
+        if(e.island||this.mobs.some(s=>s.links?.includes(m))){
+          h=iz.modified(this,m,h)
+          if(!h||m.dead)return
+        }
       }
       // Sweeps and projectiles test their own footprint once. A point strike
       // only touches cores in the one-cell impact zone, even on a ward.

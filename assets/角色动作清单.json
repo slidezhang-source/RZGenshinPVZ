@@ -7122,7 +7122,7 @@
       "code": "5-1-测试"
     },
     {
-      "code": "5-1-测试",
+      "code": "5-9",
       "frames": [
         {
           "file": "那维莱特/那维莱特_待机.png",
@@ -7168,6 +7168,51 @@
           "footOffset": 45,
           "pivot": 0.5,
           "holdSeconds": 0.26
+        },
+        {
+          "order": 4,
+          "action": "敛目",
+          "file": "那维莱特/那维莱特_敛目.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.22
+        },
+        {
+          "order": 5,
+          "action": "启眸",
+          "file": "那维莱特/那维莱特_启眸.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.23
+        },
+        {
+          "order": 6,
+          "action": "归潮",
+          "file": "那维莱特/那维莱特_归潮.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.85
         }
       ],
       "name": "那维莱特",

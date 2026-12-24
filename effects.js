@@ -538,8 +538,8 @@ function meteor(t){
     }
     ctx.restore()
   }
-  if(t<.17)return
-  const impact=(t-.17)/.83
+  if(t<.2)return
+  const impact=(t-.2)/.8
   const r=180*ease(impact*1.6)
   arc(0,10,r,r*.67,0,tau,'#ffb022be',12*(1-impact))
   arc(0,10,r,r*.67,0,tau,'#fff7b1',3*(1-impact))
@@ -885,10 +885,9 @@ function reactionBurst(data,t){
 }
 
 function paintGroundEffects(g){
-  for(const u of g.units){
-    const h=heroes[u.kind]
-    if(h.type!=='meteor')continue
-    const t=clamp(1-(u.next-g.time)/h.first)
+  for(const {meteor:u,next} of g.delayed){
+    if(!u)continue
+    const t=clamp(1-(next-g.time)/heroes.zhongli.impactDelay)
     const r=ch*1.5
     ctx.save()
     ctx.beginPath()
@@ -1297,7 +1296,7 @@ function paintEffects(){
         break
       case 'meteor':
         ctx.translate(X(data.x)-x,0)
-        meteor(t)
+        meteor(.2+.8*t)
         lastPose(f,BattlePoses.special(type,t))
         break
       case 'phoenix':
