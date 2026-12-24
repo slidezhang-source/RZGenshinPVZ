@@ -111,7 +111,7 @@ test('双附着独立衰减，开盾清除两种附着，连续反应计数两�
   for(let i=0;i<60;i++)g.tick(1/60)
   assert.ok(a.aura==='grass'&&Math.abs(a.stacks-.8)<1e-8&&!a.grassStacks)
   assert.ok(b.aura==='ice'&&Math.abs(b.stacks-.8)<1e-8&&!b.grassStacks)
-  assert.deepEqual([c.ward,...pools(c)],[8,null,0,0])
+  assert.deepEqual([c.ward,...pools(c)],[4,null,0,0])
   const d=spawn('scout',1,1)
   g.hit(d,heroes.ember)
   assert.deepEqual([g.reactionCount,g.melts,...pools(d)],[2,1,'grass',.5,0])

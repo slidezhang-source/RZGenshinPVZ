@@ -11,15 +11,17 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
   await page.context().setOffline(true)
   await page.goto('file://'+process.cwd()+'/风起地.html')
+  await require('./tests/fontaine-browser.cjs')(page)
   // Check the real offline sheets, including alpha, empty cels and stale crops.
-  const artwork=await page.evaluate(async()=>{
+  const {roster}=require('./assets/角色动作清单.json')
+  const artwork=await page.evaluate(async formats=>{
     const {sheets,width,height}=poseAtlas
     const canvas=document.createElement('canvas')
     canvas.width=width;canvas.height=height
     const c=canvas.getContext('2d',{willReadFrequently:true})
     const result={}
     for(const [id,sheet] of Object.entries(sheets)){
-      if(!sheet.src.startsWith('data:image/webp;base64,'))throw Error('未内嵌动作图集 '+id)
+      if(!sheet.src.startsWith('data:image/'+formats[id]+';base64,'))throw Error('未内嵌动作图集 '+id)
       const img=battleImage(id)
       await img.decode()
       for(const [action,[x,y]] of Object.entries(sheet.frames)){
@@ -31,9 +33,42 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       result[id]=Object.keys(sheet.frames)
     }
     return result
-  })
-  const {roster}=require('./assets/角色动作清单.json')
+  },Object.fromEntries(roster.map(m=>[m.id,m.ext||'webp'])))
   assert.deepEqual(artwork,Object.fromEntries(roster.map(m=>[m.id,m.frames.map(f=>f.action)])))
+  const salonPoses=await page.evaluate(async()=>{
+    const img=islandSheets.salon
+    if(!img.src.startsWith('data:image/png;base64,'))throw Error('未内嵌沙龙成员')
+    await img.decode()
+    const original=ctx.drawImage,seen=new Set()
+    ctx.drawImage=function(image,...rect){
+      if(image===img){
+        const [x,y,w,h]=rect
+        if(x+w>img.naturalWidth||y+h>img.naturalHeight)throw Error('沙龙成员裁切越界')
+        seen.add(x+','+y)
+      }
+      original.call(this,image,...rect)
+    }
+    try{
+      const level=Rules.levels.find(l=>l.code==='5-3')
+      for(const rng of [.1,.5,.9]){
+        const g=new Engine.Game(()=>{},()=>rng,level)
+        g.chooseTeam(level.recommended,null)
+        g.place('furina',2,2)
+        g.start()
+        Object.assign(g.spawn(2,'scout'),{x:6,speed:0,hp:5000})
+        for(let n=0;n<840;n++){
+          g.tick(1/60)
+          if(n%4===0)FontaineFX.draw(g)
+          if(n===599||n===839){
+            if(g.salons.length!==3||new Set(g.salons.map(s=>s.def.id)).size!==3)
+              throw Error('未能维持三位不同沙龙成员')
+          }
+        }
+      }
+      return seen.size
+    }finally{ctx.drawImage=original}
+  })
+  assert.equal(salonPoses,9,'沙龙成员的待机、蓄力与出手动作')
   const shown=await page.evaluate(require('./tests/battleposes.cjs'))
   const expected=roster.flatMap(m=>m.frames.map(f=>m.id+'/'+f.action))
   assert.deepEqual(expected.filter(name=>!shown.includes(name)),[],'Unseen poses')
@@ -107,7 +142,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.getByText('第3章 · 稻妻',{exact:true}).click()
   assert.deepEqual(await levelNames(),['托马','宵宫','神里绫华','神里绫人','八重神子','荒泷一斗','九条裟罗（守护）','雷电影','珊瑚宫心海'])
   await page.getByText('第4章 · 须弥',{exact:true}).click()
-  const sumeruNames=['提纳里','妮露','纳西妲','流浪者','赛诺（守护）','珐露珊','艾尔海森','坎蒂丝','迪希雅']
+  const sumeruNames=['提纳里','妮露','纳西妲','流浪者','赛诺（守护）','珐露珊','艾尔海森','多莉','迪希雅']
   assert.deepEqual(await levelNames(),sumeruNames)
   assert.equal(await page.locator('.choice').filter({hasText:'雨林'}).count(),4)
   assert.equal(await page.locator('.choice').filter({hasText:'沙漠'}).count(),5)
@@ -263,7 +298,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.reload()
   await choose()
   await page.click('#codex')
-  for(const [i,count] of [9,9,9,9,9,8,7,7,4,5].entries()){
+  for(const [i,count] of [9,9,9,9,9,9,8,7,7,4,5,8,7].entries()){
     await page.locator('.tabs button').nth(i).click()
     const entries=page.locator('.entries button')
     assert.equal(await entries.count(),count)
@@ -336,7 +371,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     })
     await page.addScriptTag({content:play.toString()})
     const result=await page.evaluate(plan=>{
-      if(['inazuma','sumeru'].includes(stage.region)){
+      if(['inazuma','sumeru','fontaine'].includes(stage.region)){
         const tick=game.tick.bind(game)
         const drawn=new Set()
         game.tick=dt=>{
@@ -363,7 +398,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     if(i===23)assert.match(await page.textContent('.reward'),/已解锁 · 九条裟罗（守护）/)
     if(i===26)assert.match(await page.textContent('.reward'),/已解锁 · 提纳里/)
     if(i>=27&&i<35)assert.ok((await page.textContent('.reward')).includes('已解锁 · '+sumeruNames[i-26]),level.code)
-    if(i===35)assert.match(await page.textContent('.reward'),/全部关卡通关/)
+    if(i===35)assert.match(await page.textContent('.reward'),/已解锁 · 夏洛蒂/)
+    if(i===levels.length-1)assert.match(await page.textContent('.reward'),/全部关卡通关/)
     if(i===13)assert.match(await page.textContent('.reward'),/已解锁 · 魈（守护）/)
     if(i===14)assert.match(await page.textContent('.reward'),/已解锁 · 胡桃/)
     if(i===0){
@@ -374,7 +410,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }else if(i<levels.length-1)await page.getByText('进入下一关',{exact:true}).click()
   }
   await page.getByText('再来一局',{exact:true}).click()
-  assert.equal(await page.evaluate(()=>stage.code),'4-9')
+  assert.equal(await page.evaluate(()=>stage.code),'5-9')
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','noelle','xingqiu','ganyu','keqing'])
   await page.click('#codex')
@@ -859,7 +895,12 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.setViewportSize({width:1536,height:864})
   await page.evaluate(()=>reset(35))
   await page.click('#guardianCyno')
-  await choose(['wanderer','faruzan','tighnari','nahida','alhaitham','candace','gold','ember'])
+  await choose(['wanderer','faruzan','tighnari','nahida','alhaitham','dori','gold','ember'])
+  const doriCard=await page.getAttribute('[data-kind=dori]','title')
+  assert.match(doriCard,/神灯百货.*12 秒冷却/)
+  const doriSkill=await page.evaluate(()=>skill(heroes.dori))
+  assert.match(doriSkill,/12 秒.*25、50 或 75 原石/)
+  assert.doesNotMatch(doriCard+doriSkill,/紧张|战局|概率/)
   assert.match(await page.getAttribute('[data-kind=nahida]','title'),/30 秒冷却/)
   for(const [key,id] of [['7','gold'],['8','ember']]){
     await page.keyboard.press(key)
@@ -869,7 +910,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.evaluate(async()=>{
     await Promise.all([...keys,'cyno'].map(id=>battleImage(id).decode()))
     game.money=1600
-    for(const [k,r,c] of [['wanderer',0,1],['faruzan',1,1],['tighnari',2,1],['nahida',3,2],['alhaitham',2,5],['candace',3,3]]){
+    for(const [k,r,c] of [['wanderer',0,1],['faruzan',1,1],['tighnari',2,1],['nahida',3,2],['alhaitham',2,5],['dori',3,3]]){
       const err=game.place(k,r,c)
       if(err)throw Error(err)
     }
@@ -911,7 +952,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   }
   await page.evaluate(async()=>{
     reset(35)
-    keys=['nilou','tighnari','faruzan','wanderer','candace','baizhu','gold','ember']
+    keys=['nilou','tighnari','faruzan','wanderer','dori','baizhu','gold','ember']
     if(game.chooseTeam(keys,'xiao'))throw Error('Nilou team')
     editingTeam=false
     buildCards()
@@ -940,9 +981,11 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   }
   await page.setViewportSize({width:844,height:390})
   await page.goto('file://'+process.cwd()+'/风起地-角色汇总.html#sumeru')
-  const sumeruOrder=levels.slice(27).map(l=>[l.unlock,l.code])
-  assert.deepEqual(await page.locator('#sumeru tr[data-id]:visible').evaluateAll(rows=>rows.map(r=>[r.dataset.id,r.dataset.stage])),sumeruOrder)
-  await page.locator('#sumeru tbody button').first().click()
+  const sumeruOrder=levels.filter(l=>l.region==='sumeru').map(l=>[l.unlock,l.code])
+  assert.deepEqual(await page.locator('#sumeru tr[data-id]:not([data-kind=留档]):visible').evaluateAll(rows=>rows.map(r=>[r.dataset.id,r.dataset.stage])),sumeruOrder)
+  assert.match(await page.locator('#sumeru tr[data-id=candace]').textContent(),/留档/)
+  await page.locator('#sumeru tr[data-id=dori] button').click()
+  assert.match(await page.textContent('#sheetBody'),/战局紧张度.*产出概率/s)
   assert.equal(await page.locator('.trio figure:visible').count(),3)
   await page.keyboard.press('Escape')
   for(const scene of ['forest','desert']){
@@ -961,13 +1004,15 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.click('#beastViews [data-mode=links]')
   assert.equal(await page.locator('th button[data-mon]').count(),16)
   await page.goto('file://'+process.cwd()+'/须弥角色设计/须弥战斗图鉴.html')
-  assert.deepEqual(await page.locator('.picks .pick').allTextContents(),sumeruNames.map(s=>s.replace('（守护）','')))
-  for(const [i,name] of sumeruNames.entries()){
+  // The original chapter design archive retains Candace.
+  const originalNames=sumeruNames.map(s=>s==='多莉'?'坎蒂丝':s)
+  assert.deepEqual(await page.locator('.picks .pick').allTextContents(),originalNames.map(s=>s.replace('（守护）','')))
+  for(const [i,name] of originalNames.entries()){
     await page.locator('.picks .pick').nth(i).click()
     assert.equal(await page.textContent('.intro h1'),name.replace('（守护）',''))
     assert.ok((await page.textContent('.intro .tag')).includes(sumeruOrder[i][1]))
   }
   assert.deepEqual(errors,[])
-  console.log('All four chapters, 36 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
+  console.log('All five chapters, 45 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
  }finally{await browser.close()}
 })()

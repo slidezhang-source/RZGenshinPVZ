@@ -2,6 +2,7 @@
   const {heroes,guardians,enemies,revenge,auraCooldown,auraElements,stage,reactions,breachX}=typeof module!=='undefined'?require('./rules.js'):root.Rules
   const iz=typeof module!=='undefined'?require('./islandbattle.js'):root.IslandBattle
   const sm=typeof module!=='undefined'?require('./sumerubattle.js'):root.SumeruBattle
+  const ft=typeof module!=='undefined'?require('./fontainebattle.js'):root.FontaineBattle
   const epsilon=1e-8
   function auraTimers(){
     return Object.fromEntries(auraElements.map(k=>[k,-Infinity]))
@@ -39,6 +40,13 @@
       if(target.ward<epsilon)target.ward=0
       return {damage:0,shield,spent:before-target.ward,broken:!target.ward}
     }
+    const selfAura=enemies[target.kind]?.selfAura
+    if(selfAura){
+      target.aura=selfAura
+      target.stacks=stage.cap
+      target.grassStacks=0
+      if(element===selfAura)return {damage:0,immune:true,aura:selfAura,reaction:null,extraReaction:null}
+    }
     const aura=target.aura
     let reaction=null,extraReaction=null
     if(element && amount>0){
@@ -48,41 +56,44 @@
       const pair=reactions[element]?.[aura]
       reaction=thaw?reactions.fire.ice:pair??null
       if(thaw)target.frozenUntil=0
-      const persistent=element!=='wind'&&element!=='geo'
-      const attachable=persistent&&canAttach(target,element,now,hit)
-      if((aura==='ice'||aura==='grass')&&(element==='ice'||element==='grass')){
-        if(attachable){
-          const ice=aura==='ice'?target.stacks:0
-          const grass=aura==='grass'?target.stacks:target.grassStacks||0
-          setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
-          markAttached(target,element,now)
-        }
-      }else if(pair&&target.grassStacks){
-        const ice=target.stacks-amount*pair.consume
-        const surplus=-ice/pair.consume
-        const grassRule=reactions[element].grass
-        if(surplus>epsilon&&grassRule){
-          extraReaction=grassRule
-          const grass=target.grassStacks-surplus*grassRule.consume
-          if(grass<0){
+      // A permanent aura still triggers the reaction, but never spends or replaces its gauge.
+      if(!selfAura){
+        const persistent=element!=='wind'&&element!=='geo'
+        const attachable=persistent&&canAttach(target,element,now,hit)
+        if((aura==='ice'||aura==='grass')&&(element==='ice'||element==='grass')){
+          if(attachable){
+            const ice=aura==='ice'?target.stacks:0
+            const grass=aura==='grass'?target.stacks:target.grassStacks||0
+            setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
+            markAttached(target,element,now)
+          }
+        }else if(pair&&target.grassStacks){
+          const ice=target.stacks-amount*pair.consume
+          const surplus=-ice/pair.consume
+          const grassRule=reactions[element].grass
+          if(surplus>epsilon&&grassRule){
+            extraReaction=grassRule
+            const grass=target.grassStacks-surplus*grassRule.consume
+            if(grass<0){
+              if(attachable){
+                setAura(target,element,-grass/grassRule.consume)
+                markAttached(target,element,now)
+              }else setAura(target,null,0)
+            }else setAura(target,'grass',grass)
+          }else setIceGrass(target,ice,target.grassStacks)
+        }else if(pair){
+          const remaining=target.stacks-amount*pair.consume
+          const carry=pair.effect==='overload'||element==='water'||aura==='water'||element==='grass'||aura==='grass'
+          if(remaining<0&&persistent&&carry){
             if(attachable){
-              setAura(target,element,-grass/grassRule.consume)
+              setAura(target,element,-remaining/pair.consume)
               markAttached(target,element,now)
             }else setAura(target,null,0)
-          }else setAura(target,'grass',grass)
-        }else setIceGrass(target,ice,target.grassStacks)
-      }else if(pair){
-        const remaining=target.stacks-amount*pair.consume
-        const carry=pair.effect==='overload'||element==='water'||aura==='water'||element==='grass'||aura==='grass'
-        if(remaining<0&&persistent&&carry){
-          if(attachable){
-            setAura(target,element,-remaining/pair.consume)
-            markAttached(target,element,now)
-          }else setAura(target,null,0)
-        }else setAura(target,aura,remaining)
-      }else if(!thaw&&attachable&&(!aura||aura===element)){
-        setAura(target,element,amount+(aura===element?target.stacks:0))
-        markAttached(target,element,now)
+          }else setAura(target,aura,remaining)
+        }else if(!thaw&&attachable&&(!aura||aura===element)){
+          setAura(target,element,amount+(aura===element?target.stacks:0))
+          markAttached(target,element,now)
+        }
       }
     }
     if(reaction?.effect==='freeze'){
@@ -108,7 +119,7 @@
     return {damage:absorbed+direct,reaction,extraReaction,aura}
   }
   function isRanged(h){
-    return h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'
+    return h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'||h.type==='bubble'||h.type==='judge'
   }
   // Count both previous hits and pending flights when distributing a volley.
   function craneTarget(mobs,from,volley){
@@ -125,16 +136,17 @@
   }
   function healWeakest(g,u,lane,amount){
     const ratio=a=>a.hp/(a.maxHp??heroes[a.kind].hp)
-    const injured=lane.filter(a=>a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
+    const injured=lane.filter(a=>a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
     const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
     if(!target)return false
     const restored=Math.min(amount,(target.maxHp??heroes[target.kind].hp)-target.hp)
     target.hp+=restored
+    if(restored>epsilon)ft.onHeroHpChange(g,target,restored)
     g.emit('heal',target,{restored,shield:0,source:u})
     return true
   }
   const actions={
-    ...iz.actions,...sm.actions,
+    ...iz.actions,...sm.actions,...ft.actions,
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
       const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
@@ -200,7 +212,7 @@
     mint(g,u,h){
       if(g.time+epsilon<u.next)return
       const canDouble=h.doubleChance&&(!h.bonusRegion||g.stage.region===h.bonusRegion)
-      let amount=canDouble&&g.rng()<h.doubleChance?h.yield*2:h.yield
+      let amount=h.fortune?sm.lampIncome(g,h):canDouble&&g.rng()<h.doubleChance?h.yield*2:h.yield
       if(u.bud?.until>g.time&&!u.bud.source.dead)amount=Math.max(0,amount-enemies.dendro.drain)
       u.bud=null
       g.money+=amount
@@ -227,7 +239,8 @@
       }
       const double=windBlade&&u.step===3
       const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale:1+(u.windBuff||0)})
+      const scale=u.kind==='lyney'?ft.lyneyShot(g,u,h):(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
@@ -269,7 +282,7 @@
       for(let i=0;i<u.stored;i++){
         const m=craneTarget(targets,u,volley)
         picked.push(m)
-        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:1+(u.windBuff||0),target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
+        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
       }
       // A full bank pauses generation. Partial banks keep their current progress.
       if(u.stored===h.capacity)u.next=g.time+h.period
@@ -298,6 +311,7 @@
       this.units=[];this.mobs=[];this.arrows=[];this.cranes=[];this.cool={}
       this.vortices=[];this.snow=[];this.fires=[]
       this.cores=[];this.flights=[];this.delayed=[];this.signals=[];this.sand={}
+      ft.init(this)
       this.pool=level.roster.slice()
       this.team=this.pool.length<=level.teamSize?this.pool.slice():null
       this.setGuardian(level.guardians[0]??null)
@@ -325,6 +339,7 @@
       if(h.type==='crane')unit.stored=0
       this.units.push(unit)
       sm.buffs(this)
+      ft.onAdd(this,unit)
       if(h.type==='flame')actions.flame(this,unit,h)
     }
     burst(u){return iz.burst(this,u)}
@@ -332,9 +347,10 @@
     at(row,col){return this.units.find(u=>u.col===col&&u.row===row)}
     available(kind){
       const h=heroes[kind]
+      const isFin=!!h?.tags?.includes('终结技')
       if(!this.pool.includes(kind))return '本关未开放此角色'
       if(!this.team?.includes(kind))return '本局未选择此角色'
-      if(h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
+      if(!isFin && h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
       if(this.cool[kind]>this.time+epsilon)return '部署冷却中'
       if(h.price>this.money)return '原石不足'
     }
@@ -348,17 +364,26 @@
         iz.detach(u)
         this.units.splice(this.units.indexOf(u),1)
         sm.buffs(this)
+        if(ft.onRemove(this,u))return
         this.emit('removed',u)
         return
       }
       const h=heroes[kind]
+      const isFin=!!h?.tags?.includes('终结技')
       const error=this.available(kind)
       if(error)return error
-      if(u)return '此处已有角色'
+      const existing=isFin?this.units.find(a=>a.kind===kind):null
+      if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
       this.money-=h.price
       if(this.state==='running'||h.type==='meteor'||h.once||h.sumeru)this.cool[kind]=this.time+h.cooldown
+      if(existing){
+        existing.hp=0
+        iz.detach(existing)
+        this.units.splice(this.units.indexOf(existing),1)
+        sm.buffs(this)
+      }
       this.add(kind,row,col)
       this.emit('deploy',this.units.at(-1))
     }
@@ -433,7 +458,8 @@
       const e=enemies[kind], [lo,hi]=e.secondsPerCell
       if(e.summonedBy && (!source||source.dead||source.kind!==e.summonedBy))return
       const x=source?source.x+enemies[source.kind].summon.behind:this.stage.cols+.5
-      const m={id:++this.id,kind,row,x,hp:e.hp,armor:e.armor,stacks:0,aura:null,grassStacks:0,
+      const m={id:++this.id,kind,row,x,hp:e.hp,armor:e.armor,
+        stacks:e.selfAura?stage.cap:0,aura:e.selfAura??null,grassStacks:0,
         auraUntil:auraTimers(),
         speed:(e.pace??1)/(lo+(hi-lo)*this.rng()),biting:false,heldUntil:0,
         walked:0,ward:0,actionIn:e.summon?.period??e.rifle?.period}
@@ -446,14 +472,20 @@
       damage=iz.absorb(this,u,damage)
       const jade=Math.min(u.jade,damage)
       u.jade-=jade
+      const hpLoss=Math.min(u.hp,Math.max(0,damage-jade))
       u.hp-=damage-jade
+      if(hpLoss>epsilon)ft.onHeroHpChange(this,u,-hpLoss)
       if(u.hp<epsilon){
         if(iz.burst(this,u))return
-        u.hp=0;iz.detach(u);this.emit('fallen',u)
+        u.hp=0;iz.detach(u)
         sm.buffs(this)
         if(u.kind==='candace')sm.wave(this,u)
+        if(!ft.onHeroDeath(this,u))this.emit('fallen',u)
       }
-      else if(!continuous)this.emit('hurt',u)
+      else{
+        ft.onHeroDamaged(this,u,hpLoss)
+        if(!continuous)this.emit('hurt',u)
+      }
     }
     shootRifle(m,rifle){
       m.actionIn=rifle.period
@@ -474,18 +506,20 @@
     // The anticipation pose and the combat step must agree on eligible targets.
     inRange(m,u,h){
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
+      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range
     }
     advanceEnemy(m,dt){
-      const {rifle,ward,dps,island,air}=enemies[m.kind]
+      const {rifle,ward,dps,island,air,fontaine}=enemies[m.kind]
       // A defender in the last column must not pin an enemy outside the board.
       const defender=!air&&this.entered(m)&&this.units.find(u=>u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=.63)
       if(enemies[m.kind].sumeru&&sm.advance(this,m,dt))return
+      if(fontaine&&ft.advanceEnemy(this,m,dt))return
+      const drive=m.overclockUntil>this.time?enemies.clockAmp.boost:1
       if(island&&iz.advance(this,m,dt,defender))return
       m.biting=!!defender&&!rifle
       if(m.biting){
-        this.damageHero(defender,(dps+(island&&m.enraged?revenge.bonus:0))*dt,true)
+        this.damageHero(defender,(dps*drive+(island&&m.enraged?revenge.bonus:0))*dt,true)
         return
       }
       if(rifle){
@@ -499,12 +533,12 @@
       // Count only voluntary walking, never pull or knockback displacement.
       const before=m.walked
       if(m.rootUntil>this.time)return
-      const distance=before+dt*m.speed*Math.max(m.hasteUntil>this.time?enemies.anemo.boost:1,
+      const distance=before+dt*m.speed*Math.max(drive,m.sprintUntil>this.time?enemies.recordHound.boost:1,m.hasteUntil>this.time?enemies.anemo.boost:1,
         m.galeUntil>this.time?enemies.sporeGale.boost:1,m.huntUntil>this.time?enemies.boneFang.boost:1)
       m.walked=rifle&&distance+epsilon>=rifle.steps?rifle.steps:distance
       const oldX=m.x
       m.x-=m.walked-before
-      if((island||enemies[m.kind].sumeru)&&oldX>this.stage.cols)m.walked=before+Math.max(0,this.stage.cols-m.x)
+      if((island||fontaine||enemies[m.kind].sumeru)&&oldX>this.stage.cols)m.walked=before+Math.max(0,this.stage.cols-m.x)
       if(rifle&&m.walked===rifle.steps)m.x=Math.round(m.x*1e9)/1e9
       if(rifle&&Math.floor(m.walked+epsilon)>Math.floor(before+epsilon)){
         m.stationary=m.walked===rifle.steps
@@ -537,6 +571,7 @@
         m.speed*=e.rage/e.pace
         m.enraged=true
       }
+      if(e.fontaine)ft.breakArmor(this,m)
       if(e.sumeru)sm.breakArmor(this,m)
       iz.breakArmor(this,m)
       this.emit('break',m,impact)
@@ -586,6 +621,7 @@
           if(target.armor>0)target.armorBonus=reaction.bonus
         }
       }else if(reaction.effect==='overload'){
+        ft.onOverload(this)
         for(const target of nearby)this.hit(target,secondary,ranged)
       }else if(reaction.effect==='swirl'){
         // Only neighbors receive a new unit. Never reapply it to the source.
@@ -632,6 +668,7 @@
       guard.remaining--
       guard.readyAt=this.time+(rule.cooldown??0)
       if(this.guardian==='cyno')return sm.claws(this,row)
+      if(this.guardian==='clorinde')return ft.clorindeGuard(this,row)
       sm.touch(this,rule.element,p=>p.x>=breachX&&p.x<=rule.range&&Math.abs(p.row-row)<=(this.guardian==='sara'?1:0))
       const origin={row,x:breachX,kind:this.guardian}
       if(this.guardian==='xiao'){
@@ -738,6 +775,7 @@
             return dot.left>0
           })
         }
+        if(enemies[m.kind].selfAura)continue
         if(m.grassStacks)setIceGrass(m,m.stacks-level.decay*dt,m.grassStacks-level.decay*dt)
         else if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
@@ -749,10 +787,11 @@
         if(u.hp<=0)continue
         const targets=this.mobs.filter(m=>this.inRange(m,u,h))
         const attack=u.windBuff&&u.kind==='jean'?{...h,damage:h.damage*(1+u.windBuff),skillDamage:h.skillDamage*(1+u.windBuff)}:h
-        actions[h.type](this,u,attack,targets)
+        actions[h.type](this,u,ft.buffHero(this,u,attack),targets)
       }
       this.updateProjectiles(dt)
       sm.tickFields(this)
+      ft.tick(this,dt)
       // Summoned units start at the exact spawn position until the next tick.
       for(let i=0,n=this.mobs.length;i<n;i++){
         const m=this.mobs[i]

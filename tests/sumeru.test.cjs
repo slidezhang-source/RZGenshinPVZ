@@ -7,7 +7,9 @@ const {round,planFor}=require('./round.cjs')
 const chapter=levels.filter(l=>l.region==='sumeru')
 const units=Object.keys(enemies).filter(k=>enemies[k].sumeru)
 function game(...ids){
-  const g=new Game(()=>{},()=>.5,chapter.at(-1))
+  const level=chapter.at(-1)
+  // Legacy combat coverage only. The campaign no longer grants Candace.
+  const g=new Game(()=>{},()=>.5,ids.includes('candace')?{...level,roster:[...level.roster,'candace']}:level)
   assert.equal(g.chooseTeam([...new Set([...ids,...g.pool])].slice(0,g.stage.teamSize),'cyno'),undefined)
   g.start()
   return g
@@ -22,7 +24,7 @@ function core(g,m){
 }
 test('须弥九关按顺序解锁，场景、敌人首遇和推荐队均匹配',()=>{
   assert.deepEqual(chapter.map(l=>l.scene),[...Array(4).fill('forest'),...Array(5).fill('desert')])
-  assert.deepEqual(chapter.map(l=>l.unlock),['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya'])
+  assert.deepEqual(chapter.map(l=>l.unlock),['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya'])
   assert.equal(units.length,16)
   assert.equal(units.filter(k=>enemies[k].air).length,5)
   for(const id of units)assert.equal(levels.find(l=>l.waves.flat().some(a=>a[2]===id)).code,enemies[id].debut)
@@ -298,7 +300,7 @@ test('所有须弥关卡用推荐阵容与正常资源可通关',()=>{
 
 test('雷电影费用及须弥角色再部署时间、前排生命',()=>{
   assert.equal(heroes.raiden.price,250)
-  const cooldowns={tighnari:8,nilou:30,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:30}
+  const cooldowns={tighnari:8,nilou:30,dori:12,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:30}
   for(const [id,cd] of Object.entries(cooldowns)){
     const g=game(id)
     assert.equal(g.place(id,2,3),undefined)
@@ -466,4 +468,87 @@ test('同次雷击只消耗普通核，丰穰之核保留火引爆与全场上�
   g.touchCores('fire',()=>true)
   assert.equal(m.hp,hp-120)
   assert.equal(g.cores.length,0)
+})
+
+test('4-7 奖励多莉，4-8 起可选，坎蒂丝仅保留原始资料',()=>{
+  assert.equal(chapter[6].reward,'dori')
+  assert.equal(heroes.candace.name,'坎蒂丝')
+  for(const level of levels){
+    assert.equal(level.roster.includes('candace'),false)
+    assert.equal(level.roster.includes('dori'),levels.indexOf(level)>=levels.indexOf(chapter[7]))
+  }
+  const g=new Game(undefined,undefined,chapter[7])
+  assert.ok(g.chooseTeam(g.stage.recommended.map(k=>k==='dori'?'candace':k)))
+  assert.equal(g.chooseTeam(g.pool.slice(0,8)),undefined)
+  assert.equal(g.place('dori',2,2),'本局未选择此角色')
+  assert.equal(g.chooseTeam(g.stage.recommended),undefined)
+  g.money=99
+  assert.equal(g.place('dori',2,2),'原石不足')
+  assert.doesNotMatch(heroes.dori.description+heroes.dori.tip,/紧张|压力|敌人|战局|概率/)
+})
+
+test('多莉备战部署扣 100，开战后每 12 秒结算，战中补位另起计时，移除或阵亡即停',()=>{
+  const received=[]
+  const g=new Game((type,u,value)=>{
+    if(type==='income'&&u)received.push([Math.round(g.time*60),u.row,value])
+  },()=>.5,chapter[7])
+  assert.equal(g.chooseTeam(g.stage.recommended),undefined)
+  assert.equal(g.place('dori',2,2),undefined)
+  assert.equal(g.money,g.stage.budget-100)
+  assert.equal(g.at(2,2).hp,300)
+  tick(g,720)
+  assert.equal(g.time,0)
+  g.start()
+  tick(g,719)
+  assert.deepEqual(received,[])
+  assert.equal(g.place('dori',1,1),'部署冷却中')
+  const before=g.money
+  tick(g,1)
+  assert.equal(g.money,before+25)
+  tick(g,60)
+  assert.equal(g.place('dori',1,1),undefined)
+  g.rng=()=>.15
+  tick(g,660)
+  g.rng=()=>.01
+  tick(g,60)
+  assert.deepEqual(received,[[720,2,25],[1440,2,50],[1500,1,75]])
+  g.place('remove',2,2)
+  g.damageHero(g.at(1,1),500)
+  tick(g,721)
+  assert.equal(received.length,3)
+})
+
+test('神灯每轮只抽一次，友军减少、敌人增多、敌人逼近均独立提高高档概率',()=>{
+  const g=game('dori')
+  g.add('dori',2,0)
+  const payouts=()=>{
+    const totals={25:0,50:0,75:0}
+    let rolls=0
+    g.rng=()=>(rolls+++.5)/10000
+    for(let i=0;i<10000;i++)totals[sumeruBattle.lampIncome(g,heroes.dori)]++
+    assert.equal(rolls,10000)
+    return Object.values(totals)
+  }
+  for(let i=0;i<10;i++)g.add('ember',i%5,1+Math.floor(i/5))
+  mob(g,9.01)
+  mob(g,1).dead=true
+  assert.deepEqual(payouts(),[8000,1800,200])
+  const first=mob(g,9)
+  const calm=payouts()
+  function higher(before,after){
+    assert.ok(before[0]>after[0]&&before[2]<after[2])
+  }
+  for(const u of g.units.slice(6))u.hp=0
+  const fewer=payouts()
+  higher(calm,fewer)
+  for(let i=0;i<4;i++)mob(g,9)
+  const crowded=payouts()
+  higher(fewer,crowded)
+  first.x=4.5
+  const middle=payouts()
+  higher(crowded,middle)
+  assert.deepEqual(middle,[4750,2650,2600])
+  for(const u of g.units.slice(1))u.hp=0
+  for(let i=0;i<6;i++)mob(g,0)
+  assert.deepEqual(payouts(),[1500,3500,5000])
 })

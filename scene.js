@@ -60,7 +60,10 @@ const art={
 }
 const islandSheets={}
 for(const [key,path] of Object.entries({
+  dori:'assets/sumeru/dori.webp',
   sumeruUnits:'assets/sumeru/heroes.webp',sumeruMobs:'assets/sumeru/enemies.webp',
+  fontaineMobs:'assets/fontaine/enemies.webp',
+  fontaineUnits:'assets/fontaine/heroes.png',salon:'assets/fontaine/salon-members.png',
   'thoma':'assets/thoma.png',
   'yoimiya':'assets/yoimiya.png',
   'ayaka':'assets/ayaka.png',
@@ -82,6 +85,7 @@ for(const [key,path] of Object.entries({
 const islandArt={
   tighnari:{sheet:'sumeruUnits',frames:[[0,0,188,294]],pivot:[.5,.5]},
   nilou:{sheet:'sumeruUnits',frames:[[340,0,179,294]],pivot:[.5,.5]},
+  dori:{sheet:'dori',frames:[[0,0,200,294]],pivot:[.5,.5]},
   candace:{sheet:'sumeruUnits',frames:[[680,0,225,294]],pivot:[.5,.5]},
   wanderer:{sheet:'sumeruUnits',frames:[[0,300,194,294]],pivot:[.5,.5]},
   faruzan:{sheet:'sumeruUnits',frames:[[340,300,224,294]],pivot:[.5,.5]},
@@ -89,6 +93,30 @@ const islandArt={
   dehya:{sheet:'sumeruUnits',frames:[[0,600,215,294]],pivot:[.5,.5]},
   alhaitham:{sheet:'sumeruUnits',frames:[[340,600,172,294]],pivot:[.5,.5]},
   nahida:{sheet:'sumeruUnits',frames:[[680,600,191,294]],pivot:[.5,.5]},
+  lyney:{sheet:'fontaineUnits',frames:[[80,3,180,294]],pivot:[.5,.5]},
+  sigewinne:{sheet:'fontaineUnits',frames:[[447,3,126,294]],pivot:[.5,.5]},
+  chevreuse:{sheet:'fontaineUnits',frames:[[748,3,204,294]],pivot:[.5,.5]},
+  navia:{sheet:'fontaineUnits',frames:[[81,303,178,294]],pivot:[.5,.5]},
+  charlotte:{sheet:'fontaineUnits',frames:[[450,303,120,294]],pivot:[.5,.5]},
+  furina:{sheet:'fontaineUnits',frames:[[760,303,181,294]],pivot:[.5,.5]},
+  clorinde:{sheet:'fontaineUnits',frames:[[67,603,206,294]],pivot:[.5,.5]},
+  arlecchino:{sheet:'fontaineUnits',frames:[[388,603,244,294]],pivot:[.5,.5]},
+  neuvillette:{sheet:'fontaineUnits',frames:[[782,603,135,294]],pivot:[.5,.5]},
+  bubbleFoal:{sheet:'fontaineMobs',frames:[[0,0,205,294],[340,0,329,294]],pivot:[.5,0.55]},
+  shellCrab:{sheet:'fontaineMobs',frames:[[680,0,330,294],[1020,0,334,248]],pivot:[.5,0.58]},
+  ballOctopus:{sheet:'fontaineMobs',frames:[[0,300,230,294],[340,300,334,243]],pivot:[.5,0.62]},
+  bubbleStallion:{sheet:'fontaineMobs',frames:[[680,300,159,294],[1020,300,257,294]],pivot:[.5,0.64]},
+  galeRogue:{sheet:'fontaineMobs',frames:[[0,600,309,294],[340,600,334,269]],pivot:[.5,0.58]},
+  tideRogue:{sheet:'fontaineMobs',frames:[[680,600,302,294],[1020,600,328,294]],pivot:[.5,0.55]},
+  taintedSpout:{sheet:'fontaineMobs',frames:[[0,900,273,294],[340,900,334,291]],pivot:[.5,0.62]},
+  taintedCrusher:{sheet:'fontaineMobs',frames:[[680,900,311,294],[1020,900,334,199]],pivot:[.5,0.64]},
+  recordHound:{sheet:'fontaineMobs',frames:[[0,1200,324,294],[340,1200,334,211]],pivot:[.5,0.56]},
+  clockAmp:{sheet:'fontaineMobs',frames:[[680,1200,267,294],[1020,1200,297,294]],pivot:[.5,0.55]},
+  geoProbe:{sheet:'fontaineMobs',frames:[[0,1500,283,294],[340,1500,334,237]],pivot:[.5,0.58]},
+  builderMek:{sheet:'fontaineMobs',frames:[[680,1500,266,294],[1020,1500,330,294]],pivot:[.5,0.65]},
+  assaultMek:{sheet:'fontaineMobs',frames:[[0,1800,196,294],[340,1800,334,236]],pivot:[.5,0.64]},
+  suppressionMek:{sheet:'fontaineMobs',frames:[[680,1800,229,294],[1020,1800,334,237]],pivot:[.5,0.64]},
+  annihilationMek:{sheet:'fontaineMobs',frames:[[0,2100,170,294],[340,2100,334,221]],pivot:[.5,0.66]},
   boneVulture:{sheet:'sumeruMobs',frames:[[0,0,316,294],[340,0,334,257]],pivot:[.5,.5]},
   boneScorpion:{sheet:'sumeruMobs',frames:[[680,0,334,289],[1020,0,334,232]],pivot:[.5,.5]},
   boneSerpent:{sheet:'sumeruMobs',frames:[[0,300,179,294],[340,300,334,229]],pivot:[.5,.5]},
@@ -216,7 +244,8 @@ const BOARD_THEMES={
   liyue:{top:'#78442436',mid:'#ffd69816',bot:'#7544313a',a:'#78442432',b:'#fff0c618',grid:'#ffe0984c',star:'#ffefb8de',border:'#ffe6b2bd',accent:'#f5be5b'},
   inazuma:{top:'#2e1e5244',mid:'#5648711c',bot:'#2b1d4e46',a:'#2e1e5242',b:'#f2e2ff1a',grid:'#dab0ff4d',star:'#f3dfffde',border:'#e3c7ffbc',accent:'#c792ff'},
   forest:{top:'#1652363a',mid:'#3a7a4218',bot:'#1246323c',a:'#16523638',b:'#dcffc41a',grid:'#c4f09c4a',star:'#e8ffcade',border:'#d9f5b8bc',accent:'#9cde59'},
-  desert:{top:'#8a562234',mid:'#e8b66418',bot:'#7a491e3a',a:'#8a562232',b:'#ffecba1a',grid:'#ffde9454',star:'#fff3c4e6',border:'#ffe3a8c4',accent:'#eab45a'}
+  desert:{top:'#8a562234',mid:'#e8b66418',bot:'#7a491e3a',a:'#8a562232',b:'#ffecba1a',grid:'#ffde9454',star:'#fff3c4e6',border:'#ffe3a8c4',accent:'#eab45a'},
+  fontaine:{top:'#102a5244',mid:'#326ab01a',bot:'#0e244644',a:'#102a523c',b:'#d8eeff18',grid:'#9bd2ff4c',star:'#e8f7ffe6',border:'#d6ebffb8',accent:'#7bc8ff'}
 }
 function getBoardTheme(s){
   if(s.region==='sumeru')return BOARD_THEMES[s.scene==='desert'?'desert':'forest']
@@ -270,13 +299,13 @@ function board(g,selected,hover){
     const x=X(c),y=Y(r)-ch/2
     const active=hover?.row===r&&hover.col===c&&selected
     const hero=heroes[selected]
-    const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch'].includes(hero.type)
+    const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=hover&&hero&&(hero.type==='mark'?true:hero.type==='shrine'?Math.abs(r-hover.row)<=1
+    const range=hover&&hero&&(hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
-      : ['bomb','meteor','mirrors'].includes(hero.type)
+      : ['bomb','meteor','mirrors','snapshot','salon'].includes(hero.type)
       ? Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1
       : hero.type==='heal'?hover.row===r
       : Math.abs(r-hover.row)<=(hero.type==='combo'?1:0)&&
@@ -290,11 +319,15 @@ function board(g,selected,hover){
       box(x+cw*start+1,y+1,cw*(end-start)-2,ch-2,8,hero.color+'56')
     }
     if(hero?.rearRate&&c<2&&(!hero.bonusRegion||g.stage.region===hero.bonusRegion))box(x+2,y+2,cw-4,ch-4,8,'#ffc44134','#ffedac',2)
-    if(hover&&['faruzan','dehya','nilou','candace'].includes(selected)&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
+    if(hover&&['faruzan','dehya','nilou','candace','chevreuse','furina'].includes(selected)&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,7,hero.color+'26',hero.color+'a8',2)
+    if(hover&&selected==='sigewinne'&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#7bc8ff18','#96dcff66',1)
+    if(hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
+    if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
     if(active){
-      const occupied=hero&&hero.type!=='bomb'&&g.at(r,c)
+      const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
+      const occupied=existing&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
       const fill=selected==='remove'?'#e5404985':occupied?'#e5404948':'#ffffc75e'
       const edge=selected==='remove'||occupied?'#ff9d95':'#fff7ca'
       box(x+2,y+2,cw-4,ch-4,9,fill,edge,3.4)
@@ -360,12 +393,14 @@ function battlePose(kind,action,height=116,x=0,y=0){
   const image=battleImage(kind)
   if(!image.naturalWidth)return sprite(ctx,kind,x,y,height)
   const {width,height:frameHeight,pivot,sheets}=poseAtlas
-  const [sx,sy]=sheets[kind].frames[action]
+  const frames=sheets[kind].frames
+  const [sx,sy]=frames[action]||frames.普攻||frames.待机||frames.驻守||Object.values(frames)[0]
   const k=height/poseHeight
   ctx.drawImage(image,sx,sy,width,frameHeight,x-pivot[0]*k,y-pivot[1]*k,width*k,frameHeight*k)
 }
 function releaseOffset(kind,action,height=116){
-  const [,,x=72,y=-100]=poseAtlas.sheets[kind].frames[action]
+  const frames=poseAtlas.sheets[kind]?.frames||{}
+  const [,,x=72,y=-100]=frames[action]||frames.普攻||frames.待机||frames.驻守||Object.values(frames)[0]||[]
   return [x*height/poseHeight,y*height/poseHeight]
 }
 const strikeSheet=new Image()
@@ -505,6 +540,21 @@ function drawHero(u,g,poseTime){
     }
   }
   if(h.sumeru&&h.once)bar(26,clamp(1-(u.next-g.time)/h.first),h.color)
+  if(h.fontaine&&h.once)bar(26,clamp(1-(u.next-g.time)/h.first),h.color)
+  if(u.kind==='arlecchino'){
+    bar(26,clamp((u.bond||0)/150),'#ff3c54')
+    label('契 '+Math.round(u.bond||0),0,20,13,'#ff9da8')
+  }
+  if(u.kind==='furina'){
+    bar(26,clamp((u.fanfare||0)/h.fanfareCap),u.revelryUntil>g.time?'#ffe075':'#70c8ff')
+    if(u.fanfare>0)label('氛 '+Math.floor(u.fanfare),0,20,13,'#c8eeff')
+  }
+  if(u.kind==='neuvillette'&&u.chargeState==='charge'){
+    bar(26,clamp(1-u.chargeLeft/h.chargeTime),'#6bc8ff')
+  }
+  if(u.kind==='chevreuse'&&u.overloadUntil>g.time){
+    label('+30%',0,-56,14,'#ffb075')
+  }
   if(u.kind==='keqing' && u.count){
     for(let i=0;i<u.count;i++){
       const x=(i-(u.count-1)/2)*13
@@ -559,7 +609,7 @@ function drawEnemy(m,g){
   const motion=motionOf(m)
   const e=enemies[m.kind]
   const form=m.enraged?'rage':(!m.armor && e.broken)||e.sprite
-  const large=e.family==='圣骸兽'||e.family==='海乱鬼'||m.kind==='brute'||m.kind==='cryoGunner'
+  const large=e.family==='特化机关'||m.kind==='taintedCrusher'||e.family==='圣骸兽'||e.family==='海乱鬼'||m.kind==='brute'||m.kind==='cryoGunner'
   const flying=!!e.air||m.kind==='cicin'
   const stone=m.stoneUntil>g.time
   const frozen=m.frozenUntil>g.time
@@ -585,8 +635,8 @@ function drawEnemy(m,g){
   const bob=flying?(e.air?26:55)+(stopped?0:Math.sin(phase*1.6)*9):0
   ctx.translate(9*hit-15*punch+7*windup,40-lift-3*punch-bob)
   ctx.rotate(sway+hit*.13-punch*.11+windup*.07+(airborne ? .18*Math.sin(phase) : 0))
-  if(e.island||e.sumeru){
-    islandPose(ctx,m.kind,attack,0,0,large?120:flying?75:e.family==='蕈兽'||m.kind==='defender'&&!m.armor?86:110,large?154:flying?103:134)
+  if(e.island||e.sumeru||e.fontaine){
+    islandPose(ctx,m.kind,attack,0,0,large?120:flying?75:e.family==='原海异种'||e.family==='蕈兽'||m.kind==='defender'&&!m.armor?86:110,large?154:flying?103:134)
   }else if(fatuiFrames[form]){
     const frame=attack?2:walking&&(flying?Math.sin(gait*3)>0:step>0)?1:0
     fatuiPose(ctx,form,frame,0,0,size)
@@ -600,7 +650,7 @@ function drawEnemy(m,g){
     oval(22+12*dust,34-dust*7,8*dust,4*dust,'#fff0b364')
     oval(44+12*dust,32-dust*10,4*dust,3*dust,'#fff7ce7c')
   }
-  if(e.island||e.sumeru){
+  if(e.island||e.sumeru||e.fontaine){
     if(e.air){
       ctx.beginPath();ctx.moveTo(-9,22);ctx.lineTo(0,17);ctx.lineTo(9,22);stroke('#fffbda',2.5)
     }
@@ -613,6 +663,9 @@ function drawEnemy(m,g){
       ctx.beginPath();ctx.moveTo(-11,-49);ctx.lineTo(-19,-35);ctx.lineTo(-12,-36);ctx.lineTo(-21,-22)
       stroke('#5d2f20',5);stroke('#fce2a6',2)
     }
+    if(m.overclockUntil>g.time||m.sprintUntil>g.time)seal(0,30,41,'#ffda65',phase,.35)
+    if(m.kind==='taintedCrusher'&&m.hp<=e.hp*e.threshold)seal(0,30,48,'#30dfff',-phase,.4)
+    if(e.fontaine&&m.armor)arc(0,-7,48,43,2.18,1.92,'#ffda79',3)
     if(m.silentUntil>g.time)label('沉寂',-45,-35,15,'#ffdf88')
     if(m.partner&&!m.partner.dead)label('结',-42,-34,18,'#ffd695')
     if(m.heldUntil>g.time)label(m.exposedUntil>g.time?'露核':'硬直',m.grassStacks?-51:m.aura?-37:0,-65,16,'#ffdf88')
@@ -677,20 +730,41 @@ function actors(g){
     const active=fx.find(f=>f.kind===guard&&f.y===y)
     const moving=active&&active.t<.58
     const claw=guard==='cyno'&&g.time-g.guardRows[row].clawAt<.68
-    if(!remaining&&!moving&&!claw)return
+    const cs=guard==='clorinde'?BattlePoses.clorindeState(g.time-g.guardRows[row].clorindeAt):null
+    const clor=!!cs
+    if(!remaining&&!moving&&!claw&&!clor)return
     const uses=Rules.guardians[guard].uses
-    if(uses>1&&remaining)for(let i=0;i<uses;i++){
+    if(!Number.isFinite(uses)){
+      const ready=g.time>=readyAt
+      diamond(x-52,y,8,'#1b1636')
+      diamond(x-52,y,5.5,ready?'#c2a4ff':'#534b6e')
+      if(!ready)label(Math.ceil(readyAt-g.time)+'s',x-52,y+21,13,'#dcd0ff')
+    }else if(uses>1&&remaining)for(let i=0;i<uses;i++){
       const cy=y+(i-(uses-1)/2)*16
       diamond(x-52,cy,7,'#123c49')
       diamond(x-52,cy,5,i>=remaining?'#41635f':g.time<readyAt?'#ffd580':guard==='sara'?'#dcbeff':'#80ffdb')
     }
     if(guard==='xiao'&&active)return // The plunge effect draws the guard through the landing and return.
     const action=moving?BattlePoses.special(active.type,active.t):BattlePoses.guard(g,row)
+    const gx=cs?X(cs.x):x
     ctx.save()
-    ctx.translate(x,y+35)
+    ctx.translate(gx,y+35)
     if(!remaining&&!claw)ctx.globalAlpha=clamp((.58-active.t)*6)
     oval(0,0,39,9,'#33262665')
+    if(cs?.dash){
+      for(const k of [2,1]){
+        ctx.save()
+        ctx.translate(-26*k*cs.facing,0)
+        ctx.globalAlpha*=(k===2?.20:.38)
+        if(cs.facing<0)ctx.scale(-1,1)
+        battlePose(guard,action,92,0,0)
+        ctx.restore()
+      }
+    }
+    ctx.save()
+    if(cs&&cs.facing<0)ctx.scale(-1,1)
     battlePose(guard,action,92,0,Math.sin(phase)*1.3)
+    ctx.restore()
     if(guard!=='sara')for(let i=0;i<4;i++){
       const t=(phase*.25+i/4)%1
       star(27+7*Math.sin(i+t*7),-13-64*t,(action==='驻守'?4:7)*Math.sin(t*Math.PI),guard==='xiao'?'#68ffe2':'#ffe282')
@@ -740,6 +814,8 @@ function draw(g,selected,hover,dt,idle){
   advanceEffects(dt)
   paintGroundEffects(g)
   islandField(g)
+  const cut=Musou.active()
+  if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
   for(const u of g.units)if(u.kind==='alhaitham'&&g.state==='running')SumeruFX.casting(u,g.time)
   actors(g)
   for(const u of g.units)if(u.jelly)drawJelly(u.jelly,g.time)
@@ -752,9 +828,9 @@ function draw(g,selected,hover,dt,idle){
     label('取景 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }
   sumeruEffects(g)
+  FontaineFX.draw(g)
   paintEffects()
-  const cut=Musou.active()
-  if(cut&&cut.age<Musou.rowAt)return
+  if(cut&&cut.age<Musou.hitAt(cut))return
   paintLabels()
   castLabels(g)
 }

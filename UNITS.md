@@ -50,6 +50,8 @@
 3. **投放到可玩关卡。** 在 `kinds` 分配未使用的小写字母，写入对应章节的编队表。`campaign` 是蒙德，`harbor` 是璃月，`islands` 是稻妻。须弥用 `sumeruKinds` 登记章内代号，`sumeruWave` 和 `sumeruRush` 分别编排常规与分批入场，`sumeruTips` 登记提示和推荐阵容。稻妻每关在 `tactics` 登记提示和推荐角色，检查 `recommended` 只包含已解锁角色。`wave()` 自动解析并校验代号。愚人众只在第二章登场。仅召唤出现的敌人设置 `summonedBy`，通过召唤者的 `summon` 和 `Game.spawn` 生成，不分配波次代号。核对出生位置、击杀计数、漏怪和清场判定。例如 `wave(4,'s2s4 g3')` 依次安排第 2、4 路的普通丘丘人和第 3 路的棍棒丘丘人。原组时间只表示最早入场时间。`stagger` 逐只错开，首波最早为第 0、8、16 秒，常规后续波最早为第 0、4、8 秒。实战空路或积怪时 `Game.spawnNext` 会继续顺延。新强敌需核对 `pacing.heavy`。解析后的行号从 0 起算。断言实际生成的 ID、时间、行号和数量，防止混合编组漏怪。
 4. **验证难度。** 首次少量亮相，让玩家有时间识别和反制，再逐步与其他怪物组合。保留既有教学顺序，1-1、1-2 仅普通丘丘人，棍棒、岩盾、暴徒分别从 1-3、1-5、1-7 引入。用首登关卡当时可得的阵容实测，不能依赖后期奖励。除非指定仅收录图鉴，至少有一波能正常遇到新怪物。召唤物要在正式波次看到其被召出。
 
+枫丹在 `fontaineEnemies` 注册属性和技能，在 `fontaineKinds` 登记章内代号。前两波走 `wave`，第三波起走 `rush`，应用 `latePacing`。生命与护甲合计达到 400 即为强敌。[战斗逻辑](./fontainebattle.js) 中的 `aimEnemy` 确定目标和范围，`advanceEnemy` 计时，`fireEnemy` 结算，`breakArmor` 处理打断。[特效](./fontainefx.js) 按相同的范围预警。每种敌人把行进、出招两帧登记到 `scene.js` 的 `islandArt`，再核对[怪物专项测试](tests/fontaine-enemies.test.cjs)和[离线检查](tests/fontaine-browser.cjs)。
+
 ### 共同遵守的战斗约定
 
 | 检查点 | 当前约定 |

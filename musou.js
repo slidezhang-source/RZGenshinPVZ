@@ -3,11 +3,14 @@
 // All poses and strikes share the battle clock, including pause and 2×.
 const Musou=(()=>{
   const duration=1.56,rowAt=.78,columnAt=1.06
-  const active=()=>fx.find(f=>f.type==='musou')
+  const balemoonDuration=2.2,balemoonSnapAt=1.38,balemoonHitAt=1.63
+  const active=()=>fx.find(f=>f.type==='musou'||f.type==='balemoon')
+  const hitAt=f=>!f?0:f.type==='balemoon'?balemoonHitAt:rowAt
   const lastHit=f=>f.data.column==null?rowAt:columnAt
   function frozen(){
     const f=active()
-    return !!f&&f.age<lastHit(f)+.18
+    if(!f)return false
+    return f.type==='balemoon'?f.age<balemoonHitAt+.20:f.age<lastHit(f)+.18
   }
   const mix=(age,start,end)=>clamp((age-start)/(end-start))
 
@@ -105,6 +108,7 @@ const Musou=(()=>{
     ctx.restore()
   }
   function paint(f){
+    if(f.type==='balemoon'){FontaineFX.paintBalemoon(f);return}
     const {age,x,y,data:{column}}=f
     const fade=1-mix(age,lastHit(f)+.12,duration)
     ctx.save()
@@ -142,5 +146,5 @@ const Musou=(()=>{
     ctx.restore()
     ctx.restore()
   }
-  return {duration,rowAt,columnAt,active,frozen,paint}
+  return {duration,rowAt,columnAt,balemoonDuration,balemoonSnapAt,balemoonHitAt,hitAt,active,frozen,paint}
 })()

@@ -96,7 +96,7 @@ test('阿贝多第 6、18、42、66 秒仅在蒙德独立判定双倍产出，�
   }
 })
 test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，后续间隔不变',()=>{
-  const attacks=new Set(['shoot','slash','bolt','combo','crane','sumeruAttack'])
+  const attacks=new Set(['shoot','slash','bolt','combo','crane','sumeruAttack','fontaineAttack'])
   for(const [kind,h] of Object.entries(heroes)){
     if(!h.damage||!h.period)continue
     const firstFrame=Math.round(h.first*60)
@@ -104,7 +104,7 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
       const frames=[]
       const g=new Game((event,u)=>{
         if(attacks.has(event)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
-      },()=>.5,levels.at(-1))
+      },()=>.5,kind==='candace'?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
       const deployed=g.time
@@ -445,14 +445,15 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
   const order=['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti',
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
     'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
-    'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','candace','dehya']
+    'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya',
+    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
-    if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno')guards.push(id)
+    if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
-    assert.equal(level.reward,order[i+1])
+    if(i<order.length-1)assert.equal(level.reward,order[i+1])
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')
     const g=new Game(undefined,undefined,level)
     assert.deepEqual(g.pool,roster,level.code)
@@ -471,7 +472,7 @@ test('每关使用当时解锁的角色通关，空场判负',()=>{
   }
 })
 test('蒙德没有愚人众，璃月四种主敌逐关首登，召唤物不编入波次',()=>{
-  assert.equal(levels.length,36)
+  assert.equal(levels.length,45)
   assert.deepEqual(levels.slice(0,9).map(l=>l.waves.flat().length),[8,13,22,25,29,36,46,51,80])
   const first=kind=>levels.find(l=>l.waves.flat().some(e=>e[2]===kind))?.code
   for(const l of levels){
@@ -579,13 +580,13 @@ test('雷锤和冰胖自主前进一格各开一次盾，强制位移不计，�
   assert.equal(hammer.ward,0)
   g.hit(hammer,fire)
   advance(g,1/60)
-  assert.deepEqual([hammer.ward,hammer.hp,hammer.stacks,cryo.ward],[8,250,0,0])
+  assert.deepEqual([hammer.ward,hammer.hp,hammer.stacks,cryo.ward],[4,250,0,0])
   advance(g,5)
-  assert.deepEqual([cryo.ward,hammer.ward],[8,8])
+  assert.deepEqual([cryo.ward,hammer.ward],[4,4])
   g.hit(hammer,wind)
   g.hit(cryo,wind)
   advance(g,10)
-  assert.deepEqual([cryo.ward,hammer.ward],[7.5,7.5])
+  assert.deepEqual([cryo.ward,hammer.ward],[3.5,3.5])
   assert.deepEqual(openings,['hammer','cryoGunner'])
 })
 

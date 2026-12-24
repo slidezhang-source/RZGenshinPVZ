@@ -2,6 +2,7 @@
 // image and source rectangle that reached canvas, without forcing a pose name.
 module.exports=function checkBattlePoses(){
   const before=animationTime,drawImage=ctx.drawImage
+  const boardTransform=ctx.getTransform().inverse()
   const sheets=new Map(),seen=new Set()
   for(const [id,{frames}] of Object.entries(poseAtlas.sheets)){
     const regions=new Map()
@@ -13,6 +14,18 @@ module.exports=function checkBattlePoses(){
     if(regions){
       const frame=regions.get(x+','+y)
       if(!frame)throw Error('Unexpected combat cel '+x+','+y)
+      if(frame.startsWith('arlecchino/')&&Musou.active()?.type==='balemoon'){
+        const cut=Musou.active()
+        const [, ,dx,dy,dw,dh]=args
+        const transform=boardTransform.multiply(ctx.getTransform())
+        const foot=transform.transformPoint({
+          x:dx+dw*poseAtlas.pivot[0]/poseAtlas.width,
+          y:dy+dh*poseAtlas.pivot[1]/poseAtlas.height
+        })
+        const height=dh*transform.d*poseHeight/poseAtlas.height
+        if(Math.hypot(foot.x-cut.x,foot.y-cut.y-41*unitScale)>.01||Math.abs(height-116*unitScale)>.01)
+          throw Error('如月长存角色偏离部署格或尺寸变化 '+frame)
+      }
       seen.add(frame)
     }
     drawImage.call(ctx,image,x,y,...args)
@@ -20,7 +33,8 @@ module.exports=function checkBattlePoses(){
   const level=Rules.levels.at(-1)
   const gameFor=(id,guard=null)=>{
     fx.length=0
-    const g=new Engine.Game(effect,()=>.5,level)
+    const stage=id==='candace'?{...level,roster:[...level.roster,id]}:level
+    const g=new Engine.Game(effect,()=>.5,stage)
     const team=[...new Set([id,...g.pool])].slice(0,g.stage.teamSize)
     const error=g.chooseTeam(team,guard)
     if(error)throw Error(error)
@@ -80,7 +94,15 @@ module.exports=function checkBattlePoses(){
           last=action
         }
       }
-      if(g.units.length){g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()}
+      if(g.units.length){
+        g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()
+        if(id==='arlecchino'){
+          for(const age of [.78,Musou.balemoonSnapAt+.08,Musou.balemoonHitAt+.12]){
+            advanceEffects(age-Musou.active().age)
+            paintEffects()
+          }
+        }
+      }
     }
     for(const id of Object.keys(Rules.guardians)){
       const g=gameFor('ember',id)
