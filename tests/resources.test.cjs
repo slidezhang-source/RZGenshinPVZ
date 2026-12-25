@@ -21,7 +21,7 @@ const lineAt=(text,index)=>text.slice(0,index).split('\n').length
 function parseArrayAt(text,i){let depth=0,q='',esc=false;for(let j=i;j<text.length;j++){const c=text[j];if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)q='';}else if(c==='"'||c==="'")q=c;else if(c==='[')depth++;else if(c===']'&&--depth===0)return [j+1,JSON.parse(text.slice(i,j+1))]}throw Error('未闭合的 JSON 数组：偏移 '+i)}
 function atlasObject(){const ctx={};vm.runInNewContext(read('poseatlas.js')+';this.poseAtlas=poseAtlas',ctx);return ctx.poseAtlas}
 function listDocs(){
- const out=['README.md','UNITS.md','AGENTS.md','角色动作预览.html','风起地-角色汇总.html']
+ const out=['README.md','UNITS.md','AGENTS.md','design/角色动作预览.html','design/风起地-角色汇总.html','design/须弥角色设计/须弥战斗图鉴.html','design/枫丹角色设计/枫丹战斗图鉴.html']
  for(const dir of ['docs','archive'])walk(P(dir),p=>{if(/\.(md|html)$/i.test(p))out.push(path.relative(ROOT,p).split(path.sep).join('/'))})
  return [...new Set(out)]
 }
@@ -173,8 +173,8 @@ test('破坏样例：坏链接会指出源文件、行号与目标',()=>{
 })
 
 test('离线包（构建后）不残留本地 assets 外链',t=>{
- if(!fs.existsSync(P('风起地.html')))return t.skip('尚未构建：先运行 node build.cjs')
- const s=read('风起地.html'),local=/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpg)/g
+ if(!fs.existsSync(P('design/风起地.html')))return t.skip('尚未构建：先运行 node build.cjs')
+ const s=read('design/风起地.html'),local=/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpg)/g
  const left=s.match(local)||[];assert.deepEqual(left.slice(0,10),[],'离线包残留本地图片路径')
  assert.equal(s.match(/<img[^>]+src="(?!data:image\/|#)/g),null,'离线包有外链图片')
  assert.ok((s.match(/data:image\//g)||[]).length>=100,'离线包内嵌图片数异常')

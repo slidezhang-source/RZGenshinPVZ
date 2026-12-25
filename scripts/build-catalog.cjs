@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path')
 const data=require('./catalog-data.cjs'),{heroes,monsters,frameCount}=data.validate(),{manifest,rules}=data
 const root=path.resolve(__dirname,'..'), exists=p=>fs.existsSync(path.join(root,p))
-const summaryPage=exists('docs/catalog/风起地-角色汇总.html')?'catalog/风起地-角色汇总.html':'../风起地-角色汇总.html'
-const actionPage=exists('docs/catalog/角色动作预览.html')?'catalog/角色动作预览.html':'../角色动作预览.html'
+const summaryPage=exists('docs/catalog/风起地-角色汇总.html')?'catalog/风起地-角色汇总.html':'../design/风起地-角色汇总.html'
+const actionPage=exists('docs/catalog/角色动作预览.html')?'catalog/角色动作预览.html':'../design/角色动作预览.html'
 const pictures={
   mond:['codex-preview.png','preview.png','team-preview.png','mobile-preview.png'],
   liyue:['harbor-preview.png','liyue-preview.png'],
@@ -71,7 +71,7 @@ p('- 每个新增/迁移资源要在迁移表或本目录的对应章节登记�
 p('- 新增角色：先登记 `rules.js` 的 `heroes` 与 `levels[].unlocks`，再把各姿态放 `assets/source/poses/<设计目录>/` 并更新 `assets/角色动作清单.json` 的 `frames`；顺序、动作名与 `file` 以清单为唯一依据。')
 p('- 新增怪物/效果：运行图放 `assets/runtime/` 并接 `scene.js` 或对应章节特效模块；画风与帧参考放 `assets/source/enemies/<章节键>/`。旧图鉴或退役证据放 `archive/`，不得放回运行目录。')
 p('- 更新索引与重建：运行 `node scripts/sync-catalog-data.cjs` → `node scripts/sync-catalog-pages.cjs` → `node scripts/build-catalog.cjs` → `node build.cjs`，然后跑 `node --test tests/resources.test.cjs`、完整 Node 测试、`node check.cjs`、`node tests/viewport-browser.cjs` 与 `node tests/archive-browser.cjs`。')
-p('- 提交边界：不提交本地生成的 `风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。')
+p('- 提交边界：不提交本地生成的 `design/风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。')
 p('')
 p('## 中文名、别名与 ID 速查')
 p('')
@@ -147,7 +147,7 @@ p('- [全局美术提示词](art/prompts.md) · [角色动作生成说明](art/�
 if(exists('archive/README.md'))p('- [归档与退役索引](../archive/README.md)'+(exists('docs/acceptance/T5-验收报告.md')?' · [验收与回退](acceptance/T5-验收报告.md)':''));
 else p('- 验收与回退报告待 T5 生成。')
 p('')
-p('> 旧地址 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 均保留轻量跳转并保留查询串与锚点。内容只维护当前副本。')
+p('> `design/` 下的 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 保留轻量跳转、查询串与锚点；离线包也生成在 `design/风起地.html`。内容只维护当前副本。')
 p('')
 fs.writeFileSync(path.join(root,'docs/README.md'),out.join('\n'))
 // machine-readable index

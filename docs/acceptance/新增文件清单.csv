@@ -1,4 +1,4 @@
-﻿新增文件,类别,用途/来源说明
+新增文件,类别,用途/来源说明
 archive/README.md,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
 archive/aliases.json,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
 archive/design/fontaine/枫丹战斗图鉴.html,历史设计稿,原须弥/枫丹历史图鉴冻结件，内嵌图保留
@@ -28,8 +28,8 @@ docs/acceptance/logs/t5-unit.log,验收日志,T0/T5 命令原始终端输出或�
 docs/acceptance/logs/t5-viewport.log,验收日志,T0/T5 命令原始终端输出或机器结果
 docs/acceptance/资源迁移表.csv,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
 docs/acceptance/资源迁移表.json,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
-docs/catalog/角色动作预览.html,现行展示页,两页正文的新位置；原根目录地址保留轻量跳转
-docs/catalog/风起地-角色汇总.html,现行展示页,两页正文的新位置；原根目录地址保留轻量跳转
+docs/catalog/角色动作预览.html,现行展示页,两页正文的新位置；旧入口跳转现归档在 design/
+docs/catalog/风起地-角色汇总.html,现行展示页,两页正文的新位置；旧入口跳转现归档在 design/
 docs/external/README.md,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
 docs/external/外部资料-46项清单.csv,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
 docs/external/外部资料-46项清单.json,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记

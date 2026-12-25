@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const page=await context.newPage();page.setDefaultTimeout(15000)
   const errors=[],remote=[]
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/i.test(r.url()))remote.push(r.url())})
-  await page.goto('file://'+process.cwd()+'/风起地.html')
+  await page.goto('file://'+process.cwd()+'/design/风起地.html')
   await page.waitForFunction(()=>typeof game!=='undefined'&&game.state==='ready')
   await page.waitForFunction(()=>document.getElementById('loader')?.hidden===true)
   assert.equal(await page.title(),'风起地 · 元素守卫战')
@@ -85,7 +85,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
   // 手机横屏独立加载（断网仍为 file://），不依赖 viewport-browser 的通过结论。
   const mobile=await context.newPage();mobile.setDefaultTimeout(15000);mobile.on('pageerror',e=>errors.push('mobile: '+e.message))
-  await mobile.setViewportSize({width:844,height:390});await mobile.goto('file://'+process.cwd()+'/风起地.html')
+  await mobile.setViewportSize({width:844,height:390});await mobile.goto('file://'+process.cwd()+'/design/风起地.html')
   await mobile.waitForFunction(()=>typeof game!=='undefined'&&document.body.dataset.hud==='narrow')
   await mobile.waitForFunction(()=>document.getElementById('loader')?.hidden===true)
   assert.equal(await mobile.locator('#rotateMask').isVisible(),false)

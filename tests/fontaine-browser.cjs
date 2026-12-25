@@ -81,7 +81,7 @@ async function runChapter(){
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.context().setOffline(true)
-    await page.goto('file://'+process.cwd()+'/风起地.html')
+    await page.goto('file://'+process.cwd()+'/design/风起地.html')
     await module.exports(page)
     await page.addScriptTag({content:play.toString()})
     for(const [i,l] of levels.entries()){

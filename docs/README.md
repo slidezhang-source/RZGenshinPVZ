@@ -37,7 +37,7 @@
 - 新增角色：先登记 `rules.js` 的 `heroes` 与 `levels[].unlocks`，再把各姿态放 `assets/source/poses/<设计目录>/` 并更新 `assets/角色动作清单.json` 的 `frames`；顺序、动作名与 `file` 以清单为唯一依据。
 - 新增怪物/效果：运行图放 `assets/runtime/` 并接 `scene.js` 或对应章节特效模块；画风与帧参考放 `assets/source/enemies/<章节键>/`。旧图鉴或退役证据放 `archive/`，不得放回运行目录。
 - 更新索引与重建：运行 `node scripts/sync-catalog-data.cjs` → `node scripts/sync-catalog-pages.cjs` → `node scripts/build-catalog.cjs` → `node build.cjs`，然后跑 `node --test tests/resources.test.cjs`、完整 Node 测试、`node check.cjs`、`node tests/viewport-browser.cjs` 与 `node tests/archive-browser.cjs`。
-- 提交边界：不提交本地生成的 `风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。
+- 提交边界：不提交本地生成的 `design/风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。
 
 ## 中文名、别名与 ID 速查
 
@@ -461,4 +461,4 @@
 - [全局美术提示词](art/prompts.md) · [角色动作生成说明](art/角色动作生成说明.md) · [角色战斗姿态与技能特效设计标准](art/角色战斗姿态与技能特效设计标准.md)
 - [归档与退役索引](../archive/README.md) · [验收与回退](acceptance/T5-验收报告.md)
 
-> 旧地址 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 均保留轻量跳转并保留查询串与锚点。内容只维护当前副本。
+> `design/` 下的 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 保留轻量跳转、查询串与锚点；离线包也生成在 `design/风起地.html`。内容只维护当前副本。

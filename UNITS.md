@@ -81,7 +81,7 @@
 
 - **卡片和战场。** 检查 `game.js` 的 `buildCards、paintCards、cardRole、skill、rulePages`，新图集加载后刷新头像。核对跨地区选队、快捷键、冷却遮罩、费用、上限和 `scene.js` 的 `board` 范围高亮。已解锁的普通角色进入 `Game.pool` 后，超过 `level.teamSize` 时必须选满本关出战位才可部署。确保 `showTeam` 和 `paintTeam` 显示新角色，验证未入选者无法部署。增加卡组时同步检查 [页面](./index.html) 和 [布局](./style.css)。
 - **图鉴。** 在 [codex.js](./codex.js) 的 `codexEntry、showCodex、drawPortrait` 检查分组、图像加载、来源和数值。未解锁也可查阅。角色说明写清目标、频率、附着和特殊限制，怪物说明写清首登关卡、护甲、阶段变化和克制办法。数值尽量从配置读取，稻妻的双帧图在 `scene.js` 的 `islandSheets` 与 `islandArt` 登记。检查沿用的文案是否写死了旧技能。列表增加后验证末项可见可点。新增蓄力技能时，在 scene.js 的 castIntents 中设置两字战场提示，图鉴保留全名。
-- **离线版。** [build.cjs](./build.cjs) 自动内嵌 `assets/` 及子目录中使用英文、数字、下划线或连字符命名的 PNG 和 WebP。中文命名的角色原画按清单转换为战斗图集。其他资源要补充打包规则，新脚本接入 `index.html`。更新 [README](./README.md) 涉及的玩法、阵容、波次和数量。由构建脚本生成 `风起地.html`，不要手改产物或依赖本机图片路径。
+- **离线版。** [build.cjs](./build.cjs) 自动内嵌 `assets/` 及子目录中使用英文、数字、下划线或连字符命名的 PNG 和 WebP。中文命名的角色原画按清单转换为战斗图集。其他资源要补充打包规则，新脚本接入 `index.html`。更新 [README](./README.md) 涉及的玩法、阵容、波次和数量。由构建脚本生成 `design/风起地.html`，不要手改产物或依赖本机图片路径。
 - **资源登记与归档。** 新图先按状态放到 `assets/source/poses/`（角色原画）、`assets/source/enemies/<章节键>/`（怪物姿态）、`assets/runtime/`（运行图）、`docs/design/<章节键>/`（设计稿）、`docs/media/screenshots/`（截图）、`archive/design/`（历史冻结）或 `archive/retired/<单位ID>/`（退役）。在 [资源总目录](./docs/README.md) 与 `docs/资源索引.csv` 登记来源（原路径/提交/哈希）、状态和去向；只有稳定 ID 不在 `rules.js`、关卡、动作清单、运行代码和测试中的证据充分时，才可整组退役，并保留原路径、blob 与恢复命令。改完资源后按目录的「状态、来源与更新索引」步骤重建：`node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs`、`node build.cjs`，再跑 `node --test tests/resources.test.cjs` 与现有回归；不提交生成的离线包、依赖或临时截图。外部资料只在 [T6 外部台账](./docs/external/README.md) 登记。
 
 ## 五、验收后交付
@@ -110,7 +110,7 @@ node check.cjs
 - [ ] **看得清。** 在实战中看过待机或行走、出招、受击、特殊形态与退场。无串图、裁切、脚底跳位、反向攻击或特效残留。
 - [ ] **查得到。** 卡片、图鉴规则和实战一致，桌面及手机横屏下新增内容可读、可操作。
 - [ ] **不破坏旧局。** 核对暂停、倍速、重开、切关及旧存档。原有角色、敌人、解锁和关卡规则按预期工作。
-- [ ] **能离线交付。** 测试通过，断网打开重新构建的 `风起地.html`，确认新增单位、动作和特效正常，无缺图或脚本报错。
+- [ ] **能离线交付。** 测试通过，断网打开重新构建的 `design/风起地.html`，确认新增单位、动作和特效正常，无缺图或脚本报错。
 
 交付时简述从哪里体验、实际采用的关键数值和假设、验证结果。视觉改动可附实战截图或短录屏。按本次范围勾选适用项，未验证或受阻的项目明确写出，不将其计为通过。
 

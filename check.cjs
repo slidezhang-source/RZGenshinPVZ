@@ -10,7 +10,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
   await page.context().setOffline(true)
-  await page.goto('file://'+process.cwd()+'/风起地.html')
+  await page.goto('file://'+process.cwd()+'/design/风起地.html')
   await require('./tests/natlan-browser.cjs')(page)
   await require('./tests/fontaine-browser.cjs')(page)
   // Check the real offline sheets, including alpha, empty cels and stale crops.

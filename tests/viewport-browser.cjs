@@ -250,7 +250,7 @@ async function run() {
     const errors = []
     page.on('pageerror', e => { errors.push(e.message); console.error(e) })
     await page.context().setOffline(true)
-    await page.goto('file://' + path.join(process.cwd(), '风起地.html'))
+    await page.goto('file://' + path.join(process.cwd(), 'design/风起地.html'))
     await page.waitForSelector('#loader', { state: 'hidden' })
     await checkViewport(page, shotDir)
     assert.deepEqual(errors, [])

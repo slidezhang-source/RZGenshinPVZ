@@ -11,7 +11,7 @@
   },
   "commands": [
     {"command": "node --test tests/*.test.cjs", "exit": 1, "summary": "208 tests: 204 pass, 4 baseline fail (same 4 as T0; +7 new resource tests pass)", "log": "logs/t5-unit.log"},
-    {"command": "node build.cjs", "exit": 0, "summary": "built 风起地.html, tracked files unchanged; second build status/atlas hashes identical", "log": "logs/t5-build.log"},
+    {"command": "node build.cjs", "exit": 0, "summary": "built design/风起地.html, tracked files unchanged; second build status/atlas hashes identical", "log": "logs/t5-build.log"},
     {"command": "node check.cjs", "exit": 1, "summary": "same baseline first failure at check.cjs:75: 7 unseen poses; official check stops there", "log": "logs/t5-check.log"},
     {"command": "node tests/viewport-browser.cjs", "exit": 0, "summary": "mobile anti-zoom, fixed 16:9, portrait mask passed", "log": "logs/t5-viewport.log"},
     {"command": "git diff --check", "exit": 0, "summary": "staged/working tree whitespace check", "log": null},

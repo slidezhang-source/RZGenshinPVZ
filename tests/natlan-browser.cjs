@@ -104,7 +104,7 @@ async function run(){
     page.setDefaultTimeout(6000)
     page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
     await page.context().setOffline(true)
-    await page.goto('file://'+process.cwd()+'/风起地.html')
+    await page.goto('file://'+process.cwd()+'/design/风起地.html')
     await checkNatlan(page)
     assert.deepEqual(errors,[])
     console.log('纳塔离线实战、图鉴、横屏、30 帧及终结技检查通过')

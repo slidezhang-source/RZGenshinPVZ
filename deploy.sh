@@ -22,7 +22,7 @@ LOG_FILE="$RUNTIME_DIR/$PORT.log"
 
 command -v python3 >/dev/null 2>&1 || { echo "未找到 python3，请先安装" >&2; exit 1; }
 
-[[ -r "$DIR/风起地.html" ]] || { echo "找不到风起地.html，请运行 node build.cjs" >&2; exit 1; }
+[[ -r "$DIR/design/风起地.html" ]] || { echo "找不到design/风起地.html，请运行 node build.cjs" >&2; exit 1; }
 
 port_open() {
   python3 -c "import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1', int(sys.argv[1])))==0 else 1)" "$PORT"
@@ -33,7 +33,7 @@ if [[ -f "$PID_FILE" ]]; then
   previous_pid=$(cat "$PID_FILE")
   if [[ "$previous_pid" =~ ^[1-9][0-9]*$ ]] && port_open; then
     command_line=$(ps -ww -p "$previous_pid" -o args= 2>/dev/null || true)
-    if [[ "$command_line" == *"GameHandler"*"$PORT $DIR/风起地.html" ]]; then
+    if [[ "$command_line" == *"GameHandler"*"$PORT $DIR/design/风起地.html" ]]; then
       echo "已更新页面，服务正在运行 http://<服务器IP>:$PORT/"
       echo "停止命令  kill $previous_pid"
       exit 0
@@ -66,7 +66,7 @@ class GameHandler(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), GameHandler) as server:
     server.serve_forever()
-' "$PORT" "$DIR/风起地.html" >"$LOG_FILE" 2>&1 </dev/null &
+' "$PORT" "$DIR/design/风起地.html" >"$LOG_FILE" 2>&1 </dev/null &
 PID=$!
 
 sleep 1
