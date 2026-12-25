@@ -77,24 +77,22 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   const snapshot=async name=>page.screenshot({path:'/private/tmp/guard-'+name+'.png'})
   async function checkLayout(){
     // Viewport changes reach the page on the next resize event.
-    await page.waitForFunction(()=>{
-      const r=document.getElementById('game').getBoundingClientRect()
-      return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
-    })
+    await page.waitForFunction(()=>Math.abs(document.getElementById('game').getBoundingClientRect().width-
+      Math.min(innerWidth,innerHeight*16/9))<1)
     const problems=await page.evaluate(()=>{
       const issues=[]
       const opts='#level,#wave,nav,#wallet,.card,#remove,#start,#notice,#modal'
       for(const node of document.querySelectorAll(opts)){
         const rect=node.getBoundingClientRect()
         if(!rect.width)continue
-        if(rect.left<-0.5||rect.right>innerWidth+0.5||rect.top<-0.5||rect.bottom>innerHeight+0.5)issues.push(node.id||node.className)
+        if(rect.left<0||rect.right>innerWidth||rect.top<0||rect.bottom>innerHeight)issues.push(node.id||node.className)
         if(node.matches('.card')&&node.querySelector('label').scrollWidth>node.querySelector('label').clientWidth+1)issues.push(node.dataset.kind)
       }
       const wave=document.querySelector('#wave').getBoundingClientRect()
       if(wave.right>document.querySelector('nav').getBoundingClientRect().left)issues.push('tools overlap waves')
       const notice=document.querySelector('#notice').getBoundingClientRect()
       const field=document.querySelector('#field').getBoundingClientRect()
-      if(notice.width&&notice.bottom>field.top+field.height*(stageOffsetY+218)/stageH)issues.push('notice overlaps board')
+      if(notice.width&&notice.bottom>field.top+field.height*218/864)issues.push('notice overlaps board')
       const content=document.querySelector('#content')
       if(content.scrollWidth>content.clientWidth+1)issues.push('menu overflow')
       const stageWidth=Math.min(innerWidth,innerHeight*16/9)
@@ -199,10 +197,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await checkTeamGrid()
   for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
     await page.setViewportSize({width,height})
-    await page.waitForFunction(()=>{
-      const r=$('game').getBoundingClientRect()
-      return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
-    })
+    await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
     await checkTeamGrid()
   }
   await page.getByText('推荐阵容',{exact:true}).click()
@@ -937,10 +932,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       await checkTeamGrid()
       for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
         await page.setViewportSize({width,height})
-        await page.waitForFunction(()=>{
-          const r=$('game').getBoundingClientRect()
-          return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
-        })
+        await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
         await checkTeamGrid()
       }
       await page.setViewportSize({width:844,height:390})

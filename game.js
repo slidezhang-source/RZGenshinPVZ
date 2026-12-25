@@ -31,17 +31,6 @@ const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro',
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
 let isPortrait=false,orientationTimer=null
-function readSafeInsets(scale){
-  const probe=$('safeProbe')
-  if(!probe||!scale)return {t:0,r:0,b:0,l:0}
-  const cs=getComputedStyle(probe)
-  return {
-    t:(parseFloat(cs.paddingTop)||0)/scale,
-    r:(parseFloat(cs.paddingRight)||0)/scale,
-    b:(parseFloat(cs.paddingBottom)||0)/scale,
-    l:(parseFloat(cs.paddingLeft)||0)/scale
-  }
-}
 function resize(){
   const vv=window.visualViewport
   const vw=vv?vv.width:innerWidth
@@ -58,36 +47,10 @@ function resize(){
   document.body.dataset.orientation=isPortrait?'portrait':'landscape'
   const mask=$('rotateMask')
   if(mask)mask.hidden=!isPortrait
-  const k=Math.min(vw/BASE_STAGE_W,vh/BASE_STAGE_H)
-  if(isPortrait){
-    stageW=BASE_STAGE_W
-    stageH=BASE_STAGE_H
-  }else if(vw/vh>=BASE_STAGE_W/BASE_STAGE_H){
-    stageH=BASE_STAGE_H
-    stageW=Math.max(BASE_STAGE_W,vw/k)
-  }else{
-    stageW=BASE_STAGE_W
-    stageH=Math.max(BASE_STAGE_H,vh/k)
-  }
-  stageOffsetX=(stageW-BASE_STAGE_W)/2
-  stageOffsetY=(stageH-BASE_STAGE_H)/2
-  const el=$('game')
-  el.style.width=stageW+'px'
-  el.style.height=stageH+'px'
-  el.style.transform='scale('+k+') translate(-50%,-50%)'
-  const safe=readSafeInsets(k)
-  el.style.setProperty('--safe-t',safe.t.toFixed(1)+'px')
-  el.style.setProperty('--safe-r',safe.r.toFixed(1)+'px')
-  el.style.setProperty('--safe-b',safe.b.toFixed(1)+'px')
-  el.style.setProperty('--safe-l',safe.l.toFixed(1)+'px')
-  const bw=Math.round(stageW*STAGE_DPR),bh=Math.round(stageH*STAGE_DPR)
-  if(field.width!==bw||field.height!==bh){
-    field.width=bw
-    field.height=bh
-    if(game)draw(game,selected,hover,0,idle)
-  }
-  // HUD 分两档：核心舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
-  document.body.dataset.hud=BASE_STAGE_W*k<800-1e-6?'narrow':'wide'
+  const k=Math.min(vw/1536,vh/864)
+  $('game').style.transform='scale('+k+') translate(-50%,-50%)'
+  // HUD 分两档：舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
+  document.body.dataset.hud=1536*k<800-1e-6?'narrow':'wide'
 }
 function onViewportChange(){
   resize()
@@ -355,8 +318,8 @@ function bindCardInteractions(b,k){
     if(dragging){
       const yOff=e.pointerType==='touch'?-56:0
       const gr=$('game').getBoundingClientRect()
-      const sx=(e.clientX-gr.left)*stageW/gr.width
-      const sy=(e.clientY+yOff-gr.top)*stageH/gr.height
+      const sx=(e.clientX-gr.left)*1536/gr.width
+      const sy=(e.clientY+yOff-gr.top)*864/gr.height
       $('dragGhost').style.left=sx+'px'
       $('dragGhost').style.top=sy+'px'
       hover=point({clientX:e.clientX,clientY:e.clientY+yOff})
@@ -848,8 +811,8 @@ function showTeam(button){
 }
 function point(e){
   const rect=field.getBoundingClientRect()
-  const col=Math.floor(((e.clientX-rect.left)*stageW/rect.width-stageOffsetX-left)/cw)
-  const row=Math.floor(((e.clientY-rect.top)*stageH/rect.height-stageOffsetY-topY)/ch)
+  const col=Math.floor(((e.clientX-rect.left)*1536/rect.width-left)/cw)
+  const row=Math.floor(((e.clientY-rect.top)*864/rect.height-topY)/ch)
   return col>=0&&col<stage.cols&&row>=0&&row<stage.rows?{row,col}:null
 }
 field.onpointerdown=e=>{lastPointerType=e.pointerType||'mouse'}

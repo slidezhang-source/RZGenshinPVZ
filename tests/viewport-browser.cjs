@@ -2,6 +2,16 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const { chromium } = require('playwright')
 
+async function waitForStage(page, width, height) {
+  await page.setViewportSize({ width, height })
+  await page.waitForFunction(({ w, h }) => {
+    const r = $('game').getBoundingClientRect()
+    const wantW = Math.min(w, h * 16 / 9)
+    const wantH = Math.min(h, w * 9 / 16)
+    return Math.abs(r.width - wantW) < 1 && Math.abs(r.height - wantH) < 1
+  }, { w: width, h: height })
+}
+
 async function checkViewport(page, shotDir) {
   // 1. Viewport meta tag & anti-zoom attributes.
   const metaContent = await page.getAttribute('meta[name="viewport"]', 'content')
@@ -71,7 +81,7 @@ async function checkViewport(page, shotDir) {
   // Move to 1-1 for battle coordinate and HUD layout checks.
   await page.evaluate(() => reset(0))
 
-  // 4. Full-screen landscape adaptation across aspect ratios (4:3, 16:9, narrow, 19.5:9, 21:9).
+  // 4. Strict 16:9 stage preservation across landscape aspect ratios (4:3, 16:9, narrow, 19.5:9, 21:9).
   const landscapeSizes = [
     [1024, 768, 'wide'],
     [1536, 864, 'wide'],
@@ -82,12 +92,7 @@ async function checkViewport(page, shotDir) {
     [2560, 1080, 'wide'],
   ]
   for (const [width, height, wantHud] of landscapeSizes) {
-    await page.setViewportSize({ width, height })
-    await page.waitForFunction(({ w, h }) => {
-      const r = $('game').getBoundingClientRect()
-      return Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1
-    }, { w: width, h: height })
-
+    await waitForStage(page, width, height)
     const info = await page.evaluate(() => {
       const r = $('game').getBoundingClientRect()
       const issues = []
@@ -104,48 +109,44 @@ async function checkViewport(page, shotDir) {
       if (wave.right > nav.left + 0.5) issues.push('wave overlaps nav')
       const notice = $('notice').getBoundingClientRect()
       const fieldRect = field.getBoundingClientRect()
-      if (notice.width && notice.bottom > fieldRect.top + fieldRect.height * (stageOffsetY + 218) / stageH + 0.5) {
+      if (notice.width && notice.bottom > fieldRect.top + fieldRect.height * 218 / 864 + 0.5) {
         issues.push('notice overlaps board')
       }
       return {
         gameW: r.width,
         gameH: r.height,
-        innerW: innerWidth,
-        innerH: innerHeight,
+        wantW: Math.min(innerWidth, innerHeight * 16 / 9),
+        wantH: Math.min(innerHeight, innerWidth * 9 / 16),
+        ratio: r.width / r.height,
         orientation: document.body.dataset.orientation,
         maskHidden: $('rotateMask').hidden,
         hud: document.body.dataset.hud,
         fieldW: field.width,
         fieldH: field.height,
-        wantFieldW: Math.round(stageW * STAGE_DPR),
-        wantFieldH: Math.round(stageH * STAGE_DPR),
         issues,
       }
     })
-    assert.ok(Math.abs(info.gameW - info.innerW) < 1, `${width}x${height} width`)
-    assert.ok(Math.abs(info.gameH - info.innerH) < 1, `${width}x${height} height`)
+    assert.ok(Math.abs(info.gameW - info.wantW) < 1, `${width}x${height} width`)
+    assert.ok(Math.abs(info.gameH - info.wantH) < 1, `${width}x${height} height`)
+    assert.ok(Math.abs(info.ratio - 16 / 9) < 0.01, `${width}x${height} aspect ratio ${info.ratio}`)
     assert.equal(info.orientation, 'landscape', `${width}x${height} orientation`)
     assert.equal(info.maskHidden, true, `${width}x${height} mask hidden`)
     assert.equal(info.hud, wantHud, `${width}x${height} hud`)
-    assert.equal(info.fieldW, info.wantFieldW, `${width}x${height} field.width`)
-    assert.equal(info.fieldH, info.wantFieldH, `${width}x${height} field.height`)
+    assert.equal(info.fieldW, 2304, `${width}x${height} field.width`)
+    assert.equal(info.fieldH, 1296, `${width}x${height} field.height`)
     assert.deepEqual(info.issues, [], `${width}x${height} HUD issues`)
   }
 
   // 5. Tile click coordinate accuracy across 4:3, 19.5:9, and 21:9.
   for (const [width, height, shotName] of [[1024, 768, 'ipad-4x3'], [844, 390, 'iphone-landscape'], [2560, 1080, 'ultrawide-21x9']]) {
-    await page.setViewportSize({ width, height })
-    await page.waitForFunction(({ w, h }) => {
-      const r = $('game').getBoundingClientRect()
-      return Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1
-    }, { w: width, h: height })
+    await waitForStage(page, width, height)
     await page.evaluate(() => { reset(0); game.money = 900 })
     for (const [row, col] of [[0, 0], [2, 4], [4, 8]]) {
       const pt = await page.evaluate(({ r, c }) => {
         const rect = field.getBoundingClientRect()
         return {
-          x: rect.left + (stageOffsetX + left + (c + 0.5) * cw) * rect.width / stageW,
-          y: rect.top + (stageOffsetY + topY + (r + 0.5) * ch) * rect.height / stageH,
+          x: rect.left + (left + (c + 0.5) * cw) * rect.width / 1536,
+          y: rect.top + (topY + (r + 0.5) * ch) * rect.height / 864,
         }
       }, { r: row, c: col })
       await page.keyboard.press('1')
@@ -160,8 +161,7 @@ async function checkViewport(page, shotDir) {
   }
 
   // 6. Portrait orientation blocks gameplay & freezes game.time; rotating back resumes cleanly.
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.waitForFunction(() => document.body.dataset.orientation === 'landscape')
+  await waitForStage(page, 844, 390)
   await page.evaluate(() => { reset(0); start() })
   await page.waitForTimeout(250)
   const beforePortrait = await page.evaluate(() => game.time)
@@ -209,11 +209,7 @@ async function checkViewport(page, shotDir) {
   const poolTouch = await page.evaluate(() => getComputedStyle($('pool')).touchAction)
   assert.equal(poolTouch, 'pan-y')
   for (const [width, height] of [[1024, 768], [844, 390], [1536, 864], [2560, 1080]]) {
-    await page.setViewportSize({ width, height })
-    await page.waitForFunction(({ w, h }) => {
-      const r = $('game').getBoundingClientRect()
-      return Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1
-    }, { w: width, h: height })
+    await waitForStage(page, width, height)
     const modalInfo = await page.evaluate(() => {
       const groups = [...document.querySelectorAll('#pool .regionGroup')]
       const badCols = groups.filter(g => getComputedStyle(g.querySelector('.regionGrid')).gridTemplateColumns.trim().split(/\s+/).length !== 8).length
@@ -258,7 +254,7 @@ async function run() {
     await page.waitForSelector('#loader', { state: 'hidden' })
     await checkViewport(page, shotDir)
     assert.deepEqual(errors, [])
-    console.log('移动端防缩放、横屏满屏自适应与竖屏拦截检查全部通过')
+    console.log('移动端防缩放、固定 16:9 战场自适应与竖屏拦截检查全部通过')
   } finally {
     await browser.close()
   }

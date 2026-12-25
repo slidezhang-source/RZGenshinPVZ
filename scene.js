@@ -3,9 +3,7 @@ const {heroes,enemies,elements}=Rules
 let stage=Rules.stage
 const field=document.querySelector('#field')
 const ctx=field.getContext('2d')
-const BASE_STAGE_W=1536, BASE_STAGE_H=864, STAGE_DPR=1.5
-let stageW=BASE_STAGE_W, stageH=BASE_STAGE_H, stageOffsetX=0, stageOffsetY=0
-ctx.scale(STAGE_DPR,STAGE_DPR)
+ctx.scale(1.5,1.5)
 const atlas=new Image()
 atlas.src='assets/cast.png'
 const extraAtlas=new Image()
@@ -837,9 +835,7 @@ function actors(g){
 }
 
 function draw(g,selected,hover,dt,idle){
-  ctx.setTransform(STAGE_DPR,0,0,STAGE_DPR,0,0)
-  ctx.clearRect(0,0,stageW,stageH)
-  ctx.translate(stageOffsetX,stageOffsetY)
+  ctx.clearRect(0,0,1536,864)
   board(g,selected,hover)
   meadowMotes(idle,g.stage.region==='liyue')
   advanceEffects(dt)

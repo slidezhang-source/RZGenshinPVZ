@@ -36,8 +36,7 @@
 html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg-abyss);-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
 body:before{content:"";position:fixed;inset:-55px;filter:blur(36px) brightness(.36) saturate(.65)}
-#safeProbe{position:fixed;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none}
-#game{--safe-t:0px;--safe-r:0px;--safe-b:0px;--safe-l:0px;position:absolute;width:1536px;height:864px;top:50%;left:50%;transform-origin:0 0;overflow:hidden;box-shadow:0 0 100px #07141d88}
+#game{position:absolute;width:1536px;height:864px;top:50%;left:50%;transform-origin:0 0;overflow:hidden;box-shadow:0 0 100px #07141d88}
 body:before,#game{background:center/cover url(assets/meadow.png)}
 body[data-region="liyue"]:before,body[data-region="liyue"] #game{background-image:url(assets/harbor.png)}
 body[data-region=inazuma]:before,body[data-region=inazuma] #game{background-image:url(assets/inazuma.png)}
@@ -73,7 +72,7 @@ header,nav,#lives,.subline,.waveTitle,#dock,#wallet,#cards,footer,.heading,.tabs
 /* ==========================================================================
    Top Header — Three Astrolabe Glass Capsules
    ========================================================================== */
-header{left:max(28px,var(--safe-l));right:max(28px,var(--safe-r));top:max(16px,var(--safe-t));max-width:1800px;margin-inline:auto;height:78px;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 2px 6px rgba(6,20,32,.78)}
+header{left:28px;right:28px;top:16px;height:78px;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 2px 6px rgba(6,20,32,.78)}
 header button{text-shadow:inherit}
 #level,#wave,nav{
   pointer-events:auto;
@@ -128,7 +127,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #pause{width:48px;min-width:48px;height:48px;border:1.5px solid var(--hud-border-strong);border-radius:50%;margin-left:6px;background:rgba(248,223,171,.10)}
 #pause:hover{color:var(--deep);background:var(--gold);border-color:#fff5d8}
 
-#notice{left:50%;top:calc(max(16px,var(--safe-t)) + 92px);transform:translateX(-50%);width:max-content;max-width:1440px;line-height:1.28;text-wrap:balance;pointer-events:none;
+#notice{left:50%;top:108px;transform:translateX(-50%);width:max-content;max-width:1440px;line-height:1.28;text-wrap:balance;pointer-events:none;
   font-size:20px;color:#fff9e7;letter-spacing:.5px;text-align:center;padding:10px 52px;text-shadow:0 1px 3px #081e29;
   border-block:1px solid rgba(248,223,171,.28);
   background:linear-gradient(90deg,transparent,rgba(12,35,50,.92) 48px calc(100% - 48px),transparent)}
@@ -140,7 +139,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 /* ==========================================================================
    Bottom Astrolabe Dock — Three-segment Layout & Anti-Overlap 8-Card Rail
    ========================================================================== */
-#dock{bottom:max(10px,var(--safe-b));left:max(18px,var(--safe-l));right:max(18px,var(--safe-r));max-width:1500px;margin-inline:auto;height:136px;padding:8px 18px;justify-content:center;gap:14px;
+#dock{bottom:10px;left:18px;right:18px;height:136px;padding:8px 18px;justify-content:center;gap:14px;
   background:linear-gradient(180deg,rgba(12,30,44,.76),rgba(7,21,33,.92));
   backdrop-filter:blur(12px) saturate(1.1);
   -webkit-backdrop-filter:blur(12px) saturate(1.1);
@@ -239,7 +238,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #cardTip .tipFinisher{margin-top:6px;padding-top:6px;border-top:1px solid rgba(248,223,171,.2);color:#ffe4a8;font-size:13.5px}
 
 #unitInspector{
-  right:max(28px,var(--safe-r));top:calc(max(16px,var(--safe-t)) + 96px);width:246px;padding:12px 14px;border-radius:var(--radius-hud);
+  right:28px;top:112px;width:246px;padding:12px 14px;border-radius:var(--radius-hud);
   background:rgba(11,29,43,.90);backdrop-filter:blur(10px);
   border:1px solid var(--el-border);box-shadow:var(--shadow-hud)
 }
@@ -253,7 +252,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #salonStatus{white-space:pre-line;font-variant-numeric:tabular-nums}
 
 #cancelFab{
-  right:max(28px,var(--safe-r));bottom:calc(max(10px,var(--safe-b)) + 150px);height:52px;padding:0 18px;gap:7px;border-radius:999px;
+  right:28px;bottom:160px;height:52px;padding:0 18px;gap:7px;border-radius:999px;
   background:rgba(132,36,42,.92);border:1.5px solid #ffc0ba;color:#fff;
   font-size:18px;font-weight:600;box-shadow:0 8px 24px rgba(10,12,24,.5)
 }
@@ -515,7 +514,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 /* ==========================================================================
    Narrow (Phone Landscape) HUD — Single-Row Capsules, Larger Touch Targets
    ========================================================================== */
-:where(body[data-hud=narrow]) header{left:max(14px,var(--safe-l));right:max(14px,var(--safe-r));top:max(10px,var(--safe-t));height:96px;gap:12px}
+:where(body[data-hud=narrow]) header{left:14px;right:14px;top:10px;height:96px;gap:12px}
 :where(body[data-hud=narrow]) #level{min-height:92px;padding:6px 16px 6px 10px;gap:10px}
 :where(body[data-hud=narrow]) .emblem{width:64px;height:64px}
 :where(body[data-hud=narrow]) h1{font-size:29px;margin-bottom:7px;letter-spacing:1.5px}
@@ -537,9 +536,9 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) #speed{font-size:26px;padding:0 10px}
 :where(body[data-hud=narrow]) nav i{margin:0 4px;height:34px}
 :where(body[data-hud=narrow]) #pause{width:82px;min-width:82px;height:82px;margin-left:4px}
-:where(body[data-hud=narrow]) #notice{top:calc(max(10px,var(--safe-t)) + 104px);max-width:1460px;font-size:22px;line-height:1.15;padding:8px 50px}
+:where(body[data-hud=narrow]) #notice{top:114px;max-width:1460px;font-size:22px;line-height:1.15;padding:8px 50px}
 
-:where(body[data-hud=narrow]) #dock{bottom:max(8px,var(--safe-b));left:max(12px,var(--safe-l));right:max(12px,var(--safe-r));max-width:1512px;margin-inline:auto;height:146px;padding:8px 12px;gap:10px}
+:where(body[data-hud=narrow]) #dock{bottom:8px;left:12px;right:12px;height:146px;padding:8px 12px;gap:10px}
 :where(body[data-hud=narrow]) #wallet{min-width:142px;gap:8px;padding:0 0 12px 2px;font-size:18px}
 :where(body[data-hud=narrow]) .jewel{width:52px;height:52px}
 :where(body[data-hud=narrow]) #wallet svg{width:46px;height:46px}
@@ -558,7 +557,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(7)) .card label{height:50px;font-size:17px}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(8)) .card label{font-size:15.5px}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(7)) .card label span{font-size:17px}
-:where(body[data-hud=narrow]) #cancelFab{right:max(20px,var(--safe-r));bottom:calc(max(8px,var(--safe-b)) + 158px);height:80px;padding:0 26px;font-size:24px}
+:where(body[data-hud=narrow]) #cancelFab{right:20px;bottom:166px;height:80px;padding:0 26px;font-size:24px}
 :where(body[data-hud=narrow]) #cancelFab svg{width:28px;height:28px}
 
 body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/natlan/canyon.webp)}
