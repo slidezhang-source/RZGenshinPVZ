@@ -62,6 +62,7 @@ const islandSheets={}
 for(const [key,path] of Object.entries({
   dori:'assets/sumeru/dori.webp',
   sumeruUnits:'assets/sumeru/heroes.webp',sumeruMobs:'assets/sumeru/enemies.webp',
+  natlanUnits:'assets/natlan/heroes.png',
   fontaineMobs:'assets/fontaine/enemies.webp',
   fontaineUnits:'assets/fontaine/heroes.png',salon:'assets/fontaine/salon-members.png',
   'thoma':'assets/thoma.png',
@@ -83,6 +84,15 @@ for(const [key,path] of Object.entries({
   img.src=path
 }
 const islandArt={
+  kinich:{"sheet":"natlanUnits","frames":[[53,5,195,290]],"pivot":[0.5,0.5]},
+  kachina:{"sheet":"natlanUnits","frames":[[361,5,178,290]],"pivot":[0.5,0.5]},
+  mualani:{"sheet":"natlanUnits","frames":[[654,5,193,290]],"pivot":[0.5,0.5]},
+  xilonen:{"sheet":"natlanUnits","frames":[[34,305,232,290]],"pivot":[0.5,0.5]},
+  mavuika:{"sheet":"natlanUnits","frames":[[351,305,198,290]],"pivot":[0.5,0.5]},
+  ororon:{"sheet":"natlanUnits","frames":[[647,305,206,290]],"pivot":[0.5,0.5]},
+  citlali:{"sheet":"natlanUnits","frames":[[51,605,198,290]],"pivot":[0.5,0.5]},
+  iansan:{"sheet":"natlanUnits","frames":[[343,605,214,290]],"pivot":[0.5,0.5]},
+  chasca:{"sheet":"natlanUnits","frames":[[651,605,198,290]],"pivot":[0.5,0.5]},
   tighnari:{sheet:'sumeruUnits',frames:[[0,0,188,294]],pivot:[.5,.5]},
   nilou:{sheet:'sumeruUnits',frames:[[340,0,179,294]],pivot:[.5,.5]},
   dori:{sheet:'dori',frames:[[0,0,200,294]],pivot:[.5,.5]},
@@ -245,6 +255,7 @@ const BOARD_THEMES={
   inazuma:{top:'#2e1e5244',mid:'#5648711c',bot:'#2b1d4e46',a:'#2e1e5242',b:'#f2e2ff1a',grid:'#dab0ff4d',star:'#f3dfffde',border:'#e3c7ffbc',accent:'#c792ff'},
   forest:{top:'#1652363a',mid:'#3a7a4218',bot:'#1246323c',a:'#16523638',b:'#dcffc41a',grid:'#c4f09c4a',star:'#e8ffcade',border:'#d9f5b8bc',accent:'#9cde59'},
   desert:{top:'#8a562234',mid:'#e8b66418',bot:'#7a491e3a',a:'#8a562232',b:'#ffecba1a',grid:'#ffde9454',star:'#fff3c4e6',border:'#ffe3a8c4',accent:'#eab45a'},
+  natlan:{top:'#57252a45',mid:'#9e461a14',bot:'#65263255',a:'#70282140',b:'#fff6cd21',grid:'#ffe49975',star:'#fff9bc',border:'#ffddb6ca',accent:'#ffae55'},
   fontaine:{top:'#102a5244',mid:'#326ab01a',bot:'#0e244644',a:'#102a523c',b:'#d8eeff18',grid:'#9bd2ff4c',star:'#e8f7ffe6',border:'#d6ebffb8',accent:'#7bc8ff'}
 }
 function getBoardTheme(s){
@@ -289,6 +300,7 @@ function board(g,selected,hover){
   const right=X(stage.cols),bottom=topY+ch*stage.rows
   const removing=selected==='remove'&&hover&&g.at(hover.row,hover.col)
   const burst=g.state==='running'&&removing?.kind==='raiden'
+  const upgrade=selected==='mavuika'&&g.units.find(u=>u.kind==='mavuika'&&u.hp>0)
   const caster=heroes[selected]?.recast&&g.units.find(u=>u.kind===selected&&u.hp>0)
   const base=ctx.createLinearGradient(0,topY,0,bottom)
   base.addColorStop(0,theme.top)
@@ -302,7 +314,7 @@ function board(g,selected,hover){
     const hero=heroes[selected]
     const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=!caster&&hover&&hero&&(hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
+    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlan?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
@@ -328,11 +340,17 @@ function board(g,selected,hover){
     if(!caster&&hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
     if(g.state==='running'&&removing?.kind==='zhongli'&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
+    if(g.state==='running'&&removing?.kind==='mavuika'&&FontaineBattle.inDiamond13(removing,{row:r,x:c+.5}))
+      box(x+2,y+2,cw-4,ch-4,8,'#ff651751','#ffcd76',2)
     if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
+    if(upgrade&&upgrade.col===c&&upgrade.row===r){
+      box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
+      label('强化 +25%',x+cw/2,y+18,16,'#fff1a5')
+    }
     if(active){
       const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
-      const occupied=existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
+      const occupied=upgrade&&upgrade!==existing||existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
       const fill=selected==='remove'?'#e5404985':occupied?'#e5404948':'#ffffc75e'
       const edge=selected==='remove'||occupied?'#ff9d95':'#fff7ca'
       box(x+2,y+2,cw-4,ch-4,9,fill,edge,3.4)
@@ -368,10 +386,11 @@ function board(g,selected,hover){
     diamond(0,0,8.5,'#14333d');diamond(0,0,6.2,'#ffe4a2');diamond(0,0,2.8,'#ad803d')
     ctx.restore()
   }
-  if(!caster&&hover&&heroes[selected]&&!g.at(hover.row,hover.col)){
+  if(!upgrade&&!caster&&hover&&heroes[selected]&&!g.at(hover.row,hover.col)){
     ctx.save()
     ctx.globalAlpha=.68
-    battlePose(selected,'待机',116*unitScale,X(hover.col+.5),Y(hover.row)+41*unitScale)
+    const form=selected==='mavuika'?(hover.col<heroes.mavuika.rear?'焚曜':'驰轮'):'待机'
+    battlePose(selected,form,116*unitScale,X(hover.col+.5),Y(hover.row)+41*unitScale)
     ctx.restore()
   }
 }
@@ -470,7 +489,8 @@ function drawHero(u,g,poseTime){
   const follow=clamp(1-elapsed/.43)
   const close=['cleave','club','torrent','resolve'].includes(h.type)
   const impulse=Math.sin(Math.PI*clamp(elapsed/.29))
-  const lift=entering*entering*25+Math.max(0,breath)*1.35+impulse*(close?3:1)
+  const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
+  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+impulse*(close?3:1)
   let lunge=close?impulse*13:0
   if(u.kind==='hutao'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
@@ -480,6 +500,7 @@ function drawHero(u,g,poseTime){
   groundShadow(lift,45)
   heroCircle(h,poseTime,charge,follow)
   ctx.save()
+  if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
   if(h.type==='combo'&&motion.destination&&follow>0){
     // The sprite travels, but the board anchor, health and shield stay at home.
     const target=motion.destination
@@ -579,6 +600,7 @@ function drawHero(u,g,poseTime){
   const infested=u.bud?.until>g.time&&!u.bud.source.dead
   if(locked)label('封攻',infested?-23:0,-62,18,'#bdefff')
   if(infested)label('寄生',locked?23:0,-62,18,'#d9ff90')
+  NatlanFX.status(u,g)
   if(u.windBuff)SumeruFX.blessing(g.time)
   if(u.jade||u.shield)ward(u,poseTime,hurt)
   if(u.jade)bar(27,u.jade/heroes.zhongli.jade,'#ffb535')
@@ -821,6 +843,7 @@ function draw(g,selected,hover,dt,idle){
   FontaineFX.tideBehind(g)
   islandField(g)
   const cut=Musou.active()
+  if(cut?.type==='solar')NatlanFX.solarGround(cut)
   if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
   for(const u of g.units)if(u.kind==='alhaitham'&&g.state==='running')SumeruFX.casting(u,g.time)
   actors(g)

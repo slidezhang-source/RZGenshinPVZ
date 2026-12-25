@@ -6,7 +6,7 @@
   const nearest=m=>(a,b)=>Math.hypot(m.x-a.x,m.row-a.row)-Math.hypot(m.x-b.x,m.row-b.row)
   const adjacent=(a,b)=>Math.abs(a.x-b.x)<=1+eps&&Math.abs(a.row-b.row)<=1
   const sameLane=(g,m)=>g.units.filter(u=>u.hp>0&&m.row===u.row)
-  const shielded=u=>u.shield>0||u.jade>0
+  const shielded=u=>u.shield>0||u.jade>0||u.opal>0
   const airWeapon=h=>h.weapon==='bow'||h.weapon==='catalyst'
   const canHitAir=h=>airWeapon(h)||!!h.antiAir
   function canHit(m,h){

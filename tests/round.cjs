@@ -40,7 +40,7 @@ function play(g,plan,level){
        if(!g.place('klee',r,c))continue
        if((m.x<4||count>1)&&!g.place('arlecchino',r,c))g.place('remove',r,c)
      }
-   }else if(plan.length&&i%60===0&&level.roster.includes('klee')){
+   }else if(level.region!=='natlan'&&plan.length&&i%60===0&&level.roster.includes('klee')){
      for(const m of g.mobs){
        if(level.region==='fontaine'){
          if(m.x>9||m.dead)continue
@@ -146,6 +146,11 @@ function play(g,plan,level){
 function planFor(level){
   const {roster,region}=level
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
+  if(region==='natlan')return [
+    [0,'mavuika',2,2],[0,'xilonen',2,0],[0,'citlali',2,1],
+    ...lanes.flatMap(r=>[[0,'chasca',r,3],[0,'kinich',r,r===2?4:1],[0,'kachina',r,6]]),
+    [30,'ororon',1,2],[34,'iansan',2,5],[40,'mualani',1,4]
+  ]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
   if(region==='fontaine'){
     if(level.code==='5-8'||level.code==='5-9')return [2,3].flatMap(c=>lanes.map(r=>[0,'gold',r,c]))

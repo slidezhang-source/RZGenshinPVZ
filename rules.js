@@ -106,6 +106,27 @@
       recast:{name:'潮水啊，我已归来！',damage:200,amount:1,droplets:6,eyesAt:.22,surgeAt:.45,duration:1.3},
       title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5。再次部署改为原地释放「潮水啊，我已归来！」，周围 3×3 造成 200 水伤、附水 1，召唤 6 枚源水之滴。'}
   })
+  const natlanHeroes={
+    kinich:{name:'基尼奇',price:200,hp:300,cooldown:8,color:'#9ce844',element:'grass',weapon:'claymore',first:4.5,period:4.5,damage:40,amount:1,breaths:4,radius:1.5,
+      title:'数码龙息',description:'登场 4.5 秒后召唤阿乔，立即向本路前方首敌吐息。以命中点为中心，半径 1.5 格内所有地面敌人各受 40 草伤，附草 1。每 4.5 秒吐息一次，无目标时等待。第 4 次后退场，再过 4.5 秒重新召唤。'},
+    kachina:{name:'卡齐娜',price:100,hp:1200,cooldown:8,color:'#ffbf38',element:'geo',weapon:'polearm',first:4.5,period:4.5,damage:20,amount:.5,icd:3,armorFactor:2,range:.5,
+      title:'冲天转转',description:'乘上冲天转转，每 4.5 秒震击所在格（同路前后各 0.5 格），对全部地面敌人造成 20 岩伤，对普通物理护甲伤害翻倍。第 1、4、7… 次震击附岩 0.5。'},
+    mualani:{name:'玛拉妮',price:200,hp:750,cooldown:30,color:'#37cbff',element:'water',weapon:'catalyst',first:0,damage:1200,extraTarget:.5,amount:0,speed:4,width:1.5,once:true,
+      title:'鲨鲨冲浪板',description:'开战后沿本路向前冲浪，撞到首敌时，攻击碰撞点前后各 0.75 格内的同路敌人。基础水伤 1200，每多命中一人增加 600 总伤害，再均分给所有命中目标，不附水。撞击或驶出战场后退场，建议等敌人靠近再部署。'},
+    xilonen:{name:'希诺宁',price:100,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
+      title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。'},
+    mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,radius:1,turn:2/3,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
+      title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围 13 格，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒攻击本路及相邻两路的各自首敌，20 火伤，附火 0.5。其余列骑车追击这三路前方 2 格内的敌人，绕敌半径 1 格，每次碰撞 30 火伤。原格再部署增伤 25%，最多两次。战斗中移除或牺牲时骑车持剑后撤一格，冲天后砸回本格。3×3 加上下左右各延伸 1 格，造成 900 火伤，附火 2，可对空。'},
+    ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:4.5,period:4.5,damage:20,amount:.5,bounces:4,bounceGap:.16,
+      title:'雷电球',description:'每 4.5 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 20 雷伤，附雷 0.5。'},
+    citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:10,amount:1,reach:2,
+      title:'白曜护盾',description:'最多 2 名。每 15 秒为本路和相邻两路最前方友方各施加 300 点白曜护盾。每路最多一面，转移时替换旧盾。普通盾和玉璋盾优先承伤。白曜盾存在时，每秒对持盾者本格及同路前后各两格的敌人造成 10 冰伤，附冰 1。'},
+    iansan:{name:'伊安珊',price:100,hp:750,cooldown:30,color:'#c083ff',element:'electro',weapon:'polearm',first:0,once:true,buff:.5,buffDuration:12,
+      title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
+    chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
+      title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'}
+  }
+  for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,range:Infinity,...h}
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -600,6 +621,11 @@
       'p2l3m2a4f3d5 x1s1t5g4h2w3 l4x4m5a3p2d1 t3s3f1w5g2h4 x5p4m5l1a2d3 t1t4s4w3h5g2 x2f2l5m4d1p3 x3t1t5s2s4x3']]
   ].map(([name,budget,lines])=>[name,budget,lines.map((line,i)=>
     i<2?wave(i?6:11,line,fontaineKinds):rush(i===2?7:6,line,fontaineKinds))])
+  const natlan=[['纳塔测试关卡',3000,[
+    wave(9,'s3 g2 g4 s1 s5'),
+    wave(6,'r3 g2 g4 r1 r5 s3 g3'),
+    rush(8,'g3s2s4g1g5 r2s2g3s4r4 b3g1s3g5s4')
+  ]]]
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
       unlocks:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
@@ -610,12 +636,14 @@
     {name:'须弥',region:'sumeru',stages:sumeru,
       unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
     {name:'枫丹',region:'fontaine',stages:fontaine,
-      unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']}
+      unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
+    {name:'纳塔',region:'natlan',stages:natlan,unlocks:Object.keys(natlanHeroes)}
   ]
   const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves],index)=>{
     const levelPacing=chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
+    ...(region==='natlan'?{teamSize:9,recommended:unlocks,tip:'三波试炼 · 中路先行，再遇岩盾与密集群敌。推荐阵容可一次带齐纳塔九人。'}:{}),
     ...(region==='fontaine'?{recommended:index>=7?
       ['gold','yoimiya','alhaitham','arlecchino','ayaka','klee',unlocks[index],index===7?'ganyu':'zhongli']:
       ['gold','yoimiya','ganyu','alhaitham',...unlocks.slice(0,index+1).filter(k=>heroes[k]).reverse(),'ember','xingqiu','klee']}:{}),
@@ -625,8 +653,8 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:[unlocks[index]],
-    reward:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
+    unlocks:region==='natlan'?unlocks.slice():[unlocks[index]],
+    reward:region==='natlan'?undefined:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.

@@ -79,7 +79,9 @@
   }
   function buffScale(g,u,element){
     if(!u)return 1
-    let bonus=0
+    let bonus=(u.upgrades||0)*heroes.mavuika.upgrade
+    if(u.mixUntil>g.time+eps)bonus+=heroes.xilonen.buff
+    if(u.spiritUntil>g.time+eps)bonus+=heroes.iansan.buff
     // Chevreuse: 3x3 allies get +30% fire/electro direct dmg when overload happened in last 5s (non-stacking)
     if(element==='fire'||element==='electro'){
       const boosted=g.units.some(c=>c.hp>0&&c.kind==='chevreuse'&&c.overloadUntil>g.time+eps&&within(u,c))
@@ -642,7 +644,7 @@
       for(let row=Math.max(0,c.row-c.spread);row<=Math.min(g.stage.rows-1,c.row+c.spread);row++){
         flash({row,x:c.x},m.kind)
         const u=g.at(row,Math.floor(c.x))
-        if(u?.hp>0)g.damageHero(u,c.power*(e.shieldFactor&&(u.shield||u.jade)?e.shieldFactor:1))
+        if(u?.hp>0)g.damageHero(u,c.power*(e.shieldFactor&&(u.shield||u.jade||u.opal)?e.shieldFactor:1))
       }
     }
   }

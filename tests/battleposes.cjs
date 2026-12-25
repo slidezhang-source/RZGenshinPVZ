@@ -1,6 +1,6 @@
 // This function runs inside Playwright. Use actual combat events and verify the
 // image and source rectangle that reached canvas, without forcing a pose name.
-module.exports=function checkBattlePoses(){
+module.exports=function checkBattlePoses(only){
   const before=animationTime,drawImage=ctx.drawImage
   const boardTransform=ctx.getTransform().inverse()
   const sheets=new Map(),seen=new Set()
@@ -49,7 +49,7 @@ module.exports=function checkBattlePoses(){
   }
   const dummy=g=>Object.assign(g.spawn(2,'scout'),{hp:50000,x:3.9,speed:0})
   try{
-    for(const id of Object.keys(heroes)){
+    for(const id of only||Object.keys(heroes)){
       const g=gameFor(id)
       const error=g.place(id,2,2)
       if(error)throw Error(id+' '+error)
@@ -59,6 +59,12 @@ module.exports=function checkBattlePoses(){
       advance(g,45)
       actors(g)
       const m=dummy(g)
+      if(id==='kachina')m.x=2.96
+      if(id==='mavuika'){
+        const rider=gameFor(id)
+        rider.place(id,2,5)
+        advance(rider,20);actors(rider)
+      }
       if(id==='candace')m.x=3.35
       g.start()
       let last
@@ -91,6 +97,7 @@ module.exports=function checkBattlePoses(){
             paintEffects()
             break
           }
+          if(id==='iansan'){advance(g,3);paintEffects()}
           advance(g,id==='zhongli'?34:20)
           paintEffects()
           break
@@ -104,6 +111,12 @@ module.exports=function checkBattlePoses(){
       }
       if(g.units.length){
         g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()
+        if(id==='mavuika'){
+          for(const age of [.39,.72,1.22,1.59,1.94]){
+            advanceEffects(age-Musou.active().age)
+            paintEffects()
+          }
+        }
         if(id==='arlecchino'){
           for(const age of [.78,Musou.balemoonSnapAt+.08,Musou.balemoonHitAt+.12]){
             advanceEffects(age-Musou.active().age)
@@ -112,7 +125,7 @@ module.exports=function checkBattlePoses(){
         }
       }
     }
-    for(const id of Object.keys(Rules.guardians)){
+    for(const id of only?[]:Object.keys(Rules.guardians)){
       const g=gameFor('ember',id)
       g.start()
       const m=dummy(g)
