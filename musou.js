@@ -114,7 +114,7 @@ const Musou=(()=>{
     const fade=1-mix(age,lastHit(f)+.12,duration)
     ctx.save()
     ctx.fillStyle='rgba(6,2,26,'+(.19*ease(age/.18)*fade)+')'
-    ctx.fillRect(0,0,1536,864)
+    ctx.fillRect(-stageOffsetX,-stageOffsetY,stageW,stageH)
     if(age>=rowAt){
       scar(left,y,stage.cols*cw,ch,age-rowAt,false)
       if(column!=null){

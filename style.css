@@ -33,9 +33,11 @@
 [data-element="geo"]     {--el-color:#f7c65e;--el-dark:#573c1c;--el-border:rgba(247,198,94,.78)}
 [data-element="grass"]   {--el-color:#9fe35d;--el-dark:#234b26;--el-border:rgba(159,227,93,.74)}
 
-body{margin:0;background:var(--bg-abyss);overflow:hidden;user-select:none;touch-action:manipulation}
+html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg-abyss);-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
+body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
 body:before{content:"";position:fixed;inset:-55px;filter:blur(36px) brightness(.36) saturate(.65)}
-#game{position:absolute;width:1536px;height:864px;top:50%;left:50%;transform-origin:0 0;overflow:hidden;box-shadow:0 0 100px #07141d88}
+#safeProbe{position:fixed;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none}
+#game{--safe-t:0px;--safe-r:0px;--safe-b:0px;--safe-l:0px;position:absolute;width:1536px;height:864px;top:50%;left:50%;transform-origin:0 0;overflow:hidden;box-shadow:0 0 100px #07141d88}
 body:before,#game{background:center/cover url(assets/meadow.png)}
 body[data-region="liyue"]:before,body[data-region="liyue"] #game{background-image:url(assets/harbor.png)}
 body[data-region=inazuma]:before,body[data-region=inazuma] #game{background-image:url(assets/inazuma.png)}
@@ -71,7 +73,7 @@ header,nav,#lives,.subline,.waveTitle,#dock,#wallet,#cards,footer,.heading,.tabs
 /* ==========================================================================
    Top Header — Three Astrolabe Glass Capsules
    ========================================================================== */
-header{left:28px;right:28px;top:16px;height:78px;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 2px 6px rgba(6,20,32,.78)}
+header{left:max(28px,var(--safe-l));right:max(28px,var(--safe-r));top:max(16px,var(--safe-t));max-width:1800px;margin-inline:auto;height:78px;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 2px 6px rgba(6,20,32,.78)}
 header button{text-shadow:inherit}
 #level,#wave,nav{
   pointer-events:auto;
@@ -126,7 +128,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #pause{width:48px;min-width:48px;height:48px;border:1.5px solid var(--hud-border-strong);border-radius:50%;margin-left:6px;background:rgba(248,223,171,.10)}
 #pause:hover{color:var(--deep);background:var(--gold);border-color:#fff5d8}
 
-#notice{left:50%;top:108px;transform:translateX(-50%);width:max-content;max-width:1440px;line-height:1.28;text-wrap:balance;pointer-events:none;
+#notice{left:50%;top:calc(max(16px,var(--safe-t)) + 92px);transform:translateX(-50%);width:max-content;max-width:1440px;line-height:1.28;text-wrap:balance;pointer-events:none;
   font-size:20px;color:#fff9e7;letter-spacing:.5px;text-align:center;padding:10px 52px;text-shadow:0 1px 3px #081e29;
   border-block:1px solid rgba(248,223,171,.28);
   background:linear-gradient(90deg,transparent,rgba(12,35,50,.92) 48px calc(100% - 48px),transparent)}
@@ -138,7 +140,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 /* ==========================================================================
    Bottom Astrolabe Dock — Three-segment Layout & Anti-Overlap 8-Card Rail
    ========================================================================== */
-#dock{bottom:10px;left:18px;right:18px;height:136px;padding:8px 18px;justify-content:center;gap:14px;
+#dock{bottom:max(10px,var(--safe-b));left:max(18px,var(--safe-l));right:max(18px,var(--safe-r));max-width:1500px;margin-inline:auto;height:136px;padding:8px 18px;justify-content:center;gap:14px;
   background:linear-gradient(180deg,rgba(12,30,44,.76),rgba(7,21,33,.92));
   backdrop-filter:blur(12px) saturate(1.1);
   -webkit-backdrop-filter:blur(12px) saturate(1.1);
@@ -237,7 +239,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #cardTip .tipFinisher{margin-top:6px;padding-top:6px;border-top:1px solid rgba(248,223,171,.2);color:#ffe4a8;font-size:13.5px}
 
 #unitInspector{
-  right:28px;top:112px;width:246px;padding:12px 14px;border-radius:var(--radius-hud);
+  right:max(28px,var(--safe-r));top:calc(max(16px,var(--safe-t)) + 96px);width:246px;padding:12px 14px;border-radius:var(--radius-hud);
   background:rgba(11,29,43,.90);backdrop-filter:blur(10px);
   border:1px solid var(--el-border);box-shadow:var(--shadow-hud)
 }
@@ -251,7 +253,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 #salonStatus{white-space:pre-line;font-variant-numeric:tabular-nums}
 
 #cancelFab{
-  right:28px;bottom:160px;height:52px;padding:0 18px;gap:7px;border-radius:999px;
+  right:max(28px,var(--safe-r));bottom:calc(max(10px,var(--safe-b)) + 150px);height:52px;padding:0 18px;gap:7px;border-radius:999px;
   background:rgba(132,36,42,.92);border:1.5px solid #ffc0ba;color:#fff;
   font-size:18px;font-weight:600;box-shadow:0 8px 24px rgba(10,12,24,.5)
 }
@@ -278,7 +280,7 @@ nav i{height:24px;width:1px;background:rgba(248,223,171,.28);margin:0 6px}
 .heading svg{width:151px;height:24px;color:#b08a50}
 .heading svg:last-child{transform:scaleX(-1)}
 h2{margin:0;font:700 35px/1.18 var(--serif);letter-spacing:5px;color:#193344}
-#content{max-height:575px;overflow:auto;scrollbar-color:#c5ae7f transparent;scrollbar-width:thin;touch-action:pan-y}
+#content{max-height:575px;overflow:auto;scrollbar-color:#c5ae7f transparent;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 footer{justify-content:center;gap:16px;margin-top:20px}
 footer button{font-size:20px;height:54px;min-width:176px;padding:0 26px;color:#fff3cf;border:1px solid #102b3b;
   background:linear-gradient(110deg,#204a55,#122d40);box-shadow:inset 0 0 0 3px #183748,inset 0 0 0 4px #b39d70,0 3px 8px #18344422}
@@ -287,7 +289,7 @@ footer button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(
 footer button.secondary:hover{filter:none;background:#fffcf3;border-color:#9a7a48}
 footer button:disabled{opacity:.52;filter:saturate(.25)}
 
-.tabs{gap:20px;justify-content:center;margin:0 auto 20px;border-bottom:1px solid #ccbfa9}
+.tabs{gap:20px;justify-content:center;margin:0 auto 20px;border-bottom:1px solid #ccbfa9;touch-action:pan-x}
 .tabs button{position:relative;font-size:21px;color:#5a6b71;padding:4px 22px 12px;min-width:148px;letter-spacing:1px}
 .tabs button:hover,.tabs .current{color:var(--pine)}
 .tabs .current{font-weight:650}
@@ -322,7 +324,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .reward{color:#805e29;font-size:22px;letter-spacing:1px;margin:24px auto 4px}
 #modal[data-mode=lost] h2{color:#83433b}
 
-.manual{margin:auto;width:960px;height:465px;font-size:20px;line-height:1.65;overflow:auto;text-align:left;padding:0 15px;touch-action:pan-y}
+.manual{margin:auto;width:960px;height:465px;font-size:20px;line-height:1.65;overflow:auto;text-align:left;padding:0 15px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .manual p{margin:0;padding:13px 0}
 .manual p+p{border-top:1px solid #e3dbc9}
 .manual b{color:var(--pine)}
@@ -372,7 +374,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .teamPanel footer{margin-top:14px;justify-content:space-between;gap:14px}
 .teamPanel #content{max-height:660px;padding:2px 4px;overflow-y:auto;overflow-x:hidden}
 
-.teamFilter{gap:8px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px;scrollbar-width:none}
+.teamFilter{gap:8px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
 .teamFilter::-webkit-scrollbar{display:none}
 .teamFilter button{height:36px;padding:0 13px;border-radius:999px;flex-shrink:0;gap:5px;font-size:15px;font-weight:600;
   color:var(--ink-muted);border:1px solid #cfc4ab;background:rgba(255,253,245,.76)}
@@ -386,7 +388,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .teamFilter .guardLegend svg{color:#b68534}
 #teamCount{color:var(--pine);white-space:nowrap;font-size:18px;padding:3px 12px;border-radius:999px;background:rgba(24,92,96,.1);border:1px solid rgba(24,92,96,.24)}
 
-#pool{display:flex;flex-direction:column;gap:12px;max-height:560px;overflow-y:auto;overflow-x:hidden;padding:4px 6px 8px 4px;scrollbar-width:thin;scrollbar-color:#c5ae7f transparent}
+#pool{display:flex;flex-direction:column;gap:12px;max-height:560px;overflow-y:auto;overflow-x:hidden;padding:4px 6px 8px 4px;scrollbar-width:thin;scrollbar-color:#c5ae7f transparent;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .regionGroup{display:flex;flex-direction:column;gap:8px}
 .regionHeader{display:flex;align-items:center;gap:10px;padding:0 2px;text-align:left}
 .regionHeader h3{margin:0;font:700 18px/1.2 var(--serif);letter-spacing:2px;color:#193344;white-space:nowrap}
@@ -513,7 +515,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 /* ==========================================================================
    Narrow (Phone Landscape) HUD — Single-Row Capsules, Larger Touch Targets
    ========================================================================== */
-:where(body[data-hud=narrow]) header{left:14px;right:14px;top:10px;height:96px;gap:12px}
+:where(body[data-hud=narrow]) header{left:max(14px,var(--safe-l));right:max(14px,var(--safe-r));top:max(10px,var(--safe-t));height:96px;gap:12px}
 :where(body[data-hud=narrow]) #level{min-height:92px;padding:6px 16px 6px 10px;gap:10px}
 :where(body[data-hud=narrow]) .emblem{width:64px;height:64px}
 :where(body[data-hud=narrow]) h1{font-size:29px;margin-bottom:7px;letter-spacing:1.5px}
@@ -535,9 +537,9 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) #speed{font-size:26px;padding:0 10px}
 :where(body[data-hud=narrow]) nav i{margin:0 4px;height:34px}
 :where(body[data-hud=narrow]) #pause{width:82px;min-width:82px;height:82px;margin-left:4px}
-:where(body[data-hud=narrow]) #notice{top:114px;max-width:1460px;font-size:22px;line-height:1.15;padding:8px 50px}
+:where(body[data-hud=narrow]) #notice{top:calc(max(10px,var(--safe-t)) + 104px);max-width:1460px;font-size:22px;line-height:1.15;padding:8px 50px}
 
-:where(body[data-hud=narrow]) #dock{bottom:8px;left:12px;right:12px;height:146px;padding:8px 12px;gap:10px}
+:where(body[data-hud=narrow]) #dock{bottom:max(8px,var(--safe-b));left:max(12px,var(--safe-l));right:max(12px,var(--safe-r));max-width:1512px;margin-inline:auto;height:146px;padding:8px 12px;gap:10px}
 :where(body[data-hud=narrow]) #wallet{min-width:142px;gap:8px;padding:0 0 12px 2px;font-size:18px}
 :where(body[data-hud=narrow]) .jewel{width:52px;height:52px}
 :where(body[data-hud=narrow]) #wallet svg{width:46px;height:46px}
@@ -556,7 +558,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(7)) .card label{height:50px;font-size:17px}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(8)) .card label{font-size:15.5px}
 :where(body[data-hud=narrow]) #cards:has(:nth-child(7)) .card label span{font-size:17px}
-:where(body[data-hud=narrow]) #cancelFab{right:20px;bottom:166px;height:80px;padding:0 26px;font-size:24px}
+:where(body[data-hud=narrow]) #cancelFab{right:max(20px,var(--safe-r));bottom:calc(max(8px,var(--safe-b)) + 158px);height:80px;padding:0 26px;font-size:24px}
 :where(body[data-hud=narrow]) #cancelFab svg{width:28px;height:28px}
 
 body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/natlan/canyon.webp)}
@@ -564,3 +566,23 @@ body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:
 #cards:has(:nth-child(9)) .card{width:98px}
 #cards:has(:nth-child(9)){gap:7px}
 [data-mode=levels] .tabs button{padding-inline:12px;min-width:136px}
+
+/* Portrait Orientation Blocker (Fixed Landscape Mode) */
+#rotateMask{
+  position:fixed;inset:0;z-index:10000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:max(24px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));
+  text-align:center;color:#fffaf0;
+  background:radial-gradient(ellipse at 50% 42%,rgba(21,52,71,.96) 0%,rgba(12,32,46,.98) 58%,rgba(7,19,29,.99) 100%);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  touch-action:none;overscroll-behavior:none
+}
+#rotateMask .rotateIcon{width:84px;height:84px;filter:drop-shadow(0 0 20px rgba(123,232,208,.28));animation:rotatePhone 2.4s ease-in-out infinite}
+#rotateMask h2{margin:0;font:700 28px/1.25 var(--serif);letter-spacing:4px;color:var(--gold)}
+#rotateMask p{margin:0;font-size:16px;line-height:1.65;color:#e8dfc8;max-width:320px}
+#rotateMask small{font-size:13px;line-height:1.45;color:#a8c0c8;letter-spacing:.4px}
+@keyframes rotatePhone{
+  0%,22%{transform:rotate(0deg)}
+  58%,80%{transform:rotate(-90deg)}
+  100%{transform:rotate(0deg)}
+}

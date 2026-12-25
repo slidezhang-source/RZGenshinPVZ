@@ -77,22 +77,24 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   const snapshot=async name=>page.screenshot({path:'/private/tmp/guard-'+name+'.png'})
   async function checkLayout(){
     // Viewport changes reach the page on the next resize event.
-    await page.waitForFunction(()=>Math.abs(document.getElementById('game').getBoundingClientRect().width-
-      Math.min(innerWidth,innerHeight*16/9))<1)
+    await page.waitForFunction(()=>{
+      const r=document.getElementById('game').getBoundingClientRect()
+      return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
+    })
     const problems=await page.evaluate(()=>{
       const issues=[]
       const opts='#level,#wave,nav,#wallet,.card,#remove,#start,#notice,#modal'
       for(const node of document.querySelectorAll(opts)){
         const rect=node.getBoundingClientRect()
         if(!rect.width)continue
-        if(rect.left<0||rect.right>innerWidth||rect.top<0||rect.bottom>innerHeight)issues.push(node.id||node.className)
+        if(rect.left<-0.5||rect.right>innerWidth+0.5||rect.top<-0.5||rect.bottom>innerHeight+0.5)issues.push(node.id||node.className)
         if(node.matches('.card')&&node.querySelector('label').scrollWidth>node.querySelector('label').clientWidth+1)issues.push(node.dataset.kind)
       }
       const wave=document.querySelector('#wave').getBoundingClientRect()
       if(wave.right>document.querySelector('nav').getBoundingClientRect().left)issues.push('tools overlap waves')
       const notice=document.querySelector('#notice').getBoundingClientRect()
       const field=document.querySelector('#field').getBoundingClientRect()
-      if(notice.width&&notice.bottom>field.top+field.height*218/864)issues.push('notice overlaps board')
+      if(notice.width&&notice.bottom>field.top+field.height*(stageOffsetY+218)/stageH)issues.push('notice overlaps board')
       const content=document.querySelector('#content')
       if(content.scrollWidth>content.clientWidth+1)issues.push('menu overflow')
       const stageWidth=Math.min(innerWidth,innerHeight*16/9)
@@ -117,10 +119,11 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember'])
   await checkLayout()
   await snapshot('opening')
-  // HUD switches to the narrow phone layout below 800px of displayed stage width.
-  for(const [width,height,hud] of [[1024,768,'wide'],[800,450,'wide'],[799,450,'narrow'],[844,390,'narrow'],[390,844,'narrow'],[1536,864,'wide']]){
+  // HUD switches to the narrow phone layout below 800px of core stage width; portrait shows rotate mask.
+  for(const [width,height,hud,orientation] of [[1024,768,'wide','landscape'],[800,450,'wide','landscape'],[799,450,'narrow','landscape'],[844,390,'narrow','landscape'],[390,844,'narrow','portrait'],[1536,864,'wide','landscape']]){
     await page.setViewportSize({width,height})
-    await page.waitForFunction(want=>document.body.dataset.hud===want,hud)
+    await page.waitForFunction(([wantHud,wantOri])=>document.body.dataset.hud===wantHud&&document.body.dataset.orientation===wantOri,[hud,orientation])
+    assert.equal(await page.locator('#rotateMask').isVisible(),orientation==='portrait')
   }
   assert.equal(await page.locator('#book').count(),0)
   assert.ok(await page.locator('#notice').isHidden())
@@ -194,9 +197,12 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.equal(await page.locator('[data-pick=ayato],[data-guard=sara]').count(),0)
   assert.equal(await page.locator('[data-pick=yoimiya] .airFlag').count(),1)
   await checkTeamGrid()
-  for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+  for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
     await page.setViewportSize({width,height})
-    await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
+    await page.waitForFunction(()=>{
+      const r=$('game').getBoundingClientRect()
+      return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
+    })
     await checkTeamGrid()
   }
   await page.getByText('推荐阵容',{exact:true}).click()
@@ -929,9 +935,12 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       assert.equal(await page.locator('#guardianCyno').getAttribute('aria-pressed'),'true')
       assert.doesNotMatch(await page.getAttribute('#guardianCyno','title'),/undefined|NaN/)
       await checkTeamGrid()
-      for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+      for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
         await page.setViewportSize({width,height})
-        await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
+        await page.waitForFunction(()=>{
+          const r=$('game').getBoundingClientRect()
+          return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
+        })
         await checkTeamGrid()
       }
       await page.setViewportSize({width:844,height:390})

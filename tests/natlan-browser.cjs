@@ -37,7 +37,10 @@ async function checkNatlan(page){
   const viewport=page.viewportSize()
   for(const v of [{width:844,height:390},{width:1536,height:864}]){
     await page.setViewportSize(v)
-    await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
+    await page.waitForFunction(()=>{
+      const r=$('game').getBoundingClientRect()
+      return Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1
+    })
     const cards=page.locator('.card')
     assert.equal(await cards.count(),9)
     assert.ok(await page.evaluate(()=>$('cards').lastChild.getBoundingClientRect().right<=$('remove').getBoundingClientRect().left))

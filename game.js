@@ -30,14 +30,85 @@ const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro',
 
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
+let isPortrait=false,orientationTimer=null
+function readSafeInsets(scale){
+  const probe=$('safeProbe')
+  if(!probe||!scale)return {t:0,r:0,b:0,l:0}
+  const cs=getComputedStyle(probe)
+  return {
+    t:(parseFloat(cs.paddingTop)||0)/scale,
+    r:(parseFloat(cs.paddingRight)||0)/scale,
+    b:(parseFloat(cs.paddingBottom)||0)/scale,
+    l:(parseFloat(cs.paddingLeft)||0)/scale
+  }
+}
 function resize(){
-  const k=Math.min(innerWidth/1536,innerHeight/864)
-  $('game').style.transform='scale('+k+') translate(-50%,-50%)'
-  // HUD 分两档：舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
-  document.body.dataset.hud=1536*k<800-1e-6?'narrow':'wide'
+  const vv=window.visualViewport
+  const vw=vv?vv.width:innerWidth
+  const vh=vv?vv.height:innerHeight
+  if(vw<=0||vh<=0)return
+  const nextPortrait=vw<vh
+  if(nextPortrait&&!isPortrait){
+    dragState=null;hover=null
+    const ghost=$('dragGhost')
+    if(ghost)ghost.hidden=true
+    if($('cardTip'))hideTip()
+  }
+  isPortrait=nextPortrait
+  document.body.dataset.orientation=isPortrait?'portrait':'landscape'
+  const mask=$('rotateMask')
+  if(mask)mask.hidden=!isPortrait
+  const k=Math.min(vw/BASE_STAGE_W,vh/BASE_STAGE_H)
+  if(isPortrait){
+    stageW=BASE_STAGE_W
+    stageH=BASE_STAGE_H
+  }else if(vw/vh>=BASE_STAGE_W/BASE_STAGE_H){
+    stageH=BASE_STAGE_H
+    stageW=Math.max(BASE_STAGE_W,vw/k)
+  }else{
+    stageW=BASE_STAGE_W
+    stageH=Math.max(BASE_STAGE_H,vh/k)
+  }
+  stageOffsetX=(stageW-BASE_STAGE_W)/2
+  stageOffsetY=(stageH-BASE_STAGE_H)/2
+  const el=$('game')
+  el.style.width=stageW+'px'
+  el.style.height=stageH+'px'
+  el.style.transform='scale('+k+') translate(-50%,-50%)'
+  const safe=readSafeInsets(k)
+  el.style.setProperty('--safe-t',safe.t.toFixed(1)+'px')
+  el.style.setProperty('--safe-r',safe.r.toFixed(1)+'px')
+  el.style.setProperty('--safe-b',safe.b.toFixed(1)+'px')
+  el.style.setProperty('--safe-l',safe.l.toFixed(1)+'px')
+  const bw=Math.round(stageW*STAGE_DPR),bh=Math.round(stageH*STAGE_DPR)
+  if(field.width!==bw||field.height!==bh){
+    field.width=bw
+    field.height=bh
+    if(game)draw(game,selected,hover,0,idle)
+  }
+  // HUD 分两档：核心舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
+  document.body.dataset.hud=BASE_STAGE_W*k<800-1e-6?'narrow':'wide'
+}
+function onViewportChange(){
+  resize()
+  requestAnimationFrame(resize)
+  clearTimeout(orientationTimer)
+  orientationTimer=setTimeout(resize,250)
 }
 resize()
 window.addEventListener('resize',resize)
+window.addEventListener('orientationchange',onViewportChange)
+screen.orientation?.addEventListener?.('change',onViewportChange)
+window.visualViewport?.addEventListener('resize',resize)
+window.visualViewport?.addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);resize()})
+// Prevent pinch-zoom & gesture zoom on iOS Safari / Android / trackpads while preserving single-finger scroll & drag.
+for(const ev of ['gesturestart','gesturechange','gestureend']){
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false})
+}
+for(const ev of ['touchstart','touchmove']){
+  document.addEventListener(ev,e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})
+}
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false})
 function tone(freq,len=.12,end=freq,volume=.045){
   if(!sound||!audio)return
   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
@@ -47,6 +118,9 @@ function tone(freq,len=.12,end=freq,volume=.045){
   osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(t+len)
 }
 function unlock(){
+  if(document.fullscreenElement||window.matchMedia?.('(display-mode: standalone)').matches){
+    screen.orientation?.lock?.('landscape')?.catch?.(()=>{})
+  }
   if(!sound||!window.AudioContext)return
   audio??=new AudioContext()
   if(audio.state==='suspended')audio.resume()
@@ -281,8 +355,8 @@ function bindCardInteractions(b,k){
     if(dragging){
       const yOff=e.pointerType==='touch'?-56:0
       const gr=$('game').getBoundingClientRect()
-      const sx=(e.clientX-gr.left)*1536/gr.width
-      const sy=(e.clientY+yOff-gr.top)*864/gr.height
+      const sx=(e.clientX-gr.left)*stageW/gr.width
+      const sy=(e.clientY+yOff-gr.top)*stageH/gr.height
       $('dragGhost').style.left=sx+'px'
       $('dragGhost').style.top=sy+'px'
       hover=point({clientX:e.clientX,clientY:e.clientY+yOff})
@@ -774,8 +848,8 @@ function showTeam(button){
 }
 function point(e){
   const rect=field.getBoundingClientRect()
-  const col=Math.floor(((e.clientX-rect.left)*1536/rect.width-left)/cw)
-  const row=Math.floor(((e.clientY-rect.top)*864/rect.height-topY)/ch)
+  const col=Math.floor(((e.clientX-rect.left)*stageW/rect.width-stageOffsetX-left)/cw)
+  const row=Math.floor(((e.clientY-rect.top)*stageH/rect.height-stageOffsetY-topY)/ch)
   return col>=0&&col<stage.cols&&row>=0&&row<stage.rows?{row,col}:null
 }
 field.onpointerdown=e=>{lastPointerType=e.pointerType||'mouse'}
@@ -783,7 +857,7 @@ field.onpointermove=e=>{hover=point(e)}
 field.onpointerleave=()=>{hover=null}
 field.oncontextmenu=e=>{e.preventDefault();selected=null;pendingRemove=null;until=0}
 field.onclick=e=>{
-  if(modal||Musou.frozen())return
+  if(modal||isPortrait||Musou.frozen())return
   hideTip()
   const p=point(e)
   if(!p){selected=null;pendingRemove=null;hideInspector();return}
@@ -819,6 +893,7 @@ field.onclick=e=>{
   selected=null;until=0
 }
 document.addEventListener('keydown',e=>{
+  if(isPortrait)return
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   unlock()
   if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
@@ -928,7 +1003,7 @@ function update(){
 }
 function frame(now){
   const dt=Math.min(.1,(now-lastTime)/1000);lastTime=now
-  if(!modal){
+  if(!modal&&!isPortrait){
     if(!Musou.frozen()){
       idle+=dt
       animationTime+=dt*speed
