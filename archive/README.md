@@ -92,7 +92,7 @@
 
 ## 退役：绮良良整组（8）
 
-- 状态：**退役**；原单位 ID `kirara`，中文名“绮良良”。规则 `levels[].unlocks`、`heroes`、`guardians`、动作清单 55 个 ID、现行代码 `scene.js/battleposes.js/game.js` 及测试均不含该 ID。原接入曾出现于历史提交 `f96a626`，但当前已无部署/图鉴/生成依赖。
+- 状态：**退役**；原单位 ID `kirara`，中文名“绮良良”。规则 `levels[].unlocks`、`heroes`、`guardians`、动作清单 55 个 ID、现行代码 `src/scene.js/src/battleposes.js/src/game.js` 及测试均不含该 ID。原接入曾出现于历史提交 `f96a626`，但当前已无部署/图鉴/生成依赖。
 - 保留原因：历史美术说明仍可查；不接入运行包。替代项：无（非现行角色）。
 - 归档入口：[archive/retired/kirara/](retired/kirara/)，8 个文件（静态立绘 1、6 张姿态、1 张旧战斗图集）。
 - 恢复：从基线提交逐个恢复原路径，例如 `git restore --source=8c0c208736dc4b47fbd067dc8e0689a818ad735e -- assets/kirara.png assets/combat/kirara.webp assets/绮良良/`；或从 `archive/retired/kirara/` 复制回原路径。
@@ -124,8 +124,8 @@
 
 ### 与 `salon-members.png` 的区分
 
-`assets/fontaine/salon.png`（768×256，现无引用）保留在待核；运行中的 `assets/runtime/fontaine/salon-members.png`（1254×1254，`scene.js` 的 `islandSheets.salon` 使用）是现行图片。两者路径、尺寸、哈希均不同，不能因为都叫“沙龙”而合并。
+`assets/fontaine/salon.png`（768×256，现无引用）保留在待核；运行中的 `assets/runtime/fontaine/salon-members.png`（1254×1254，`src/scene.js` 的 `islandSheets.salon` 使用）是现行图片。两者路径、尺寸、哈希均不同，不能因为都叫“沙龙”而合并。
 
 ### 历史图鉴的冻结方式
 
-`archive/design/sumeru/须弥战斗图鉴.html` 与 `archive/design/fontaine/枫丹战斗图鉴.html` 保留内嵌图及原设计文案；须弥稿保留坎蒂丝等原九人，不反映后来多莉接管的现行阵容。图鉴内的“进入离线游戏”需先在根目录 `node build.cjs`，并已提供 `index.html` 开发入口。
+`archive/design/sumeru/须弥战斗图鉴.html` 与 `archive/design/fontaine/枫丹战斗图鉴.html` 保留内嵌图及原设计文案；须弥稿保留坎蒂丝等原九人，不反映后来多莉接管的现行阵容。图鉴内的“进入离线游戏”需先在根目录 `node src/build.cjs`，并已提供 `index.html` 开发入口。

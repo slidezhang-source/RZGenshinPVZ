@@ -1,7 +1,7 @@
 // 现行阵容与动作的唯一推导源：rules.js + assets/角色动作清单.json。
 // 目录、预览页与资源检查复用此模块，不从手写列表或名称相似度推断。
 const rules=require('../rules.js')
-const manifest=require('../assets/角色动作清单.json')
+const manifest=require('../../assets/角色动作清单.json')
 const REGION_ORDER=['mond','liyue','inazuma','sumeru','fontaine','natlan']
 
 function contentIds(value,out=new Set()){

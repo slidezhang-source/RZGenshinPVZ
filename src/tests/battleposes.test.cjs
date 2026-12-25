@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {Game}=require('../engine.js')
 const {levels}=require('../rules.js')
 const poses=require('../battleposes.js')
-const {roster}=require('../assets/角色动作清单.json')
+const {roster}=require('../../assets/角色动作清单.json')
 
 function sample(kind,guard=null){
   const motion={hit:-10,entry:-10,cast:-10}

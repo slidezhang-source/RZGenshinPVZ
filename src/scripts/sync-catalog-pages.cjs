@@ -41,7 +41,7 @@ function natlanHeroes(){
   return {id,name:h.name,el:EL[r.element]||r.element,role:ROLE[id],title:r.title,weapon:WEAPON[r.weapon]||r.weapon,
    cost:r.price,hp:r.hp,cd:r.cooldown,limit:r.limit===undefined?'不限':String(r.limit),level:'6-1',description:r.description,
    frames:art.frames.map(f=>({action:f.action,file:f.file})),
-   note:'数值与机制取自 rules.js；专属章节设计稿未随执行包提供，设计资料缺口待补。'}
+   note:'数值与机制取自 src/rules.js；专属章节设计稿未随执行包提供，设计资料缺口待补。'}
  })
 }
 function previewRoster(){
@@ -53,7 +53,7 @@ function previewRoster(){
  })
 }
 function natlanSection(list){
- let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>测试关 · 6-1</em></h2>\n<div class="draft-notes"><p><b>测试关标记</b>　6-1 纳塔测试关一次解锁九名角色，提供 9 个出战位；前五章阵容与累计解锁保持原样。</p><p><b>资料口径</b>　本组数据由 <code>rules.js</code> 的 <code>levels[].unlocks</code> 与动作清单生成；专属章节设计稿与怪物新定义未随执行包提供，资料缺口待补。</p></div>\n'
+ let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>测试关 · 6-1</em></h2>\n<div class="draft-notes"><p><b>测试关标记</b>　6-1 纳塔测试关一次解锁九名角色，提供 9 个出战位；前五章阵容与累计解锁保持原样。</p><p><b>资料口径</b>　本组数据由 <code>src/rules.js</code> 的 <code>levels[].unlocks</code> 与动作清单生成；专属章节设计稿与怪物新定义未随执行包提供，资料缺口待补。</p></div>\n'
  h+='<table aria-label="纳塔测试关角色"><colgroup><col class="hero"><col class="stat"><col class="stat"><col class="stat"><col></colgroup><thead><tr><th>角色</th><th>原石</th><th>冷却</th><th>生命</th><th>机制</th></tr></thead><tbody>'
  for(const x of list){
   const src='../../assets/'+x.frames[0].file

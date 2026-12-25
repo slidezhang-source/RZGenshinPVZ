@@ -37,12 +37,12 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscro
 body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
 body:before{content:"";position:fixed;inset:-55px;filter:blur(36px) brightness(.36) saturate(.65)}
 #game{position:absolute;width:1536px;height:864px;top:50%;left:50%;transform-origin:0 0;overflow:hidden;box-shadow:0 0 100px #07141d88}
-body:before,#game{background:center/cover url(assets/runtime/scenes/meadow.png)}
-body[data-region="liyue"]:before,body[data-region="liyue"] #game{background-image:url(assets/runtime/scenes/harbor.png)}
-body[data-region=inazuma]:before,body[data-region=inazuma] #game{background-image:url(assets/runtime/scenes/inazuma.png)}
-body[data-scene=forest]:before,body[data-scene=forest] #game{background-image:url(assets/runtime/sumeru/forest.webp)}
-body[data-scene=desert]:before,body[data-scene=desert] #game{background-image:url(assets/runtime/sumeru/desert.webp)}
-body[data-region=fontaine]:before,body[data-region=fontaine] #game{background-image:url(assets/runtime/fontaine/terrace.png)}
+body:before,#game{background:center/cover url(../assets/runtime/scenes/meadow.png)}
+body[data-region="liyue"]:before,body[data-region="liyue"] #game{background-image:url(../assets/runtime/scenes/harbor.png)}
+body[data-region=inazuma]:before,body[data-region=inazuma] #game{background-image:url(../assets/runtime/scenes/inazuma.png)}
+body[data-scene=forest]:before,body[data-scene=forest] #game{background-image:url(../assets/runtime/sumeru/forest.webp)}
+body[data-scene=desert]:before,body[data-scene=desert] #game{background-image:url(../assets/runtime/sumeru/desert.webp)}
+body[data-region=fontaine]:before,body[data-region=fontaine] #game{background-image:url(../assets/runtime/fontaine/terrace.png)}
 #game:before,#game:after{content:"";position:absolute;inset:0;pointer-events:none}
 #game:before{background:radial-gradient(ellipse at 50% 47%,#1948440a 38%,#0c34383b 78%,#0e2331a6);backdrop-filter:saturate(.88)}
 #game:after{background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(10,27,41,.48) 10%,transparent 21%,transparent 79%,rgba(9,24,38,.56) 87%,rgba(7,20,31,.88))}
@@ -560,7 +560,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) #cancelFab{right:20px;bottom:166px;height:80px;padding:0 26px;font-size:24px}
 :where(body[data-hud=narrow]) #cancelFab svg{width:28px;height:28px}
 
-body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/runtime/natlan/canyon.webp)}
+body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(../assets/runtime/natlan/canyon.webp)}
 .choices[data-region=natlan] .choice:not(.current){border-color:#d19b63;background:linear-gradient(108deg,#fffcf0 22%,#ffdcad 68%,#ef9962)}
 #cards:has(:nth-child(9)) .card{width:98px}
 #cards:has(:nth-child(9)){gap:7px}

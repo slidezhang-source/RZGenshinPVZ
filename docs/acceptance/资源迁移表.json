@@ -22,8 +22,8 @@
       "final_path": ".gitignore",
       "status": "原位保留",
       "final_exists": true,
-      "final_sha256": "f40bcc215d0e6db20a4851f6a39258d2d78eb37bd2d0e3e47cd88c15575c9887",
-      "blob_unchanged": true
+      "final_sha256": "a316fb345d2f8675e4bf44dbf6200bad44817a3bdd87cd9ef6a89aea0ee50b76",
+      "blob_unchanged": false
     },
     {
       "task": "T1",
@@ -34,8 +34,8 @@
       "final_path": "AGENTS.md",
       "status": "原位保留",
       "final_exists": true,
-      "final_sha256": "a89e816a6631bf1085b2e2f25211e12af0fc99284cb02045ee87f88df0e11b75",
-      "blob_unchanged": true
+      "final_sha256": "f19a867a9f7a2b188f4cb716b4997d291515e4ffe6a31d3aa5194b3c6ff080d6",
+      "blob_unchanged": false
     },
     {
       "task": "T1",
@@ -46,7 +46,7 @@
       "final_path": "README.md",
       "status": "原位更新",
       "final_exists": true,
-      "final_sha256": "466e0eb4742692d4dfbc28a38b833de9114e28d82dd51a14d57622e788dea66c",
+      "final_sha256": "73147d19108c854ea4ef415fef34f18a7699cb0b46e1710df1f999013aa2b348",
       "blob_unchanged": false
     },
     {
@@ -58,7 +58,7 @@
       "final_path": "UNITS.md",
       "status": "原位更新",
       "final_exists": true,
-      "final_sha256": "baa5b776e277a87845871fa020d2c4f643d485d7d2cebfb5552c5505b0b19853",
+      "final_sha256": "fbdd679a3f8e0dd4f58369658b9f36f10bf811a586f6f093729f8e1577dd520d",
       "blob_unchanged": false
     },
     {
@@ -1102,7 +1102,7 @@
       "final_path": "docs/art/prompts.md",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "29e733dc54c0a5ff031482bcbc42aebbcda7b1bf8f1d944f2d03d274291bcf91",
+      "final_sha256": "606ece56ce2471ad55a34c6c956f5523ee1c94b519fd84e78412381c2fa47fb5",
       "blob_unchanged": false
     },
     {
@@ -4927,8 +4927,8 @@
       "source_blob": "9b3f24368aac914d2ed8763f86ac2b7ca642f357",
       "bytes": 8989,
       "category": "代码、测试或配置",
-      "final_path": "battleposes.js",
-      "status": "原位保留",
+      "final_path": "src/battleposes.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "baaf82693cf71ee0d78a8e65c0dca3fe86ffb7e01d1270a512315836698b1162",
       "blob_unchanged": true
@@ -4939,11 +4939,11 @@
       "source_blob": "d38e464e4b5a6225d366de484a62e2b69ff4b91d",
       "bytes": 730,
       "category": "构建链",
-      "final_path": "build.cjs",
-      "status": "原位保留",
+      "final_path": "src/build.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "019254479d57812f0197dd91c26275c3d76f84b073de5d762be33f43c6a89031",
-      "blob_unchanged": true
+      "final_sha256": "bdfa4b740248dbe15ade1563be06f33cf95a4d4cbc25bbd8bcc0ec8c73bf4c9e",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -4951,10 +4951,10 @@
       "source_blob": "2d00527125f5cc6d6807a787ec7a1e10dba72a64",
       "bytes": 52927,
       "category": "代码、测试或配置",
-      "final_path": "check.cjs",
-      "status": "原位更新",
+      "final_path": "src/check.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "0c3d8a8268804de3f084d8d04f6cb891823edef8fbc2e48603eecf3b1521f317",
+      "final_sha256": "1b889b70819e248ecc0571ac6026aab2e90c3b94eaa1e534f19b3b46c6e6bd71",
       "blob_unchanged": false
     },
     {
@@ -4975,8 +4975,8 @@
       "source_blob": "8ae948d4648d7010a14acab0fcae877450bcdee0",
       "bytes": 12379,
       "category": "代码、测试或配置",
-      "final_path": "codex.js",
-      "status": "原位保留",
+      "final_path": "src/codex.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "6e6b69bf27c333a5419f0955b0f45155e725e25a1b49a8b0f3960e81854f1243",
       "blob_unchanged": true
@@ -4987,11 +4987,11 @@
       "source_blob": "b691ed87a0cbd94d53c1a25e95fbc3d42e652843",
       "bytes": 2654,
       "category": "代码、测试或配置",
-      "final_path": "deploy.sh",
-      "status": "原位保留",
+      "final_path": "src/deploy.sh",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "44ebc529e8520cc5d4cba47c703c64752b19f0b0ad66fafa356b9f74a7a66775",
-      "blob_unchanged": true
+      "final_sha256": "08d20077e428b11e9449bfdad277cd8e7d821db6cdc8061044a7f1832c706927",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -4999,8 +4999,8 @@
       "source_blob": "f685e793d2186984f9f341dbdcc38e1829854e46",
       "bytes": 54185,
       "category": "代码、测试或配置",
-      "final_path": "effects.js",
-      "status": "原位保留",
+      "final_path": "src/effects.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "d07e6f95172a16b797b953f65e983d542276c3f7cdf0450e2ff7a6e0a4de98c9",
       "blob_unchanged": true
@@ -5011,8 +5011,8 @@
       "source_blob": "b1d336c9b0f081923ce12447e0b364d51dd94318",
       "bytes": 37473,
       "category": "代码、测试或配置",
-      "final_path": "engine.js",
-      "status": "原位保留",
+      "final_path": "src/engine.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "7d154ef084c5cec019c073ddd5a54fcc0399bff9d181ccc36c01b3fcec03727d",
       "blob_unchanged": true
@@ -5023,8 +5023,8 @@
       "source_blob": "74b3fe1649754f2fedf2e1f07cc057ef33709390",
       "bytes": 26184,
       "category": "代码、测试或配置",
-      "final_path": "fontainebattle.js",
-      "status": "原位保留",
+      "final_path": "src/fontainebattle.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "08acae8879dadc645cc1237648b119462d545defcd26a08fe0d0d412c4cf11ab",
       "blob_unchanged": true
@@ -5035,8 +5035,8 @@
       "source_blob": "00e3daff91e88ef29977999eb7eb00ef206e28f1",
       "bytes": 41572,
       "category": "代码、测试或配置",
-      "final_path": "fontainefx.js",
-      "status": "原位保留",
+      "final_path": "src/fontainefx.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "d2bdcf91769f14baa98c76f7bca9120dd0068f7b3c53db482a0cd04ccca4ad2b",
       "blob_unchanged": true
@@ -5047,8 +5047,8 @@
       "source_blob": "389d819c4a163e710d18e27d3981e7a77e5c682b",
       "bytes": 55462,
       "category": "代码、测试或配置",
-      "final_path": "game.js",
-      "status": "原位更新",
+      "final_path": "src/game.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "a4aa42ee3166410554a7f6d3f4da30f28645f5d15436a1c3e9f6443c66a0f4fa",
       "blob_unchanged": false
@@ -5134,8 +5134,8 @@
       "final_path": "index.html",
       "status": "原位保留",
       "final_exists": true,
-      "final_sha256": "a8f800709d00a29263d0cda276ae6cc652b24c2909db8f4d008106d121affc05",
-      "blob_unchanged": true
+      "final_sha256": "4463a60d8a220bbce34617632facf478d2ef2c8b2a9232d283f6dae1a4799c2b",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -5143,8 +5143,8 @@
       "source_blob": "15dca27693e0dc3baa0cc44eab2b676db7ae7448",
       "bytes": 17326,
       "category": "代码、测试或配置",
-      "final_path": "islandbattle.js",
-      "status": "原位保留",
+      "final_path": "src/islandbattle.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "31092203b985c55085375bcb8e8db5f67effaf8eee2495b7bc2e6c0566dcaebe",
       "blob_unchanged": true
@@ -5179,8 +5179,8 @@
       "source_blob": "6886abd877de23b93c0fa5cf903c4b8ef8c40294",
       "bytes": 5520,
       "category": "代码、测试或配置",
-      "final_path": "musou.js",
-      "status": "原位更新",
+      "final_path": "src/musou.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "d7560481de550df9935a4e46cc093cefe53fb328371a452e86188e2e59b437a5",
       "blob_unchanged": false
@@ -5191,8 +5191,8 @@
       "source_blob": "789341341be1bf270708e6aa357d980019c211ee",
       "bytes": 8302,
       "category": "代码、测试或配置",
-      "final_path": "natlanbattle.js",
-      "status": "原位保留",
+      "final_path": "src/natlanbattle.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "167b1b0a57e5212e6e3826df5e57a1feac252d35023296083172cbcb54d2ec61",
       "blob_unchanged": true
@@ -5203,8 +5203,8 @@
       "source_blob": "333a1a3b6b8f7f85b730fdefe8954c59c3a0c91c",
       "bytes": 9835,
       "category": "代码、测试或配置",
-      "final_path": "natlanfx.js",
-      "status": "原位保留",
+      "final_path": "src/natlanfx.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "b618e905ead918e8db0abde88cb03eb6e5266ad5676bb3f920cba480601dc1d8",
       "blob_unchanged": true
@@ -5215,11 +5215,11 @@
       "source_blob": "2fe49b97df18c52c5aa1afe0ea1cdaab225fd2a1",
       "bytes": 2409,
       "category": "构建链",
-      "final_path": "packposes.cjs",
-      "status": "原位保留",
+      "final_path": "src/packposes.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "b3be62ad5963b55404e91f0dd11bbfa04c733eb8ce67e54b9a0de8b4c5a364e4",
-      "blob_unchanged": true
+      "final_sha256": "cfe3b9583ec8f3920030bec507e7c1200b8556b02137ae08d7fa72392e37ef67",
+      "blob_unchanged": false
     },
     {
       "task": "T3",
@@ -5227,8 +5227,8 @@
       "source_blob": "907571ac1716e12cd6ff223914d76e1bf32a3a93",
       "bytes": 9407,
       "category": "构建链",
-      "final_path": "poseatlas.js",
-      "status": "原位更新",
+      "final_path": "src/poseatlas.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "73f2e9e36ed5f88f1b61a2424669c7f1a123a4130633a157bb7403136315be71",
       "blob_unchanged": false
@@ -5251,8 +5251,8 @@
       "source_blob": "3595e8432bf11a857e5448ffde1e1f88d7f6c4b5",
       "bytes": 78920,
       "category": "代码、测试或配置",
-      "final_path": "rules.js",
-      "status": "原位保留",
+      "final_path": "src/rules.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "b12a7aee816f9dc34fa96334ca7fe00a2f8fca97bee6095fb19188c38d8eb758",
       "blob_unchanged": true
@@ -5263,8 +5263,8 @@
       "source_blob": "ebf492998c2cd966295f6c872faf1db5409bdfe3",
       "bytes": 41781,
       "category": "代码、测试或配置",
-      "final_path": "scene.js",
-      "status": "原位更新",
+      "final_path": "src/scene.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "5db910c229739da765bbf829337ef74c43e820a8b39db6198859c6b9af0e5ede",
       "blob_unchanged": false
@@ -5275,10 +5275,10 @@
       "source_blob": "9701adaf618e0b6519536835b18d8a8c31b1b717",
       "bytes": 43005,
       "category": "代码、测试或配置",
-      "final_path": "style.css",
-      "status": "原位更新",
+      "final_path": "src/style.css",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "44a228da2a410845f8f0f4228d57a9eb68a438b269b82b751375e9121477fe55",
+      "final_sha256": "e829de48ac3a7de551b7e813fa7149eb4b6d952920872918ac83425926cbbcd6",
       "blob_unchanged": false
     },
     {
@@ -5287,8 +5287,8 @@
       "source_blob": "6edc10cb1d81372a06d2d878969d4774e50be6ba",
       "bytes": 14954,
       "category": "代码、测试或配置",
-      "final_path": "sumerubattle.js",
-      "status": "原位保留",
+      "final_path": "src/sumerubattle.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "a4482fab42894a458abf1367504dc73f02e0eff76c8c28c02d924816111f18b2",
       "blob_unchanged": true
@@ -5299,8 +5299,8 @@
       "source_blob": "9ec8f6fcfd9477c0686c1906b60ec4d755cecc96",
       "bytes": 9470,
       "category": "代码、测试或配置",
-      "final_path": "sumerufx.js",
-      "status": "原位保留",
+      "final_path": "src/sumerufx.js",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "1a0d1921280847b814a68bbc4a084ce716ccf4cd4ef7cca261b44964905e41de",
       "blob_unchanged": true
@@ -5323,8 +5323,8 @@
       "source_blob": "c5c78fbd86fa6d881794d22ed63556ec35bc4440",
       "bytes": 5529,
       "category": "代码、测试或配置",
-      "final_path": "tests/battleposes.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/battleposes.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "bb40722e1f06a9050f75d999f34ee3ea5d33f9a1748b79fc2e3c0e7770763ec7",
       "blob_unchanged": true
@@ -5335,11 +5335,11 @@
       "source_blob": "8be402a24366ca76e0afea163143b62deed6ab67",
       "bytes": 3067,
       "category": "代码、测试或配置",
-      "final_path": "tests/battleposes.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/battleposes.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "1c89e4b473e578eae040dd10170b06ae17cb44da19db0967a40c1c4108d7f700",
-      "blob_unchanged": true
+      "final_sha256": "fb5d0d7b7eaaa36b70c3d2f84d560b674734fc01d8e3b665920fef66311e59b6",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -5347,8 +5347,8 @@
       "source_blob": "cd8a071047b4170444b6382ce3403e94c5b78177",
       "bytes": 40552,
       "category": "代码、测试或配置",
-      "final_path": "tests/engine.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/engine.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "093f92684b5c7ea7d6c94723761cdc5023991e54d078ab9bdede9e220b3f8c5f",
       "blob_unchanged": true
@@ -5359,11 +5359,11 @@
       "source_blob": "10fe924d89e92988890d52c95b7bd6977cc46fea",
       "bytes": 5666,
       "category": "代码、测试或配置",
-      "final_path": "tests/fontaine-browser.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/fontaine-browser.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "ec3fb0a9b60520124c041a495d0e223f18bda04d7ef502eeaeafae7d2a731db7",
-      "blob_unchanged": true
+      "final_sha256": "c3a176897155cd7dda66c49134480d511b19deaa4079d09453ba24824c19b6c2",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -5371,8 +5371,8 @@
       "source_blob": "95c9584abbcbd1c4fb70014307a07684263713da",
       "bytes": 9638,
       "category": "代码、测试或配置",
-      "final_path": "tests/fontaine-enemies.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/fontaine-enemies.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "94b28e53da3ece2a5f5195a2acc4dc051377b0db1bf66b3759e51eeeeda1f224",
       "blob_unchanged": true
@@ -5383,11 +5383,11 @@
       "source_blob": "d78df2062ec63b55d033acaba8dc3788cce926c2",
       "bytes": 29534,
       "category": "代码、测试或配置",
-      "final_path": "tests/fontaine.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/fontaine.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "4ad0144a5858d015c9fc47da2e4e5509a5168bea92842d60f233ae412e8b837c",
-      "blob_unchanged": true
+      "final_sha256": "7871bc591b96981cac5077b57a4d55672377800bb8f1788b7346da174953edb9",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -5395,10 +5395,10 @@
       "source_blob": "18951fa95cb4516d85424e7f225163db3238cfec",
       "bytes": 24669,
       "category": "代码、测试或配置",
-      "final_path": "tests/inazuma.test.cjs",
-      "status": "原位更新",
+      "final_path": "src/tests/inazuma.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "a8fbeb56edc035b79011d14ff9bf22815f235d763a5b954649af4cca5563c514",
+      "final_sha256": "b43d40e5a66355add2bf63a24adad5f94b37d126b81757f2eefbc9a95fa6c178",
       "blob_unchanged": false
     },
     {
@@ -5407,11 +5407,11 @@
       "source_blob": "ac5cb24a16c28ce498e9979464b2427851ea1b93",
       "bytes": 5501,
       "category": "代码、测试或配置",
-      "final_path": "tests/natlan-browser.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/natlan-browser.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "b096a440057f1f8699d31c9f5a99106a81b4191c60bc4761df2fda68f1fabd11",
-      "blob_unchanged": true
+      "final_sha256": "443a135fb0802741282669efc689846befabae409c956d2143c5cdf33499f31f",
+      "blob_unchanged": false
     },
     {
       "task": "T0",
@@ -5419,8 +5419,8 @@
       "source_blob": "8cb1d665d9a7a51fc9367a1a4cb56192552c5e0b",
       "bytes": 9345,
       "category": "代码、测试或配置",
-      "final_path": "tests/natlan.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/natlan.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "0f92c557145cc5bd1b895d8c2a303fa3e19dcc1c644c737f4466fcbeec432ec4",
       "blob_unchanged": true
@@ -5431,8 +5431,8 @@
       "source_blob": "a835efb0ef4b73aa5cd4a956c72b456aa665e981",
       "bytes": 6178,
       "category": "代码、测试或配置",
-      "final_path": "tests/pacing.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/pacing.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "e9c7155ae60003d67ce5e32b8b9277df3543d238026272531b9e23d227aa5a4f",
       "blob_unchanged": true
@@ -5443,8 +5443,8 @@
       "source_blob": "1d4dc81ae410fc3c8c2b51849a2e410864c9fe8d",
       "bytes": 7485,
       "category": "代码、测试或配置",
-      "final_path": "tests/reactions.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/reactions.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "0d471e48ebea82926277adebb25f50fae3885c7b403b255520308fd4188b3864",
       "blob_unchanged": true
@@ -5455,8 +5455,8 @@
       "source_blob": "0459151c70dd9d1bef1c9a7d3df421780f927e4f",
       "bytes": 10616,
       "category": "代码、测试或配置",
-      "final_path": "tests/round.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/round.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "65874a4aafaa6941055e191d3b3ab01fb8f1f1ad0048a6ff1a5a039957bf816b",
       "blob_unchanged": true
@@ -5467,8 +5467,8 @@
       "source_blob": "64981524b2b9e0d09e9ab24bcd96f42ca3b7e5d2",
       "bytes": 20570,
       "category": "代码、测试或配置",
-      "final_path": "tests/sumeru.test.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/sumeru.test.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
       "final_sha256": "4736cb7f29d5b372291e311c7b2112c7248ede865492b1ffb1548ed1d48d9ab1",
       "blob_unchanged": true
@@ -5479,11 +5479,11 @@
       "source_blob": "0be70ad7a27250bba6d7a1e589662c64bd31a021",
       "bytes": 12173,
       "category": "代码、测试或配置",
-      "final_path": "tests/viewport-browser.cjs",
-      "status": "原位保留",
+      "final_path": "src/tests/viewport-browser.cjs",
+      "status": "已迁移（src 整理）",
       "final_exists": true,
-      "final_sha256": "78b7ae26646a4b001f84930c48c14e04abfcdd5582b50cb87c7288c11534ef1b",
-      "blob_unchanged": true
+      "final_sha256": "e1ada91172375811a68fd0c8fdd5fd85c06668623901c4c3178c96405026f862",
+      "blob_unchanged": false
     },
     {
       "task": "T1",
@@ -5866,7 +5866,7 @@
       "final_path": "docs/design/fontaine/enemies/枫丹怪物与关卡设计.md",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "052a25f1de2d4247fecf04b89e45ef88b71def6fdf4d9300d755aa4fabe0cbf0",
+      "final_sha256": "8f85979f7281f1c6780efd545a4961f52e61cf91348f2c76805d6973d4c0b404",
       "blob_unchanged": false
     },
     {
@@ -6298,8 +6298,8 @@
       "final_path": "archive/design/fontaine/枫丹战斗图鉴.html",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "46146f0a7446c5ce957d2f74d5fed3772ee7f1cb7e14b3afec87283ca7194458",
-      "blob_unchanged": true
+      "final_sha256": "234f271e9f328c74dc213f67bbbcfa15b0ed07e1b6ed577823e19cba171f1caf",
+      "blob_unchanged": false
     },
     {
       "task": "T1",
@@ -6310,7 +6310,7 @@
       "final_path": "docs/design/fontaine/heroes/枫丹角色设计.md",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "ae3abee63a53ab378809aedbfbf225ed60595154379c9083933adfa659058826",
+      "final_sha256": "28627be0d851035fc771888622503043b3f1668e9bfcb4a3e424ac12a476c88d",
       "blob_unchanged": false
     },
     {
@@ -6346,7 +6346,7 @@
       "final_path": "docs/art/角色战斗姿态与技能特效设计标准.md",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "86c41bca83f4d405caac95d7c15400b07ccae8b73556cccd0e958a2f26fd56af",
+      "final_sha256": "c6aa7f50d250560bda95063db55d1d663caaa3570878fdd155769316ebc92825",
       "blob_unchanged": false
     },
     {
@@ -7138,7 +7138,7 @@
       "final_path": "archive/design/sumeru/须弥战斗图鉴.html",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "8cb3847c401a37c1b8c28c02ee31a7b938317663a40d85fd96b7f024f49be65d",
+      "final_sha256": "493272759fe38e3e5740f1c5589a5f3727c2583e38a3dc910146aa7129982de0",
       "blob_unchanged": false
     },
     {
@@ -7150,7 +7150,7 @@
       "final_path": "docs/design/sumeru/heroes/须弥角色设计.md",
       "status": "已迁移",
       "final_exists": true,
-      "final_sha256": "b6b851ec5f4847164eb4f10c9e07d3961803e1c57e1f7ff2369a8a30b2153b41",
+      "final_sha256": "57830fb972d968bc6bf25ece65324a3ec28fb95597cbf107407de15de2eb8eba",
       "blob_unchanged": false
     },
     {

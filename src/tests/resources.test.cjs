@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const {execFileSync}=require('node:child_process')
 const {createHash}=require('node:crypto')
-const ROOT=path.resolve(__dirname,'..')
+const ROOT=path.resolve(__dirname,'..','..')
 const P=p=>path.join(ROOT,p)
 const read=p=>fs.readFileSync(P(p),'utf8')
 const D=require('../scripts/catalog-data.cjs')
@@ -19,7 +19,7 @@ const norm=p=>p.normalize('NFC')
 const lineAt=(text,index)=>text.slice(0,index).split('\n').length
 
 function parseArrayAt(text,i){let depth=0,q='',esc=false;for(let j=i;j<text.length;j++){const c=text[j];if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)q='';}else if(c==='"'||c==="'")q=c;else if(c==='[')depth++;else if(c===']'&&--depth===0)return [j+1,JSON.parse(text.slice(i,j+1))]}throw Error('未闭合的 JSON 数组：偏移 '+i)}
-function atlasObject(){const ctx={};vm.runInNewContext(read('poseatlas.js')+';this.poseAtlas=poseAtlas',ctx);return ctx.poseAtlas}
+function atlasObject(){const ctx={};vm.runInNewContext(read('src/poseatlas.js')+';this.poseAtlas=poseAtlas',ctx);return ctx.poseAtlas}
 function listDocs(){
  const out=['README.md','UNITS.md','AGENTS.md','design/角色动作预览.html','design/风起地-角色汇总.html','design/须弥角色设计/须弥战斗图鉴.html','design/枫丹角色设计/枫丹战斗图鉴.html']
  for(const dir of ['docs','archive'])walk(P(dir),p=>{if(/\.(md|html)$/i.test(p))out.push(path.relative(ROOT,p).split(path.sep).join('/'))})
@@ -162,7 +162,7 @@ test('本地 Markdown/HTML 链接与锚点全部可解析',()=>{
 })
 
 test('破坏样例：坏链接会指出源文件、行号与目标',()=>{
- const tmp=fs.mkdtempSync(path.join(ROOT,'tests','.resource-selftest-'))
+ const tmp=fs.mkdtempSync(path.join(__dirname,'.resource-selftest-'))
  try{fs.writeFileSync(path.join(tmp,'README.md'),'# 样例\n\n[故意坏链](./not-found-target.md)\n')
   const rel=path.relative(ROOT,path.join(tmp,'README.md')).split(path.sep).join('/')
   const {errors}=checkLocalLinks([rel])

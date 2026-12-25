@@ -553,7 +553,7 @@ test('浏览器渲染层冒烟测试：9 名枫丹角色全部攻击/治疗/蓄�
   sandbox.globalThis=sandbox
   vm.createContext(sandbox)
   for(const file of ['poseatlas.js','scene.js','musou.js','sumerufx.js','fontainefx.js','natlanfx.js','effects.js']){
-    vm.runInContext(fs.readFileSync(file,'utf8'),sandbox,{filename:file})
+    vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8'),sandbox,{filename:file})
   }
   const g=new engMod.Game((type,u,data)=>sandbox.effect(type,u,data),()=>.01,{...testLevel,budget:9999,firstWaveDelay:999})
   g.chooseTeam(testLevel.roster.filter(id=>heroes[id].fontaine),'clorinde')

@@ -14,7 +14,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await require('./tests/natlan-browser.cjs')(page)
   await require('./tests/fontaine-browser.cjs')(page)
   // Check the real offline sheets, including alpha, empty cels and stale crops.
-  const {roster}=require('./assets/角色动作清单.json')
+  const {roster}=require('../assets/角色动作清单.json')
   const artwork=await page.evaluate(async formats=>{
     const {sheets,width,height}=poseAtlas
     const canvas=document.createElement('canvas')

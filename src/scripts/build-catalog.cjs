@@ -1,7 +1,7 @@
-// 生成 docs/README.md 与 docs/资源索引.csv；名单取 rules.js，动作与路径取当前清单。
+// 生成 docs/README.md 与 docs/资源索引.csv；名单取 src/rules.js，动作与路径取当前清单。
 const fs=require('node:fs'),path=require('node:path')
 const data=require('./catalog-data.cjs'),{heroes,monsters,frameCount}=data.validate(),{manifest,rules}=data
-const root=path.resolve(__dirname,'..'), exists=p=>fs.existsSync(path.join(root,p))
+const root=path.resolve(__dirname,'..','..'), exists=p=>fs.existsSync(path.join(root,p))
 const summaryPage=exists('docs/catalog/风起地-角色汇总.html')?'catalog/风起地-角色汇总.html':'../design/风起地-角色汇总.html'
 const actionPage=exists('docs/catalog/角色动作预览.html')?'catalog/角色动作预览.html':'../design/角色动作预览.html'
 const pictures={
@@ -34,7 +34,7 @@ function esc(s){return String(s).replaceAll('|','\\|').replaceAll('\n',' ')}
 let out=[]; const p=s=>out.push(s)
 p('# 风起地 · 资源总目录')
 p('')
-p('> 由 `scripts/build-catalog.cjs` 从 `rules.js` 与 `assets/角色动作清单.json` 生成。现行状态以规则为准；历史设计稿与退役素材不参与现行统计。')
+p('> 由 `src/scripts/build-catalog.cjs` 从 `src/rules.js` 与 `assets/角色动作清单.json` 生成。现行状态以规则为准；历史设计稿与退役素材不参与现行统计。')
 p('')
 p('- [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md)'+(exists('archive/README.md')?' · [归档与退役索引](../archive/README.md)':''))
 p(`- [现行角色与怪物汇总](${summaryPage}) · [现行动作预览](${actionPage})`)
@@ -60,17 +60,17 @@ p('')
 p('### 放置规则（新增资源先看这里）')
 p('')
 p('- 角色透明原画：`assets/source/poses/<设计目录>/<名>_<动作>.png`；动作清单留在 `assets/角色动作清单.json`，其中 `frames[].file` 相对 `assets/`。不要按名字猜路径。')
-p('- 怪物姿态：`assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图集仍在 `assets/combat/`，由 `node build.cjs`（含 `packposes.cjs`）生成，不手改。')
+p('- 怪物姿态：`assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图集仍在 `assets/combat/`，由 `node src/build.cjs`（含 `src/packposes.cjs`）生成，不手改。')
 p('- 运行图片：`assets/runtime/{scenes,units,summons,effects,inazuma-enemies,sumeru,fontaine,natlan}/`，使用 ASCII 路径和 PNG/WebP，构建才能内嵌。')
 p('- 设计稿与提示词：`docs/design/<章节键>/{heroes,enemies}/`；规范与制作记录：`docs/art/`；通用与章节截图：`docs/media/screenshots/`；历史图鉴与冻结稿：`archive/design/`；退役素材：`archive/retired/<单位ID>/`。')
-p('- 新增/改名单后运行 `node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。')
+p('- 新增/改名单后运行 `node src/scripts/sync-catalog-data.cjs`、`node src/scripts/sync-catalog-pages.cjs`、`node src/scripts/build-catalog.cjs` 与 `node src/build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。')
 p('')
 p('### 状态、来源与更新索引')
 p('')
 p('- 每个新增/迁移资源要在迁移表或本目录的对应章节登记：来源（原路径/提交/哈希）、状态（现行/测试关/留档/历史/退役/待核）、实际去向与恢复方法。只有规则或动作清单能证明其现行身份，不能按名称或“搜索无结果”判定退役。')
-p('- 新增角色：先登记 `rules.js` 的 `heroes` 与 `levels[].unlocks`，再把各姿态放 `assets/source/poses/<设计目录>/` 并更新 `assets/角色动作清单.json` 的 `frames`；顺序、动作名与 `file` 以清单为唯一依据。')
-p('- 新增怪物/效果：运行图放 `assets/runtime/` 并接 `scene.js` 或对应章节特效模块；画风与帧参考放 `assets/source/enemies/<章节键>/`。旧图鉴或退役证据放 `archive/`，不得放回运行目录。')
-p('- 更新索引与重建：运行 `node scripts/sync-catalog-data.cjs` → `node scripts/sync-catalog-pages.cjs` → `node scripts/build-catalog.cjs` → `node build.cjs`，然后跑 `node --test tests/resources.test.cjs`、完整 Node 测试、`node check.cjs`、`node tests/viewport-browser.cjs` 与 `node tests/archive-browser.cjs`。')
+p('- 新增角色：先登记 `src/rules.js` 的 `heroes` 与 `levels[].unlocks`，再把各姿态放 `assets/source/poses/<设计目录>/` 并更新 `assets/角色动作清单.json` 的 `frames`；顺序、动作名与 `file` 以清单为唯一依据。')
+p('- 新增怪物/效果：运行图放 `assets/runtime/` 并接 `src/scene.js` 或对应章节特效模块；画风与帧参考放 `assets/source/enemies/<章节键>/`。旧图鉴或退役证据放 `archive/`，不得放回运行目录。')
+p('- 更新索引与重建：运行 `node src/scripts/sync-catalog-data.cjs` → `node src/scripts/sync-catalog-pages.cjs` → `node src/scripts/build-catalog.cjs` → `node src/build.cjs`，然后跑 `node --test src/tests/resources.test.cjs`、完整 Node 测试、`node src/check.cjs`、`node src/tests/viewport-browser.cjs` 与 `node src/tests/archive-browser.cjs`。')
 p('- 提交边界：不提交本地生成的 `design/风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。')
 p('')
 p('## 中文名、别名与 ID 速查')

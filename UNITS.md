@@ -33,7 +33,7 @@
 
 ## 二、接入规则和实战
 
-先找一个行为最接近的现有单位，沿它的 ID 查找全部引用。使用唯一、稳定的英文 ID，中文名放在 `name`。避免与其他角色、怪物、形态、动作键和 `remove` 等操作名冲突。数值集中放在 [rules.js](./rules.js)，每个实例的计时、计数和状态由 [engine.js](./engine.js) 管理。稻妻专属动作、打断、对空资格与怪物蓄力见 [islandbattle.js](./islandbattle.js)。
+先找一个行为最接近的现有单位，沿它的 ID 查找全部引用。使用唯一、稳定的英文 ID，中文名放在 `name`。避免与其他角色、怪物、形态、动作键和 `remove` 等操作名冲突。数值集中放在 [src/rules.js](./src/rules.js)，每个实例的计时、计数和状态由 [src/engine.js](./src/engine.js) 管理。稻妻专属动作、打断、对空资格与怪物蓄力见 [src/islandbattle.js](./src/islandbattle.js)。
 
 ### 新增角色
 
@@ -50,7 +50,7 @@
 3. **投放到可玩关卡。** 在 `kinds` 分配未使用的小写字母，写入对应章节的编队表。`campaign` 是蒙德，`harbor` 是璃月，`islands` 是稻妻。须弥用 `sumeruKinds` 登记章内代号，`sumeruWave` 和 `sumeruRush` 分别编排常规与分批入场，`sumeruTips` 登记提示和推荐阵容。稻妻每关在 `tactics` 登记提示和推荐角色，检查 `recommended` 只包含已解锁角色。`wave()` 自动解析并校验代号。愚人众只在第二章登场。仅召唤出现的敌人设置 `summonedBy`，通过召唤者的 `summon` 和 `Game.spawn` 生成，不分配波次代号。核对出生位置、击杀计数、漏怪和清场判定。例如 `wave(4,'s2s4 g3')` 依次安排第 2、4 路的普通丘丘人和第 3 路的棍棒丘丘人。原组时间只表示最早入场时间。`stagger` 逐只错开，首波最早为第 0、8、16 秒，常规后续波最早为第 0、4、8 秒。实战空路或积怪时 `Game.spawnNext` 会继续顺延。新强敌需核对 `pacing.heavy`。解析后的行号从 0 起算。断言实际生成的 ID、时间、行号和数量，防止混合编组漏怪。
 4. **验证难度。** 首次少量亮相，让玩家有时间识别和反制，再逐步与其他怪物组合。保留既有教学顺序，1-1、1-2 仅普通丘丘人，棍棒、岩盾、暴徒分别从 1-3、1-5、1-7 引入。用首登关卡当时可得的阵容实测，不能依赖后期奖励。除非指定仅收录图鉴，至少有一波能正常遇到新怪物。召唤物要在正式波次看到其被召出。
 
-枫丹在 `fontaineEnemies` 注册属性和技能，在 `fontaineKinds` 登记章内代号。前两波走 `wave`，第三波起走 `rush`，应用 `latePacing`。生命与护甲合计达到 400 即为强敌。[战斗逻辑](./fontainebattle.js) 中的 `aimEnemy` 确定目标和范围，`advanceEnemy` 计时，`fireEnemy` 结算，`breakArmor` 处理打断。[特效](./fontainefx.js) 按相同的范围预警。每种敌人把行进、出招两帧登记到 `scene.js` 的 `islandArt`，再核对[怪物专项测试](tests/fontaine-enemies.test.cjs)和[离线检查](tests/fontaine-browser.cjs)。
+枫丹在 `fontaineEnemies` 注册属性和技能，在 `fontaineKinds` 登记章内代号。前两波走 `wave`，第三波起走 `rush`，应用 `latePacing`。生命与护甲合计达到 400 即为强敌。[战斗逻辑](./src/fontainebattle.js) 中的 `aimEnemy` 确定目标和范围，`advanceEnemy` 计时，`fireEnemy` 结算，`breakArmor` 处理打断。[特效](./src/fontainefx.js) 按相同的范围预警。每种敌人把行进、出招两帧登记到 `src/scene.js` 的 `islandArt`，再核对[怪物专项测试](src/tests/fontaine-enemies.test.cjs)和[离线检查](src/tests/fontaine-browser.cjs)。
 
 ### 共同遵守的战斗约定
 
@@ -66,23 +66,23 @@
 
 1. **先对照参考图。** 已有角色按用户提供的立绘或模型截图制作，保留发型、服饰配色、武器、面具及盾牌等识别点。原创单位按设计描述制作。延续现有约两头身、清晰深色轮廓和分层明暗。小尺寸下也应能分辨身份与形态。缺图时标记美术待补，不把其他角色换色、图标或占位图当成成品。
 2. **准备透明 PNG。** 全身、发梢、武器和脚底完整，图格留边，无底色、文字、烘焙地影和相邻图块。角色原画保存在 `assets/source/poses/<设计目录>/<设计名>_<动作>.png`，怪物姿态保存在 `assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图只放 `assets/runtime/`。在 [素材记录](./docs/art/prompts.md) 补充参考来源、生成说明、图格顺序及朝向。卡片与图鉴可共用清晰的角色原图。
-3. **登记静态图和动作图。** 在 [scene.js](./scene.js) 的 `sprite / portrait` 接入静态图，裁切用 `[左, 上, 宽, 高]`。战斗原画按 `assets/source/poses/<设计目录>/<设计名>_<动作>.png` 保存，尺寸 768 × 512，地面锚点为 [384, 467]。在 [动作清单](./assets/角色动作清单.json) 的 `frames[].file` 登记相对 `assets/` 的路径（动作名与相对原画左上角的出手点），不能按角色名拼接。在 [battleposes.js](./battleposes.js) 按实际目标、技能事件与已发生的段号选择姿态。运行 `node build.cjs`，同时保留生成的 `poseatlas.js` 与 `assets/combat/*.webp`。更新原画、路径、清单或打图脚本后重新生成图集需要 sharp 0.34，未变动时复用已有图集。新增资源与索引的完整规则见[资源总目录](./docs/README.md)。
+3. **登记静态图和动作图。** 在 [src/scene.js](./src/scene.js) 的 `sprite / portrait` 接入静态图，裁切用 `[左, 上, 宽, 高]`。战斗原画按 `assets/source/poses/<设计目录>/<设计名>_<动作>.png` 保存，尺寸 768 × 512，地面锚点为 [384, 467]。在 [动作清单](./assets/角色动作清单.json) 的 `frames[].file` 登记相对 `assets/` 的路径（动作名与相对原画左上角的出手点），不能按角色名拼接。在 [src/battleposes.js](./src/battleposes.js) 按实际目标、技能事件与已发生的段号选择姿态。运行 `node src/build.cjs`，同时保留生成的 `src/poseatlas.js` 与 `assets/combat/*.webp`。更新原画、路径、清单或打图脚本后重新生成图集需要 sharp 0.34，未变动时复用已有图集。新增资源与索引的完整规则见[资源总目录](./docs/README.md)。
 
 | 单位 | 至少能看清的状态 | 现有接入点 |
 | --- | --- | --- |
-| 角色、庇护 | 待机、出招或防守、命中或生效、退场。蓄力、治疗、生产、护盾等按机制给独立提示。 | 常规角色查 `drawHero` 和 `battlePose`，守护查 `actors` 与魈的 `xiaoPlunge` 下落及折返特效，一次性技能查 `lastPose`。在 [动作验收](./tests/battleposes.cjs) 中触发新增姿态，确认图片实际绘制。 |
+| 角色、庇护 | 待机、出招或防守、命中或生效、退场。蓄力、治疗、生产、护盾等按机制给独立提示。 | 常规角色查 `drawHero` 和 `battlePose`，守护查 `actors` 与魈的 `xiaoPlunge` 下落及折返特效，一次性技能查 `lastPose`。在 [动作验收](./src/tests/battleposes.cjs) 中触发新增姿态，确认图片实际绘制。 |
 | 怪物 | 迈步、接触攻击、受击、倒下。冻结和石化时停步停攻，破甲、狂暴前后轮廓可辨。 | `drawEnemy` 按 `sprite、broken` 或 `rage` 取实际形态。每个形态核对 `strikes[form]` 和 `strikes[form + 'Hit']`，仅填 `walk` 不会接通动作。愚人众的原图朝左，用 `fatuiFrames` 按待机、移动、攻击登记三帧，不再翻转。 |
 
-4. **对齐动作与结算。** 由引擎 `emit` 事件，经 `game.js` 的 `onBattleEvent` 接入 [effects.js](./effects.js)。新事件检查动作触发、持续时间、绘制层和清理。给招式设计可辨认的起手、轨迹及落点，如霜华箭命中后围绕目标绽放。攻击姿势要有肢体或武器变化。特效不遮挡血条、附着量和落格位置，音效服从静音设置。
+4. **对齐动作与结算。** 由引擎 `emit` 事件，经 `src/game.js` 的 `onBattleEvent` 接入 [src/effects.js](./src/effects.js)。新事件检查动作触发、持续时间、绘制层和清理。给招式设计可辨认的起手、轨迹及落点，如霜华箭命中后围绕目标绽放。攻击姿势要有肢体或武器变化。特效不遮挡血条、附着量和落格位置，音效服从静音设置。
 
-须弥技能特效在 [sumerufx.js](./sumerufx.js) 绘制，由战斗时间驱动。原地多段演出可参照[无想一刀](./musou.js)。由引擎按顺序结算伤害，表现层按同一效果时钟显示各段斩痕、伤害和退场。检查暂停、倍速、重开清理，以及击杀最后一个敌人时能否播完演出。
+须弥技能特效在 [src/sumerufx.js](./src/sumerufx.js) 绘制，由战斗时间驱动。原地多段演出可参照[无想一刀](./src/musou.js)。由引擎按顺序结算伤害，表现层按同一效果时钟显示各段斩痕、伤害和退场。检查暂停、倍速、重开清理，以及击杀最后一个敌人时能否播完演出。
 
 ## 四、让玩家能找到并看懂
 
-- **卡片和战场。** 检查 `game.js` 的 `buildCards、paintCards、cardRole、skill、rulePages`，新图集加载后刷新头像。核对跨地区选队、快捷键、冷却遮罩、费用、上限和 `scene.js` 的 `board` 范围高亮。已解锁的普通角色进入 `Game.pool` 后，超过 `level.teamSize` 时必须选满本关出战位才可部署。确保 `showTeam` 和 `paintTeam` 显示新角色，验证未入选者无法部署。增加卡组时同步检查 [页面](./index.html) 和 [布局](./style.css)。
-- **图鉴。** 在 [codex.js](./codex.js) 的 `codexEntry、showCodex、drawPortrait` 检查分组、图像加载、来源和数值。未解锁也可查阅。角色说明写清目标、频率、附着和特殊限制，怪物说明写清首登关卡、护甲、阶段变化和克制办法。数值尽量从配置读取，稻妻的双帧图在 `scene.js` 的 `islandSheets` 与 `islandArt` 登记。检查沿用的文案是否写死了旧技能。列表增加后验证末项可见可点。新增蓄力技能时，在 scene.js 的 castIntents 中设置两字战场提示，图鉴保留全名。
-- **离线版。** [build.cjs](./build.cjs) 自动内嵌 `assets/` 及子目录中使用英文、数字、下划线或连字符命名的 PNG 和 WebP。中文命名的角色原画按清单转换为战斗图集。其他资源要补充打包规则，新脚本接入 `index.html`。更新 [README](./README.md) 涉及的玩法、阵容、波次和数量。由构建脚本生成 `design/风起地.html`，不要手改产物或依赖本机图片路径。
-- **资源登记与归档。** 新图先按状态放到 `assets/source/poses/`（角色原画）、`assets/source/enemies/<章节键>/`（怪物姿态）、`assets/runtime/`（运行图）、`docs/design/<章节键>/`（设计稿）、`docs/media/screenshots/`（截图）、`archive/design/`（历史冻结）或 `archive/retired/<单位ID>/`（退役）。在 [资源总目录](./docs/README.md) 与 `docs/资源索引.csv` 登记来源（原路径/提交/哈希）、状态和去向；只有稳定 ID 不在 `rules.js`、关卡、动作清单、运行代码和测试中的证据充分时，才可整组退役，并保留原路径、blob 与恢复命令。改完资源后按目录的「状态、来源与更新索引」步骤重建：`node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs`、`node build.cjs`，再跑 `node --test tests/resources.test.cjs` 与现有回归；不提交生成的离线包、依赖或临时截图。外部资料只在 [T6 外部台账](./docs/external/README.md) 登记。
+- **卡片和战场。** 检查 `src/game.js` 的 `buildCards、paintCards、cardRole、skill、rulePages`，新图集加载后刷新头像。核对跨地区选队、快捷键、冷却遮罩、费用、上限和 `src/scene.js` 的 `board` 范围高亮。已解锁的普通角色进入 `Game.pool` 后，超过 `level.teamSize` 时必须选满本关出战位才可部署。确保 `showTeam` 和 `paintTeam` 显示新角色，验证未入选者无法部署。增加卡组时同步检查 [页面](./index.html) 和 [布局](./src/style.css)。
+- **图鉴。** 在 [src/codex.js](./src/codex.js) 的 `codexEntry、showCodex、drawPortrait` 检查分组、图像加载、来源和数值。未解锁也可查阅。角色说明写清目标、频率、附着和特殊限制，怪物说明写清首登关卡、护甲、阶段变化和克制办法。数值尽量从配置读取，稻妻的双帧图在 `src/scene.js` 的 `islandSheets` 与 `islandArt` 登记。检查沿用的文案是否写死了旧技能。列表增加后验证末项可见可点。新增蓄力技能时，在 src/scene.js 的 castIntents 中设置两字战场提示，图鉴保留全名。
+- **离线版。** [src/build.cjs](./src/build.cjs) 自动内嵌 `assets/` 及子目录中使用英文、数字、下划线或连字符命名的 PNG 和 WebP。中文命名的角色原画按清单转换为战斗图集。其他资源要补充打包规则，新脚本接入 `index.html`。更新 [README](./README.md) 涉及的玩法、阵容、波次和数量。由构建脚本生成 `design/风起地.html`，不要手改产物或依赖本机图片路径。
+- **资源登记与归档。** 新图先按状态放到 `assets/source/poses/`（角色原画）、`assets/source/enemies/<章节键>/`（怪物姿态）、`assets/runtime/`（运行图）、`docs/design/<章节键>/`（设计稿）、`docs/media/screenshots/`（截图）、`archive/design/`（历史冻结）或 `archive/retired/<单位ID>/`（退役）。在 [资源总目录](./docs/README.md) 与 `docs/资源索引.csv` 登记来源（原路径/提交/哈希）、状态和去向；只有稳定 ID 不在 `src/rules.js`、关卡、动作清单、运行代码和测试中的证据充分时，才可整组退役，并保留原路径、blob 与恢复命令。改完资源后按目录的「状态、来源与更新索引」步骤重建：`node src/scripts/sync-catalog-data.cjs`、`node src/scripts/sync-catalog-pages.cjs`、`node src/scripts/build-catalog.cjs`、`node src/build.cjs`，再跑 `node --test src/tests/resources.test.cjs` 与现有回归；不提交生成的离线包、依赖或临时截图。外部资料只在 [T6 外部台账](./docs/external/README.md) 登记。
 
 ## 五、验收后交付
 
@@ -93,14 +93,14 @@
 | 甘雨 `ganyu` | 持续有目标，霜华箭命中时主目标在第 3 路 `x=2`，另两只在同路 `x=2.5` 和 `x=2.51`，第 4 路还有一只在 `x=2`。均无甲、无附着。 | 蓄力 1 秒，连续出箭间隔 3 秒。主目标与同路边界目标各受 60 冰伤，命中瞬间各附 0.5 单位冰。越界和相邻路目标不受影响。 |
 | 丘丘人暴徒 `brute` | 固定随机数令基础速度为每格 5 秒，满血满甲，无增伤。先受 380 点伤害，再受 10 点。 | 初速 0.1 格/秒。首击耗尽 370 护甲，本体剩 530，速度变为 0.4 格/秒。次击剩 520，速度不再增加，只触发一次破甲。 |
 
-在 [引擎测试](./tests/engine.test.cjs)、[稻妻测试](./tests/inazuma.test.cjs) 或 [须弥测试](./tests/sumeru.test.cjs) 为每个新单位补正常路径、边界和关键交互断言。用固定随机数和模拟步进复现。有选队要求的测试先调用 `chooseTeam`，覆盖未选和已选两种情况。改动波次时检查 [整局策略](./tests/round.cjs)。在 [浏览器检查](./check.cjs) 补充新入口和可见结果，按实际阵容更新数量断言，保留旧行为检查。
+在 [引擎测试](./src/tests/engine.test.cjs)、[稻妻测试](./src/tests/inazuma.test.cjs) 或 [须弥测试](./src/tests/sumeru.test.cjs) 为每个新单位补正常路径、边界和关键交互断言。用固定随机数和模拟步进复现。有选队要求的测试先调用 `chooseTeam`，覆盖未选和已选两种情况。改动波次时检查 [整局策略](./src/tests/round.cjs)。在 [浏览器检查](./src/check.cjs) 补充新入口和可见结果，按实际阵容更新数量断言，保留旧行为检查。
 
 在项目根目录依次运行以下命令。使用 Node.js 22，浏览器检查需要 Playwright 和 Chromium。
 
 ```sh
-node --test tests/*.test.cjs
-node build.cjs
-node check.cjs
+node --test src/tests/*.test.cjs
+node src/build.cjs
+node src/check.cjs
 ```
 
 ### 完成清单
@@ -116,6 +116,6 @@ node check.cjs
 
 ## 纳塔测试关补充
 
-6-1 在 `rules.js` 的 `natlanHeroes` 登记九人。章节的 `unlocks` 在测试关一次加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `natlanbattle.js` 的 `actions`。直伤在 `strike` 中按实际元素读取增益，避免再经 `buffHero` 重复放大。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inDiamond13` 范围判定。
+6-1 在 `src/rules.js` 的 `natlanHeroes` 登记九人。章节的 `unlocks` 在测试关一次加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `src/natlanbattle.js` 的 `actions`。直伤在 `strike` 中按实际元素读取增益，避免再经 `buffHero` 重复放大。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inDiamond13` 范围判定。
 
-纳塔战斗事件由 `natlanfx.js` 绘制，玛薇卡的 `solar` 使用终结技时钟并保持棋盘俯视。更新角色后运行 `node --test tests/natlan.test.cjs`、`node build.cjs` 和 `node tests/natlan-browser.cjs`，核对姿态清单、图鉴、旧档、横屏与完整波次。
+纳塔战斗事件由 `src/natlanfx.js` 绘制，玛薇卡的 `solar` 使用终结技时钟并保持棋盘俯视。更新角色后运行 `node --test src/tests/natlan.test.cjs`、`node src/build.cjs` 和 `node src/tests/natlan-browser.cjs`，核对姿态清单、图鉴、旧档、横屏与完整波次。

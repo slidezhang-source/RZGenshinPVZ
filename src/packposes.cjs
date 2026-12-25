@@ -3,8 +3,9 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
-const {width,height,pivot,roster}=require('./assets/角色动作清单.json')
-const asset=file=>path.join(__dirname,'assets',file)
+const ROOT=path.resolve(__dirname,'..')
+const {width,height,pivot,roster}=require(path.join(ROOT,'assets','角色动作清单.json'))
+const asset=file=>path.join(ROOT,'assets',file)
 const sheetWidth=width/2,sheetHeight=height/2,cols=3
 async function packPoses(){
   const output=path.join(__dirname,'poseatlas.js')

@@ -14,7 +14,7 @@
 
 ## 服务器部署
 
-在安装了 Python 3 的服务器上运行 `./deploy.sh`，默认监听 5173。也可运行 `./deploy.sh 8080` 指定端口。启动后访问 `http://服务器IP:端口/`。脚本在后台运行，并打印日志路径及停止命令。
+在安装了 Python 3 的服务器上运行 `./src/deploy.sh`，默认监听 5173。也可运行 `./src/deploy.sh 8080` 指定端口。启动后访问 `http://服务器IP:端口/`。脚本在后台运行，并打印日志路径及停止命令。
 
 ## 关卡与战斗
 
@@ -169,7 +169,7 @@
 
 玛薇卡冷却结束后花费 350 原石在原格强化，保留当前生命和攻击进度，每次增伤 25%，最多两次，离场清空。战斗中主动移除或牺牲时，骑车持剑后退一格，向前冲天，烈日显现后砸回原格。攻击以原格为中心的 3×3 及上下左右各延伸一格，共 13 格，可对空。基础 900 火伤，附火 2。终结技「恭听太阳的轰鸣」全程固定棋盘视角，按战斗演出时钟在 1.8 秒落地显示伤害。战斗中可按 R 选择移除，再点部署格。骑车时部署格保留，车身绕目标运动。
 
-所有附着量遵循全局元素反应、附着冷却及上限规则。测试可单独运行 `node --test tests/natlan.test.cjs`、`node build.cjs` 和 `node tests/natlan-browser.cjs`。
+所有附着量遵循全局元素反应、附着冷却及上限规则。测试可单独运行 `node --test src/tests/natlan.test.cjs`、`node src/build.cjs` 和 `node src/tests/natlan-browser.cjs`。
 
 ### 出怪节奏
 
@@ -229,33 +229,33 @@
 
 | 文件 | 修改位置 |
 | --- | --- |
-| rules.js | heroes 管理价格、冷却、间隔、伤害与附着，enemies 管理本体和护甲。chapters 中的 unlocks 登记各关首次可用角色，每关的 roster 和 guardians 按关卡顺序累计生成，pacing 集中配置间隔、强敌名单、血量阈值和预警。waves 每项依次为波内最早出场秒数、从零起算的行号和怪物 ID。分批波次用 rush 编排，空格分批，第四项为从零起算的批次。 |
-| engine.js | 每秒 60 步。actions 注册技能，shot、mint、cleave 可直接复用。resolve 处理反应和伤害。新敌人可复用行走和接触攻击，特殊行为需扩展 tick。 |
-| fontainebattle.js、fontainefx.js | 枫丹敌人锁定目标、技能结算、范围预警与特效。详见[怪物测试](tests/fontaine-enemies.test.cjs)。 |
-| sumerubattle.js | 须弥角色、敌人蓄力、草反应、领域增益和延时攻击。详见 [须弥测试](tests/sumeru.test.cjs)。 |
-| islandbattle.js | 稻妻角色动作、蓄力、打断、护场、对空判定与结对复仇。 |
-| battleposes.js | 按战斗时钟、合法目标和实际施放事件选择角色动作。连段、强化和守护动作由对应技能触发。 |
-| scene.js | 预载出战阵容的战斗图集，按脚底锚点绘制角色。敌人继续使用 strikes、fatuiFrames 和 islandArt。 |
-| effects.js | 根据战斗事件绘制技能、元素反应、护盾与飘字。相同落点、同帧的相同伤害按目标数合并显示。 |
-| game.js | 通过 showTeam 选择阵容与守护，按所选顺序生成卡片。卡牌短提示使用 cardRole，选人详情使用 skill 和 fieldHints。图鉴的规则页由 rulePages 生成。 |
-| style.css | 卡片与控制栏样式，选队面板每排八人，出战卡栏最多八人。 |
+| src/rules.js | heroes 管理价格、冷却、间隔、伤害与附着，enemies 管理本体和护甲。chapters 中的 unlocks 登记各关首次可用角色，每关的 roster 和 guardians 按关卡顺序累计生成，pacing 集中配置间隔、强敌名单、血量阈值和预警。waves 每项依次为波内最早出场秒数、从零起算的行号和怪物 ID。分批波次用 rush 编排，空格分批，第四项为从零起算的批次。 |
+| src/engine.js | 每秒 60 步。actions 注册技能，shot、mint、cleave 可直接复用。resolve 处理反应和伤害。新敌人可复用行走和接触攻击，特殊行为需扩展 tick。 |
+| src/fontainebattle.js、src/fontainefx.js | 枫丹敌人锁定目标、技能结算、范围预警与特效。详见[怪物测试](src/tests/fontaine-enemies.test.cjs)。 |
+| src/sumerubattle.js | 须弥角色、敌人蓄力、草反应、领域增益和延时攻击。详见 [须弥测试](src/tests/sumeru.test.cjs)。 |
+| src/islandbattle.js | 稻妻角色动作、蓄力、打断、护场、对空判定与结对复仇。 |
+| src/battleposes.js | 按战斗时钟、合法目标和实际施放事件选择角色动作。连段、强化和守护动作由对应技能触发。 |
+| src/scene.js | 预载出战阵容的战斗图集，按脚底锚点绘制角色。敌人继续使用 strikes、fatuiFrames 和 islandArt。 |
+| src/effects.js | 根据战斗事件绘制技能、元素反应、护盾与飘字。相同落点、同帧的相同伤害按目标数合并显示。 |
+| src/game.js | 通过 showTeam 选择阵容与守护，按所选顺序生成卡片。卡牌短提示使用 cardRole，选人详情使用 skill 和 fieldHints。图鉴的规则页由 rulePages 生成。 |
+| src/style.css | 卡片与控制栏样式，选队面板每排八人，出战卡栏最多八人。 |
 
-添加一种元素时，在 rules.js 的 elements 登记名称、颜色。reactions 的第一级键为攻击元素，第二级为原有附着。对于有 consume 的反应，每单位攻击元素移除 consume 单位旧附着，倍率为 multiplier。需要持续伤害或多元素共存时应扩展 resolve 和目标状态。结算页统计所有元素反应次数。
+添加一种元素时，在 src/rules.js 的 elements 登记名称、颜色。reactions 的第一级键为攻击元素，第二级为原有附着。对于有 consume 的反应，每单位攻击元素移除 consume 单位旧附着，倍率为 multiplier。需要持续伤害或多元素共存时应扩展 resolve 和目标状态。结算页统计所有元素反应次数。
 
 ## 验证与打包
 
 在本目录运行，使用 Node.js 22。浏览器测试额外需要 Playwright 和 Chromium。
 
 ```sh
-node --test tests/*.test.cjs
-node build.cjs
-node check.cjs
+node --test src/tests/*.test.cjs
+node src/build.cjs
+node src/check.cjs
 ```
 
-单独验证枫丹时，在构建后运行 `node tests/fontaine-browser.cjs`。
+单独验证枫丹时，在构建后运行 `node src/tests/fontaine-browser.cjs`。
 
-build.cjs 把样式、脚本、图片内嵌到design/风起地.html。check.cjs 检查该文件，模拟桌面和手机横屏操作。tests/round.cjs 包含固定策略的完整对局。随机移速会影响实际通关结果。
+`src/build.cjs` 把样式、脚本、图片内嵌到 `design/风起地.html`。`src/check.cjs` 检查该文件，模拟桌面和手机横屏操作。`src/tests/round.cjs` 包含固定策略的完整对局。随机移速会影响实际通关结果。
 
-角色原画存放在 `assets/source/poses/<设计目录>/<设计名>_<动作>.png`，怪物姿态在 `assets/source/enemies/<章节键>/`，索引见 [角色动作清单](assets/角色动作清单.json)。常规构建复用 `assets/combat/*.webp` 和 `poseatlas.js`。更改原画、路径、清单或打图脚本后，构建会调用 [packposes.cjs](packposes.cjs) 重新生成图集，此时需要安装 sharp 0.34。浏览器测试会通过实战事件核对各姿态是否画到了正确的图格。
+角色原画存放在 `assets/source/poses/<设计目录>/<设计名>_<动作>.png`，怪物姿态在 `assets/source/enemies/<章节键>/`，索引见 [角色动作清单](assets/角色动作清单.json)。常规构建复用 `assets/combat/*.webp` 和 `src/poseatlas.js`。更改原画、路径、清单或打图脚本后，构建会调用 [src/packposes.cjs](src/packposes.cjs) 重新生成图集，此时需要安装 sharp 0.34。浏览器测试会通过实战事件核对各姿态是否画到了正确的图格。
 
-[节奏测试](tests/pacing.test.cjs) 检查全部关卡的编队间隔，并用固定种子抽样 10,000 次普通波交接和最终波预警。整局模拟使用 [固定部署策略](tests/round.cjs)，优先增援首波有棍棒丘丘人的路线。逐只入场会拉长后期战斗。模拟结果仅代表该策略，尚未做真人分层试玩。
+[节奏测试](src/tests/pacing.test.cjs) 检查全部关卡的编队间隔，并用固定种子抽样 10,000 次普通波交接和最终波预警。整局模拟使用 [固定部署策略](src/tests/round.cjs)，优先增援首波有棍棒丘丘人的路线。逐只入场会拉长后期战斗。模拟结果仅代表该策略，尚未做真人分层试玩。

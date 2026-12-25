@@ -46,7 +46,7 @@ async function checkNatlan(page){
     await page.keyboard.press('9')
   }
   const seen=await page.evaluate(require('./battleposes.cjs'),level.recommended)
-  const roster=require('../assets/角色动作清单.json').roster.filter(r=>r.code==='6-1')
+  const roster=require('../../assets/角色动作清单.json').roster.filter(r=>r.code==='6-1')
   assert.deepEqual(roster.flatMap(m=>m.frames.map(f=>m.id+'/'+f.action)).filter(k=>!seen.includes(k)),[])
   await page.evaluate(async()=>{
     await Promise.all([...battleImages.values()].map(img=>img.decode()))

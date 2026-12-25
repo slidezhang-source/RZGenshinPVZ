@@ -1,4 +1,4 @@
-新增文件,类别,用途/来源说明
+﻿新增文件,类别,用途/来源说明
 archive/README.md,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
 archive/aliases.json,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
 archive/design/fontaine/枫丹战斗图鉴.html,历史设计稿,原须弥/枫丹历史图鉴冻结件，内嵌图保留
@@ -34,10 +34,10 @@ docs/external/README.md,T6 外部台账,仓库外 46 项外部标准与 outputs 
 docs/external/外部资料-46项清单.csv,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
 docs/external/外部资料-46项清单.json,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
 docs/资源索引.csv,资源总目录,六章资源、中文名/别名/ID 索引、状态与更新步骤
-scripts/build-catalog.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
-scripts/catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
-scripts/sync-catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
-scripts/sync-catalog-pages.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
-tests/archive-browser.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
-tests/resources.test.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
+src/scripts/build-catalog.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+src/scripts/catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+src/scripts/sync-catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+src/scripts/sync-catalog-pages.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+src/tests/archive-browser.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
+src/tests/resources.test.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
 docs/acceptance/新增文件清单.csv,验收台账,本表；基线之外新增文件的独立清册

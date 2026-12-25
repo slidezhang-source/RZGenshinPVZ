@@ -14,7 +14,7 @@ if (( PORT < 1 || PORT > 65535 )); then
   exit 1
 fi
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_DIR="${TMPDIR:-/tmp}/starwatch-$UID"
 mkdir -p -m 700 "$RUNTIME_DIR"
 PID_FILE="$RUNTIME_DIR/$PORT.pid"

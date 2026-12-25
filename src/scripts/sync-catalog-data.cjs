@@ -1,7 +1,7 @@
 // 依据 rules.js 的 levels[].unlocks 同步动作清单的展示元数据。
 // 不生成/改动动作帧内容和 file；原画路径迁移由单独的迁移步骤负责。
 const fs=require('node:fs'),path=require('node:path'),rules=require('../rules.js')
-const file=path.join(__dirname,'..','assets','角色动作清单.json')
+const file=path.join(__dirname,'..','..','assets','角色动作清单.json')
 const manifest=JSON.parse(fs.readFileSync(file,'utf8'))
 const first=new Map()
 for(const level of rules.levels)for(const id of level.unlocks||[])if(!first.has(id))first.set(id,level)

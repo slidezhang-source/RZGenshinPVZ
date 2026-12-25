@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {levels,heroes,enemies,guardians}=require('../rules')
 const {Game}=require('../engine')
 const {round,planFor}=require('./round.cjs')
-const draft=require('../docs/design/inazuma/enemies/draft.json')
+const draft=require('../../docs/design/inazuma/enemies/draft.json')
 function battle(ids=[],guard=null,emit){
   const stage={...levels[26],firstWaveDelay:1000}
   const g=new Game(emit,()=>.5,stage)

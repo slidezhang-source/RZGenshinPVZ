@@ -30,14 +30,14 @@ assets/runtime/units/keqing.png 根据刻晴立绘单独绘制。两头身、透
 
 ## 战斗动作
 
-根据现有 Q 版图集绘制透明 4 列 × 3 行动作帧，保持两头身、深色轮廓和赛璐璐上色。原图朝右，敌人在绘制时翻转。scene.js 的 casts 与 strikes 按脚底位置对齐。
+根据现有 Q 版图集绘制透明 4 列 × 3 行动作帧，保持两头身、深色轮廓和赛璐璐上色。原图朝右，敌人在绘制时翻转。src/scene.js 的 casts 与 strikes 按脚底位置对齐。
 
 - assets/casts.png 包含安柏、阿贝多、凯亚、丽莎、可莉、琴、温迪、诺艾尔、行秋、甘雨、白术、刻晴各自的出招姿势。
 - assets/runtime/units/strikes.png 的前两排依次是普通、棍棒、岩盾、暴徒的迈步与攻击。第三排为狂暴冲刺、狂暴重拳、钟离施法和迪卢克持剑守卫。
 
 ## fatui.png
 
-参考用户上传的愚人众火枪、雷莹、冰胖、雷锤四张形象图。雷莹小怪取自第二张图中围绕召唤者飞行的紫色双翼生物。五列依次为火枪、召唤者、冰胖、雷锤、雷莹。三行依次为待机、迈步或振翅、攻击或施法。原画已朝左，绘制时不翻转。边界、支点和动作缩放见 scene.js 的 fatuiFrames。
+参考用户上传的愚人众火枪、雷莹、冰胖、雷锤四张形象图。雷莹小怪取自第二张图中围绕召唤者飞行的紫色双翼生物。五列依次为火枪、召唤者、冰胖、雷锤、雷莹。三行依次为待机、迈步或振翅、攻击或施法。原画已朝左，绘制时不翻转。边界、支点和动作缩放见 src/scene.js 的 fatuiFrames。
 
 Transform the four supplied enemy models into ONE production-quality transparent 2D game sprite atlas. A LANDSCAPE wide sheet 5:3 ratio with EXACTLY FIVE equally spaced columns and THREE rows, 15 isolated full-body adorable enemy chibi sprites, a clean invisible regular grid, even transparent margins/gutters around each sprite, all fully INSIDE cells, no overlap or clipping. All face towards screen LEFT in readable 3/4 view, side-scrolling game. Like premium anime chibi character sticker art with bold clean dark contours, big head about half height, cute short legs, vivid polished cel shading, highlights, expressive poses, detailed identifiable costumes, high contrast. No white sticker border, no writing, no lines or frames, no shadow, no ground, absolutely transparent outside silhouettes, no stars, no background, no glow outside weapons.
 Every column is ONE same character repeated vertically in three different animation poses, identical costume and proportions. Column order left to right is exactly A B C D E:
@@ -106,7 +106,7 @@ Only at extreme left edge a cropped dark red shrine post with braided gold rope,
 
 使用内置 Imagegen 将用户提供的 15 张稻妻怪物参考图改编为 5 张透明双帧图集。每组依次输入下列对应的原图，最后附项目的 `assets/runtime/units/fatui.png` 作为画风、尺寸比例和朝向参考。完整生成提示词由以下通用前缀、各组正文及通用后缀依次组成。
 
-图集原件保留在 `assets/inazuma-enemies/`。同目录的 `draft.json` 记录每个怪物的两帧裁框（原图像素，依次为左、上、宽、高）、必要时的动作轮廓裁切路径、拟定机制及对应角色。汇总页内嵌 WebP 副本用于离线展示。第三章已接入全部 15 种怪物，实战裁框与动作支点由 scene.js 中的 islandArt 管理。
+图集原件保留在 `assets/inazuma-enemies/`。同目录的 `draft.json` 记录每个怪物的两帧裁框（原图像素，依次为左、上、宽、高）、必要时的动作轮廓裁切路径、拟定机制及对应角色。汇总页内嵌 WebP 副本用于离线展示。第三章已接入全部 15 种怪物，实战裁框与动作支点由 src/scene.js 中的 islandArt 管理。
 
 ### 通用前缀
 
@@ -216,11 +216,11 @@ Remove background ocean, remove large swirls, remove all scenic props. No jellyf
 
 - [角色参考与提示词](../design/sumeru/heroes/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](../../assets/runtime/sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
 - [怪物参考与场景提示词](../design/sumeru/enemies/美术提示词.md)　[敌人图集](../../assets/runtime/sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
-- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](../../assets/runtime/sumeru/forest.webp)与[沙漠](../../assets/runtime/sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
+- 每个图格 340 × 300，裁切范围见 `src/scene.js` 的 `islandArt`。战场背景使用[雨林](../../assets/runtime/sumeru/forest.webp)与[沙漠](../../assets/runtime/sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
 
 ## 第五章 · 芙宁娜的孤心沙龙
 
-[透明全身动作图集](../../assets/runtime/fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
+[透明全身动作图集](../../assets/runtime/fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `src/fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
 
 ```text
 Create one square transparent GAME SPRITE SHEET bitmap, exactly 3 columns by 3 rows, exactly NINE fully isolated beautiful chibi full-body character sprites, no scene. Use the three provided images as character design references. Reconstruct complete silhouettes from these cropped images. Each cell is an equal square. All sprites face RIGHT in dynamic three-quarter side view, striking clear silhouettes, with 10 percent transparent padding on all sides of each sprite. No other visual elements. No cropped edges or neighboring sprites touching. No lettering, grid lines, cards, frames, circles, bubbles, water effects, backgrounds, props, ground shadows, badges, halos or borders. Transparent around the figures. The art should be exquisitely polished cute fantasy action RPG cel shaded illustrations with strong dark indigo outline, elegant luminous white edge accents, saturated lapis and azure shading, pale icy aqua and pearl details. Bold simple shapes at tiny scale. Maintain EXACTLY the same costume and anatomy per row but animate a gesture across three columns.
@@ -273,7 +273,7 @@ Wide 16:9 polished painterly landscape background for an original cheerful fanta
 
 ### 玛薇卡
 
-参考用户提供的《转圈.mov》《恭听太阳的轰鸣.mov》。保留压车追击、金红色轮迹、太阳纹、跃起与落地冲击。固定棋盘俯视，空中蓄势阶段通过地面标记、阴影和角色周围的日轮表现高度。使用 natlanfx.js 绘制，不嵌入录像。
+参考用户提供的《转圈.mov》《恭听太阳的轰鸣.mov》。保留压车追击、金红色轮迹、太阳纹、跃起与落地冲击。固定棋盘俯视，空中蓄势阶段通过地面标记、阴影和角色周围的日轮表现高度。使用 src/natlanfx.js 绘制，不嵌入录像。
 
 ### 玛薇卡骑车持剑修订
 
