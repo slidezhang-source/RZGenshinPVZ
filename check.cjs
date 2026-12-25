@@ -117,10 +117,11 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.deepEqual(await page.evaluate(()=>game.team),['ember'])
   await checkLayout()
   await snapshot('opening')
-  // HUD switches to the narrow phone layout below 800px of displayed stage width.
-  for(const [width,height,hud] of [[1024,768,'wide'],[800,450,'wide'],[799,450,'narrow'],[844,390,'narrow'],[390,844,'narrow'],[1536,864,'wide']]){
+  // HUD switches to the narrow phone layout below 800px of core stage width; portrait shows rotate mask.
+  for(const [width,height,hud,orientation] of [[1024,768,'wide','landscape'],[800,450,'wide','landscape'],[799,450,'narrow','landscape'],[844,390,'narrow','landscape'],[390,844,'narrow','portrait'],[1536,864,'wide','landscape']]){
     await page.setViewportSize({width,height})
-    await page.waitForFunction(want=>document.body.dataset.hud===want,hud)
+    await page.waitForFunction(([wantHud,wantOri])=>document.body.dataset.hud===wantHud&&document.body.dataset.orientation===wantOri,[hud,orientation])
+    assert.equal(await page.locator('#rotateMask').isVisible(),orientation==='portrait')
   }
   assert.equal(await page.locator('#book').count(),0)
   assert.ok(await page.locator('#notice').isHidden())
@@ -194,7 +195,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   assert.equal(await page.locator('[data-pick=ayato],[data-guard=sara]').count(),0)
   assert.equal(await page.locator('[data-pick=yoimiya] .airFlag').count(),1)
   await checkTeamGrid()
-  for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+  for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
     await page.setViewportSize({width,height})
     await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
     await checkTeamGrid()
@@ -929,7 +930,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       assert.equal(await page.locator('#guardianCyno').getAttribute('aria-pressed'),'true')
       assert.doesNotMatch(await page.getAttribute('#guardianCyno','title'),/undefined|NaN/)
       await checkTeamGrid()
-      for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+      for(const [width,height] of [[844,390],[799,450],[1024,768],[1536,864]]){
         await page.setViewportSize({width,height})
         await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
         await checkTeamGrid()

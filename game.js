@@ -30,14 +30,48 @@ const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro',
 
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
+let isPortrait=false,orientationTimer=null
 function resize(){
-  const k=Math.min(innerWidth/1536,innerHeight/864)
+  const vv=window.visualViewport
+  const vw=vv?vv.width:innerWidth
+  const vh=vv?vv.height:innerHeight
+  if(vw<=0||vh<=0)return
+  const nextPortrait=vw<vh
+  if(nextPortrait&&!isPortrait){
+    dragState=null;hover=null
+    const ghost=$('dragGhost')
+    if(ghost)ghost.hidden=true
+    if($('cardTip'))hideTip()
+  }
+  isPortrait=nextPortrait
+  document.body.dataset.orientation=isPortrait?'portrait':'landscape'
+  const mask=$('rotateMask')
+  if(mask)mask.hidden=!isPortrait
+  const k=Math.min(vw/1536,vh/864)
   $('game').style.transform='scale('+k+') translate(-50%,-50%)'
   // HUD 分两档：舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
   document.body.dataset.hud=1536*k<800-1e-6?'narrow':'wide'
 }
+function onViewportChange(){
+  resize()
+  requestAnimationFrame(resize)
+  clearTimeout(orientationTimer)
+  orientationTimer=setTimeout(resize,250)
+}
 resize()
 window.addEventListener('resize',resize)
+window.addEventListener('orientationchange',onViewportChange)
+screen.orientation?.addEventListener?.('change',onViewportChange)
+window.visualViewport?.addEventListener('resize',resize)
+window.visualViewport?.addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);resize()})
+// Prevent pinch-zoom & gesture zoom on iOS Safari / Android / trackpads while preserving single-finger scroll & drag.
+for(const ev of ['gesturestart','gesturechange','gestureend']){
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false})
+}
+for(const ev of ['touchstart','touchmove']){
+  document.addEventListener(ev,e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})
+}
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false})
 function tone(freq,len=.12,end=freq,volume=.045){
   if(!sound||!audio)return
   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
@@ -47,6 +81,9 @@ function tone(freq,len=.12,end=freq,volume=.045){
   osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(t+len)
 }
 function unlock(){
+  if(document.fullscreenElement||window.matchMedia?.('(display-mode: standalone)').matches){
+    screen.orientation?.lock?.('landscape')?.catch?.(()=>{})
+  }
   if(!sound||!window.AudioContext)return
   audio??=new AudioContext()
   if(audio.state==='suspended')audio.resume()
@@ -783,7 +820,7 @@ field.onpointermove=e=>{hover=point(e)}
 field.onpointerleave=()=>{hover=null}
 field.oncontextmenu=e=>{e.preventDefault();selected=null;pendingRemove=null;until=0}
 field.onclick=e=>{
-  if(modal||Musou.frozen())return
+  if(modal||isPortrait||Musou.frozen())return
   hideTip()
   const p=point(e)
   if(!p){selected=null;pendingRemove=null;hideInspector();return}
@@ -819,6 +856,7 @@ field.onclick=e=>{
   selected=null;until=0
 }
 document.addEventListener('keydown',e=>{
+  if(isPortrait)return
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   unlock()
   if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
@@ -928,7 +966,7 @@ function update(){
 }
 function frame(now){
   const dt=Math.min(.1,(now-lastTime)/1000);lastTime=now
-  if(!modal){
+  if(!modal&&!isPortrait){
     if(!Musou.frozen()){
       idle+=dt
       animationTime+=dt*speed
