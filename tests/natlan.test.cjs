@@ -1,0 +1,221 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {heroes,levels,unlockCondition}=require('../rules')
+const {Game}=require('../engine')
+const {round,planFor}=require('./round.cjs')
+const level=levels.find(l=>l.code==='6-1')
+function setup(rng=()=>.5){
+  const events=[]
+  const g=new Game((type,u,data)=>events.push({type,u,data}),rng,{...level,firstWaveDelay:999})
+  assert.equal(g.chooseTeam(level.recommended),undefined)
+  g.start()
+  const hit=g.hit.bind(g)
+  g.hits=[]
+  g.hit=(m,h,...args)=>{g.hits.push({m,...h});return hit(m,h,...args)}
+  g.events=events
+  return g
+}
+function advance(g,seconds){
+  for(let i=0;i<Math.round(seconds*60);i++)g.tick(1/60)
+}
+function add(g,kind,row=2,col=2){g.add(kind,row,col);return g.units.at(-1)}
+function enemy(g,x=5,row=2){return Object.assign(g.spawn(row,'scout'),{x,speed:0,hp:9999})}
+
+test('纳塔 · 6-1 同时开放九人，选队、三波通关与空场判负',()=>{
+  assert.equal(level.teamSize,9)
+  assert.deepEqual(level.unlocks,level.recommended)
+  assert.deepEqual(level.waves.map(w=>w.length),[5,7,15])
+  const old=levels.find(l=>l.code==='5-9')
+  for(const k of level.unlocks){
+    assert.equal(old.roster.includes(k),false)
+    assert.equal(unlockCondition(k),'从 6-1 起可用')
+  }
+  assert.deepEqual(level.unlocks.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
+    [200,300,8],[100,1200,8],[200,750,30],[100,300,8],[350,750,50],[150,300,8],[250,300,30],[100,750,30],[200,300,8]])
+  for(let seed of [1,2,42])assert.deepEqual(round(()=>((seed=seed*16807%2147483647)/2147483647),planFor(level),false,level).slice(0,2),['won',27])
+  assert.equal(round(()=>.5,[],false,level)[0],'lost')
+})
+test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
+  const g=setup(),u=add(g,'kinich')
+  const outside=enemy(g,9.01)
+  advance(g,5);assert.equal(u.breaths,4)
+  const m=enemy(g),edge=enemy(g,6.5),miss=enemy(g,6.51),diag=enemy(g,6,1)
+  advance(g,1/60)
+  assert.deepEqual([m.hp,edge.hp,miss.hp,diag.hp,outside.hp],[9959,9959,9999,9959,9999])
+  assert.equal(m.stacks,1)
+  advance(g,13.5);assert.equal(u.breaths,0)
+  advance(g,4.5);assert.equal(u.breaths,3)
+  assert.equal(g.events.filter(e=>e.data?.action==='召唤').length,2)
+})
+test('卡齐娜 · 本格震击，隔两次附岩，实体护甲翻倍，接触可命中',()=>{
+  const g=setup(),u=add(g,'kachina'),m=enemy(g,3),miss=enemy(g,3.01)
+  m.armor=100;m.x=2.1
+  advance(g,4.5)
+  assert.deepEqual([m.armor,miss.hp],[60,9999])
+  advance(g,13.5)
+  assert.deepEqual(g.hits.map(h=>h.amount),[.5,0,0,.5])
+  assert.equal(m.hp,9969)
+  m.dead=true;miss.speed=.2
+  advance(g,4.5)
+  assert.ok(miss.hp<9999&&u.hp<1200)
+})
+test('玛拉妮 · 沿路行进，碰撞平摊，空路驶出后释放格子',()=>{
+  const g=setup()
+  add(g,'mualani')
+  const targets=[enemy(g),enemy(g,5.75),enemy(g,5.76),enemy(g,5,1)]
+  advance(g,.5);assert.ok(g.units[0].surfX>4)
+  advance(g,.2)
+  assert.deepEqual(targets.map(t=>t.hp),[9099,9099,9999,9999])
+  assert.equal(g.units.length,0)
+  add(g,'mualani',0);advance(g,2);assert.equal(g.units.length,0)
+})
+test('希诺宁 · 三种曲目，增伤不叠加，生命最低者连续治疗',()=>{
+  const production=setup(()=>0)
+  add(production,'xilonen');advance(production,15)
+  assert.equal(production.money,level.budget+25+50)
+  const g=setup()
+  add(g,'xilonen',2,0);add(g,'xilonen',2,1)
+  const u=add(g,'ororon',2,3),out=add(g,'kinich',2,5)
+  advance(g,15)
+  assert.ok(u.mixUntil>26);assert.equal(out.mixUntil,undefined)
+  enemy(g,4.9);advance(g,1/60);assert.equal(g.hits[0].damage,26)
+  const h=setup(()=>.99)
+  add(h,'xilonen')
+  const a=add(h,'kachina',2,4),b=add(h,'ororon',2,1)
+  a.hp=300;b.hp=190
+  advance(h,15);assert.equal(b.hp,240)
+  advance(h,1);assert.deepEqual([a.hp,b.hp],[300,290])
+})
+test('玛薇卡 · 左四列天火每路首敌，原格强化保留血量且封顶，主动离场',()=>{
+  const g=setup()
+  assert.equal(g.place('mavuika',2,3),undefined)
+  const u=g.at(2,3)
+  const list=[enemy(g,5,0),enemy(g,5,1),enemy(g,5),enemy(g,6),enemy(g,5,3)]
+  advance(g,2)
+  assert.deepEqual(list.map(m=>m.hp),[9999,9979,9979,9999,9979])
+  assert.equal(list[1].stacks,.5)
+  assert.ok(g.place('mavuika',2,3))
+  u.hp=327
+  for(let i=0;i<2;i++){
+    advance(g,50)
+    assert.ok(g.place('mavuika',2,4))
+    assert.equal(g.place('mavuika',2,3),undefined)
+  }
+  assert.equal(u.hp,327)
+  advance(g,50)
+  const money=g.money
+  assert.ok(g.place('mavuika',2,3));assert.equal(g.money,money)
+  const target=enemy(g,3.3)
+  g.place('remove',2,3)
+  assert.equal(target.hp,8649)
+  assert.equal(target.stacks,2)
+  assert.equal(g.events.filter(e=>e.type==='solar').length,1)
+})
+test('玛薇卡 · 驰轮追击与半径，撞击不逐帧叠伤，牺牲仍砸部署格',()=>{
+  const g=setup(),u=add(g,'mavuika',2,4)
+  enemy(g,6.51,1);enemy(g,5,0);advance(g,.1)
+  assert.equal(u.bike.target,undefined)
+  const m=enemy(g,6.5,1)
+  advance(g,.6)
+  assert.equal(u.bike.target,m)
+  assert.ok(Math.abs(Math.hypot(u.bike.x-m.x,u.bike.row-m.row)-1)<1e-6)
+  assert.equal(m.hp,9969)
+  m.x-=.25;advance(g,2/3);assert.equal(m.hp,9939)
+  const back=enemy(g,2.1),outside=enemy(g,7.1)
+  const killer=enemy(g,5.1)
+  u.hp=.1;advance(g,1/60)
+  assert.equal(killer.hp,9099)
+  assert.equal(back.hp,9099)
+  assert.equal(outside.hp,9999)
+  assert.equal(killer.stacks,2)
+  assert.equal(g.units.length,0)
+})
+test('欧洛伦 · 首击后最多四跳，逐击附雷，避开越界目标',()=>{
+  const g=setup()
+  add(g,'ororon')
+  const a=enemy(g),b=enemy(g,6.5,1),out=enemy(g,8.01,1)
+  advance(g,5.5)
+  assert.deepEqual([a.hp,b.hp,out.hp],[9939,9959,9999])
+  assert.deepEqual(g.hits.map(h=>h.amount),[.5,.5,.5,.5,.5])
+})
+test('茜特菈莉 · 限两名，每路仅最前排持盾，转移与破盾停止脉冲',()=>{
+  const g=setup()
+  g.place('citlali',2,0)
+  const a=add(g,'kachina',1,3),b=add(g,'kinich',1,1),out=add(g,'kinich',0,1)
+  const m=enemy(g,6,1),miss=enemy(g,6.01,1)
+  advance(g,16)
+  assert.deepEqual([a.opal,b.opal,out.opal],[300,0,undefined])
+  assert.equal(m.hp,miss.hp-10);assert.equal(m.aura,'ice')
+  a.shield=30;a.jade=20;g.damageHero(a,60);assert.equal(a.opal,290)
+  const front=add(g,'kachina',1,4)
+  advance(g,14)
+  assert.deepEqual([a.opal,front.opal],[0,300])
+  g.damageHero(front,301);assert.equal(front.hp,1199)
+  assert.equal(g.place('citlali',3,1),undefined)
+  advance(g,30)
+  assert.match(g.place('citlali',0,0),/最多/)
+})
+test('伊安珊 · 即时退场，3×3 含斜角，12 秒后失效',()=>{
+  const g=setup(),u=add(g,'ororon',1,1),out=add(g,'kinich',0,1)
+  g.place('iansan',2,2)
+  assert.equal(g.at(2,2),undefined);assert.equal(out.spiritUntil,undefined)
+  assert.equal(u.spiritUntil,12)
+  enemy(g,5,1);advance(g,13.5)
+  assert.deepEqual(g.hits.filter(h=>h.element==='electro').map(h=>h.damage),[30,30,20])
+})
+test('恰斯卡 · 蓄力丢失目标重置，独立按人数加权，奇数弹附着，无染色时全风',()=>{
+  const g=setup()
+  const u=add(g,'chasca')
+  for(const [i,k] of ['mavuika','ember','klee','ororon','citlali'].entries())add(g,k,1+Math.floor(i/3),1+i%3).locks=[{until:100}]
+  const m=enemy(g)
+  advance(g,2);m.x=10;advance(g,.1);assert.equal(u.charge,null)
+  const rolls=[0,.59,.61,.81];g.rng=()=>rolls.shift()
+  m.x=5;advance(g,4.4);assert.equal(g.hits.length,0)
+  advance(g,.8)
+  assert.deepEqual(g.hits.filter(h=>!h.indirect).map(h=>[h.element,h.damage,h.amount]),[
+    ['fire',25,1],['fire',25,0],['electro',25,1],['ice',25,0],['wind',10,1],['wind',10,0]])
+  const solo=setup()
+  add(solo,'chasca');enemy(solo);advance(solo,5.2)
+  assert.ok(solo.hits.length===6&&solo.hits.every(h=>h.element==='wind'&&h.damage===10))
+})
+test('玛拉妮 · 目标数量提高总伤害，范围外目标不参与均分',()=>{
+  for(const [n,damage] of [[1,1200],[2,900],[3,800],[4,750],[5,720]]){
+    const g=setup()
+    add(g,'mualani')
+    const targets=Array.from({length:n},(_,i)=>enemy(g,5+i*.15))
+    const out=enemy(g,5.76),other=enemy(g,5,3)
+    advance(g,1)
+    assert.deepEqual(targets.map(m=>9999-m.hp),Array(n).fill(damage))
+    assert.equal(out.hp,9999);assert.equal(other.hp,9999)
+  }
+})
+test('玛薇卡 · 13 格各命中一次，十字延伸与边界一致，只有终结技对空',()=>{
+  const g=setup(),u=add(g,'mavuika',2,3)
+  const air=Object.assign(g.spawn(2,'sporeLeaf'),{x:5,hp:9999,speed:0})
+  advance(g,2)
+  assert.equal(air.hp,9999)
+  const cells=[]
+  for(let dr=-2;dr<=2;dr++)for(let dx=-2;dx<=2;dx++){
+    cells.push([enemy(g,u.x+dx,u.row+dr),Math.abs(dx)+Math.abs(dr)<=2])
+  }
+  const edges=[enemy(g,6),enemy(g,5,1),enemy(g,4,0)]
+  const beyond=[enemy(g,6.01),enemy(g,5.01,1),enemy(g,4.01,0)]
+  g.place('remove',2,3)
+  for(const [m,inside] of cells){
+    assert.equal(m.hp,inside?9099:9999)
+    assert.equal(m.stacks,inside?2:0)
+  }
+  assert.equal(cells.filter(([m])=>m.hp<9999).length,13)
+  assert.ok(edges.every(m=>m.hp===9099)&&beyond.every(m=>m.hp===9999))
+  assert.deepEqual([air.hp,air.aura,air.stacks],[9099,'fire',2])
+})
+test('恰斯卡 · 一到两人保底 10，三人染色 15，最后两发恒为 10',()=>{
+  for(const n of [1,2,3]){
+    const g=setup()
+    add(g,'chasca')
+    for(let i=0;i<n;i++)add(g,'citlali',1,i+1)
+    enemy(g);advance(g,5.2)
+    const damage=Math.max(n*5,10)
+    assert.deepEqual(g.hits.filter(h=>!h.indirect).map(h=>h.damage),[damage,damage,damage,damage,10,10])
+  }
+})

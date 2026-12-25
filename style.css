@@ -397,16 +397,16 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 #teamCount{color:var(--pine);white-space:nowrap;font-size:18px;padding:3px 12px;border-radius:999px;background:rgba(24,92,96,.1);border:1px solid rgba(24,92,96,.24)}
 
 #pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-height:560px;overflow-y:auto;overflow-x:hidden;padding:4px 6px 6px 4px;scrollbar-width:thin;scrollbar-color:#c5ae7f transparent}
-body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) #pool{grid-template-columns:repeat(8,minmax(0,1fr));gap:9px}
+body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) #pool{grid-template-columns:repeat(8,minmax(0,1fr));gap:9px}
 [data-pick],[data-guard]{height:142px;color:#fff;box-shadow:0 3px 8px #28373830}
-body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-pick],body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-guard]{height:102px}
+body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-pick],body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-guard]{height:102px}
 [data-pick] canvas,[data-guard] canvas{width:136px;height:101px;top:3px;left:50%;transform:translateX(-50%)}
-body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-pick] canvas,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-guard] canvas{width:98px;height:73px;top:1px;left:50%;transform:translateX(-50%)}
+body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-pick] canvas,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-guard] canvas{width:98px;height:73px;top:1px;left:50%;transform:translateX(-50%)}
 [data-pick] span,[data-guard] span{font-size:16px;padding:0 6px;height:36px;gap:4px}
-body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-pick] span,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-guard] span{font-size:14.5px;padding:0 5px;height:30px;letter-spacing:0}
+body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-pick] span,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-guard] span{font-size:14.5px;padding:0 5px;height:30px;letter-spacing:0}
 [data-pick=kokomi] span,.compact .card[data-kind=kokomi] label{font-size:13.5px;padding:0 4px}
 [data-pick] small,[data-guard] small{font-size:16px;gap:2px}
-body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-pick] small,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine]) [data-guard] small{font-size:15px;gap:1px}
+body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-pick] small,body:is([data-region=inazuma],[data-region=sumeru],[data-region=fontaine],[data-region=natlan]) [data-guard] small{font-size:15px;gap:1px}
 [data-pick] svg{width:15px;height:15px}
 [data-pick] i:empty{display:none}
 [data-pick]:hover,[data-guard]:hover{transform:translateY(-2px)}
@@ -598,3 +598,9 @@ body[data-hud=narrow] #teamWarn button{height:76px;min-width:210px;font-size:24p
 body[data-hud=narrow] .teamPanel footer{margin-top:14px}
 body[data-hud=narrow] .footerNav button{height:74px;font-size:22px;padding:0 22px}
 body[data-hud=narrow] #confirmTeam{height:78px;min-width:260px;font-size:25px}
+
+body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/natlan/canyon.webp)}
+.choices[data-region=natlan] .choice:not(.current){border-color:#d19b63;background:linear-gradient(108deg,#fffcf0 22%,#ffdcad 68%,#ef9962)}
+#cards:has(:nth-child(9)) .card{width:98px}
+#cards:has(:nth-child(9)){gap:7px}
+[data-mode=levels] .tabs button{padding-inline:12px;min-width:136px}

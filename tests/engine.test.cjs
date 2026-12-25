@@ -102,8 +102,8 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
     const firstFrame=Math.round(h.first*60)
     for(const ready of [true,false]){
       const frames=[]
-      const g=new Game((event,u)=>{
-        if(attacks.has(event)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
+      const g=new Game((event,u,data)=>{
+        if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
       },()=>.5,kind==='candace'?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
@@ -446,11 +446,12 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
     'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
     'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya',
-    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']
+    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
+    else if(level.code==='6-1')roster.push('kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca')
     else roster.push(id)
     assert.equal(level.unlock,id)
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
@@ -472,7 +473,7 @@ test('每关使用当时解锁的角色通关，空场判负',()=>{
   }
 })
 test('蒙德没有愚人众，璃月四种主敌逐关首登，召唤物不编入波次',()=>{
-  assert.equal(levels.length,45)
+  assert.equal(levels.length,46)
   assert.deepEqual(levels.slice(0,9).map(l=>l.waves.flat().length),[8,13,22,25,29,36,46,51,80])
   const first=kind=>levels.find(l=>l.waves.flat().some(e=>e[2]===kind))?.code
   for(const l of levels){
@@ -884,7 +885,7 @@ test('凝光首次 6 秒，仅在璃月最左两列后续生产速度 +75%，蒙
   const third=tickAt(6+48/1.75)
   assert.deepEqual(events,[[6,0,25],[6,1,25],[6,2,25],[second,0,25],[second,1,25],[30,2,25],[third,0,25],[third,1,25]])
   const other=[]
-  const h=new Game((type,u)=>{if(type==='income'&&u)other.push(Number(h.time.toFixed(2)))},()=>0,{...levels.at(-1),budget:300})
+  const h=new Game((type,u)=>{if(type==='income'&&u)other.push(Number(h.time.toFixed(2)))},()=>0,{...levels.find(l=>l.code==='5-9'),budget:300})
   h.chooseTeam([...core,'lisa','klee'])
   h.place('ningguang',0,0)
   h.start()
@@ -1017,7 +1018,7 @@ test('魈只在守护线触发，身后 1 格至前方 3 格各受 400 风伤并
   assert.equal(g.guardRows[2].remaining,2)
 })
 function encounterWithXiao(emit){
-  const g=new Game(emit,()=>.5,levels.at(-1))
+  const g=new Game(emit,()=>.5,levels.find(l=>l.code==='5-9'))
   assert.equal(g.chooseTeam([...core,'lisa','klee'],'xiao'),undefined)
   g.start()
   return g
@@ -1087,7 +1088,7 @@ test('胡桃从 2-7 起可用，175 原石，前方 2 格逐个造成 40 火伤�
   assert.equal(g.at(2,2).x,2.5)
 })
 test('阵容与守护校验，守护独立且可不选，战斗锁定阵容',()=>{
-  const level={...levels.at(-1),guardians:['xiao']}
+  const level={...levels.find(l=>l.code==='5-9'),guardians:['xiao']}
   const g=new Game(undefined,Math.random,level)
   const team=[...core,'lisa','klee']
   g.start()

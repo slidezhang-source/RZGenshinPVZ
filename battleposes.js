@@ -7,6 +7,7 @@
 
   function release(type,u,data){
     switch(type){
+      case 'natlan':return data.action==='霜脉'?null:data.action
       case 'sumeruAttack':case 'fontaineAttack':return data
       case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
       case 'slash':
@@ -16,7 +17,7 @@
       case 'combo':return data.burst?'技能释放':'普攻'
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
-      case 'heal':return heroes[data?.source?.kind]?.fontaine?null:'治疗'
+      case 'heal':return heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlan?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -85,6 +86,22 @@
   function hero(g,u,m,now,frames){
     const age=now-m.cast
     const h=heroes[u.kind]
+    if(h.natlan){
+      if(u.kind==='mavuika'&&now-m.entry<.22)return '待机'
+      if(g.state==='ready')return u.kind==='mavuika'?(u.col<h.rear?'焚曜':'驰轮'):'待机'
+      if(m.action&&age<.42&&frames[m.action])return m.action
+      switch(u.kind){
+        case 'kinich':return u.breaths?'召唤':'待机'
+        case 'kachina':return '腾跃'
+        case 'mualani':return '冲浪'
+        case 'xilonen':return u.next-g.time<.85?'调音':'待机'
+        case 'mavuika':return u.col<h.rear?'焚曜':'驰轮'
+        case 'ororon':return u.next-g.time<.65&&g.mobs.some(t=>g.inRange(t,u,h))?'聚雷':'待机'
+        case 'citlali':return u.next-g.time<1?'怀抱':'待机'
+        case 'chasca':return u.charge!=null?'蓄力':'待机'
+      }
+      return '待机'
+    }
     if(h.fontaine){
       // A charge may turn into a beam mid-cast. Its event must not cut the pose short.
       if(u.kind==='neuvillette'&&u.tideAt!=null){

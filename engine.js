@@ -3,6 +3,7 @@
   const iz=typeof module!=='undefined'?require('./islandbattle.js'):root.IslandBattle
   const sm=typeof module!=='undefined'?require('./sumerubattle.js'):root.SumeruBattle
   const ft=typeof module!=='undefined'?require('./fontainebattle.js'):root.FontaineBattle
+  const nt=typeof module!=='undefined'?require('./natlanbattle.js'):root.NatlanBattle
   const epsilon=1e-8
   function auraTimers(){
     return Object.fromEntries(auraElements.map(k=>[k,-Infinity]))
@@ -153,7 +154,7 @@
     return true
   }
   const actions={
-    ...iz.actions,...sm.actions,...ft.actions,
+    ...iz.actions,...sm.actions,...ft.actions,...nt.actions,
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
       const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
@@ -343,6 +344,7 @@
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
     exitSkill(u){
+      if(u.kind==='mavuika'&&this.state==='running'){nt.exit(this,u);return true}
       if(this.state!=='running'||u.bursted||!['zhongli','nahida'].includes(u.kind))return false
       u.bursted=true
       const h=heroes[u.kind]
@@ -364,6 +366,7 @@
       const isFin=!!h?.tags?.includes('终结技')
       if(!this.pool.includes(kind))return '本关未开放此角色'
       if(!this.team?.includes(kind))return '本局未选择此角色'
+      if(kind==='mavuika'&&this.units.some(u=>u.kind===kind&&u.upgrades>=h.maxUpgrades))return '玛薇卡强化已满'
       if(!isFin && !h.recast && h.limit && this.units.filter(u=>u.kind===kind).length>=h.limit)return h.name+'最多 '+h.limit+' 名'
       if(this.cool[kind]>this.time+epsilon)return '部署冷却中'
       if(h.price>this.money)return '原石不足'
@@ -387,11 +390,17 @@
       const error=this.available(kind)
       if(error)return error
       const existing=(isFin||h.recast)?this.units.find(a=>a.kind===kind&&a.hp>0):null
+      if(kind==='mavuika'&&existing&&u!==existing)return '玛薇卡只能在原格强化'
       if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
       this.money-=h.price
       if(this.state==='running'||isFin||h.recast||h.once||h.sumeru)this.cool[kind]=this.time+h.cooldown
+      if(existing&&kind==='mavuika'){
+        existing.upgrades=(existing.upgrades||0)+1
+        this.emit('natlan',existing,{action:'强化',x:u.x,row:u.row})
+        return
+      }
       if(existing&&h.recast){
         ft.returningTide(this,existing,h)
         return
@@ -403,7 +412,13 @@
         sm.buffs(this)
       }
       this.add(kind,row,col)
-      this.emit('deploy',this.units.at(-1))
+      const placed=this.units.at(-1)
+      this.emit('deploy',placed)
+      if(kind==='iansan'&&this.state==='running'){
+        nt.actions.iansan(this,placed,h)
+        this.units.pop()
+        sm.buffs(this)
+      }
     }
     start(){
       if(this.state!=='ready'||!this.team)return
@@ -490,8 +505,15 @@
       damage=iz.absorb(this,u,damage)
       const jade=Math.min(u.jade,damage)
       u.jade-=jade
-      const hpLoss=Math.min(u.hp,Math.max(0,damage-jade))
-      u.hp-=damage-jade
+      damage-=jade
+      if(u.opal){
+        const spent=Math.min(u.opal,damage)
+        u.opal-=spent
+        damage-=spent
+        if(u.opal<epsilon)u.opal=0
+      }
+      const hpLoss=Math.min(u.hp,Math.max(0,damage))
+      u.hp-=damage
       if(hpLoss>epsilon)ft.onHeroHpChange(this,u,-hpLoss)
       if(u.hp<epsilon){
         if(iz.burst(this,u))return
@@ -525,13 +547,13 @@
     inRange(m,u,h){
       if(h.type==='mark')return !m.dead&&this.entered(m)&&iz.canHit(m,h)
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
-        Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=u.x&&m.x<=u.x+h.range
+      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||h.natlan||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
+        Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=(u.surfX??u.x)&&m.x<=u.x+h.range
     }
     advanceEnemy(m,dt){
       const {rifle,ward,dps,island,air,fontaine}=enemies[m.kind]
       // A defender in the last column must not pin an enemy outside the board.
-      const defender=!air&&this.entered(m)&&this.units.find(u=>u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=.63)
+      const defender=!air&&this.entered(m)&&this.units.find(u=>u.kind!=='mualani'&&u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=(u.kind==='kachina'?heroes.kachina.range:.63))
       if(enemies[m.kind].sumeru&&sm.advance(this,m,dt))return
       if(fontaine&&ft.advanceEnemy(this,m,dt))return
       const drive=m.overclockUntil>this.time?enemies.clockAmp.boost:1
@@ -802,13 +824,14 @@
       }
       if(this.fires.length)iz.burn(this)
       for(const u of this.units.slice()){
+        if(u.hp>0&&u.opal)nt.pulse(this,u)
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
         const h=heroes[u.kind]
         if(h.jelly)iz.tide(this,u,h)
         if(u.hp<=0)continue
         const targets=this.mobs.filter(m=>this.inRange(m,u,h))
         const attack=u.windBuff&&u.kind==='jean'?{...h,damage:h.damage*(1+u.windBuff),skillDamage:h.skillDamage*(1+u.windBuff)}:h
-        actions[h.type](this,u,ft.buffHero(this,u,attack),targets)
+        actions[h.type](this,u,h.natlan?h:ft.buffHero(this,u,attack),targets)
       }
       this.updateProjectiles(dt)
       sm.tickFields(this)
@@ -842,6 +865,7 @@
           if(!this.lives){this.state='lost';return}
         }
       }
+      if(this.units.some(u=>u.hp<=0&&heroes[u.kind].natlan))sm.buffs(this)
       this.units=this.units.filter(u=>u.hp>0)
       this.mobs=this.mobs.filter(m=>!m.dead)
       if(this.wave&&this.spawned===wave.length){

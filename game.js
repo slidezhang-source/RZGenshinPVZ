@@ -16,7 +16,7 @@ function unitName(id){
   return heroes[id].name
 }
 function levelUnlockHint(level){
-  return '+ '+unitName(level.unlock)
+  return level.unlocks.length>1?'+ 纳塔九人 · 全员试用':'+ '+unitName(level.unlock)
 }
 const gem='<svg><use href="#gem"/></svg>'
 
@@ -114,7 +114,7 @@ function showTip(id){
   const tip=$('cardTip'),el=heroElement(id)
   tip.dataset.element=el
   const tags=h.tags?.length?h.tags.map(t=>'<span class="tipTag">'+t+'</span>').join(''):''
-  const extra=h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
+  const extra=id==='mavuika'?'':h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
   tip.innerHTML='<strong>'+h.name+tags+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'+extra
   tip.hidden=false
 }
@@ -141,6 +141,8 @@ function showInspector(u){
   if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
   if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
   if(u.kind==='neuvillette')stats.push('源水之滴 '+(game.droplets?.length||0)+' / '+heroes.sigewinne.dropletCap)
+  if(u.kind==='mavuika')stats.push((u.col<h.rear?'焚曜之环':'驰轮车')+' · 强化 '+(u.upgrades||0)+' / 2')
+  if(stage.region==='natlan')stats.push('<span id="opalStatus">'+(u.opal?'白曜盾 '+Math.ceil(u.opal):'')+'</span>')
   if(u.shield)stats.push('普通盾 '+Math.ceil(u.shield))
   if(u.jade)stats.push('玉璋盾 '+Math.ceil(u.jade))
   ins.innerHTML='<div class="insHead"><canvas width="270" height="200"></canvas><div><strong>'+h.name+'</strong><small>生命 '+Math.ceil(u.hp)+' / '+h.hp+'</small></div></div>'+
@@ -391,6 +393,7 @@ function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
     '<p><b>终结技标签</b>　带有「终结技」标签的角色（钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
+    '<p><b>纳塔</b>　玛薇卡只能原格再部署，保留生命，每次强化 25%，最多两次。白曜护盾每路仅一面，普通盾与玉璋盾先承伤。希诺宁与伊安珊的增伤可同时生效。</p>',
     '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特每次蓄力最多吸收 3 枚，每枚缩短 2 秒并回血 20%。再次部署时原地释放「潮水啊，我已归来！」，攻击周围 3×3 敌人并召唤 6 枚源水之滴。阿蕾奇诺拒接治疗并持有生命之契，离场释放 13 格厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
     '<p><b>超导</b>　冰雷相遇，目标和周围一格内的敌人受到的护甲伤害提高 10%，持续到破甲，不叠加。</p>',
@@ -409,7 +412,7 @@ function rulePages(){
   const guardian=Rules.guardians[editingTeam?guardChoice:game.guardian]
   const slots=Math.min(game.pool.length,stage.teamSize)
   const basics=tactics+'<p>先选角色，再点战场空格部署。开战 '+stage.firstWaveDelay+' 秒后出现第一波敌人。敌人越过左边界 1 格扣 1 点生命，漏掉 '+stage.lives+' 只即失败。移除角色不返还原石。</p>'+
-    '<p>常驻攻击角色（甘雨、纳西妲除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
+    '<p>常驻攻击角色（甘雨、纳西妲及纳塔角色除外）部署后有 '+Rules.firstAttackDelay+' 秒首击前摇，开战前部署的角色从开战时起算。怪物中心到达最右格边界后，远程角色才开始索敌。瞄准蓄力可与前摇同时进行。</p>'+
     '<p>首波逐只入场，间隔至少 '+(stage.pacing.setupGap??stage.pacing.cycle)+' 秒。后续清怪越快，下一波越早来。最终波提前 '+stage.pacing.warning+' 秒预警。</p>'+
     (stage.waves.at(-1)[0][3]!=null?'<p>后期大波分批进攻。批内不同路线最快每 '+stage.pacing.rushGap+' 秒出一只，同一路至少相隔 '+(stage.pacing.rushLaneGap??stage.pacing.cycle)+' 秒。</p>':'')+
     '<p>每 '+stage.incomePeriod+' 秒获得 '+stage.income+' 原石，后续每波补给 '+stage.waveBonus+' 原石。</p>'+
@@ -553,7 +556,7 @@ function openModal(mode){
     cleared.add(stage.code)
     let saved=true
     try{localStorage.setItem(saveKey,JSON.stringify([...cleared]))}catch{saved=false}
-    const message=stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
+    const message=stage.code==='5-9'?'已解锁 · 纳塔九人':stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
     const done=Rules.levels.every(l=>l.chapter!==stage.chapter||cleared.has(l.code))
     const completion=cleared.size===Rules.levels.length?' · 全部关卡通关':done?' · '+Rules.chapters[stage.chapter].name+'全章通关':''
     $('content').insertAdjacentHTML('beforeend','<p class="reward">'+message+completion+'</p>')
@@ -622,7 +625,7 @@ function showTeam(button){
     pick.dataset.air=String(canAir)
     pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
     if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
-    if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="终结技：在场时花费相同原石可再次部署，静默移位并刷新状态" aria-label="终结技">终结技</b>')
+    if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="'+(id==='mavuika'?'原格再部署强化，战斗离场触发终结技':'终结技：在场时花费相同原石可再次部署，静默移位并刷新状态')+'" aria-label="终结技">终结技</b>')
     if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
     pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
     pick.onclick=()=>{
@@ -666,6 +669,7 @@ function showTeam(button){
       btn.hidden=!(okRegion&&okEl&&okAir)
     }
   }
+  if(stage.region==='natlan'){regionSel=regionSelect.value='natlan';applyFilters()}
   regionSelect.onchange=()=>{regionSel=regionSelect.value;applyFilters()}
   for(const fb of elBtns){
     fb.onclick=()=>{
@@ -772,7 +776,7 @@ field.onclick=e=>{
     const u=game.at(p.row,p.col)
     if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
       pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
-      const finisher=game.state==='running'&&{zhongli:'天动万象',nahida:'所闻遍计',raiden:'无想一刀',arlecchino:'如月长存'}[u.kind]
+      const finisher=game.state==='running'&&{zhongli:'天动万象',nahida:'所闻遍计',raiden:'无想一刀',arlecchino:'如月长存',mavuika:'恭听太阳的轰鸣'}[u.kind]
       say(finisher?'再次点击'+heroes[u.kind].name+'：触发'+finisher+'并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
       return
     }
@@ -848,6 +852,7 @@ function update(){
     const h=heroes[inspectedUnit.kind],bar=$('unitInspector').querySelector('.insHp i'),sm=$('unitInspector').querySelector('small')
     if(bar)bar.style.width=Math.max(0,Math.min(100,inspectedUnit.hp/h.hp*100))+'%'
     if(sm)sm.textContent='生命 '+Math.ceil(inspectedUnit.hp)+' / '+h.hp
+    if($('opalStatus'))write('opalStatus',inspectedUnit.opal?'白曜盾 '+Math.ceil(inspectedUnit.opal):'')
     if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
     if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }
@@ -867,7 +872,8 @@ function update(){
     const isFin=!!heroes[k].tags?.includes('终结技')
     const onField=game.units.some(u=>u.kind===k)
     const recast=heroes[k].recast
-    const redeployReady=!!(isFin||recast)&&onField&&remain<=1e-8
+    const maxed=k==='mavuika'&&game.units.some(u=>u.kind===k&&u.upgrades>=heroes[k].maxUpgrades)
+    const redeployReady=!maxed&&!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
     if(tagEl){
@@ -875,7 +881,7 @@ function update(){
         tagEl.hidden=!onField
         b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
       }
-      const label=recast?'归来':redeployReady?'移位':'终结技'
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast?'归来':redeployReady?'移位':'终结技'
       if(tagEl.textContent!==label)tagEl.textContent=label
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
@@ -922,6 +928,7 @@ function frame(now){
 }
 function stageBackgroundUrl(s){
   if(s.region==='sumeru')return s.scene==='desert'?'assets/sumeru/desert.webp':'assets/sumeru/forest.webp'
+  if(s.region==='natlan')return 'assets/natlan/canyon.webp'
   if(s.region==='fontaine')return 'assets/fontaine/terrace.png'
   if(s.region==='liyue')return 'assets/harbor.png'
   if(s.region==='inazuma')return 'assets/inazuma.png'

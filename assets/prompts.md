@@ -240,3 +240,47 @@ Adapt the provided Dori illustration into ONE production game sprite sheet in a 
 ## 那维莱特 · 潮水啊，我已归来！
 
 依据用户提供的 3.24 秒录屏与现有待机、起手两张 Q 版原画，用内置图像生成工具绘制正面透明动作条。战斗图集第二行从左到右为敛目、启眸、归潮。三张图以杖底对齐 (384, 467)，水柱和聚光由战斗画布绘制。[完整提示词](../枫丹角色设计/美术提示词.md#潮水啊我已归来)
+
+## 6-1 纳塔
+
+内置 imagegen 使用用户提供的纳塔九张立绘作为身份和服装参考，沿用珊瑚宫心海待机的 Q 版比例。分三次生成透明动作表，每次按下列顺序取三行。每行从左到右，玛薇卡一行保留额外的独立站姿。其余行各三帧，均朝右。按图格裁切、统一脚底锚点，登记到角色动作清单，卡片使用 natlan/heroes.png，战场使用 combat/ 下同 ID 的 WebP。
+
+Make a SQUARE transparent RGBA sprite atlas. Exactly 9 isolated full-body chibi sprites on a strict regular THREE ROW by THREE COLUMN grid, no lines, NO text, no floor, no shadows, no backdrop, no extra objects. Equal squares with ample clear gutters. Each row is ONE character in three distinct poses. Images 1,2,3 are the user supplied identities in ROW order, preserve hair, outfit colors and key props, omit all splash backgrounds. Image 4 is only our game's STYLE reference: match its polished anime 2-head-tall chibi proportions, large faces, tiny bodies, gem eyes, crisp dark contours and detailed cel shading. All characters face towards screen RIGHT, 3/4 view; keep all feet, hair and weapons inside their own square, centered on 1/6, 1/2, 5/6 of both axes. Never touch adjacent sprites. Actions from left to right:
+
+Kinich dark blue tousled hair green headband, black top turquoise pants. Standing ready / lifting hand with tiny black lime pixel dragon Ajaw by his shoulder / pointing right with pixel dragon open mouthed ready to breathe.
+
+Kachina blonde ponytail animal ear gold miner helmet. Standing smiling / riding her yellow cone drill machine with arms up / crouched slamming down riding that same drill.
+
+Mualani tan skin white braids blue streak. Standing smiling / balancing on blue cartoon shark surfboard facing RIGHT / leaning forward speeding on same grinning shark.
+
+Xilonen blonde leopard ears and tail. Standing on roller skates / headphones hand at ear with gold DJ turntable / mixing music scratching record with other hand raised.
+
+Mavuika long blazing red hair black biker suit sunglasses. Standing summoning golden solar ring / riding compact red motorcycle facing RIGHT / airborne diving fist down, fiery flowing hair.
+
+Ororon navy hair black bat ear hood blue scarf. Standing ready / gathering purple ball of electricity / throwing purple orb right.
+
+Citlali long pink hair, purple indigo shaman robes. Standing / cradling little purple star pillow plush / casting icy magic with outstretched hands and plush.
+
+Iansan dark brown skin silver high twin tails skull headpiece orange black sportswear. Standing fists clenched / low crouch / jumping fist pump cheering.
+
+Chasca red hair, feathered black cowboy hat. Standing / sitting on large red gold flying rifle barrel to RIGHT / bracing and firing the same large rifle right with muzzle flash.
+
+### natlan/canyon.webp
+
+Wide 16:9 polished painterly landscape background for an original cheerful fantasy tower defense game, anime cel shaded, warm sunset orange sunlight with saturated turquoise shadows, atmospheric perspective. High oblique nearly top-down view of a HUGE smooth flat sunlit muted pale ochre clay training pitch with sparse subtle faded organic brushwork filling center 80% width and all lower 75% height. NO objects anywhere across this empty field. At the very top (upper 20% only) a spectacular distant lush red sandstone canyon with turquoise waterfalls, baobabs, terraced grassy cliffs, little round tribal village of colorful tents, a distant volcano rising behind a sunset sky, thin streamers. Very edges framed with a few bold tribal painted turquoise and orange geometric stone totems, green palm leaves and red flowers. Strong sense of depth, clean, beautifully detailed borders, middle stays completely open, calm, low contrast for game board overlay. No people, no characters, no text, no UI, no grid, no labels, no lines.
+
+### 玛薇卡
+
+参考用户提供的《转圈.mov》《恭听太阳的轰鸣.mov》。保留压车追击、金红色轮迹、太阳纹、跃起与落地冲击。固定棋盘俯视，空中蓄势阶段通过地面标记、阴影和角色周围的日轮表现高度。使用 natlanfx.js 绘制，不嵌入录像。
+
+### 玛薇卡骑车持剑修订
+
+内置 imagegen 根据用户的玛薇卡立绘、录像中约 0.76 至 1.36 秒的金色放射状剑格和项目 Q 版姿态，先绘制武器参考，再以原驰轮车和武器参考合成四张骑行持剑动作。只有骑车持剑版进入战斗。透明动作表按左上、右上、左下、右下依次为驰轮、冲天、烈日、坠日。动作 PNG 位于 玛薇卡/，图集为 combat/mavuika.webp。最后一帧的锚点是剑尖。
+
+武器参考提示词
+
+Make ONE square 2 by 2 transparent PNG sprite sheet. Use the supplied red-haired Mavuika reference and chibi game sprites. Four DISTINCT new action poses of the SAME heroine performing a GREAT SWORD finishing move, each in its own quadrant. Preserve the chibi big head, long wild flowing red to golden flame hair, orange eyes, black biker suit, gloves and gold details, sharp cel shading and crisp dark outline, no glasses. All 4 full body, face screen RIGHT, 3/4 side view. Each holds ONE clearly visible huge broad blazing claymore sword in BOTH hands: black blade with bright glowing gold edges and a red center stripe, eight-pointed spiky gold solar crossguard. Make the SWORD nearly her entire body length, easy to see. NO punching, NO bike. Top left: crouched backstep, knees bent, holding greatsword low in front of her toward right. Top right: launching diagonally upward to the RIGHT, legs trailing behind and greatsword raised diagonally to upper right. Bottom left: hovering at apex with knees bent hair bright golden and flowing behind, raising greatsword overhead ready to plunge. Bottom right: descending in a powerful downwards plunge, both hands gripping greatsword, long broad blade pointing straight DOWN to ground below feet, hair flying up. Four isolated cutouts, centered at 25% and 75% of width and height, wide transparent gutters separating each quadrant. Keep entire hair and weapon INSIDE each cell, leave clear margins, no cropping. No text, no grid, no background, no shadows, no effects outside silhouettes.
+
+骑车持剑提示词
+
+Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE cutouts of the SAME chibi red-haired motorcycle rider, each on her own red motorcycle and brandishing a HUGE golden-edged BLACK AND RED BROADSWORD in one hand. Image 1 is the exact motorcycle, character and chibi style to preserve. Image 2 supplies the weapon ONLY and actions, do not draw any dismounted characters. MOST IMPORTANT: IN EVERY QUADRANT INCLUDE BOTH THE COMPLETE RED MOTORCYCLE AND THE SWORD HELD BY THE RIDER. Rider in black biker suit, long red flame hair, bright orange eyes, compact red sportbike two fiery wheels. All face RIGHT. Oversized sword with spiky solar crossguard and bright gold edge. Bold readable silhouette, crisp dark outline, detailed cel shading. TOP LEFT: rider sitting on level bike facing RIGHT holding the sword diagonally forward, ready. TOP RIGHT: blazing rider still astride bike doing a wheelie, front wheel up launching upward to RIGHT and rider holding sword upward. BOTTOM LEFT: midair on airborne motorcycle with shining gold hair raising sword overhead ready to strike, both wheels visible. BOTTOM RIGHT: still seated on red motorcycle diving down toward RIGHT, sword plunging DOWN in front of bike, tip below front wheel, hair flowing upward. Use 4 equal cells with generous empty margins, isolate each centered at 25% and 75% across and down. No text or lines. No grid, no cropping, no shadows, no ground, no large vfx, no particles. Transparent alpha background.
