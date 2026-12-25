@@ -256,6 +256,6 @@ node check.cjs
 
 build.cjs 把样式、脚本、图片内嵌到风起地.html。check.cjs 检查该文件，模拟桌面和手机横屏操作。tests/round.cjs 包含固定策略的完整对局。随机移速会影响实际通关结果。
 
-原画存放在 `assets/角色/角色_动作.png`，索引见 [角色动作清单](assets/角色动作清单.json)。常规构建复用 `assets/combat/*.webp` 和 `poseatlas.js`。更改原画、清单或打图脚本后，构建会调用 [packposes.cjs](packposes.cjs) 重新生成图集，此时需要安装 sharp 0.34。浏览器测试会通过实战事件核对各姿态是否画到了正确的图格。
+角色原画存放在 `assets/source/poses/<设计目录>/<设计名>_<动作>.png`，怪物姿态在 `assets/source/enemies/<章节键>/`，索引见 [角色动作清单](assets/角色动作清单.json)。常规构建复用 `assets/combat/*.webp` 和 `poseatlas.js`。更改原画、路径、清单或打图脚本后，构建会调用 [packposes.cjs](packposes.cjs) 重新生成图集，此时需要安装 sharp 0.34。浏览器测试会通过实战事件核对各姿态是否画到了正确的图格。
 
 [节奏测试](tests/pacing.test.cjs) 检查全部关卡的编队间隔，并用固定种子抽样 10,000 次普通波交接和最终波预警。整局模拟使用 [固定部署策略](tests/round.cjs)，优先增援首波有棍棒丘丘人的路线。逐只入场会拉长后期战斗。模拟结果仅代表该策略，尚未做真人分层试玩。

@@ -24,7 +24,7 @@ function poseDir(h){
   return '../assets/source/poses/'+name+'/'
 }
 function monsterArt(chapter){
-  for(const p of ['assets/source/enemies/'+chapter+'/','须弥怪物设计/姿态/','枫丹怪物设计/姿态/']){
+  for(const p of ['assets/source/enemies/'+chapter+'/','assets/source/enemies/sumeru/','assets/source/enemies/fontaine/']){
     if((chapter==='sumeru'||chapter==='fontaine')&&exists(p))return '../'+p
   }
   return null

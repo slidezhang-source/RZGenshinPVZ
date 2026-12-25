@@ -40,7 +40,7 @@ const Musou=(()=>{
   }
   // Straighten the diagonal ink stroke once, preserving the circular crest.
   const eye=new Image()
-  eye.src='assets/raiden-slash.png'
+  eye.src='assets/runtime/effects/raiden-slash.png'
   let ink
   function eyeTexture(){
     if(ink||!eye.naturalWidth)return ink

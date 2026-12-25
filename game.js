@@ -996,12 +996,12 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 function stageBackgroundUrl(s){
-  if(s.region==='sumeru')return s.scene==='desert'?'assets/sumeru/desert.webp':'assets/sumeru/forest.webp'
-  if(s.region==='natlan')return 'assets/natlan/canyon.webp'
-  if(s.region==='fontaine')return 'assets/fontaine/terrace.png'
-  if(s.region==='liyue')return 'assets/harbor.png'
-  if(s.region==='inazuma')return 'assets/inazuma.png'
-  return 'assets/meadow.png'
+  if(s.region==='sumeru')return s.scene==='desert'?'assets/runtime/sumeru/desert.webp':'assets/runtime/sumeru/forest.webp'
+  if(s.region==='natlan')return 'assets/runtime/natlan/canyon.webp'
+  if(s.region==='fontaine')return 'assets/runtime/fontaine/terrace.png'
+  if(s.region==='liyue')return 'assets/runtime/scenes/harbor.png'
+  if(s.region==='inazuma')return 'assets/runtime/scenes/inazuma.png'
+  return 'assets/runtime/scenes/meadow.png'
 }
 function trackLoading(){
   const loader=$('loader'),fill=$('loaderFill'),text=$('loaderText')

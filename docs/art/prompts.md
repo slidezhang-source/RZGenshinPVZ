@@ -24,16 +24,16 @@ Adapt the five uploaded reference images faithfully into a single finished game 
 Adapt the three uploaded reference images faithfully to a polished Japanese anime chibi game sprite atlas. Landscape 3:2 transparent PNG, exactly 3 equal columns by 2 equal rows, SIX isolated separate game sprites each fully contained in one square with 5% padding all sides, clear gaps between cells, no text, no borders, no shadows, transparent alpha. Rich cel shading, bold dark fine ink outlines, tiny feet, giant head 60% of height, glossy highlights, bright colors, high quality cute chibi emote art. TOP LEFT Noelle from #3, short silver bob with white maid headdress, red roses, green eyes, silver plate armor, dark red skirt, holding silver claymore upright ready facing RIGHT in 3/4 view. TOP MIDDLE Diluc from #2 red long ponytail hair, red eyes, black coat gold trim, holding big dark claymore in a battle stance facing RIGHT. TOP RIGHT a standalone large fiery orange and gold phoenix spell projectile from #2 soaring to the RIGHT with wings up and tail of fire, no people. BOTTOM LEFT mitachurl brute from #1, powerful broad black furry body, white tribal skull mask with red horns, holds large brown wooden shield as reference facing RIGHT in 3/4 view. BOTTOM MIDDLE exact same brute but enraged, with NO SHIELD AT ALL, sprinting with both fists forward facing RIGHT, glowing red eyes, fiery scarlet aura sparks. BOTTOM RIGHT Diluc from #2 swinging mighty claymore in horizontal attack facing RIGHT, sword ablaze. Fit each sprite completely in its square. No other objects.
 
 ## 璃月
-assets/liyue.png 使用本次上传的甘雨、行秋、钟离、白术立绘生成。透明 2×2 图集，按上述顺序从左至右、从上至下排列。两头身、全身入画、朝右、清晰描边，保留冰弓、水剑、天星和白蛇。
+assets/runtime/units/liyue.png 使用本次上传的甘雨、行秋、钟离、白术立绘生成。透明 2×2 图集，按上述顺序从左至右、从上至下排列。两头身、全身入画、朝右、清晰描边，保留冰弓、水剑、天星和白蛇。
 
-assets/keqing.png 根据刻晴立绘单独绘制。两头身、透明背景、朝右持剑，保留浅紫双马尾、尖发髻、金色花饰、紫色裙装与雷光剑。
+assets/runtime/units/keqing.png 根据刻晴立绘单独绘制。两头身、透明背景、朝右持剑，保留浅紫双马尾、尖发髻、金色花饰、紫色裙装与雷光剑。
 
 ## 战斗动作
 
 根据现有 Q 版图集绘制透明 4 列 × 3 行动作帧，保持两头身、深色轮廓和赛璐璐上色。原图朝右，敌人在绘制时翻转。scene.js 的 casts 与 strikes 按脚底位置对齐。
 
 - assets/casts.png 包含安柏、阿贝多、凯亚、丽莎、可莉、琴、温迪、诺艾尔、行秋、甘雨、白术、刻晴各自的出招姿势。
-- assets/strikes.png 的前两排依次是普通、棍棒、岩盾、暴徒的迈步与攻击。第三排为狂暴冲刺、狂暴重拳、钟离施法和迪卢克持剑守卫。
+- assets/runtime/units/strikes.png 的前两排依次是普通、棍棒、岩盾、暴徒的迈步与攻击。第三排为狂暴冲刺、狂暴重拳、钟离施法和迪卢克持剑守卫。
 
 ## fatui.png
 
@@ -83,19 +83,19 @@ Adapt the supplied Ningguang art into two separate full-body chibi sprites facin
 
 均参考用户本次上传的稻妻角色立绘，延续 `xianyun.png`、`xiao.png`、`hutao.png`、`ningguang.png` 的两头身 Q 版比例、深色暖墨描边与横向双帧规范，白底初稿经外缘漫水抠图与半透明光效去底色处理为透明 PNG。
 
-- `assets/thoma.png`（托马 · 火系护盾）：保留金发马尾红绳、额前黑角饰、绿瞳、红黑武士甲裙与喜多院十文字长枪。左侧持枪站立待机（`[68, 52, 458, 682]`），右侧收枪抬手在前方展开炽火武士甲护盾（`[613, 68, 704, 663]`）。
-- `assets/yoimiya.png`（宵宫 · 火系弓箭手）：保留高发髻花饰、金瞳、绷带橙红祭典服、背后粗红白注连绳结与反曲弓。左侧持弓轻笑待机（`[140, 40, 415, 690]`），右侧拉满长弓向右射出炽焰烟花箭（`[751, 50, 529, 679]`）。
-- `assets/ayaka.png`（神里绫华 · 冰系）：保留浅冰蓝姬发高马尾与金冠、蓝黑武士铠裙、粉绳腰结与折扇。左侧轻持蓝金折扇优雅待机（`[121, 49, 433, 685]`），右侧挥斩寒冰太刀带起霜雪弧光与樱瓣（`[709, 49, 569, 681]`）。
-- `assets/ayato.png`（神里绫人 · 水系）：保留浅天蓝短发、紫蓝瞳、白蓝宽袖礼服、黑手套与水蓝太刀。左侧持刀端立待机（`[44, 85, 523, 650]`），右侧参考瞬水剑实机姿态，大步分脚居合收握剑柄并迸发青白闪光，两侧伴随半透明冰蓝横向残影与速度线（`[612, 114, 666, 618]`）。
-- `assets/yae.png`（八重神子 · 雷系召唤师）：保留淡粉长发、下垂狐耳与雷神之眼耳坠、金色狐冠、红白巫女服与御币。左侧执御币浅笑待机（`[65, 33, 472, 702]`），右侧挥动御币向前召唤紫色雷灵狐（杀生樱）（`[696, 37, 607, 697]`）。
-- `assets/itto.png`（荒泷一斗 · 岩系前排）：保留红尖银白刺发、红鬼角、赤瞳、身纹与紫白粗绳、黑金带刺岩元素狼牙棒。左侧扛棒张扬待机（`[135, 60, 502, 677]`），右侧前冲猛挥巨棒伴随金色岩晶雷光（`[643, 86, 667, 638]`）。
-- `assets/sara.png`（九条裟罗 · 雷系守护角色）：保留深蓝短发、侧戴红天狗面具、金瞳、黑白军装与黄腰结、绒球裙饰、红木高齿天狗木屐与漆黑天狗双翼。左侧收翼持弓警戒待机（`[124, 43, 484, 690]`），右侧展翼前踏拉弓蓄发紫电雷矢与落羽（`[684, 60, 609, 672]`）。
-- `assets/raiden.png`（雷电影 · 神明角色）：保留深紫长麻花辫、蓝金花扇发饰、紫瞳、紫白雷纹宽袖和服与长袜。左侧端立神姿、掌心浮现雷巴纹光环（`[140, 74, 450, 660]`），右侧双瞳绽放紫光、挥出炽亮雷电梦想一心太刀（`[696, 73, 572, 661]`）。
+- `assets/runtime/units/thoma.png`（托马 · 火系护盾）：保留金发马尾红绳、额前黑角饰、绿瞳、红黑武士甲裙与喜多院十文字长枪。左侧持枪站立待机（`[68, 52, 458, 682]`），右侧收枪抬手在前方展开炽火武士甲护盾（`[613, 68, 704, 663]`）。
+- `assets/runtime/units/yoimiya.png`（宵宫 · 火系弓箭手）：保留高发髻花饰、金瞳、绷带橙红祭典服、背后粗红白注连绳结与反曲弓。左侧持弓轻笑待机（`[140, 40, 415, 690]`），右侧拉满长弓向右射出炽焰烟花箭（`[751, 50, 529, 679]`）。
+- `assets/runtime/units/ayaka.png`（神里绫华 · 冰系）：保留浅冰蓝姬发高马尾与金冠、蓝黑武士铠裙、粉绳腰结与折扇。左侧轻持蓝金折扇优雅待机（`[121, 49, 433, 685]`），右侧挥斩寒冰太刀带起霜雪弧光与樱瓣（`[709, 49, 569, 681]`）。
+- `assets/runtime/units/ayato.png`（神里绫人 · 水系）：保留浅天蓝短发、紫蓝瞳、白蓝宽袖礼服、黑手套与水蓝太刀。左侧持刀端立待机（`[44, 85, 523, 650]`），右侧参考瞬水剑实机姿态，大步分脚居合收握剑柄并迸发青白闪光，两侧伴随半透明冰蓝横向残影与速度线（`[612, 114, 666, 618]`）。
+- `assets/runtime/units/yae.png`（八重神子 · 雷系召唤师）：保留淡粉长发、下垂狐耳与雷神之眼耳坠、金色狐冠、红白巫女服与御币。左侧执御币浅笑待机（`[65, 33, 472, 702]`），右侧挥动御币向前召唤紫色雷灵狐（杀生樱）（`[696, 37, 607, 697]`）。
+- `assets/runtime/units/itto.png`（荒泷一斗 · 岩系前排）：保留红尖银白刺发、红鬼角、赤瞳、身纹与紫白粗绳、黑金带刺岩元素狼牙棒。左侧扛棒张扬待机（`[135, 60, 502, 677]`），右侧前冲猛挥巨棒伴随金色岩晶雷光（`[643, 86, 667, 638]`）。
+- `assets/runtime/units/sara.png`（九条裟罗 · 雷系守护角色）：保留深蓝短发、侧戴红天狗面具、金瞳、黑白军装与黄腰结、绒球裙饰、红木高齿天狗木屐与漆黑天狗双翼。左侧收翼持弓警戒待机（`[124, 43, 484, 690]`），右侧展翼前踏拉弓蓄发紫电雷矢与落羽（`[684, 60, 609, 672]`）。
+- `assets/runtime/units/raiden.png`（雷电影 · 神明角色）：保留深紫长麻花辫、蓝金花扇发饰、紫瞳、紫白雷纹宽袖和服与长袜。左侧端立神姿、掌心浮现雷巴纹光环（`[140, 74, 450, 660]`），右侧双瞳绽放紫光、挥出炽亮雷电梦想一心太刀（`[696, 73, 572, 661]`）。
 - 已退役素材 `assets/kirara.png`（绮良良 · 草系）：保留米金双猫耳发髻与青黑蝴蝶结、翠绿猫瞳与小虎牙、青金和风短裙、猫脸邮包、双条猫又尾巴与肉球猫爪脚。左侧举爪俏皮待机（`[111, 52, 406, 670]`），右侧参考猫箱急件实机截图，化身狛荷屋猫猫盒（头顶绑带小包裹、额头交叉胶带与花饰、荧光竖瞳猫眼、黄白条纹蝴蝶结、底部露爪、身后双尾）并环绕草元素半透明护盾光弧（`[634, 166, 647, 488]`）。
 
 ## inazuma.png · 鸣神岛「樱庭暮雷」
 
-稻妻第三章战场。内置 Imagegen 生成，参考项目已有的 `assets/harbor.png` 构图。原画 1672 × 941，不含网格、角色或 HUD。预览中的 5 路 × 9 列沿用 1536 × 864 画布上从 (192, 218) 开始的 1152 × 464 战场。在第三章使用该场景。
+稻妻第三章战场。内置 Imagegen 生成，参考项目已有的 `assets/runtime/scenes/harbor.png` 构图。原画 1672 × 941，不含网格、角色或 HUD。预览中的 5 路 × 9 列沿用 1536 × 864 画布上从 (192, 218) 开始的 1152 × 464 战场。在第三章使用该场景。
 
 Use case: style-transfer. Repaint this supplied empty landscape game background into a completely different setting, a Japanese island shrine court at violet blue hour, called “Sakura Court Before Thunder”. Preserve ONLY the input’s very specific framing, clean negative space for the gameplay, proportions and detailed hand-painted anime environment finish. Full bleed ultra-wide 16:9 LANDSCAPE. This is an EXQUISITE premium production-ready background plate for a lane defense game. No characters, creatures, letters, symbols, interface, grid, lanes, cards or text.
 Hard composition rule: preserve the exact high horizon and horizontal ground line one quarter down the picture from the top. The enormous EMPTY flat level playing court fills the lower 76% of the canvas edge to edge, seen slightly from above. Inside x=10% to 90%, y=24% to 82% there must be ONLY understated luminous silvery pale lavender stone with gently mottled, softly brushed subtle natural texture, almost seamless, no visible tiles, lines, paths, center markings, blossoms or hard shadows. This central court is even mid-light cool periwinkle grey, bright enough for gameplay and completely free. Keep high contrast detail only on the extreme edges. No perspective lines across the court, no grid.
@@ -104,7 +104,7 @@ Only at extreme left edge a cropped dark red shrine post with braided gold rope,
 
 ## 稻妻怪物图集 · 第三章
 
-使用内置 Imagegen 将用户提供的 15 张稻妻怪物参考图改编为 5 张透明双帧图集。每组依次输入下列对应的原图，最后附项目的 `assets/fatui.png` 作为画风、尺寸比例和朝向参考。完整生成提示词由以下通用前缀、各组正文及通用后缀依次组成。
+使用内置 Imagegen 将用户提供的 15 张稻妻怪物参考图改编为 5 张透明双帧图集。每组依次输入下列对应的原图，最后附项目的 `assets/runtime/units/fatui.png` 作为画风、尺寸比例和朝向参考。完整生成提示词由以下通用前缀、各组正文及通用后缀依次组成。
 
 图集原件保留在 `assets/inazuma-enemies/`。同目录的 `draft.json` 记录每个怪物的两帧裁框（原图像素，依次为左、上、宽、高）、必要时的动作轮廓裁切路径、拟定机制及对应角色。汇总页内嵌 WebP 副本用于离线展示。第三章已接入全部 15 种怪物，实战裁框与动作支点由 scene.js 中的 islandArt 管理。
 
@@ -164,7 +164,7 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 ## sakura.png · 杀生樱
 
-参考用户提供的杀生樱形象图与 `assets/crane.png` 的清透赛璐璐道具画风生成（`199×320` 透明 RGBA PNG），朝右立于晶柱之上，保留紫光灵狐、双环粉白光晕与勾玉花瓣，用于八重神子召唤物渲染。
+参考用户提供的杀生樱形象图与 `assets/runtime/summons/crane.png` 的清透赛璐璐道具画风生成（`199×320` 透明 RGBA PNG），朝右立于晶柱之上，保留紫光灵狐、双环粉白光晕与勾玉花瓣，用于八重神子召唤物渲染。
 
 ## 角色战斗姿态单图
 
@@ -174,7 +174,7 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 使用内置 imagegen 生成。参考图由用户提供，角色比例沿用现有的愿力已满姿态。用 Sharp 将透明姿态按脚底锚点对齐到 768 × 512，并将两张全屏图打包为 16∶9 WebP。演出时的雷光、遮罩、粒子和斩痕方向由游戏绘制。
 
-### [胸口拔刀姿态](../../assets/雷电影/雷电影_胸口拔刀.png)
+### [胸口拔刀姿态](../../assets/source/poses/雷电影/雷电影_胸口拔刀.png)
 
 参考顺序为 `雷电影_愿力已满.png`、`04_ref_raiden_splash.jpg`、`02_ref_chest_sword_draw.jpg`。透明背景。
 
@@ -201,7 +201,7 @@ Single beautiful edge to edge wide 16:9 ink and lightning special-effect plate, 
 <a id="kokomi"></a>
 ## 珊瑚宫心海 · 3-9
 
-参考图为用户上传的《珊瑚宫心海_立绘.png》。使用内置 imagegen 生成透明九宫格，朝右，逐行依次为待机、警戒、起手、普攻、收势、召唤、治疗、受击、退场。动作帧见[原画目录](../../assets/珊瑚宫心海/)，[静态双帧](../../assets/kokomi.png)取待机和普攻，裁切为 [20,20,303,399] 和 [520,20,439,382]。
+参考图为用户上传的《珊瑚宫心海_立绘.png》。使用内置 imagegen 生成透明九宫格，朝右，逐行依次为待机、警戒、起手、普攻、收势、召唤、治疗、受击、退场。动作帧见[原画目录](../../assets/source/poses/珊瑚宫心海/)，[静态双帧](../../assets/runtime/units/kokomi.png)取待机和普攻，裁切为 [20,20,303,399] 和 [520,20,439,382]。
 
 ```text
 Use case: style-transfer. Create ONE transparent PNG character animation sprite sheet asset, square canvas, 3 columns x 3 rows equal cells, exactly nine full-body isolated poses of the SAME chibi Kokomi based closely on the user's illustrated reference. Image 1 defines her hairstyle, fin ornaments, white navy and lavender dress, coral pink twin flowing hair tails with pale blue ends, violet eyes and white stockings. All poses for side-scrolling tower defense facing RIGHT 3/4, consistent petite 2.3 heads tall, large head and short legs, elegant chibi proportions, crisp dark indigo ink silhouette, detailed professional anime cel shading, readable at tiny 90px. Each sprite must be self-contained and completely separated with transparent space on all sides and NO overlapping hair. Each occupies 78% of cell height, horizontally centered inside its own cell, feet at equal baseline within cells, all hair & shoes in frame. Strict reading order:
@@ -214,13 +214,13 @@ Remove background ocean, remove large swirls, remove all scenic props. No jellyf
 
 ## 第四章 · 须弥
 
-- [角色参考与提示词](../design/sumeru/heroes/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](../../assets/sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
-- [怪物参考与场景提示词](../design/sumeru/enemies/美术提示词.md)　[敌人图集](../../assets/sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
-- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](../../assets/sumeru/forest.webp)与[沙漠](../../assets/sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
+- [角色参考与提示词](../design/sumeru/heroes/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](../../assets/runtime/sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
+- [怪物参考与场景提示词](../design/sumeru/enemies/美术提示词.md)　[敌人图集](../../assets/runtime/sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
+- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](../../assets/runtime/sumeru/forest.webp)与[沙漠](../../assets/runtime/sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
 
 ## 第五章 · 芙宁娜的孤心沙龙
 
-[透明全身动作图集](../../assets/fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
+[透明全身动作图集](../../assets/runtime/fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
 
 ```text
 Create one square transparent GAME SPRITE SHEET bitmap, exactly 3 columns by 3 rows, exactly NINE fully isolated beautiful chibi full-body character sprites, no scene. Use the three provided images as character design references. Reconstruct complete silhouettes from these cropped images. Each cell is an equal square. All sprites face RIGHT in dynamic three-quarter side view, striking clear silhouettes, with 10 percent transparent padding on all sides of each sprite. No other visual elements. No cropped edges or neighboring sprites touching. No lettering, grid lines, cards, frames, circles, bubbles, water effects, backgrounds, props, ground shadows, badges, halos or borders. Transparent around the figures. The art should be exquisitely polished cute fantasy action RPG cel shaded illustrations with strong dark indigo outline, elegant luminous white edge accents, saturated lapis and azure shading, pale icy aqua and pearl details. Bold simple shapes at tiny scale. Maintain EXACTLY the same costume and anatomy per row but animate a gesture across three columns.
@@ -237,7 +237,7 @@ Adapt the provided Dori illustration into ONE production game sprite sheet in a 
 
 ### 枫丹 · 潮汐与发条
 
-使用内置 ImageGen，参考用户提供的 15 张同名敌人原图。详见[分组、输入顺序与完整提示词](../design/fontaine/enemies/美术提示词.md)。[战斗图集](../../assets/fontaine/enemies.webp)每行两种，每种按行进、出招排列，单帧 340 × 300，向左显示。远景、棋盘和栏杆合在一张[枫丹露台](../../assets/fontaine/terrace.png)内。
+使用内置 ImageGen，参考用户提供的 15 张同名敌人原图。详见[分组、输入顺序与完整提示词](../design/fontaine/enemies/美术提示词.md)。[战斗图集](../../assets/runtime/fontaine/enemies.webp)每行两种，每种按行进、出招排列，单帧 340 × 300，向左显示。远景、棋盘和栏杆合在一张[枫丹露台](../../assets/runtime/fontaine/terrace.png)内。
 
 ## 那维莱特 · 潮水啊，我已归来！
 
