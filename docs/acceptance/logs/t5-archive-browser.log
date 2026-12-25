@@ -1,0 +1,19 @@
+six chapters + both Sumeru scenes: {
+  mond: { code: '1-1', team: 1, guard: null, cards: 1 },
+  liyue: { code: '2-1', team: 6, guard: 'diluc', cards: 6 },
+  inazuma: { code: '3-9', team: 7, guard: 'sara', cards: 7 },
+  'sumeru-forest': { code: '4-1', team: 8, guard: 'sara', cards: 8 },
+  'sumeru-desert': { code: '4-9', team: 8, guard: 'cyno', cards: 8 },
+  fontaine: { code: '5-1', team: 8, guard: 'cyno', cards: 8 },
+  natlan: { code: '6-1', team: 9, guard: 'clorinde', cards: 9 }
+}
+codex/deploy/sumeru combat: {
+  state: 'running',
+  time: 31,
+  enemies: 1,
+  kinds: [ 'sporeLeaf' ],
+  units: 1
+}
+Fontaine salons: { salons: 3, distinct: 3, time: 14 }
+Natlan 6-1: { state: 'running', units: 1, time: 5 }
+Offline desktop 1536x864 + mobile 844x390 OK; page errors 0; remote requests 0; shots: /tmp/starwatch-final-shots

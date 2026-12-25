@@ -31,6 +31,14 @@
 - 设计稿与提示词：`docs/design/<章节键>/{heroes,enemies}/`；规范与制作记录：`docs/art/`；通用与章节截图：`docs/media/screenshots/`；历史图鉴与冻结稿：`archive/design/`；退役素材：`archive/retired/<单位ID>/`。
 - 新增/改名单后运行 `node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。
 
+### 状态、来源与更新索引
+
+- 每个新增/迁移资源要在迁移表或本目录的对应章节登记：来源（原路径/提交/哈希）、状态（现行/测试关/留档/历史/退役/待核）、实际去向与恢复方法。只有规则或动作清单能证明其现行身份，不能按名称或“搜索无结果”判定退役。
+- 新增角色：先登记 `rules.js` 的 `heroes` 与 `levels[].unlocks`，再把各姿态放 `assets/source/poses/<设计目录>/` 并更新 `assets/角色动作清单.json` 的 `frames`；顺序、动作名与 `file` 以清单为唯一依据。
+- 新增怪物/效果：运行图放 `assets/runtime/` 并接 `scene.js` 或对应章节特效模块；画风与帧参考放 `assets/source/enemies/<章节键>/`。旧图鉴或退役证据放 `archive/`，不得放回运行目录。
+- 更新索引与重建：运行 `node scripts/sync-catalog-data.cjs` → `node scripts/sync-catalog-pages.cjs` → `node scripts/build-catalog.cjs` → `node build.cjs`，然后跑 `node --test tests/resources.test.cjs`、完整 Node 测试、`node check.cjs`、`node tests/viewport-browser.cjs` 与 `node tests/archive-browser.cjs`。
+- 提交边界：不提交本地生成的 `风起地.html`、`node_modules/`、缓存或临时截图。外部资料只在 [T6 台账](external/README.md) 登记，原件不放进本仓。
+
 ## 中文名、别名与 ID 速查
 
 | 中文名 | 别名 | ID | 类型 | 现行状态 | 首个可用关 |
@@ -367,7 +375,7 @@
 
 | 名称 | ID | 状态 | 动作数 | 预览与原画 |
 | --- | --- | --- | ---: | --- |
-| 坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/source/poses/坎蒂丝/) |
+| <a id="hero-candace"></a>坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/source/poses/坎蒂丝/) |
 
 ## 怪物逐项索引（55 个定义）
 
@@ -451,6 +459,6 @@
 - [全员同场.jpg](../docs/media/screenshots/fontaine/全员同场.jpg)
 
 - [全局美术提示词](art/prompts.md) · [角色动作生成说明](art/角色动作生成说明.md) · [角色战斗姿态与技能特效设计标准](art/角色战斗姿态与技能特效设计标准.md)
-- [归档与退役索引](../archive/README.md)
+- [归档与退役索引](../archive/README.md) · [验收与回退](acceptance/T5-验收报告.md)
 
 > 旧地址 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 均保留轻量跳转并保留查询串与锚点。内容只维护当前副本。

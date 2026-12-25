@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: 资源登记：596 条来源有去向，最终图片无未登记项、无意外重复
+ok 1 - 资源登记：596 条来源有去向，最终图片无未登记项、无意外重复
+  ---
+  duration_ms: 283.996333
+  type: 'test'
+  ...
+# Subtest: 动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与地区元数据一致
+ok 2 - 动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与地区元数据一致
+  ---
+  duration_ms: 5.440958
+  type: 'test'
+  ...
+# Subtest: 图集与清单一一对应，所有图集文件存在且帧映射一致
+ok 3 - 图集与清单一一对应，所有图集文件存在且帧映射一致
+  ---
+  duration_ms: 2.417458
+  type: 'test'
+  ...
+# Subtest: 汇总和预览内嵌数据与 rules.js / 动作清单同步，55 定义无遗漏或重复
+ok 4 - 汇总和预览内嵌数据与 rules.js / 动作清单同步，55 定义无遗漏或重复
+  ---
+  duration_ms: 133.987833
+  type: 'test'
+  ...
+# Subtest: 本地 Markdown/HTML 链接与锚点全部可解析
+ok 5 - 本地 Markdown/HTML 链接与锚点全部可解析
+  ---
+  duration_ms: 584.875875
+  type: 'test'
+  ...
+# Subtest: 破坏样例：坏链接会指出源文件、行号与目标
+ok 6 - 破坏样例：坏链接会指出源文件、行号与目标
+  ---
+  duration_ms: 1.27625
+  type: 'test'
+  ...
+# Subtest: 离线包（构建后）不残留本地 assets 外链
+ok 7 - 离线包（构建后）不残留本地 assets 外链
+  ---
+  duration_ms: 348.705417
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1454.029542
