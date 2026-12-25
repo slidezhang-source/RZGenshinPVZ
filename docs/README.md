@@ -6,6 +6,7 @@
 - [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
+- [T6 外部资料台账](external/README.md)（仓库外 46 项，独立计数，不纳入主线或发布包）
 
 ## 一眼看懂状态
 
