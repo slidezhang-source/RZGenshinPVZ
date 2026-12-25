@@ -21,7 +21,7 @@ const lineAt=(text,index)=>text.slice(0,index).split('\n').length
 function parseArrayAt(text,i){let depth=0,q='',esc=false;for(let j=i;j<text.length;j++){const c=text[j];if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===q)q='';}else if(c==='"'||c==="'")q=c;else if(c==='[')depth++;else if(c===']'&&--depth===0)return [j+1,JSON.parse(text.slice(i,j+1))]}throw Error('未闭合的 JSON 数组：偏移 '+i)}
 function atlasObject(){const ctx={};vm.runInNewContext(read('poseatlas.js')+';this.poseAtlas=poseAtlas',ctx);return ctx.poseAtlas}
 function listDocs(){
- const out=['README.md','UNITS.md','AGENTS.md','角色动作预览.html','风起地-角色汇总.html']
+ const out=['README.md','UNITS.md','AGENTS.md','角色动作预览.html','风起地-角色汇总.html','须弥角色设计/须弥战斗图鉴.html','枫丹角色设计/枫丹战斗图鉴.html']
  for(const dir of ['docs','archive'])walk(P(dir),p=>{if(/\.(md|html)$/i.test(p))out.push(path.relative(ROOT,p).split(path.sep).join('/'))})
  return [...new Set(out)]
 }
@@ -68,7 +68,11 @@ function checkLocalLinks(files){
    let relPath=target.slice(0,cut),fragment=hashAt>=0?target.slice(hashAt+1).split('?')[0]:''
    try{relPath=decodeURIComponent(relPath);fragment=decodeURIComponent(fragment)}catch(e){}
    const targetAbs=relPath?path.resolve(path.dirname(file),relPath):file
-   if(!fs.existsSync(targetAbs)){errors.push(`${rel}:${lineAt(s,index)} -> ${raw}（目标不存在）`);continue}
+   if(!fs.existsSync(targetAbs)){
+    // 规范顺序是先单测再 build：干净检出时刻意豁免尚未生成的离线包链接，构建后由第 7 项检查。
+    if(targetAbs===P('风起地.html'))continue
+    errors.push(`${rel}:${lineAt(s,index)} -> ${raw}（目标不存在）`);continue
+   }
    if(fragment&&/\.(md|html)$/i.test(targetAbs)&&fs.statSync(targetAbs).isFile()&&!anchorSet(targetAbs).has(fragment))errors.push(`${rel}:${lineAt(s,index)} -> ${raw}（锚点不存在）`)
   }
  }
