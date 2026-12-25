@@ -59,7 +59,7 @@ p('- 角色透明原画：`assets/source/poses/<设计目录>/<名>_<动作>.png
 p('- 怪物姿态：`assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图集仍在 `assets/combat/`，由 `node build.cjs`（含 `packposes.cjs`）生成，不手改。')
 p('- 运行图片：`assets/runtime/{scenes,units,summons,effects,inazuma-enemies,sumeru,fontaine,natlan}/`，使用 ASCII 路径和 PNG/WebP，构建才能内嵌。')
 p('- 设计稿与提示词：`docs/design/<章节键>/{heroes,enemies}/`；规范与制作记录：`docs/art/`；通用与章节截图：`docs/media/screenshots/`；历史图鉴与冻结稿：`archive/design/`；退役素材：`archive/retired/<单位ID>/`。')
-p('- 新增/改名单后运行 `node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。')
+p('- 新增/改名单后运行 `node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。')
 p('')
 p('## 中文名、别名与 ID 速查')
 p('')

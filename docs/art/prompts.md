@@ -168,7 +168,7 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 ## 角色战斗姿态单图
 
-[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [199 张透明 PNG 的动作清单](../../assets/角色动作清单.json) · [离线预览](../../角色动作预览.html)
+[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [199 张透明 PNG 的动作清单](../../assets/角色动作清单.json) · [离线预览](../catalog/角色动作预览.html)
 
 ## 雷电影无想一刀
 

@@ -3,7 +3,7 @@
 > 由 `scripts/build-catalog.cjs` 从 `rules.js` 与 `assets/角色动作清单.json` 生成。现行状态以规则为准；历史设计稿与退役素材不参与现行统计。
 
 - [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md)
-- [现行角色与怪物汇总](../风起地-角色汇总.html) · [现行动作预览](../角色动作预览.html)
+- [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
 
@@ -25,7 +25,7 @@
 - 怪物姿态：`assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图集仍在 `assets/combat/`，由 `node build.cjs`（含 `packposes.cjs`）生成，不手改。
 - 运行图片：`assets/runtime/{scenes,units,summons,effects,inazuma-enemies,sumeru,fontaine,natlan}/`，使用 ASCII 路径和 PNG/WebP，构建才能内嵌。
 - 设计稿与提示词：`docs/design/<章节键>/{heroes,enemies}/`；规范与制作记录：`docs/art/`；通用与章节截图：`docs/media/screenshots/`；历史图鉴与冻结稿：`archive/design/`；退役素材：`archive/retired/<单位ID>/`。
-- 新增/改名单后运行 `node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。
+- 新增/改名单后运行 `node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs` 与 `node build.cjs`，再运行资源检查和测试。新增展示页/旧地址跳转的规则见 [UNITS.md](../UNITS.md)。
 
 ## 中文名、别名与 ID 速查
 
@@ -150,15 +150,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-ember"></a>**安柏** | `ember` | 部署 | 1-1 | 9 | [动作预览](../角色动作预览.html#ember) · [原画目录](../assets/安柏/) |
-| <a id="hero-gold"></a>**阿贝多** | `gold` | 部署 | 1-2 | 6 | [动作预览](../角色动作预览.html#gold) · [原画目录](../assets/阿贝多/) |
-| <a id="hero-frost"></a>**凯亚** | `frost` | 部署 | 1-3 | 6 | [动作预览](../角色动作预览.html#frost) · [原画目录](../assets/凯亚/) |
-| <a id="hero-lisa"></a>**丽莎** | `lisa` | 部署 | 1-4 | 6 | [动作预览](../角色动作预览.html#lisa) · [原画目录](../assets/丽莎/) |
-| <a id="hero-klee"></a>**可莉** | `klee` | 部署 | 1-5 | 6 | [动作预览](../角色动作预览.html#klee) · [原画目录](../assets/可莉/) |
-| <a id="hero-diluc"></a>**迪卢克** | `diluc` | 守护 | 1-6 | 6 | [动作预览](../角色动作预览.html#diluc) · [原画目录](../assets/迪卢克/) |
-| <a id="hero-noelle"></a>**诺艾尔** | `noelle` | 部署 | 1-7 | 6 | [动作预览](../角色动作预览.html#noelle) · [原画目录](../assets/诺艾尔/) |
-| <a id="hero-jean"></a>**琴** | `jean` | 部署 | 1-8 | 9 | [动作预览](../角色动作预览.html#jean) · [原画目录](../assets/琴/) |
-| <a id="hero-venti"></a>**温迪** | `venti` | 部署 | 1-9 | 9 | [动作预览](../角色动作预览.html#venti) · [原画目录](../assets/温迪/) |
+| <a id="hero-ember"></a>**安柏** | `ember` | 部署 | 1-1 | 9 | [动作预览](catalog/角色动作预览.html#ember) · [原画目录](../assets/安柏/) |
+| <a id="hero-gold"></a>**阿贝多** | `gold` | 部署 | 1-2 | 6 | [动作预览](catalog/角色动作预览.html#gold) · [原画目录](../assets/阿贝多/) |
+| <a id="hero-frost"></a>**凯亚** | `frost` | 部署 | 1-3 | 6 | [动作预览](catalog/角色动作预览.html#frost) · [原画目录](../assets/凯亚/) |
+| <a id="hero-lisa"></a>**丽莎** | `lisa` | 部署 | 1-4 | 6 | [动作预览](catalog/角色动作预览.html#lisa) · [原画目录](../assets/丽莎/) |
+| <a id="hero-klee"></a>**可莉** | `klee` | 部署 | 1-5 | 6 | [动作预览](catalog/角色动作预览.html#klee) · [原画目录](../assets/可莉/) |
+| <a id="hero-diluc"></a>**迪卢克** | `diluc` | 守护 | 1-6 | 6 | [动作预览](catalog/角色动作预览.html#diluc) · [原画目录](../assets/迪卢克/) |
+| <a id="hero-noelle"></a>**诺艾尔** | `noelle` | 部署 | 1-7 | 6 | [动作预览](catalog/角色动作预览.html#noelle) · [原画目录](../assets/诺艾尔/) |
+| <a id="hero-jean"></a>**琴** | `jean` | 部署 | 1-8 | 9 | [动作预览](catalog/角色动作预览.html#jean) · [原画目录](../assets/琴/) |
+| <a id="hero-venti"></a>**温迪** | `venti` | 部署 | 1-9 | 9 | [动作预览](catalog/角色动作预览.html#venti) · [原画目录](../assets/温迪/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
@@ -179,15 +179,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-ningguang"></a>**凝光** | `ningguang` | 部署 | 2-1 | 6 | [动作预览](../角色动作预览.html#ningguang) · [原画目录](../assets/凝光/) |
-| <a id="hero-xingqiu"></a>**行秋** | `xingqiu` | 部署 | 2-2 | 6 | [动作预览](../角色动作预览.html#xingqiu) · [原画目录](../assets/行秋/) |
-| <a id="hero-ganyu"></a>**甘雨** | `ganyu` | 部署 | 2-3 | 9 | [动作预览](../角色动作预览.html#ganyu) · [原画目录](../assets/甘雨/) |
-| <a id="hero-baizhu"></a>**白术** | `baizhu` | 部署 | 2-4 | 6 | [动作预览](../角色动作预览.html#baizhu) · [原画目录](../assets/白术/) |
-| <a id="hero-keqing"></a>**刻晴** | `keqing` | 部署 | 2-5 | 9 | [动作预览](../角色动作预览.html#keqing) · [原画目录](../assets/刻晴/) |
-| <a id="hero-xiao"></a>**魈** | `xiao` | 守护 | 2-6 | 6 | [动作预览](../角色动作预览.html#xiao) · [原画目录](../assets/魈/) |
-| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 9 | [动作预览](../角色动作预览.html#hutao) · [原画目录](../assets/胡桃/) |
-| <a id="hero-xianyun"></a>**闲云** | `xianyun` | 部署 | 2-8 | 9 | [动作预览](../角色动作预览.html#xianyun) · [原画目录](../assets/闲云/) |
-| <a id="hero-zhongli"></a>**钟离** | `zhongli` | 部署 | 2-9 | 6 | [动作预览](../角色动作预览.html#zhongli) · [原画目录](../assets/钟离/) |
+| <a id="hero-ningguang"></a>**凝光** | `ningguang` | 部署 | 2-1 | 6 | [动作预览](catalog/角色动作预览.html#ningguang) · [原画目录](../assets/凝光/) |
+| <a id="hero-xingqiu"></a>**行秋** | `xingqiu` | 部署 | 2-2 | 6 | [动作预览](catalog/角色动作预览.html#xingqiu) · [原画目录](../assets/行秋/) |
+| <a id="hero-ganyu"></a>**甘雨** | `ganyu` | 部署 | 2-3 | 9 | [动作预览](catalog/角色动作预览.html#ganyu) · [原画目录](../assets/甘雨/) |
+| <a id="hero-baizhu"></a>**白术** | `baizhu` | 部署 | 2-4 | 6 | [动作预览](catalog/角色动作预览.html#baizhu) · [原画目录](../assets/白术/) |
+| <a id="hero-keqing"></a>**刻晴** | `keqing` | 部署 | 2-5 | 9 | [动作预览](catalog/角色动作预览.html#keqing) · [原画目录](../assets/刻晴/) |
+| <a id="hero-xiao"></a>**魈** | `xiao` | 守护 | 2-6 | 6 | [动作预览](catalog/角色动作预览.html#xiao) · [原画目录](../assets/魈/) |
+| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 9 | [动作预览](catalog/角色动作预览.html#hutao) · [原画目录](../assets/胡桃/) |
+| <a id="hero-xianyun"></a>**闲云** | `xianyun` | 部署 | 2-8 | 9 | [动作预览](catalog/角色动作预览.html#xianyun) · [原画目录](../assets/闲云/) |
+| <a id="hero-zhongli"></a>**钟离** | `zhongli` | 部署 | 2-9 | 6 | [动作预览](catalog/角色动作预览.html#zhongli) · [原画目录](../assets/钟离/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
@@ -209,15 +209,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-thoma"></a>**托马** | `thoma` | 部署 | 3-1 | 6 | [动作预览](../角色动作预览.html#thoma) · [原画目录](../assets/托马/) |
-| <a id="hero-yoimiya"></a>**宵宫** | `yoimiya` | 部署 | 3-2 | 9 | [动作预览](../角色动作预览.html#yoimiya) · [原画目录](../assets/宵宫/) |
-| <a id="hero-ayaka"></a>**神里绫华** | `ayaka` | 部署 | 3-3 | 6 | [动作预览](../角色动作预览.html#ayaka) · [原画目录](../assets/神里绫华/) |
-| <a id="hero-ayato"></a>**神里绫人** | `ayato` | 部署 | 3-4 | 9 | [动作预览](../角色动作预览.html#ayato) · [原画目录](../assets/神里绫人/) |
-| <a id="hero-yae"></a>**八重神子** | `yae` | 部署 | 3-5 | 6 | [动作预览](../角色动作预览.html#yae) · [原画目录](../assets/八重神子/) |
-| <a id="hero-itto"></a>**荒泷一斗** | `itto` | 部署 | 3-6 | 9 | [动作预览](../角色动作预览.html#itto) · [原画目录](../assets/荒泷一斗/) |
-| <a id="hero-sara"></a>**九条裟罗** | `sara` | 守护 | 3-7 | 6 | [动作预览](../角色动作预览.html#sara) · [原画目录](../assets/九条裟罗/) |
-| <a id="hero-raiden"></a>**雷电影** | `raiden` | 部署 | 3-8 | 10 | [动作预览](../角色动作预览.html#raiden) · [原画目录](../assets/雷电影/) |
-| <a id="hero-kokomi"></a>**珊瑚宫心海** | `kokomi` | 部署 | 3-9 | 9 | [动作预览](../角色动作预览.html#kokomi) · [原画目录](../assets/珊瑚宫心海/) |
+| <a id="hero-thoma"></a>**托马** | `thoma` | 部署 | 3-1 | 6 | [动作预览](catalog/角色动作预览.html#thoma) · [原画目录](../assets/托马/) |
+| <a id="hero-yoimiya"></a>**宵宫** | `yoimiya` | 部署 | 3-2 | 9 | [动作预览](catalog/角色动作预览.html#yoimiya) · [原画目录](../assets/宵宫/) |
+| <a id="hero-ayaka"></a>**神里绫华** | `ayaka` | 部署 | 3-3 | 6 | [动作预览](catalog/角色动作预览.html#ayaka) · [原画目录](../assets/神里绫华/) |
+| <a id="hero-ayato"></a>**神里绫人** | `ayato` | 部署 | 3-4 | 9 | [动作预览](catalog/角色动作预览.html#ayato) · [原画目录](../assets/神里绫人/) |
+| <a id="hero-yae"></a>**八重神子** | `yae` | 部署 | 3-5 | 6 | [动作预览](catalog/角色动作预览.html#yae) · [原画目录](../assets/八重神子/) |
+| <a id="hero-itto"></a>**荒泷一斗** | `itto` | 部署 | 3-6 | 9 | [动作预览](catalog/角色动作预览.html#itto) · [原画目录](../assets/荒泷一斗/) |
+| <a id="hero-sara"></a>**九条裟罗** | `sara` | 守护 | 3-7 | 6 | [动作预览](catalog/角色动作预览.html#sara) · [原画目录](../assets/九条裟罗/) |
+| <a id="hero-raiden"></a>**雷电影** | `raiden` | 部署 | 3-8 | 10 | [动作预览](catalog/角色动作预览.html#raiden) · [原画目录](../assets/雷电影/) |
+| <a id="hero-kokomi"></a>**珊瑚宫心海** | `kokomi` | 部署 | 3-9 | 9 | [动作预览](catalog/角色动作预览.html#kokomi) · [原画目录](../assets/珊瑚宫心海/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
@@ -249,15 +249,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-tighnari"></a>**提纳里** | `tighnari` | 部署 | 4-1 | 3 | [动作预览](../角色动作预览.html#tighnari) · [原画目录](../assets/提纳里/) |
-| <a id="hero-nilou"></a>**妮露** | `nilou` | 部署 | 4-2 | 3 | [动作预览](../角色动作预览.html#nilou) · [原画目录](../assets/妮露/) |
-| <a id="hero-nahida"></a>**纳西妲** | `nahida` | 部署 | 4-3 | 3 | [动作预览](../角色动作预览.html#nahida) · [原画目录](../assets/纳西妲/) |
-| <a id="hero-wanderer"></a>**流浪者** | `wanderer` | 部署 | 4-4 | 3 | [动作预览](../角色动作预览.html#wanderer) · [原画目录](../assets/流浪者/) |
-| <a id="hero-cyno"></a>**赛诺** | `cyno` | 守护 | 4-5 | 3 | [动作预览](../角色动作预览.html#cyno) · [原画目录](../assets/赛诺/) |
-| <a id="hero-faruzan"></a>**珐露珊** | `faruzan` | 部署 | 4-6 | 3 | [动作预览](../角色动作预览.html#faruzan) · [原画目录](../assets/珐露珊/) |
-| <a id="hero-alhaitham"></a>**艾尔海森** | `alhaitham` | 部署 | 4-7 | 3 | [动作预览](../角色动作预览.html#alhaitham) · [原画目录](../assets/艾尔海森/) |
-| <a id="hero-dori"></a>**多莉** | `dori` | 部署 | 4-8 | 3 | [动作预览](../角色动作预览.html#dori) · [原画目录](../assets/多莉/) |
-| <a id="hero-dehya"></a>**迪希雅** | `dehya` | 部署 | 4-9 | 3 | [动作预览](../角色动作预览.html#dehya) · [原画目录](../assets/迪希雅/) |
+| <a id="hero-tighnari"></a>**提纳里** | `tighnari` | 部署 | 4-1 | 3 | [动作预览](catalog/角色动作预览.html#tighnari) · [原画目录](../assets/提纳里/) |
+| <a id="hero-nilou"></a>**妮露** | `nilou` | 部署 | 4-2 | 3 | [动作预览](catalog/角色动作预览.html#nilou) · [原画目录](../assets/妮露/) |
+| <a id="hero-nahida"></a>**纳西妲** | `nahida` | 部署 | 4-3 | 3 | [动作预览](catalog/角色动作预览.html#nahida) · [原画目录](../assets/纳西妲/) |
+| <a id="hero-wanderer"></a>**流浪者** | `wanderer` | 部署 | 4-4 | 3 | [动作预览](catalog/角色动作预览.html#wanderer) · [原画目录](../assets/流浪者/) |
+| <a id="hero-cyno"></a>**赛诺** | `cyno` | 守护 | 4-5 | 3 | [动作预览](catalog/角色动作预览.html#cyno) · [原画目录](../assets/赛诺/) |
+| <a id="hero-faruzan"></a>**珐露珊** | `faruzan` | 部署 | 4-6 | 3 | [动作预览](catalog/角色动作预览.html#faruzan) · [原画目录](../assets/珐露珊/) |
+| <a id="hero-alhaitham"></a>**艾尔海森** | `alhaitham` | 部署 | 4-7 | 3 | [动作预览](catalog/角色动作预览.html#alhaitham) · [原画目录](../assets/艾尔海森/) |
+| <a id="hero-dori"></a>**多莉** | `dori` | 部署 | 4-8 | 3 | [动作预览](catalog/角色动作预览.html#dori) · [原画目录](../assets/多莉/) |
+| <a id="hero-dehya"></a>**迪希雅** | `dehya` | 部署 | 4-9 | 3 | [动作预览](catalog/角色动作预览.html#dehya) · [原画目录](../assets/迪希雅/) |
 > 另有 1 名**留档**：坎蒂丝（`candace`），不计入现行名单，见下方留档区。
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
@@ -294,15 +294,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-charlotte"></a>**夏洛蒂** | `charlotte` | 部署 | 5-1 | 3 | [动作预览](../角色动作预览.html#charlotte) · [原画目录](../assets/夏洛蒂/) |
-| <a id="hero-lyney"></a>**林尼** | `lyney` | 部署 | 5-2 | 3 | [动作预览](../角色动作预览.html#lyney) · [原画目录](../assets/林尼/) |
-| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 3 | [动作预览](../角色动作预览.html#furina) · [原画目录](../assets/芙宁娜/) |
-| <a id="hero-navia"></a>**娜维娅** | `navia` | 部署 | 5-4 | 3 | [动作预览](../角色动作预览.html#navia) · [原画目录](../assets/娜维娅/) |
-| <a id="hero-chevreuse"></a>**夏沃蕾** | `chevreuse` | 部署 | 5-5 | 3 | [动作预览](../角色动作预览.html#chevreuse) · [原画目录](../assets/夏沃蕾/) |
-| <a id="hero-arlecchino"></a>**阿蕾奇诺** | `arlecchino` | 部署 | 5-6 | 6 | [动作预览](../角色动作预览.html#arlecchino) · [原画目录](../assets/阿蕾奇诺/) |
-| <a id="hero-clorinde"></a>**克洛琳德** | `clorinde` | 守护 | 5-7 | 3 | [动作预览](../角色动作预览.html#clorinde) · [原画目录](../assets/克洛林德/) |
-| <a id="hero-sigewinne"></a>**希格雯** | `sigewinne` | 部署 | 5-8 | 3 | [动作预览](../角色动作预览.html#sigewinne) · [原画目录](../assets/希格雯/) |
-| <a id="hero-neuvillette"></a>**那维莱特** | `neuvillette` | 部署 | 5-9 | 6 | [动作预览](../角色动作预览.html#neuvillette) · [原画目录](../assets/那维莱特/) |
+| <a id="hero-charlotte"></a>**夏洛蒂** | `charlotte` | 部署 | 5-1 | 3 | [动作预览](catalog/角色动作预览.html#charlotte) · [原画目录](../assets/夏洛蒂/) |
+| <a id="hero-lyney"></a>**林尼** | `lyney` | 部署 | 5-2 | 3 | [动作预览](catalog/角色动作预览.html#lyney) · [原画目录](../assets/林尼/) |
+| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 3 | [动作预览](catalog/角色动作预览.html#furina) · [原画目录](../assets/芙宁娜/) |
+| <a id="hero-navia"></a>**娜维娅** | `navia` | 部署 | 5-4 | 3 | [动作预览](catalog/角色动作预览.html#navia) · [原画目录](../assets/娜维娅/) |
+| <a id="hero-chevreuse"></a>**夏沃蕾** | `chevreuse` | 部署 | 5-5 | 3 | [动作预览](catalog/角色动作预览.html#chevreuse) · [原画目录](../assets/夏沃蕾/) |
+| <a id="hero-arlecchino"></a>**阿蕾奇诺** | `arlecchino` | 部署 | 5-6 | 6 | [动作预览](catalog/角色动作预览.html#arlecchino) · [原画目录](../assets/阿蕾奇诺/) |
+| <a id="hero-clorinde"></a>**克洛琳德** | `clorinde` | 守护 | 5-7 | 3 | [动作预览](catalog/角色动作预览.html#clorinde) · [原画目录](../assets/克洛林德/) |
+| <a id="hero-sigewinne"></a>**希格雯** | `sigewinne` | 部署 | 5-8 | 3 | [动作预览](catalog/角色动作预览.html#sigewinne) · [原画目录](../assets/希格雯/) |
+| <a id="hero-neuvillette"></a>**那维莱特** | `neuvillette` | 部署 | 5-9 | 6 | [动作预览](catalog/角色动作预览.html#neuvillette) · [原画目录](../assets/那维莱特/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
@@ -338,15 +338,15 @@
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
-| <a id="hero-kinich"></a>**基尼奇** | `kinich` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#kinich) · [原画目录](../assets/基尼奇/) |
-| <a id="hero-kachina"></a>**卡齐娜** | `kachina` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#kachina) · [原画目录](../assets/卡齐娜/) |
-| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#mualani) · [原画目录](../assets/玛拉妮/) |
-| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#xilonen) · [原画目录](../assets/希诺宁/) |
-| <a id="hero-mavuika"></a>**玛薇卡** | `mavuika` | 部署 | 6-1 | 6 | [动作预览](../角色动作预览.html#mavuika) · [原画目录](../assets/玛薇卡/) |
-| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#ororon) · [原画目录](../assets/欧洛伦/) |
-| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#citlali) · [原画目录](../assets/茜特菈莉/) |
-| <a id="hero-iansan"></a>**伊安珊** | `iansan` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#iansan) · [原画目录](../assets/伊安珊/) |
-| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-1 | 3 | [动作预览](../角色动作预览.html#chasca) · [原画目录](../assets/恰斯卡/) |
+| <a id="hero-kinich"></a>**基尼奇** | `kinich` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#kinich) · [原画目录](../assets/基尼奇/) |
+| <a id="hero-kachina"></a>**卡齐娜** | `kachina` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#kachina) · [原画目录](../assets/卡齐娜/) |
+| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#mualani) · [原画目录](../assets/玛拉妮/) |
+| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#xilonen) · [原画目录](../assets/希诺宁/) |
+| <a id="hero-mavuika"></a>**玛薇卡** | `mavuika` | 部署 | 6-1 | 6 | [动作预览](catalog/角色动作预览.html#mavuika) · [原画目录](../assets/玛薇卡/) |
+| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#ororon) · [原画目录](../assets/欧洛伦/) |
+| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#citlali) · [原画目录](../assets/茜特菈莉/) |
+| <a id="hero-iansan"></a>**伊安珊** | `iansan` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#iansan) · [原画目录](../assets/伊安珊/) |
+| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#chasca) · [原画目录](../assets/恰斯卡/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
@@ -359,11 +359,11 @@
 
 ## 留档角色
 
-坎蒂丝（`candace`）只在原始设计、动作清单和原画中保留，`levels[].unlocks` 不含她。4-8 的现行角色是[多莉（`dori`）](../角色动作预览.html#dori)。
+坎蒂丝（`candace`）只在原始设计、动作清单和原画中保留，`levels[].unlocks` 不含她。4-8 的现行角色是[多莉（`dori`）](catalog/角色动作预览.html#dori)。
 
 | 名称 | ID | 状态 | 动作数 | 预览与原画 |
 | --- | --- | --- | ---: | --- |
-| 坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](../角色动作预览.html#candace) · [原画目录](../assets/坎蒂丝/) |
+| 坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/坎蒂丝/) |
 
 ## 怪物逐项索引（55 个定义）
 
@@ -427,7 +427,7 @@
 
 ## 展示页、历史图鉴与通用截图
 
-- [现行角色与怪物汇总](../风起地-角色汇总.html) · [现行动作预览](../角色动作预览.html)
+- [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [须弥历史战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html)（冻结，保留原九人，不反映多莉接替坎蒂丝后的现行状态）
 - [枫丹历史战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)（历史设计稿，不代表当前数值）
 

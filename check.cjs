@@ -1060,7 +1060,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     await snapshot('nilou-'+name)
   }
   await page.setViewportSize({width:844,height:390})
-  await page.goto('file://'+process.cwd()+'/风起地-角色汇总.html#sumeru')
+  await page.goto('file://'+process.cwd()+'/docs/catalog/风起地-角色汇总.html#sumeru')
   const sumeruOrder=levels.filter(l=>l.region==='sumeru').map(l=>[l.unlock,l.code])
   assert.deepEqual(await page.locator('#sumeru tr[data-id]:not([data-kind=留档]):visible').evaluateAll(rows=>rows.map(r=>[r.dataset.id,r.dataset.stage])),sumeruOrder)
   assert.match(await page.locator('#sumeru tr[data-id=candace]').textContent(),/留档/)
@@ -1076,7 +1076,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     await page.keyboard.press('Escape')
   }
-  await page.goto('file://'+process.cwd()+'/风起地-角色汇总.html#sumeru-monsters')
+  await page.goto('file://'+process.cwd()+'/docs/catalog/风起地-角色汇总.html#sumeru-monsters')
   await page.waitForFunction(()=>document.getElementById('beastCount').textContent==='16 种')
   await page.locator('.enemy-title').first().click()
   assert.match(await page.textContent('#beastBody'),/打断.*首遇/)
