@@ -1083,7 +1083,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.keyboard.press('Escape')
   await page.click('#beastViews [data-mode=links]')
   assert.equal(await page.locator('th button[data-mon]').count(),16)
-  await page.goto('file://'+process.cwd()+'/须弥角色设计/须弥战斗图鉴.html')
+  await page.goto('file://'+process.cwd()+'/archive/design/sumeru/须弥战斗图鉴.html')
   // The original chapter design archive retains Candace.
   const originalNames=sumeruNames.map(s=>s==='多莉'?'坎蒂丝':s)
   assert.deepEqual(await page.locator('.picks .pick').allTextContents(),originalNames.map(s=>s.replace('（守护）','')))

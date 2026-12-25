@@ -1,5 +1,7 @@
 # 内置 imagegen 生成记录
 
+> **归档标注**：原文、旧数字和生成来源按交接稿保留；文中人数、帧数或关卡统计为设计当时口径，不是现行验收计数。现行 54 人、55 个怪物定义及 55 ID / 292 帧见[资源总目录](../README.md)。
+
 ## cast.png
 参考图片依次为用户提供的丘丘人、阿贝多、凯亚、安柏。下排敌人在渲染时水平翻转，图集按实际边界切分。
 
@@ -166,13 +168,13 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 
 ## 角色战斗姿态单图
 
-[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [199 张透明 PNG 的动作清单](./角色动作清单.json) · [离线预览](../角色动作预览.html)
+[27 名角色的参考图、武器、处理步骤和最终提示词](./角色动作生成说明.md) · [199 张透明 PNG 的动作清单](../../assets/角色动作清单.json) · [离线预览](../../角色动作预览.html)
 
 ## 雷电影无想一刀
 
 使用内置 imagegen 生成。参考图由用户提供，角色比例沿用现有的愿力已满姿态。用 Sharp 将透明姿态按脚底锚点对齐到 768 × 512，并将两张全屏图打包为 16∶9 WebP。演出时的雷光、遮罩、粒子和斩痕方向由游戏绘制。
 
-### [胸口拔刀姿态](./雷电影/雷电影_胸口拔刀.png)
+### [胸口拔刀姿态](../../assets/雷电影/雷电影_胸口拔刀.png)
 
 参考顺序为 `雷电影_愿力已满.png`、`04_ref_raiden_splash.jpg`、`02_ref_chest_sword_draw.jpg`。透明背景。
 
@@ -180,7 +182,7 @@ LAYOUT IS CRITICAL: invisible strict rectangular grid of equal square cells, one
 Asset type: ONE isolated full body chibi game sprite, transparent PNG. Use image 1 as EXACT existing character design and art style. Reference 2 and 3 are ONLY for the special sword DRAWING choreography. Illustrate this very same Raiden Ei at the dramatic instant of drawing a divine katana from a magical violet seal hovering over her CLOSED kimono at her sternum. She is facing almost front, slight three quarters toward the RIGHT. Show a unique new pose: one hand raised above her head tightly gripping the dark purple and gold sword HANDLE at the top, its round guard below that high hand. The SINGLE glowing violet blade goes DOWNWARD from there, in front of her face a bit to viewer's left, disappearing into the small electric white-violet core on her upper chest. Her second hand is extended horizontally under the luminous seal, fingers open and poised. The sword is half drawn. No ordinary sword held tip-up, no second sword, no scabbard. It is a magical summoning ritual, completely uninjured. Face serene but intense, bright lavender luminous eyes. Crisp stylized anime chibi, identical soft face big head to body ratio, identical purple braided hair and gold-and-violet flower hair ornament, fully clothed costume and boots as image 1, flowing sleeves, braid stirred toward viewer's left, elegantly planted feet. Dark violet outer ink, careful cel shadows, polished golden trim, fine white edge lights and tiny violet sparks tightly wrapped to the drawn blade only, clear readable silhouette at 100px. Every part including sword grip, hair and both feet inside image with generous clear margins. Just the hero on perfectly clear transparent background. NO framing device, NO text or UI, NO halo behind the body, no ground shadow, no logos, no floating objects. Center ONE full character, square image.
 ```
 
-### [拔刀特写](./raiden-cutin.webp)
+### [拔刀特写](../../assets/raiden-cutin.webp)
 
 参考顺序为 `02_ref_chest_sword_draw.jpg`、`04_ref_raiden_splash.jpg`。不透明背景。
 
@@ -188,7 +190,7 @@ Asset type: ONE isolated full body chibi game sprite, transparent PNG. Use image
 Create a stunning wide 16:9 original anime cinematic cut-in illustration for Raiden Ei's ultimate, using the user's 2 references for this adult warrior's exact design, costume, sword and action. Clean polished 2D gacha RPG anime key art, extraordinarily intricate light, sharp hand-inked cel shading, saturated violet rim light and indigo shadows. Wide landscape full-bleed close-up. No UI, words, subtitles, icons, signatures, brands, watermark or black bars. New dramatic composition. She fills the frame from waist upward. Dead calm commanding gaze, luminous lavender eyes, purple bangs and braid, violet flower gold hairpin, beauty mark under eye, intact ornate closed kimono, red neck ribbon, purple insignia and gold trim. Capture the moment a divine katana emerges upward out of a small dazzling violet lightning seal over her clothed sternum, blade edge narrowly between her raised arm and her face, CLEAR space around her eyes. Her raised hand above the head grips the dark patterned hilt with gold diamond wrap and an ornate round guard just BELOW her fist, blade pointing DOWN into a magical light source at chest level. No sword above the hilt. Other hand open horizontal in ritual gesture just under that light. Face at x~53%,y~44%; bright seal at x~49%,y~74%. Show the hilt clearly at top and the hand at bottom. Billowing sleeves and long dark violet braid soar to left. Violet lightning forks across a vast deep near-black midnight purple void with a few lilac petals in the far outer thirds. Brilliant focused white highlights on the very thin glowing violet blade, lightning crackling from the spell core on fabric, avoid overexposure. Character uninjured, mystical invocation only, dignified fully dressed and nonsexual. Keep corners and sides dark and atmospheric for a cinematic fade. Beautiful intentional original framing rendered like an expensive anime movie closeup.
 ```
 
-### [雷眼斩痕](./raiden-eye.webp)
+### [雷眼斩痕](../../assets/raiden-eye.webp)
 
 参考顺序为 `03_ref_electro_eye_slash.jpg`。不透明背景。
 
@@ -199,7 +201,7 @@ Single beautiful edge to edge wide 16:9 ink and lightning special-effect plate, 
 <a id="kokomi"></a>
 ## 珊瑚宫心海 · 3-9
 
-参考图为用户上传的《珊瑚宫心海_立绘.png》。使用内置 imagegen 生成透明九宫格，朝右，逐行依次为待机、警戒、起手、普攻、收势、召唤、治疗、受击、退场。动作帧见[原画目录](./珊瑚宫心海/)，[静态双帧](./kokomi.png)取待机和普攻，裁切为 [20,20,303,399] 和 [520,20,439,382]。
+参考图为用户上传的《珊瑚宫心海_立绘.png》。使用内置 imagegen 生成透明九宫格，朝右，逐行依次为待机、警戒、起手、普攻、收势、召唤、治疗、受击、退场。动作帧见[原画目录](../../assets/珊瑚宫心海/)，[静态双帧](../../assets/kokomi.png)取待机和普攻，裁切为 [20,20,303,399] 和 [520,20,439,382]。
 
 ```text
 Use case: style-transfer. Create ONE transparent PNG character animation sprite sheet asset, square canvas, 3 columns x 3 rows equal cells, exactly nine full-body isolated poses of the SAME chibi Kokomi based closely on the user's illustrated reference. Image 1 defines her hairstyle, fin ornaments, white navy and lavender dress, coral pink twin flowing hair tails with pale blue ends, violet eyes and white stockings. All poses for side-scrolling tower defense facing RIGHT 3/4, consistent petite 2.3 heads tall, large head and short legs, elegant chibi proportions, crisp dark indigo ink silhouette, detailed professional anime cel shading, readable at tiny 90px. Each sprite must be self-contained and completely separated with transparent space on all sides and NO overlapping hair. Each occupies 78% of cell height, horizontally centered inside its own cell, feet at equal baseline within cells, all hair & shoes in frame. Strict reading order:
@@ -212,13 +214,13 @@ Remove background ocean, remove large swirls, remove all scenic props. No jellyf
 
 ## 第四章 · 须弥
 
-- [角色参考与提示词](../须弥角色设计/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
-- [怪物参考与场景提示词](../须弥怪物设计/美术提示词.md)　[敌人图集](sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
-- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](sumeru/forest.webp)与[沙漠](sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
+- [角色参考与提示词](../design/sumeru/heroes/美术提示词.md)　9 名角色向右出招，各 3 帧。[卡片图集](../../assets/sumeru/heroes.webp) 按关卡顺序每行 3 名，使用第 1 帧。
+- [怪物参考与场景提示词](../design/sumeru/enemies/美术提示词.md)　[敌人图集](../../assets/sumeru/enemies.webp) 每行 2 只，每只左常态、右出招，朝左。依次为赤鹫、毒蝎、飞蛇、角鳄、牙兽、炽沙叙事人、灵风猎手、魔岩役使、叶轮舞者、浮游草、浮游风、浮游水、伸缩风、伸缩火、伸缩雷、伸缩岩。
+- 每个图格 340 × 300，裁切范围见 `scene.js` 的 `islandArt`。战场背景使用[雨林](../../assets/sumeru/forest.webp)与[沙漠](../../assets/sumeru/desert.webp)，格线、技能预警与单位由游戏绘制。
 
 ## 第五章 · 芙宁娜的孤心沙龙
 
-[透明全身动作图集](fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
+[透明全身动作图集](../../assets/fontaine/salon-members.png) 由内置 ImageGen 生成。参考图为用户提供的「海薇玛夫人.png」「乌瑟勋爵.png」「谢贝蕾妲小姐.png」。从上到下分别为海马、章鱼、螃蟹，从左到右为待机、蓄力、出手。默认朝右，目标在左侧时水平翻转。原图 1254 × 1254，裁切见 `fontainefx.js` 中的 `salonArt`。水箭、水鞭、浪花和脚下计时由 Canvas 另绘。
 
 ```text
 Create one square transparent GAME SPRITE SHEET bitmap, exactly 3 columns by 3 rows, exactly NINE fully isolated beautiful chibi full-body character sprites, no scene. Use the three provided images as character design references. Reconstruct complete silhouettes from these cropped images. Each cell is an equal square. All sprites face RIGHT in dynamic three-quarter side view, striking clear silhouettes, with 10 percent transparent padding on all sides of each sprite. No other visual elements. No cropped edges or neighboring sprites touching. No lettering, grid lines, cards, frames, circles, bubbles, water effects, backgrounds, props, ground shadows, badges, halos or borders. Transparent around the figures. The art should be exquisitely polished cute fantasy action RPG cel shaded illustrations with strong dark indigo outline, elegant luminous white edge accents, saturated lapis and azure shading, pale icy aqua and pearl details. Bold simple shapes at tiny scale. Maintain EXACTLY the same costume and anatomy per row but animate a gesture across three columns.
@@ -235,11 +237,11 @@ Adapt the provided Dori illustration into ONE production game sprite sheet in a 
 
 ### 枫丹 · 潮汐与发条
 
-使用内置 ImageGen，参考用户提供的 15 张同名敌人原图。详见[分组、输入顺序与完整提示词](../枫丹怪物设计/美术提示词.md)。[战斗图集](fontaine/enemies.webp)每行两种，每种按行进、出招排列，单帧 340 × 300，向左显示。远景、棋盘和栏杆合在一张[枫丹露台](fontaine/terrace.png)内。
+使用内置 ImageGen，参考用户提供的 15 张同名敌人原图。详见[分组、输入顺序与完整提示词](../design/fontaine/enemies/美术提示词.md)。[战斗图集](../../assets/fontaine/enemies.webp)每行两种，每种按行进、出招排列，单帧 340 × 300，向左显示。远景、棋盘和栏杆合在一张[枫丹露台](../../assets/fontaine/terrace.png)内。
 
 ## 那维莱特 · 潮水啊，我已归来！
 
-依据用户提供的 3.24 秒录屏与现有待机、起手两张 Q 版原画，用内置图像生成工具绘制正面透明动作条。战斗图集第二行从左到右为敛目、启眸、归潮。三张图以杖底对齐 (384, 467)，水柱和聚光由战斗画布绘制。[完整提示词](../枫丹角色设计/美术提示词.md#潮水啊我已归来)
+依据用户提供的 3.24 秒录屏与现有待机、起手两张 Q 版原画，用内置图像生成工具绘制正面透明动作条。战斗图集第二行从左到右为敛目、启眸、归潮。三张图以杖底对齐 (384, 467)，水柱和聚光由战斗画布绘制。[完整提示词](../design/fontaine/heroes/美术提示词.md#潮水啊我已归来)
 
 ## 6-1 纳塔
 
