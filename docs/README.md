@@ -2,7 +2,7 @@
 
 > 由 `scripts/build-catalog.cjs` 从 `rules.js` 与 `assets/角色动作清单.json` 生成。现行状态以规则为准；历史设计稿与退役素材不参与现行统计。
 
-- [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md)
+- [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md) · [归档与退役索引](../archive/README.md)
 - [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
@@ -18,6 +18,9 @@
 | 动作清单 | 55 ID / 292 帧 | 含坎蒂丝留档；现行 54 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**测试关**指 6-1 纳塔九人；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
+- 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
+- **退役**：绮良良（`kirara`）整组 8 件在 [archive/retired/kirara/](../archive/retired/kirara/)，不参与现行阵容、运行与图集生成。
+- **待核**：`assets/casts.png`、`assets/fontaine/salon.png`、`assets/raiden-cutin.webp`、`assets/raiden-eye.webp` 原位保留，依据与去向见[归档索引](../archive/README.md#pending)，不按搜索无结果删除。
 
 ### 放置规则（新增资源先看这里）
 
@@ -447,6 +450,6 @@
 - [全员同场.jpg](../docs/media/screenshots/fontaine/全员同场.jpg)
 
 - [全局美术提示词](art/prompts.md) · [角色动作生成说明](art/角色动作生成说明.md) · [角色战斗姿态与技能特效设计标准](art/角色战斗姿态与技能特效设计标准.md)
-- 验收与回退报告待 T5 生成。
+- [归档与退役索引](../archive/README.md)
 
 > 旧地址 `角色动作预览.html`、`风起地-角色汇总.html`、`须弥角色设计/须弥战斗图鉴.html`、`枫丹角色设计/枫丹战斗图鉴.html` 均保留轻量跳转并保留查询串与锚点。内容只维护当前副本。
