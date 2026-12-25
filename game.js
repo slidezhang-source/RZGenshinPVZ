@@ -603,11 +603,7 @@ function showTeam(button){
   const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
   const air=kinds.some(k=>enemies[k].air)
   $('modalTitle').textContent='出战阵容'
-  const presentRegions=new Set([...game.pool,...stage.guardians].map(unitRegion))
-  const regionOptions=Rules.chapters.filter(c=>presentRegions.has(c.region))
-    .map(c=>'<option value="'+c.region+'">'+c.name+'</option>').join('')
   const filterHtml='<div class="teamFilter" role="toolbar" aria-label="筛选角色">'+
-    '<select id="regionFilter" aria-label="按国家筛选"><option value="all">全部国家</option>'+regionOptions+'</select>'+
     ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="false"><i class="filterDot"></i>'+n+'</button>').join('')+
     (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button>':'')+
     '<span class="filterTail">'+
@@ -615,62 +611,95 @@ function showTeam(button){
     (stage.guardians.length?'<span class="legend guardLegend">'+shieldIcon+'守护(可选)</span>':'')+
     '<b id="teamCount"></b></span></div>'
   $('content').innerHTML=filterHtml+'<div id="pool"></div>'
+  const poolEl=$('pool')
   const allPoolButtons=[]
-  for(const id of game.pool){
-    const h=heroes[id],pick=document.createElement('button')
-    const canAir=IslandBattle.canHitAir(h)
-    pick.dataset.pick=id
-    pick.dataset.element=heroElement(id)
-    pick.dataset.region=unitRegion(id)
-    pick.dataset.air=String(canAir)
-    pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
-    if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
-    if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="'+(id==='mavuika'?'原格再部署强化，战斗离场触发终结技':'终结技：在场时花费相同原石可再次部署，静默移位并刷新状态')+'" aria-label="终结技">终结技</b>')
-    if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
-    pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
-    pick.onclick=()=>{
-      const i=draft.indexOf(id)
-      if(i>=0)draft.splice(i,1)
-      else if(draft.length<size)draft.push(id)
-      else return say('阵容已满')
-      refresh()
+  const guardBtns=[]
+  const regionGroups=[]
+  for(const chapter of Rules.chapters){
+    const chapterHeroes=game.pool.filter(id=>unitRegion(id)===chapter.region)
+    const chapterGuards=stage.guardians.filter(id=>unitRegion(id)===chapter.region)
+    if(!chapterHeroes.length&&!chapterGuards.length)continue
+    const section=document.createElement('section')
+    section.className='regionGroup'
+    section.dataset.region=chapter.region
+    const header=document.createElement('div')
+    header.className='regionHeader'
+    header.innerHTML='<h3>'+chapter.name+'</h3><span class="regionLine" aria-hidden="true"></span><span class="regionCount"></span>'
+    const countEl=header.querySelector('.regionCount')
+    const grid=document.createElement('div')
+    grid.className='regionGrid'
+    const groupButtons=[]
+    for(const id of chapterHeroes){
+      const h=heroes[id],pick=document.createElement('button')
+      const canAir=IslandBattle.canHitAir(h)
+      pick.dataset.pick=id
+      pick.dataset.element=heroElement(id)
+      pick.dataset.region=chapter.region
+      pick.dataset.air=String(canAir)
+      pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
+      if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
+      if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="'+(id==='mavuika'?'原格再部署强化，战斗离场触发终结技':'终结技：在场时花费相同原石可再次部署，静默移位并刷新状态')+'" aria-label="终结技">终结技</b>')
+      if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+      pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
+      pick.onclick=()=>{
+        const i=draft.indexOf(id)
+        if(i>=0)draft.splice(i,1)
+        else if(draft.length<size)draft.push(id)
+        else return say('阵容已满')
+        refresh()
+      }
+      allPoolButtons.push(pick)
+      groupButtons.push(pick)
+      grid.append(pick)
     }
-    allPoolButtons.push(pick)
-    $('pool').append(pick)
+    for(const id of chapterGuards){
+      const g=Rules.guardians[id],b=document.createElement('button')
+      b.id=id==='diluc'?'guardian':'guardian'+id[0].toUpperCase()+id.slice(1)
+      b.dataset.guard=id
+      b.dataset.element=heroElement(id)
+      b.dataset.region=chapter.region
+      b.dataset.air='true'
+      const effect=id==='diluc'?'整行 '+g.damage+' 火伤'
+        :id==='clorinde'?'无限次 · 3×80 雷枪 + 240 贯穿 · 冷却 '+g.cooldown+' 秒'
+        :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
+        :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
+        :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
+      b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+(Number.isFinite(g.uses)?g.uses:'∞')+'</small></span>'
+      if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+      b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+(Number.isFinite(g.uses)?' · 每路 '+g.uses+' 次':'')+' · '+effect
+      b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
+      guardBtns.push(b)
+      allPoolButtons.push(b)
+      groupButtons.push(b)
+      grid.append(b)
+    }
+    section.append(header,grid)
+    poolEl.append(section)
+    regionGroups.push({section,countEl,buttons:groupButtons})
   }
-  const guardBtns=stage.guardians.map(id=>{
-    const g=Rules.guardians[id],b=document.createElement('button')
-    b.id=id==='diluc'?'guardian':'guardian'+id[0].toUpperCase()+id.slice(1)
-    b.dataset.guard=id
-    b.dataset.element=heroElement(id)
-    b.dataset.region=unitRegion(id)
-    b.dataset.air='true'
-    const effect=id==='diluc'?'整行 '+g.damage+' 火伤'
-      :id==='clorinde'?'无限次 · 3×80 雷枪 + 240 贯穿 · 冷却 '+g.cooldown+' 秒'
-      :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
-      :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
-      :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
-    b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+(Number.isFinite(g.uses)?g.uses:'∞')+'</small></span>'
-    if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
-    b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+(Number.isFinite(g.uses)?' · 每路 '+g.uses+' 次':'')+' · '+effect
-    b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
-    allPoolButtons.push(b)
-    $('pool').append(b)
-    return b
-  })
-  let regionSel='all',elSel=null,airOnly=false
-  const regionSelect=$('regionFilter')
+  const emptyEl=document.createElement('div')
+  emptyEl.className='poolEmpty'
+  emptyEl.hidden=true
+  emptyEl.textContent='当前筛选条件下暂无角色'
+  poolEl.append(emptyEl)
+  let elSel=null,airOnly=false
   const elBtns=[...$('content').querySelectorAll('.teamFilter button[data-filter]')]
   function applyFilters(){
     for(const btn of allPoolButtons){
-      const okRegion=regionSel==='all'||btn.dataset.region===regionSel
       const okEl=!elSel||btn.dataset.element===elSel
       const okAir=!airOnly||btn.dataset.air==='true'
-      btn.hidden=!(okRegion&&okEl&&okAir)
+      btn.hidden=!(okEl&&okAir)
     }
+    let anyVisible=false
+    for(const {section,countEl,buttons} of regionGroups){
+      const visible=buttons.filter(b=>!b.hidden).length
+      section.hidden=visible===0
+      countEl.textContent=visible+' 名'
+      if(visible>0)anyVisible=true
+    }
+    emptyEl.hidden=anyVisible
   }
-  if(stage.region==='natlan'){regionSel=regionSelect.value='natlan';applyFilters()}
-  regionSelect.onchange=()=>{regionSel=regionSelect.value;applyFilters()}
+  applyFilters()
   for(const fb of elBtns){
     fb.onclick=()=>{
       const f=fb.dataset.filter
@@ -711,17 +740,19 @@ function showTeam(button){
     const draftHasPrimo=draft.some(hasPrimoTag)
     if(poolHasPrimo&&!draftHasPrimo){
       showTeamWarn(commitTeam,()=>{
-        regionSel='all';regionSelect.value='all'
         elSel=null;airOnly=false
         for(const fb of elBtns)fb.setAttribute('aria-pressed','false')
         applyFilters()
+        let firstPrimo=null
         for(const b of $('pool').querySelectorAll('[data-pick]')){
           if(!hasPrimoTag(b.dataset.pick))continue
+          if(!firstPrimo)firstPrimo=b
           b.classList.remove('primoPulse')
           void b.offsetWidth
           b.classList.add('primoPulse')
           setTimeout(()=>b.classList.remove('primoPulse'),1500)
         }
+        firstPrimo?.scrollIntoView({block:'nearest'})
       })
       return
     }

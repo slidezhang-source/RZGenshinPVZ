@@ -150,9 +150,55 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await snapshot('sumeru-menu')
   await page.getByText('第3章 · 稻妻',{exact:true}).click()
   await snapshot('inazuma-menu')
+  async function checkTeamGrid(){
+    assert.equal(await page.locator('#regionFilter').count(),0)
+    const report=await page.evaluate(()=>{
+      const unitReg=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
+      const expectedRegions=Rules.chapters.filter(c=>
+        game.pool.some(id=>(unitReg[id]||'mond')===c.region)||stage.guardians.some(id=>(unitReg[id]||'mond')===c.region)
+      ).map(c=>c.region)
+      const groups=[...document.querySelectorAll('#pool .regionGroup')]
+      const actualRegions=groups.map(g=>g.dataset.region)
+      const orderIssues=[]
+      const layoutIssues=[]
+      for(const g of groups){
+        const r=g.dataset.region
+        const grid=g.querySelector('.regionGrid')
+        const cols=getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length
+        if(cols!==8)layoutIssues.push(r+' cols='+cols)
+        const cards=[...grid.children]
+        const wantHeroes=game.pool.filter(id=>(unitReg[id]||'mond')===r)
+        const wantGuards=stage.guardians.filter(id=>(unitReg[id]||'mond')===r)
+        const gotIds=cards.map(el=>el.dataset.pick||('guard:'+el.dataset.guard))
+        const wantIds=[...wantHeroes,...wantGuards.map(id=>'guard:'+id)]
+        if(JSON.stringify(gotIds)!==JSON.stringify(wantIds))orderIssues.push(r+' order mismatch')
+        const visible=cards.filter(el=>!el.hidden)
+        if(visible.length>=9){
+          const rects=visible.map(el=>el.getBoundingClientRect())
+          for(let i=1;i<8;i++)if(Math.abs(rects[i].top-rects[0].top)>1)layoutIssues.push(r+' card '+i+' not on row 1')
+          if(rects[8].top<=rects[0].top+1)layoutIssues.push(r+' card 9 did not wrap')
+          if(Math.abs(rects[8].left-rects[0].left)>1)layoutIssues.push(r+' card 9 not aligned to col 1')
+        }
+      }
+      const content=document.querySelector('#content')
+      const pool=document.querySelector('#pool')
+      if(content.scrollWidth>content.clientWidth+1)layoutIssues.push('content overflow')
+      if(pool.scrollWidth>pool.clientWidth+1)layoutIssues.push('pool overflow')
+      return {expectedRegions,actualRegions,orderIssues,layoutIssues}
+    })
+    assert.deepEqual(report.actualRegions,report.expectedRegions)
+    assert.deepEqual(report.orderIssues,[])
+    assert.deepEqual(report.layoutIssues,[])
+  }
   await page.click('.choice:nth-child(3)')
   assert.equal(await page.locator('[data-pick=ayato],[data-guard=sara]').count(),0)
   assert.equal(await page.locator('[data-pick=yoimiya] .airFlag').count(),1)
+  await checkTeamGrid()
+  for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
+    await checkTeamGrid()
+  }
   await page.getByText('推荐阵容',{exact:true}).click()
   await snapshot('inazuma-team')
   await page.getByText('波次情报',{exact:true}).click()
@@ -882,6 +928,35 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       assert.equal(await page.locator('[data-pick]').count(),32)
       assert.equal(await page.locator('#guardianCyno').getAttribute('aria-pressed'),'true')
       assert.doesNotMatch(await page.getAttribute('#guardianCyno','title'),/undefined|NaN/)
+      await checkTeamGrid()
+      for(const [width,height] of [[390,844],[844,390],[799,450],[1536,864]]){
+        await page.setViewportSize({width,height})
+        await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
+        await checkTeamGrid()
+      }
+      await page.setViewportSize({width:844,height:390})
+      // Test element & air filters hide empty nation groups and restore cleanly.
+      await page.locator('.teamFilter button[data-filter=grass]').click()
+      assert.equal(await page.locator('.regionGroup[data-region=mond]').isHidden(),true)
+      assert.equal(await page.locator('.regionGroup[data-region=inazuma]').isHidden(),true)
+      assert.equal(await page.locator('.regionGroup[data-region=sumeru]').isVisible(),true)
+      await page.locator('.teamFilter button[data-filter=air]').click()
+      assert.equal(await page.locator('.regionGroup:visible').count(),1)
+      await page.locator('.teamFilter button[data-filter=grass]').click()
+      await page.locator('.teamFilter button[data-filter=air]').click()
+      assert.equal(await page.locator('.regionGroup:visible').count(),4)
+      // Confirming without a primogem producer then returning clears active filters without errors.
+      await page.locator('[data-pick][aria-pressed=true]').evaluateAll(all=>all.forEach(b=>b.click()))
+      const nonPrimo=await page.locator('[data-pick]').evaluateAll(all=>all.filter(b=>!b.querySelector('.primoFlag')).slice(0,8).map(b=>b.dataset.pick))
+      for(const id of nonPrimo)await page.locator('[data-pick='+id+']').click()
+      await page.locator('.teamFilter button[data-filter=fire]').click()
+      assert.ok(await page.locator('.regionGroup[data-region=sumeru]').isVisible())
+      await page.click('#confirmTeam')
+      await page.waitForSelector('#teamWarn')
+      await page.click('#teamWarn .warnBack')
+      assert.equal(await page.locator('.teamFilter button[aria-pressed=true]').count(),0)
+      assert.equal(await page.locator('.regionGroup:visible').count(),4)
+      await page.getByText('推荐阵容',{exact:true}).click()
     }
     await snapshot('sumeru-team-'+i)
     await page.getByText('波次情报',{exact:true}).click()
