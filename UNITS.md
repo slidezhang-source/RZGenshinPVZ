@@ -65,8 +65,8 @@
 ## 三、制作 Q 版美术和战斗反馈
 
 1. **先对照参考图。** 已有角色按用户提供的立绘或模型截图制作，保留发型、服饰配色、武器、面具及盾牌等识别点。原创单位按设计描述制作。延续现有约两头身、清晰深色轮廓和分层明暗。小尺寸下也应能分辨身份与形态。缺图时标记美术待补，不把其他角色换色、图标或占位图当成成品。
-2. **准备透明 PNG。** 全身、发梢、武器和脚底完整，图格留边，无底色、文字、烘焙地影和相邻图块。保存在 `assets/`，在 [素材记录](./assets/prompts.md) 补充参考来源、生成说明、图格顺序及朝向。卡片与图鉴可共用清晰的角色原图。
-3. **登记静态图和动作图。** 在 [scene.js](./scene.js) 的 `sprite / portrait` 接入静态图，裁切用 `[左, 上, 宽, 高]`。战斗图按 `assets/角色/角色_动作.png` 保存，尺寸 768 × 512，地面锚点为 [384, 467]。在 [动作清单](./assets/角色动作清单.json) 登记动作名、文件和相对原画左上角的出手点。在 [battleposes.js](./battleposes.js) 按实际目标、技能事件与已发生的段号选择姿态。运行 `node build.cjs`，同时保留生成的 `poseatlas.js` 与 `assets/combat/*.webp`。更新原画或清单后重新生成图集需要 sharp 0.34，未变动时复用已有图集。
+2. **准备透明 PNG。** 全身、发梢、武器和脚底完整，图格留边，无底色、文字、烘焙地影和相邻图块。角色原画保存在 `assets/source/poses/<设计目录>/<设计名>_<动作>.png`，怪物姿态保存在 `assets/source/enemies/<章节键>/<名>_<状态>.png`；运行图只放 `assets/runtime/`。在 [素材记录](./docs/art/prompts.md) 补充参考来源、生成说明、图格顺序及朝向。卡片与图鉴可共用清晰的角色原图。
+3. **登记静态图和动作图。** 在 [scene.js](./scene.js) 的 `sprite / portrait` 接入静态图，裁切用 `[左, 上, 宽, 高]`。战斗原画按 `assets/source/poses/<设计目录>/<设计名>_<动作>.png` 保存，尺寸 768 × 512，地面锚点为 [384, 467]。在 [动作清单](./assets/角色动作清单.json) 的 `frames[].file` 登记相对 `assets/` 的路径（动作名与相对原画左上角的出手点），不能按角色名拼接。在 [battleposes.js](./battleposes.js) 按实际目标、技能事件与已发生的段号选择姿态。运行 `node build.cjs`，同时保留生成的 `poseatlas.js` 与 `assets/combat/*.webp`。更新原画、路径、清单或打图脚本后重新生成图集需要 sharp 0.34，未变动时复用已有图集。新增资源与索引的完整规则见[资源总目录](./docs/README.md)。
 
 | 单位 | 至少能看清的状态 | 现有接入点 |
 | --- | --- | --- |
@@ -82,6 +82,7 @@
 - **卡片和战场。** 检查 `game.js` 的 `buildCards、paintCards、cardRole、skill、rulePages`，新图集加载后刷新头像。核对跨地区选队、快捷键、冷却遮罩、费用、上限和 `scene.js` 的 `board` 范围高亮。已解锁的普通角色进入 `Game.pool` 后，超过 `level.teamSize` 时必须选满本关出战位才可部署。确保 `showTeam` 和 `paintTeam` 显示新角色，验证未入选者无法部署。增加卡组时同步检查 [页面](./index.html) 和 [布局](./style.css)。
 - **图鉴。** 在 [codex.js](./codex.js) 的 `codexEntry、showCodex、drawPortrait` 检查分组、图像加载、来源和数值。未解锁也可查阅。角色说明写清目标、频率、附着和特殊限制，怪物说明写清首登关卡、护甲、阶段变化和克制办法。数值尽量从配置读取，稻妻的双帧图在 `scene.js` 的 `islandSheets` 与 `islandArt` 登记。检查沿用的文案是否写死了旧技能。列表增加后验证末项可见可点。新增蓄力技能时，在 scene.js 的 castIntents 中设置两字战场提示，图鉴保留全名。
 - **离线版。** [build.cjs](./build.cjs) 自动内嵌 `assets/` 及子目录中使用英文、数字、下划线或连字符命名的 PNG 和 WebP。中文命名的角色原画按清单转换为战斗图集。其他资源要补充打包规则，新脚本接入 `index.html`。更新 [README](./README.md) 涉及的玩法、阵容、波次和数量。由构建脚本生成 `风起地.html`，不要手改产物或依赖本机图片路径。
+- **资源登记与归档。** 新图先按状态放到 `assets/source/poses/`（角色原画）、`assets/source/enemies/<章节键>/`（怪物姿态）、`assets/runtime/`（运行图）、`docs/design/<章节键>/`（设计稿）、`docs/media/screenshots/`（截图）、`archive/design/`（历史冻结）或 `archive/retired/<单位ID>/`（退役）。在 [资源总目录](./docs/README.md) 与 `docs/资源索引.csv` 登记来源（原路径/提交/哈希）、状态和去向；只有稳定 ID 不在 `rules.js`、关卡、动作清单、运行代码和测试中的证据充分时，才可整组退役，并保留原路径、blob 与恢复命令。改完资源后按目录的「状态、来源与更新索引」步骤重建：`node scripts/sync-catalog-data.cjs`、`node scripts/sync-catalog-pages.cjs`、`node scripts/build-catalog.cjs`、`node build.cjs`，再跑 `node --test tests/resources.test.cjs` 与现有回归；不提交生成的离线包、依赖或临时截图。外部资料只在 [T6 外部台账](./docs/external/README.md) 登记。
 
 ## 五、验收后交付
 

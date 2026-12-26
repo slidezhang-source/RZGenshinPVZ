@@ -1,0 +1,36 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Unseen poses
++ actual - expected
+
++ [
++   'sigewinne/起手',
++   'navia/起手',
++   'navia/鸣礼',
++   'charlotte/闪拍',
++   'furina/狂欢',
++   'clorinde/贯刺',
++   'arlecchino/厄月'
++ ]
+- []
+
+    at <worktree>/check.cjs:75:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'sigewinne/起手',
+    'navia/起手',
+    'navia/鸣礼',
+    'charlotte/闪拍',
+    'furina/狂欢',
+    'clorinde/贯刺',
+    'arlecchino/厄月'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.22.1

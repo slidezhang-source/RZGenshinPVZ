@@ -1,0 +1,43 @@
+﻿新增文件,类别,用途/来源说明
+archive/README.md,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
+archive/aliases.json,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
+archive/pending.json,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
+archive/retired/kirara/manifest.json,归档索引或记录,别名、退役、待核状态、来源哈希与恢复路径
+docs/README.md,资源总目录,六章资源、中文名/别名/ID 索引、状态与更新步骤
+docs/acceptance/T0-基线核对.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T0-基线路径表.csv,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T1-归档报告.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T2-汇总预览验收.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T3-原画运行图拆分报告.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T3-图像路径迁移表.csv,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T4-去重与待核报告.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T5-基线动作帧摘要.json,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/T5-验收报告.md,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/logs/t0-build.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t0-check.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t0-unit.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t0-viewport.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-archive-browser.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-build.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-check.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-resources.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-results.json,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-unit.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/logs/t5-viewport.log,验收日志,T0/T5 命令原始终端输出或机器结果
+docs/acceptance/新增文件清单.csv,验收台账,本表；基线之外新增文件的独立清册
+docs/acceptance/资源迁移表.csv,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/acceptance/资源迁移表.json,验收报告或机器台账,逐批验收证据、迁移表或动作帧基线摘要
+docs/external/README.md,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
+docs/external/外部资料-46项清单.csv,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
+docs/external/外部资料-46项清单.json,T6 外部台账,仓库外 46 项外部标准与 outputs 的独立登记
+docs/资源索引.csv,资源总目录,六章资源、中文名/别名/ID 索引、状态与更新步骤
+scripts/build-catalog.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+scripts/catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+scripts/sync-catalog-data.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+scripts/sync-catalog-pages.cjs,生成/同步脚本,从规则和动作清单生成目录、索引与内嵌展示数据
+tests/archive-browser.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
+tests/resources.test.cjs,自动化检查,T5 资源完整性测试与独立离线浏览器验收脚本
+枫丹角色设计/枫丹战斗图鉴.html,入口跳转,原设计目录地址保留的轻量跳转；正文冻结于 archive/design/fontaine/枫丹战斗图鉴.html
+角色动作预览.html,入口跳转,原地址保留的轻量跳转；正文位于 docs/catalog/角色动作预览.html，保留查询串与锚点
+须弥角色设计/须弥战斗图鉴.html,入口跳转,原设计目录地址保留的轻量跳转；正文冻结于 archive/design/sumeru/须弥战斗图鉴.html
+风起地-角色汇总.html,入口跳转,原地址保留的轻量跳转；正文位于 docs/catalog/风起地-角色汇总.html，保留查询串与锚点

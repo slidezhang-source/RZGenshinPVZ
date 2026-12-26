@@ -1,0 +1,41 @@
+{
+  "baseline": "8c0c208736dc4b47fbd067dc8e0689a818ad735e",
+  "entries": [
+    {
+      "path": "assets/casts.png",
+      "blob": "febde130377eab98a7a1d721b8ecc85ade66c478",
+      "sha256": "dafcfb40700f4bcef527f99aed3c5536246238c57844b65db362499e8049ed44",
+      "bytes": 2559485,
+      "observation": "1448 × 1086 PNG；文档中作为早期合图参考，当前运行脚本/测试/构建链无引用。",
+      "decision": "原位保留",
+      "reason": "疑似早期总图参考；缺独立生产说明，不据此删除。"
+    },
+    {
+      "path": "assets/fontaine/salon.png",
+      "blob": "6b8837a2f5c584ce8e430ca7e17cb1a7ff085483",
+      "sha256": "aadc1f1f4f4ddaf39d4e4b4f3fa193cb018f865a94aad616c05ff396bbb81642",
+      "bytes": 244567,
+      "observation": "768 × 256 PNG；当前无引用。与运行用 salon-members.png 哈希不同（后者 1254×1254），不是重复文件。",
+      "decision": "原位保留",
+      "reason": "疑似早期召唤物稿/测试稿；不能据旧命名删除。"
+    },
+    {
+      "path": "assets/raiden-cutin.webp",
+      "blob": "d5ae8277ea4f8d6d74b5870173462c8036063123",
+      "sha256": "e1d8e660e6827f55527a64304eaabf0bdeeab22f2da9cf521d8f38d9df37a3a7",
+      "bytes": 532970,
+      "observation": "1672 × 941 WebP；仅美术提示词的“拔刀特写”链接，运行用离场斩痕是 runtime/effects/raiden-slash.png。",
+      "decision": "原位保留",
+      "reason": "历史效果参考；是否仍对外展示待确认。"
+    },
+    {
+      "path": "assets/raiden-eye.webp",
+      "blob": "9383bee83bd88ea6f819f4d53d98b83e6bf7160b",
+      "sha256": "55482c93b8a1fe7ee6d7eb8577badfc00da0b58e397239db5aa2eb67bc7c4d6f",
+      "bytes": 195694,
+      "observation": "1672 × 941 WebP；仅美术提示词的“雷眼斩痕”参考，当前运行/测试无引用。",
+      "decision": "原位保留",
+      "reason": "历史效果参考；是否仍对外展示待确认。"
+    }
+  ]
+}

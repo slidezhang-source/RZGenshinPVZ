@@ -1,0 +1,65 @@
+{
+  "baseline": "8c0c208736dc4b47fbd067dc8e0689a818ad735e",
+  "unitId": "kirara",
+  "status": "retired",
+  "reason": "规则、关卡、动作清单、运行脚本、测试、图集生成均无该单位 ID；仅历史提示词提及。姿态组与静态立绘未接入正式用图。",
+  "replacement": null,
+  "entries": [
+    {
+      "originalPath": "assets/combat/kirara.webp",
+      "archivePath": "archive/retired/kirara/kirara.webp",
+      "blob": "aaa78fd056cc8a8f231ca020a54c9cbf02a6a8cf",
+      "sha256": "6f7b850f1c168523e38049b802d39334e8913493d2923454c3933aab13b07522",
+      "bytes": 129926
+    },
+    {
+      "originalPath": "assets/kirara.png",
+      "archivePath": "archive/retired/kirara/kirara.png",
+      "blob": "fcdb540eb90753def0126f289d450a4b6d018dff",
+      "sha256": "f6f2257da1e518fa9e30e3ca8ce760a6c7d3c1700b84b81441ec0b7e1e8c918e",
+      "bytes": 883874
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_变身.png",
+      "archivePath": "archive/retired/kirara/绮良良_变身.png",
+      "blob": "3317a999dce91f7f5830ce5f4e824881d7803f16",
+      "sha256": "4884092b0ce2618d6cc9c24b556edc92061f037fc7245f6fde2c632eb9adb3ee",
+      "bytes": 272931
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_开箱.png",
+      "archivePath": "archive/retired/kirara/绮良良_开箱.png",
+      "blob": "c84c1769ae5349a61c480af47e6bbef1717e681c",
+      "sha256": "f7bf2632bc41a5ce3bad39f34f85ad1863c8f397f8c1a39633234af3aace52a1",
+      "bytes": 289525
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_待机.png",
+      "archivePath": "archive/retired/kirara/绮良良_待机.png",
+      "blob": "be76d49c75ecbdeeb62b41d5e5d24a6544b00e5b",
+      "sha256": "3e0908481961df919167c50ece9bcb396de6b96e2750744e6b4f32962ba70110",
+      "bytes": 242175
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_猫箱冲刺.png",
+      "archivePath": "archive/retired/kirara/绮良良_猫箱冲刺.png",
+      "blob": "70d34a736b4cab52772d9875e606254c26a7fa93",
+      "sha256": "a08e602fa8f7f6acc81ec21fa7bd27691ab288f7a6ff8f4c115230ae2921e722",
+      "bytes": 170178
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_起手.png",
+      "archivePath": "archive/retired/kirara/绮良良_起手.png",
+      "blob": "360d5ff870625c837e09f6107926e9f78beb3cc1",
+      "sha256": "9bbb30c65c3b33a13b13ea4312c370d93d143b1c6ee881f8c5b24a6ea87f36be",
+      "bytes": 247874
+    },
+    {
+      "originalPath": "assets/绮良良/绮良良_部署.png",
+      "archivePath": "archive/retired/kirara/绮良良_部署.png",
+      "blob": "572e901864f6407bef31a6b1c7910841d22c8490",
+      "sha256": "3eb44e0cbb9edc876c524fbae7c4168d614fc038442bde35a120f1bcddc40b3a",
+      "bytes": 268665
+    }
+  ]
+}

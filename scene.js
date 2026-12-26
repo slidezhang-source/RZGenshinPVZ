@@ -5,29 +5,29 @@ const field=document.querySelector('#field')
 const ctx=field.getContext('2d')
 ctx.scale(1.5,1.5)
 const atlas=new Image()
-atlas.src='assets/cast.png'
+atlas.src='assets/runtime/units/cast.png'
 const extraAtlas=new Image()
-extraAtlas.src='assets/reinforcements.png'
+extraAtlas.src='assets/runtime/units/reinforcements.png'
 const guardianAtlas=new Image()
-guardianAtlas.src='assets/guardians.png'
+guardianAtlas.src='assets/runtime/units/guardians.png'
 const liyueAtlas=new Image()
-liyueAtlas.src='assets/liyue.png'
+liyueAtlas.src='assets/runtime/units/liyue.png'
 const ningguangArt=new Image()
-ningguangArt.src='assets/ningguang.png'
+ningguangArt.src='assets/runtime/units/ningguang.png'
 const keqingArt=new Image()
-keqingArt.src='assets/keqing.png'
+keqingArt.src='assets/runtime/units/keqing.png'
 const hutaoArt=new Image()
-hutaoArt.src='assets/hutao.png'
+hutaoArt.src='assets/runtime/units/hutao.png'
 const xianyunArt=new Image()
-xianyunArt.src='assets/xianyun.png'
+xianyunArt.src='assets/runtime/units/xianyun.png'
 const craneArt=new Image()
-craneArt.src='assets/crane.png'
+craneArt.src='assets/runtime/summons/crane.png'
 const sakuraArt=new Image()
-sakuraArt.src='assets/sakura.png'
+sakuraArt.src='assets/runtime/summons/sakura.png'
 const xiaoArt=new Image()
-xiaoArt.src='assets/xiao.png'
+xiaoArt.src='assets/runtime/units/xiao.png'
 const fatuiAtlas=new Image()
-fatuiAtlas.src='assets/fatui.png'
+fatuiAtlas.src='assets/runtime/units/fatui.png'
 // These enemies already face left. Each row uses its own ground anchor.
 // Entries are [left, top, width, height, horizontal pivot, optional scale].
 const fatuiFrames={
@@ -60,25 +60,25 @@ const art={
 }
 const islandSheets={}
 for(const [key,path] of Object.entries({
-  dori:'assets/sumeru/dori.webp',
-  sumeruUnits:'assets/sumeru/heroes.webp',sumeruMobs:'assets/sumeru/enemies.webp',
-  natlanUnits:'assets/natlan/heroes.png',
-  fontaineMobs:'assets/fontaine/enemies.webp',
-  fontaineUnits:'assets/fontaine/heroes.png',salon:'assets/fontaine/salon-members.png',
-  'thoma':'assets/thoma.png',
-  'yoimiya':'assets/yoimiya.png',
-  'ayaka':'assets/ayaka.png',
-  'ayato':'assets/ayato.png',
-  'yae':'assets/yae.png',
-  'itto':'assets/itto.png',
-  'sara':'assets/sara.png',
-  'raiden':'assets/raiden.png',
-  'kokomi':'assets/kokomi.png',
-  'nobushi':'assets/inazuma-enemies/nobushi.png',
-  'kairagi':'assets/inazuma-enemies/kairagi.png',
-  'sentinels':'assets/inazuma-enemies/sentinels.png',
-  'specters-a':'assets/inazuma-enemies/specters-a.png',
-  'specters-b':'assets/inazuma-enemies/specters-b.png'
+  dori:'assets/runtime/sumeru/dori.webp',
+  sumeruUnits:'assets/runtime/sumeru/heroes.webp',sumeruMobs:'assets/runtime/sumeru/enemies.webp',
+  natlanUnits:'assets/runtime/natlan/heroes.png',
+  fontaineMobs:'assets/runtime/fontaine/enemies.webp',
+  fontaineUnits:'assets/runtime/fontaine/heroes.png',salon:'assets/runtime/fontaine/salon-members.png',
+  'thoma':'assets/runtime/units/thoma.png',
+  'yoimiya':'assets/runtime/units/yoimiya.png',
+  'ayaka':'assets/runtime/units/ayaka.png',
+  'ayato':'assets/runtime/units/ayato.png',
+  'yae':'assets/runtime/units/yae.png',
+  'itto':'assets/runtime/units/itto.png',
+  'sara':'assets/runtime/units/sara.png',
+  'raiden':'assets/runtime/units/raiden.png',
+  'kokomi':'assets/runtime/units/kokomi.png',
+  'nobushi':'assets/runtime/inazuma-enemies/nobushi.png',
+  'kairagi':'assets/runtime/inazuma-enemies/kairagi.png',
+  'sentinels':'assets/runtime/inazuma-enemies/sentinels.png',
+  'specters-a':'assets/runtime/inazuma-enemies/specters-a.png',
+  'specters-b':'assets/runtime/inazuma-enemies/specters-b.png'
 })){
   const img=islandSheets[key]=new Image()
   img.src=path
@@ -428,7 +428,7 @@ function releaseOffset(kind,action,height=116){
   return [x*height/poseHeight,y*height/poseHeight]
 }
 const strikeSheet=new Image()
-strikeSheet.src='assets/strikes.png'
+strikeSheet.src='assets/runtime/units/strikes.png'
 const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
 const strikes={
   scout:[86,20,229,320,.5], guard:[375,22,312,318,.55],
