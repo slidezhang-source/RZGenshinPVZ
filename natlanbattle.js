@@ -18,7 +18,7 @@
   function strike(g,u,m,damage,amount,element=heroes[u.kind].element,extra={}){
     const h=heroes[u.kind]
     const scale=buffScale(g,u,element)*(element==='wind'?1+(u.windBuff||0):1)
-    g.hit(m,{damage:damage*scale,amount,element,weapon:h.weapon,...extra},true)
+    g.hit(m,{damage:damage*scale,amount,element,natlan:h.natlan,weapon:h.weapon,...extra},true)
   }
   function area(g,u,contains,damage,amount,extra={}){
     const h=heroes[u.kind]

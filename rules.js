@@ -299,6 +299,8 @@
     enemies[sprite]={fontaine:true,sprite,mechanical,critical:1,...unit}
   }
   const natlanArt={
+    abyssPlant:{sheet:'abyssMobs',frames:[[90,48,438,544],[570,76,580,500]],pivot:[.5,.61]},
+    abyssLeaf:{sheet:'abyssMobs',frames:[[4,690,604,416],[610,723,612,376]],pivot:[.5,.49]},
     flameSpirit:{sheet:'natlanMobs',frames:[[2,2,187,244],[302,2,296,227]],pivot:[.5,0.53]},
     tideSpirit:{sheet:'natlanMobs',frames:[[602,2,208,244],[902,2,296,232]],pivot:[.5,0.53]},
     stoneSpirit:{sheet:'natlanMobs',frames:[[1202,2,172,244],[1502,2,274,244]],pivot:[.5,0.53]},
@@ -318,7 +320,15 @@
     tepetlisaur:{sheet:'natlanMobs',frames:[[602,1242,215,244],[902,1242,296,204]],pivot:[.5,0.64]},
   }
   // Natlan locks a footprint when winding up. All ranges are in board cells.
+  const abyssEnemy={
+    family:'深渊魔物',hp:1200,dps:50,seconds:6,uses:0,skill:'深渊护盾',
+    ward:{element:'abyss',amount:40,normal:1,natlan:3},
+    description:'同路相邻两列成对出现，各有 40 点深渊护盾。普通元素直伤每击削 1 点，纳塔角色每击削 3 点。聚变反应不额外削盾。',
+    counter:'用基尼奇同时攻击两只，破盾后再打本体。'
+  }
   const natlanEnemies={
+    abyssPlant:{...abyssEnemy,name:'深邃摹结株',partner:'abyssLeaf'},
+    abyssLeaf:{...abyssEnemy,name:'深邃拟覆叶'},
     flameSpirit:{name:'焚燃·大灵显化身',immuneElement:'fire',hp:430,dps:58,seconds:4.9,
       skill:'焚羽火环',sign:'火环',cast:2,cd:8,reach:3,power:95,shape:'cross',
       description:'锁定前方 3 格内首人，灼烧目标格和上下左右各一格，每格 95 伤害。',counter:'错开邻路前排，避免十字连烧。'},
@@ -376,6 +386,7 @@
   }
   const revenge={duration:4,heal:240,bonus:30}
   const elements = {
+    abyss:{name:'深渊',color:'#bf9aff'},
     grass:{name:'草',color:'#aada67'},
     fire:{name:'火',color:'#ff8049'}, ice:{name:'冰',color:'#6fe4ff'},
     electro:{name:'雷',color:'#daafff'}, wind:{name:'风',color:'#79ffcf'},
@@ -441,7 +452,7 @@
     const rushHeavyGap=p.rushHeavyGap??minGap
     let last=-Infinity,lastHeavy=-Infinity,previousGroup
     const lanes=[]
-    return wave.map(([earliest,row,kind,group])=>{
+    return wave.flatMap(([earliest,row,kind,group])=>{
       const strong=heavy.includes(kind)
       const grouped=group!=null
       const gap=setup?setupGap:grouped?(group===previousGroup?rushGap:minGap):earlyGap
@@ -452,7 +463,9 @@
       lanes[row]=last
       if(strong)lastHeavy=last
       previousGroup=group
-      return grouped?[last,row,kind,group]:[last,row,kind]
+      const entry=id=>grouped?[last,row,id,group]:[last,row,id]
+      const partner=enemies[kind].partner
+      return partner?[entry(kind),entry(partner)]:[entry(kind)]
     })
   }
   const campaign=[
@@ -703,7 +716,7 @@
   const natlanKinds={
     f:'flameSpirit',w:'tideSpirit',g:'stoneSpirit',e:'stormSpirit',i:'frostSpirit',
     b:'brawlWarrior',s:'galeScout',d:'featherBlade',m:'spiritGuide',h:'crystalStriker',a:'waveArcher',
-    t:'tatankasaur',q:'qucusaur',k:'koholasaur',y:'yumkasaur',o:'iktomisaur',p:'tepetlisaur'
+    v:'abyssPlant',t:'tatankasaur',q:'qucusaur',k:'koholasaur',y:'yumkasaur',o:'iktomisaur',p:'tepetlisaur'
   }
   // Repeat the full formation, preserving the opening pace and doubling rush speed.
   const natlanPacing={
@@ -713,14 +726,15 @@
     rushRecover:latePacing.rushRecover/2
   }
   function natlanWave(line,i){
-    const doubled=line+' '+line
+    const [formation,extra]=line.split('|')
+    const doubled=formation+' '+formation+(extra?' '+extra:'')
     return i<2?wave(i?6:11,doubled,natlanKinds):rush(i===2?4:3.5,doubled,natlanKinds)
   }
   // Each rush group covers all five lanes once. Keep its order in the scouting panel.
   const natlan=[
     ['悬木初巡',650,'斥候从中路突进。先布远程输出，匿叶龙出现时在前排身后再留一名拦截者。',[
       's3 d2 s4 y1 d5',
-      'd1 y4 s2 b3 d5 s1 y2',
+      'd1 y4 s2 b3 d5 s1 y2|v3',
       's2d4y1b3s5 y3s1d5s4b2 b5s3y2d1d4']],
     ['钻岩隘口',675,'嵴锋龙破甲后加速。让卡齐娜拦住它，留一手冰雷超导打断突角龙的冲顶。',[
       'p2 s4 d3 y5 b1',

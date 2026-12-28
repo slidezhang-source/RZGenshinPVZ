@@ -530,12 +530,14 @@ function showIntel(){
       const air=wave.some(e=>enemies[e[2]].air)
       caption.hidden=!air
       caption.textContent=air?'飞行（对空角色及守护可攻击）':''
+      const extra=stage.region==='natlan'&&enemies[wave.at(-2)?.[2]]?.partner?2:0
       if(stage.region==='natlan'){
         caption.hidden=false
-        caption.textContent=(air?'紫色为飞行单位，需对空攻击。':'')+'每格代表两只同种敌人，标注两次最早入场时间（秒）。点击查看对策。'
+        caption.textContent=(air?'紫色为飞行单位，需对空攻击。':'')+(extra?'常规编队出场两轮，末尾追加一对深渊魔物。数字为最早入场秒数。':'每格代表两只同种敌人，标注两次最早入场时间（秒）。点击查看对策。')
       }
       // Each Natlan formation repeats in the same lane order.
-      const formation=stage.region==='natlan'?wave.slice(0,wave.length/2):wave
+      const half=(wave.length-extra)/2
+      const formation=stage.region==='natlan'?wave.slice(0,half).concat(wave.slice(2*half)):wave
       routes.replaceChildren()
       for(let row=0;row<stage.rows;row++){
         const lane=document.createElement('div')
@@ -549,10 +551,10 @@ function showIntel(){
           const title=e.immuneElement?e.name.split('·')[0]+' · '+elements[e.immuneElement].name+'免':e.name.split('·').at(-1).replace('特化型机关','特化型')
           if(!e.natlan)chip.innerHTML='<canvas width="96" height="96"></canvas>'+title
           else{
-            const repeat=wave[index+formation.length][0]
-            const times=[offset,repeat].map(t=>Number(t.toFixed(2))).join(' / ')
+            const arrivals=index<half?[offset,wave[index+half][0]]:[offset]
+            const times=arrivals.map(t=>Number(t.toFixed(2))).join(' / ')
             chip.innerHTML='<canvas width="96" height="96"></canvas><b>'+title+'</b><time>'+times+'</time>'
-            chip.title=e.name+' ×2 · '+times+' 秒'
+            chip.title=e.name+' ×'+arrivals.length+' · '+times+' 秒'
           }
           const paint=()=>{
             const c=chip.firstChild.getContext('2d')
@@ -917,6 +919,7 @@ function endgameHint(){
   const shielded=game.mobs.find(m=>m.ward&&m.biting)
   if(!shielded)return ''
   const shield=enemies[shielded.kind].ward.element
+  if(shield==='abyss')return (shielded.row+1)+'路 深渊盾剩余 '+shielded.ward+' 点，纳塔角色每击削 3 点'
   const counters=['fire','water','ice','electro','wind'].filter(k=>Rules.reactions[k]?.[shield]).map(k=>elements[k].name)
   return (shielded.row+1)+'路 破'+elements[shield].name+'盾（'+counters.join('/')+'）'
 }

@@ -121,3 +121,5 @@ node check.cjs
 怪物在 `natlanEnemies` 登记，`natlanArt` 提供战斗、情报和图鉴共用的双帧裁切。技能选格和结算由 `natlanbattle.js` 处理。更改后运行 `node --test tests/natlan-enemies.test.cjs`，检查锁格、打断、免疫和对空。
 
 纳塔战斗事件由 `natlanfx.js` 绘制，玛薇卡的 `solar` 使用终结技时钟并保持棋盘俯视。更新角色后运行 `node --test tests/natlan.test.cjs`、`node build.cjs` 和 `node tests/natlan-browser.cjs`，核对姿态清单、图鉴、旧档、横屏与完整波次。
+
+纳塔常规波次用 `|` 分隔双轮编队与只出现一次的追加编队。配对单位只写前者的代号，`partner` 指向后者，`stagger` 展开后由 `spawnNext` 同步生成。深渊盾按直击次数扣除，保留角色的 `natlan` 来源和反应的 `indirect` 标记。

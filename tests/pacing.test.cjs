@@ -24,7 +24,11 @@ test('蒙德保持原间隔，璃月及以后前期放缓、后期高频分批�
       const lanes=[]
       let last=-Infinity,heavy=-Infinity,previousGroup
       assert.equal(wave[0][0],0)
-      for(const [t,row,kind,group] of wave){
+      for(const [index,[t,row,kind,group]] of wave.entries()){
+        if(kind==='abyssLeaf'){
+          assert.deepEqual(wave[index-1],[t,row,'abyssPlant'])
+          continue
+        }
         const setup=i===0||['1-1','1-2'].includes(l.code)
         const grouped=group!=null
         const inside=grouped&&group===previousGroup
@@ -66,7 +70,7 @@ test('蒙德后期保持原编制，璃月及以后后期大波 5～7 只/批并
       assert.equal(l.firstWaveDelay,28,l.code)
       const repeats=l.region==='natlan'?2:1
       assert.equal(l.waves[0].length,5*repeats,l.code)
-      assert.equal(l.waves[1].length,7*repeats,l.code)
+      assert.equal(l.waves[1].length,7*repeats+(l.code==='6-1'?2:0),l.code)
       const rushStart=l.waves.length<=3?2:2
       for(const [i,w] of l.waves.entries()){
         const grouped=i>=rushStart
@@ -189,7 +193,10 @@ test('固定种子抽样 10000 次普通波交接，快速清场、自然超时�
 test('纳塔每波重复完整编队，前两波保持节奏，第三波起批内和恢复间隔减半',()=>{
   const stages=levels.filter(l=>l.region==='natlan')
   for(const l of stages){
-    for(const [i,w] of l.waves.entries()){
+    for(const [i,wave] of l.waves.entries()){
+      const extra=l.code==='6-1'&&i===1
+      if(extra)assert.deepEqual(wave.slice(-2),[[84,2,'abyssPlant'],[84,2,'abyssLeaf']])
+      const w=extra?wave.slice(0,-2):wave
       const half=w.length/2
       const laneKind=entry=>entry.slice(1,3)
       assert.deepEqual(w.slice(0,half).map(laneKind),w.slice(half).map(laneKind),l.code)

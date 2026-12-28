@@ -64,6 +64,7 @@ const islandSheets={}
 for(const [key,path] of Object.entries({
   dori:'assets/runtime/sumeru/dori.webp',
   sumeruUnits:'assets/runtime/sumeru/heroes.webp',sumeruMobs:'assets/runtime/sumeru/enemies.webp',
+  abyssMobs:'assets/runtime/natlan/abyss.png',
   natlanMobs:'assets/runtime/natlan/enemies.webp',
   natlanUnits:'assets/runtime/natlan/heroes.png',
   skirk:'assets/runtime/natlan/skirk.png',
@@ -731,7 +732,13 @@ function drawEnemy(m,g){
   if(m.rootUntil>g.time)seal(0,35,43,'#90dfff',phase,.25)
   if(m.armorBonus)conductArmor(phase)
   if(m.shocks?.length)electricArc(phase)
-  if(m.ward){
+  if(m.ward&&e.ward.element==='abyss'){
+    const color=elements.abyss.color
+    arc(0,-8,44,48,0,Math.PI*2,'#7050c88a',3)
+    arc(0,-8,44,48,-Math.PI/2,Math.PI*2*m.ward/e.ward.amount,color,3)
+    box(-29,-64,58,23,11,'#241443ee',color,1.5)
+    label('盾 '+m.ward,0,-47,16,'#f1eaff')
+  }else if(m.ward){
     const above=unit=>unit.row===m.row-1&&Math.abs(unit.x-m.x)<.55
     wardShell(m,e.ward,phase,g.mobs.some(above)||g.units.some(above))
   }

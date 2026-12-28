@@ -339,7 +339,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 /* Illustrated character catalogue. */
 #modal.catalog{width:1160px}
 .catalog #content{max-height:618px}
-.catalog .tabs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px 2px;margin-bottom:12px}
+.catalog .tabs{display:grid;grid-template-columns:repeat(11,1fr);gap:4px 2px;margin-bottom:12px}
 .catalog .tabs button{min-width:0;padding:4px 2px 9px;font-size:16px;letter-spacing:0}
 .pages{display:grid;grid-template-columns:438px 1fr;gap:28px}
 .entries{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:145px;gap:10px;padding:3px}

@@ -15,7 +15,7 @@
 | 章节 / 可玩关卡 | 6 / 54 | 六章各 9 关，按关卡逐步开放角色 |
 | 现行解锁角色 | 55 | 50 名部署、5 名守护；按 `levels[].unlocks` 去重 |
 | 留档角色 | 1 | 坎蒂丝（`candace`，原 4-8 设计留档，现行不可部署）；多莉（`dori`）归 4-8 |
-| 怪物定义 | 72 | 关卡编队 71 种、召唤 1 种；按稳定 ID 唯一 |
+| 怪物定义 | 74 | 关卡编队 73 种、召唤 1 种；按稳定 ID 唯一 |
 | 动作清单 | 56 ID / 296 帧 | 含坎蒂丝留档；现行 55 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
@@ -154,6 +154,8 @@
 | [攻坚特化型机关](#monster-assaultMek) | — | `assaultMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-5 |
 | [压制特化型机关](#monster-suppressionMek) | — | `suppressionMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-6 |
 | [歼灭特化型机关](#monster-annihilationMek) | — | `annihilationMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-9 |
+| [深邃摹结株](#monster-abyssPlant) | — | `abyssPlant` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-1 |
+| [深邃拟覆叶](#monster-abyssLeaf) | — | `abyssLeaf` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-1 |
 | [焚燃·大灵显化身](#monster-flameSpirit) | — | `flameSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-5 |
 | [溯流·大灵显化身](#monster-tideSpirit) | — | `tideSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-6 |
 | [窟岩·大灵显化身](#monster-stoneSpirit) | — | `stoneSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-7 |
@@ -363,7 +365,7 @@
 
 ## 6. 纳塔 · `natlan`
 
-> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [关卡与波次](../README.md#natlan-campaign)
+> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [深渊魔物](../assets/runtime/natlan/abyss.png) · [关卡与波次](../README.md#natlan-campaign)
 关卡：**6-1 悬木初巡** · **6-2 钻岩隘口** · **6-3 流泉伏击** · **6-4 烟谜回声** · **6-5 花羽焚风** · **6-6 溯流雷阵** · **6-7 回声重锤** · **6-8 寒锋夜袭** · **6-9 圣火长明**。
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
@@ -381,6 +383,8 @@
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
+| [深邃摹结株](#monster-abyssPlant) | `abyssPlant` | 深渊魔物 | 关卡编队 | 6-1 |
+| [深邃拟覆叶](#monster-abyssLeaf) | `abyssLeaf` | 深渊魔物 | 关卡编队 | 6-1 |
 | [焚燃·大灵显化身](#monster-flameSpirit) | `flameSpirit` | 大灵显化身 | 关卡编队 | 6-5 |
 | [溯流·大灵显化身](#monster-tideSpirit) | `tideSpirit` | 大灵显化身 | 关卡编队 | 6-6 |
 | [窟岩·大灵显化身](#monster-stoneSpirit) | `stoneSpirit` | 大灵显化身 | 关卡编队 | 6-7 |
@@ -412,7 +416,7 @@
 | --- | --- | --- | ---: | --- |
 | <a id="hero-candace"></a>坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/source/poses/坎蒂丝/) |
 
-## 怪物逐项索引（72 个定义）
+## 怪物逐项索引（74 个定义）
 
 | ID | 名称 | 类型 | 首遇 | 出场/状态 |
 | --- | --- | --- | --- | --- |
@@ -471,6 +475,8 @@
 | `taintedSpout` | <a id="monster-taintedSpout"></a>浊水喷吐幻灵 | 浊水幻灵 | 5-7 | 关卡编队 |
 | `taintedCrusher` | <a id="monster-taintedCrusher"></a>浊水粉碎幻灵 | 浊水幻灵 | 5-8 | 关卡编队 |
 | `annihilationMek` | <a id="monster-annihilationMek"></a>歼灭特化型机关 | 特化机关 | 5-9 | 关卡编队 |
+| `abyssLeaf` | <a id="monster-abyssLeaf"></a>深邃拟覆叶 | 深渊魔物 | 6-1 | 关卡编队 |
+| `abyssPlant` | <a id="monster-abyssPlant"></a>深邃摹结株 | 深渊魔物 | 6-1 | 关卡编队 |
 | `brawlWarrior` | <a id="monster-brawlWarrior"></a>横蛮勇士·摔跤客 | 部族勇士 | 6-1 | 关卡编队 |
 | `featherBlade` | <a id="monster-featherBlade"></a>结羽勇士·削羽人 | 部族勇士 | 6-1 | 关卡编队 |
 | `galeScout` | <a id="monster-galeScout"></a>疾迅勇士·荡风斥候 | 部族勇士 | 6-1 | 关卡编队 |

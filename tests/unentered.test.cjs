@@ -176,3 +176,18 @@ test('一次性角色可命中未入场敌人，常规远程角色仍受入场�
     assert.equal(b.hp,500)
   }
 })
+
+test('深渊魔物未入场未开盾时拦截普通攻击，但可被终结技直接命中击杀',()=>{
+  const g=setup(['raiden'])
+  assert.equal(g.place('raiden',2,8),undefined)
+  const abyss=spawn(g,2,9.5,'abyssLeaf',1200)
+  assert.equal(abyss.ward,0)
+  // Normal attack (including direct ranged/melee hit without allowUnentered) does not damage unentered abyss mob.
+  g.hit(abyss,{damage:100,element:'electro',amount:1})
+  assert.equal(abyss.hp,1200)
+  step(g,3.2)
+  assert.equal(abyss.hp,1200)
+  // Finisher (allowUnentered: true) hits and kills the unshielded unentered abyss mob directly.
+  assert.equal(g.place('remove',2,8),undefined)
+  assert.ok(abyss.dead)
+})
