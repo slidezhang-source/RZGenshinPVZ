@@ -897,9 +897,9 @@ const ZhongliMeteor=(()=>{
     const my=vy+(cy-20-vy)*dive
     const mScale=ease(t/.38)
     const size=154*rowScale*mScale*(1+.06*dive)
-    // Pure 2D hover sway then subtle lean toward the diagonal dive vector.
-    const tiltDir=ox>0?-1:1
-    const angle=(t<.45?Math.sin(t*7)*.05:tiltDir*.18*dive)
+    // Gentle, continuous 2D rotation (~40° total) matching the fall direction.
+    const rotDir=ox>0?-1:1
+    const angle=rotDir*(-.14+t*.34+dive*.36)
     const heat=clamp(dive*1.05+(t<.45?.18*(1-t/.45):0))
 
     drawVortex(vx,vy,vortexScale,t*2.2,vortexFade,t<.36?(1-t/.36)*.55:dive*.32)
@@ -956,7 +956,8 @@ const ZhongliMeteor=(()=>{
     if(t<.24){
       const st=t/.24
       const rowScale=y<310?.84:1
-      const impactAngle=(X(data.x)>1180?1:-1)*(.18-.08*st)
+      const rotDir=X(data.x)>1180?1:-1
+      const impactAngle=rotDir*(.56+.10*ease(st))
       drawMeteorSprite(0,-18+24*ease(st),162*rowScale*(1+.22*ease(st)),impactAngle,1,clamp(1-st*st),2.2+st*1.5)
     }
 
