@@ -25,46 +25,64 @@ const SumeruFX=(()=>{
     ctx.rect(left-x,topY-y,cw*stage.cols,ch*stage.rows)
     ctx.clip()
   }
-  // The eight suspended mirrors form a shallow chamber with a faceted roof.
+  const mirrorCount=10
+  function mirrorPoint(i,rx,ry){
+    const a=tau*i/mirrorCount-Math.PI/2
+    return [rx*Math.cos(a),ry*Math.sin(a)]
+  }
+  // Suspended mirrors arranged along a 3x3-inscribed ellipse (rx = 1.5*cw, ry = 1.5*ch).
   function domain(t){
-    const w=cw*1.47,h=ch*1.46
-    const points=[[-w*.77,-h],[w*.77,-h],[w,-h*.6],[w,h*.68],[w*.68,h],[-w*.68,h],[-w,h*.68],[-w,-h*.6]]
+    const rx=cw*1.5,ry=ch*1.5
+    const innerX=rx*.88,innerY=ry*.83
     const flash=1-ease(t/.25)
-    polygon(points.flat(),'#03293353','#33dfab87',6)
-    polygon(points.flat(),'#08615a12','#bcffd6',1.6)
-    const wall=ctx.createLinearGradient(0,-h,0,h)
+    oval(0,0,rx,ry,'#03293353')
+    arc(0,0,rx,ry,0,tau,'#33dfab87',6)
+    oval(0,0,rx,ry,'#08615a12')
+    arc(0,0,rx,ry,0,tau,'#bcffd6',1.6)
+    const wall=ctx.createLinearGradient(0,-ry,0,ry)
     wall.addColorStop(0,'#53ffb44a')
     wall.addColorStop(.5,'#076e7414')
     wall.addColorStop(1,'#18f68a46')
-    for(const [i,[x,y]] of points.entries()){
-      const [a,b]=points[(i+1)%points.length]
-      polygon([x,y,a,b,a*.88,b*.83,x*.88,y*.83],wall,'#74f9bb62',1)
-      prism(x*.965,y*.94,6,12)
-      for(let j=1;j<=5;j++){
-        const p=j/6,px=(x+(a-x)*p)*.97,py=(y+(b-y)*p)*.96
-        diamond(px,py,j===3?4:2,'#baffce')
+    ctx.beginPath()
+    ctx.ellipse(0,0,rx,ry,0,0,tau)
+    ctx.moveTo(innerX,0)
+    ctx.ellipse(0,0,innerX,innerY,0,0,tau,true)
+    ctx.fillStyle=wall
+    ctx.fill('evenodd')
+    arc(0,0,innerX,innerY,0,tau,'#74f9bb62',1)
+    for(let i=0;i<mirrorCount;i++){
+      const a=tau*i/mirrorCount-Math.PI/2
+      const ox=rx*Math.cos(a),oy=ry*Math.sin(a)
+      ctx.beginPath()
+      ctx.moveTo(ox,oy)
+      ctx.lineTo(innerX*Math.cos(a),innerY*Math.sin(a))
+      stroke('#74f9bb62',1)
+      prism(ox*.965,oy*.94,6,12)
+      for(let j=1;j<=4;j++){
+        const ang=a+tau/mirrorCount*(j/5)
+        const px=rx*.97*Math.cos(ang),py=ry*.96*Math.sin(ang)
+        diamond(px,py,j===2?4:2,'#baffce')
         ray(px,py,Math.atan2(-py,-px),8+9*(1+Math.sin(i+j+t*8)),1.2,'#7cffca80')
       }
     }
     for(let i=0;i<38;i++){
       const p=(i*.61+t*1.4)%1
-      const x=w*.94*Math.cos(i*2.4),y=h*(.86-1.72*p)
+      const ux=.88*Math.cos(i*2.4)
+      const maxUy=Math.sqrt(Math.max(0,.92*.92-ux*ux))
+      const x=rx*ux,y=ry*maxUy*(1-2*p)
       diamond(x,y,(2+i%3)*Math.sin(p*Math.PI),'#adffcebb')
     }
-    const y=-h*.77+flash*h*.77
+    const y=-ry*.77+flash*ry*.77
     glow(0,y,65+flash*60,'#19b179')
     leafStar(0,y,48+flash*38,t*.58)
   }
   function reflection(step,t){
-    // Each strike bounces between a different pair of opposing facets.
-    const anchors=[[-.75,-.95],[0,-.95],[.75,-.95],[.98,-.56],[.98,.64],[.66,.98],[0,.98],[-.66,.98],[-.98,.64],[-.98,-.56]]
+    // Each strike bounces between opposing mirror stations on the ellipse.
     const paths=[[0,5,9,4],[3,7,2,8],[1,4,9,5],[7,3,8,2],[5,0,6,2],[8,3,7,1,5]]
     // Rotate the second volley two facets so the last six cuts cross new angles.
     const offset=step>paths.length?2:0
-    const path=paths[(step-1)%paths.length].map(i=>{
-      const [x,y]=anchors[(i+offset)%anchors.length]
-      return [x*cw*1.44,y*ch*1.41]
-    })
+    const rx=cw*1.5*.965,ry=ch*1.5*.94
+    const path=paths[(step-1)%paths.length].map(i=>mirrorPoint((i+offset)%mirrorCount,rx,ry))
     for(let i=1;i<path.length;i++){
       const p=ease((t-(i-1)*.12)/.4)
       if(!p)continue
@@ -83,14 +101,14 @@ const SumeruFX=(()=>{
     ctx.save()
     ctx.translate(X(u.x),Y(u.row))
     fieldClip(X(u.x),Y(u.row))
-    const r=34+ease(t)*64
-    const pts=[]
+    const p=ease(t)
+    const rx=cw*(.28+.62*p),ry=ch*(.28+.62*p)
+    oval(0,0,rx,ry,'#003d484f')
+    arc(0,0,rx,ry,0,tau,'#83ffbf',2)
     for(let i=0;i<8;i++){
       const a=tau*i/8+t*.78
-      pts.push(r*Math.cos(a),r*Math.sin(a))
+      prism(rx*Math.cos(a),ry*Math.sin(a),5,9)
     }
-    polygon(pts,'#003d484f','#83ffbf',2)
-    for(let i=0;i<16;i+=2)prism(pts[i],pts[i+1],5,9)
     leafStar(0,-44,26+21*t,t*1.8)
     ctx.restore()
   }

@@ -567,3 +567,55 @@ test('神灯每轮只抽一次，友军减少、敌人增多、敌人逼近均�
   for(let i=0;i<6;i++)mob(g,0)
   assert.deepEqual(payouts(),[1500,3500,5000])
 })
+
+test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实际 3×3 范围',()=>{
+  const fs=require('node:fs')
+  const path=require('node:path')
+  const vm=require('node:vm')
+  const cw=128,ch=92.8,tau=2*Math.PI
+  const rx=1.5*cw,ry=1.5*ch
+  const calls={ovals:[],arcs:[],lines:[],ellipses:[],polygons:[]}
+  let lastMove=null
+  const ctx={
+    save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
+    beginPath(){lastMove=null},closePath(){},fill(){},stroke(){},
+    moveTo(x,y){lastMove=[x,y]},
+    lineTo(x,y){if(lastMove)calls.lines.push([lastMove[0],lastMove[1],x,y]);lastMove=[x,y]},
+    ellipse(x,y,a,b){calls.ellipses.push([x,y,a,b])},
+    createLinearGradient(){return {addColorStop(){}}}
+  }
+  const sandbox={
+    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,
+    X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval:(x,y,a,b)=>calls.ovals.push([x,y,a,b]),
+    arc:(x,y,a,b)=>calls.arcs.push([x,y,a,b]),
+    polygon:pts=>calls.polygons.push(pts),
+    ray(){},glow(){},diamond(){},star(){},stroke(){}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
+  const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
+  SumeruFX.domain(0.4)
+  assert.ok(calls.ovals.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
+  assert.ok(calls.arcs.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
+  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
+  assert.equal(calls.polygons.filter(pts=>pts.length===16).length,0)
+  for(const pts of calls.polygons){
+    for(let i=0;i<pts.length;i+=2){
+      const d=(pts[i]/rx)**2+(pts[i+1]/ry)**2
+      assert.ok(d<=1.06,'polygon vertex outside ellipse: '+d)
+    }
+  }
+  for(let step=1;step<=12;step++){
+    calls.lines.length=0
+    SumeruFX.reflection(step,0.8)
+    assert.ok(calls.lines.length>0,'step '+step)
+    for(const [x1,y1,x2,y2] of calls.lines){
+      const d1=(x1/rx)**2+(y1/ry)**2
+      const d2=(x2/rx)**2+(y2/ry)**2
+      assert.ok(d1<=1+1e-6&&d2<=1+1e-6,`step ${step} endpoint outside ellipse: ${d1}, ${d2}`)
+      assert.ok(d1>=0.9**2,`step ${step} start too far inside ellipse: ${d1}`)
+    }
+  }
+})

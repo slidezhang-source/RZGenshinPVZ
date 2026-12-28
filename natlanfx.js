@@ -75,29 +75,34 @@ const NatlanFX=(()=>{
   // Hold the grid in view while a star trail cuts a window through the target cells.
   function starGround(f){
     const a=f.age,fade=clamp(a*4)*clamp((1-f.t)*4)
+    const rx=2*cw,ry=1.5*ch
     ctx.save()
     ctx.globalAlpha=fade
     ctx.fillStyle='#080b32a6'
     ctx.fillRect(0,0,1536,864)
-    for(let row=0;row<stage.rows;row++)for(let col=0;col<stage.cols;col++){
-      if(!NatlanBattle.inStarfall(f.data,{row,x:col+.5}))continue
-      box(X(col)+2,Y(row)-ch/2+2,cw-4,ch-4,6,'#302d92a6','#a1cbff99',1.6)
-    }
     ctx.beginPath()
     ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
     ctx.clip()
     ctx.translate(f.x+cw/2,f.y)
-    const sky=ctx.createRadialGradient(0,0,0,0,0,2*cw)
+    ctx.beginPath()
+    ctx.ellipse(0,0,rx,ry,0,0,tau)
+    ctx.fillStyle='#302d92a6'
+    ctx.fill()
+    ctx.strokeStyle='#a1cbff99'
+    ctx.lineWidth=2.2
+    ctx.stroke()
+    const sky=ctx.createRadialGradient(0,0,0,0,0,rx)
     sky.addColorStop(0,'#b14fec')
     sky.addColorStop(.32,'#24135b')
     sky.addColorStop(.73,'#0f145fbb')
     sky.addColorStop(1,'#1f267700')
     ctx.save()
-    ctx.scale(1,ch*1.5/(cw*2))
-    oval(0,0,cw*2,cw*2,sky)
+    ctx.scale(1,ry/rx)
+    oval(0,0,rx,rx,sky)
     ctx.restore()
     for(let i=0;i<110;i++){
-      const x=Math.sin(i*78.23)*cw*1.93,y=Math.sin(i*19.44)*ch*1.44
+      const ang=i*2.399963,rad=Math.sqrt((i+.5)/110)*.96
+      const x=Math.cos(ang)*rx*rad,y=Math.sin(ang)*ry*rad
       star(x,y,1.8+Math.sin(a*5+i)+(i%9===0?4:0),i%3?'#9cbfff':'#fff')
     }
     ctx.restore()
@@ -132,6 +137,7 @@ const NatlanFX=(()=>{
         if(i===1){glow(x,y,35,'#8583ff');star(x,y,24,'#ffffff')}
       }
     }
+    const rx=2*cw,ry=1.5*ch
     for(let i=0;i<h.hits;i++){
       const since=dt-i*h.hitGap
       if(since<0)continue
@@ -139,15 +145,15 @@ const NatlanFX=(()=>{
       const power=clamp(1-since/.24)
       ctx.save()
       ctx.rotate(angle)
-      const d=Math.min(2*cw/Math.abs(Math.cos(angle)),1.5*ch/Math.abs(Math.sin(angle)))
+      const d=1/Math.hypot(Math.cos(angle)/rx,Math.sin(angle)/ry)
       const split=clamp(end*3)
       for(const s of [-1,1]){
         ctx.save()
         ctx.scale(s,s)
         ctx.translate(0,split*25)
         polygon([0,-10,d*.3,-6,d*.48,-9,d,0,d*.48,3,d*.35,7,0,9],'#0c0739','#b7aeff',1.4)
-        ray(0,0,0,d*1.15,12*power,'#7467ff')
-        ray(0,0,0,d*1.17,5*power,'#e9ffff')
+        ray(0,0,0,d*1.04,12*power,'#7467ff')
+        ray(0,0,0,d*1.06,5*power,'#e9ffff')
         ray(d*.42,-3,-.45,d*.3,2,'#91deff')
         ctx.restore()
       }

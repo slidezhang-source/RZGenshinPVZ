@@ -364,3 +364,49 @@ test('深渊魔物自 6-3 起每关登场，6-4 与 6-9 大量出现',()=>{
   assert.ok(counts[3]>counts[2]&&counts[3]>counts[4]&&counts[3]>counts[5]&&counts[3]>counts[6]&&counts[3]>counts[7])
   assert.ok(counts[8]>counts[3])
 })
+
+test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内，不改实际 4×3 范围',()=>{
+  const fs=require('node:fs')
+  const path=require('node:path')
+  const vm=require('node:vm')
+  const cw=128,ch=92.8,tau=2*Math.PI
+  const rx=2*cw,ry=1.5*ch
+  const calls={ellipses:[],boxes:0,stars:[],polygons:[]}
+  const ctx={
+    save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
+    beginPath(){},closePath(){},fill(){},stroke(){},fillRect(){},
+    ellipse(x,y,a,b){calls.ellipses.push([x,y,a,b])},
+    createRadialGradient(){return {addColorStop(){}}}
+  }
+  const sandbox={
+    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,unitScale:1,
+    X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    box(){calls.boxes++},
+    oval(){},
+    star(x,y){calls.stars.push([x,y])},
+    polygon(pts){calls.polygons.push(pts)},
+    ray(){},glow(){},diamond(){},label(){},burst(){},gemShard(){},battlePose(){}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../natlanfx.js'),'utf8')
+  const NatlanFX=vm.runInNewContext(source+'\nNatlanFX',sandbox)
+  const h=heroes.skirk
+  NatlanFX.starGround({age:0.5,t:0.3,x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[]}})
+  assert.equal(calls.boxes,0)
+  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
+  assert.equal(calls.stars.length,110)
+  for(const [x,y] of calls.stars){
+    const d=(x/rx)**2+(y/ry)**2
+    assert.ok(d<=1+1e-6,'star outside ellipse: '+d)
+  }
+  const angles=[-.44,.46,-.94,.12,.99]
+  NatlanFX.starfall({age:h.impactDelay+(h.hits-1)*h.hitGap+0.01,t:0.6,x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[]}})
+  const slashTips=calls.polygons.filter(pts=>pts.length===14).map(pts=>pts[6])
+  assert.equal(slashTips.length,angles.length*2)
+  for(let i=0;i<angles.length;i++){
+    const expected=1/Math.hypot(Math.cos(angles[i])/rx,Math.sin(angles[i])/ry)
+    assert.ok(Math.abs(slashTips[i*2]-expected)<1e-6,`slash ${i} tip mismatch: ${slashTips[i*2]} vs ${expected}`)
+    assert.ok(Math.abs(slashTips[i*2+1]-expected)<1e-6,`slash ${i} mirror tip mismatch: ${slashTips[i*2+1]} vs ${expected}`)
+  }
+})
