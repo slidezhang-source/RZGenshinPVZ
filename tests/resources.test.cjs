@@ -90,15 +90,23 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  assert.equal(keys.size,trackedSet.size)
  const expected=new Set(migrated.map(r=>r.final_path).filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p)))
  expected.add('assets/runtime/natlan/enemies.webp')
+ for(const p of [
+   'assets/source/poses/丝柯克/丝柯克_待机.png',
+   'assets/source/poses/丝柯克/丝柯克_霜斩.png',
+   'assets/source/poses/丝柯克/丝柯克_汲取.png',
+   'assets/source/poses/丝柯克/丝柯克_寂灭.png',
+   'assets/runtime/natlan/skirk.png',
+   'assets/combat/skirk.webp',
+ ])expected.add(p)
  const actual=tracked().filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p))
  assert.deepEqual([...new Set(actual)].sort(),[...expected].sort(),'新增未登记图片或登记项缺文件')
  const seen=new Map()
  for(const f of actual){const h=sha(fs.readFileSync(P(f)));assert.ok(!seen.has(h),`意外重复图片：${seen.get(h)} / ${f}`);seen.set(h,f)}
- assert.equal(actual.length,480)
+ assert.equal(actual.length,486)
 })
 
-test('动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{
- assert.equal(manifest.roster.length,55);assert.equal(frameCount,292)
+test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{
+ assert.equal(manifest.roster.length,56);assert.equal(frameCount,296)
  assert.equal(manifest.width,768);assert.equal(manifest.height,512);assert.deepEqual(manifest.pivot,[384,467])
  assert.deepEqual(manifest.roster.map(r=>r.id),baseline.roster.map(r=>r.id))
  const byId=new Map(manifest.roster.map(r=>[r.id,r])),used=new Set()
@@ -131,21 +139,21 @@ test('图集与清单一一对应，所有图集文件存在且帧映射一致',
   files.add(fn);want.add(fn)
  }
  assert.deepEqual(fs.readdirSync(P('assets/combat')).sort(),[...want].sort(),'combat 目录含未登记/多余图集')
- assert.equal(files.size,55)
+ assert.equal(files.size,56)
 })
 
 test('汇总和预览内嵌数据与 rules.js / 动作清单同步，72 定义无遗漏或重复',()=>{
  const preview=read('docs/catalog/角色动作预览.html'),m=preview.match(/const roster=\/\* roster:start \*\/[\s\S]*?\/\* roster:end \*\//)
  assert.ok(m,'预览缺少 roster 标记');const embedded=JSON.parse(m[0].replace(/^const roster=\/\* roster:start \*\/|\/\* roster:end \*\/$/g,''))
  assert.deepEqual(embedded,pages.previewRoster(),'预览 roster 过期：重新运行 sync-catalog-pages.cjs')
- assert.equal(embedded.length,55);assert.equal(embedded.reduce((n,r)=>n+r.frames.length,0),292)
+ assert.equal(embedded.length,56);assert.equal(embedded.reduce((n,r)=>n+r.frames.length,0),296)
  assert.deepEqual(embedded.filter(r=>r.status==='archived').map(r=>r.id),['candace'])
  const summary=read('docs/catalog/风起地-角色汇总.html'),g=summary.match(/<script id="catalog-generated-data" type="application\/json">([\s\S]*?)<\/script>/)
  assert.ok(g,'汇总缺少生成数据');const generated=JSON.parse(g[1])
  const plain=x=>JSON.parse(JSON.stringify(x))
  assert.deepEqual(generated.natlanHeroes,plain(pages.natlanHeroes()),'纳塔生成数据过期')
  assert.deepEqual(generated.fontaineMonsters,plain(pages.fontaineMonsters()),'枫丹怪物生成数据过期')
- assert.equal(generated.natlanHeroes.length,9);assert.equal(generated.fontaineMonsters.length,15)
+ assert.equal(generated.natlanHeroes.length,10);assert.equal(generated.fontaineMonsters.length,15)
  assert.deepEqual(generated.guardNames,book.items.filter(h=>h.kind==='守护').map(h=>h.name))
  let baseStart=summary.indexOf('const monsters=[');let [baseEnd,base]=parseArrayAt(summary,summary.indexOf('[',baseStart))
  let moreStart=summary.indexOf('monsters.push(...[',baseEnd);let [moreEnd,more]=parseArrayAt(summary,summary.indexOf('[',moreStart))
@@ -156,11 +164,11 @@ test('汇总和预览内嵌数据与 rules.js / 动作清单同步，72 定义�
  const ids=[...base,...more,...generated.fontaineMonsters,...generated.natlanMonsters].map(m=>m.id)
  assert.equal(ids.length,72);assert.equal(new Set(ids).size,72)
  assert.deepEqual([...ids].sort(),monsters.map(m=>m.id).sort())
- assert.match(summary,/<section id="natlan"/);assert.equal((summary.match(/<tr id="hero-(?:kinich|kachina|mualani|xilonen|mavuika|ororon|citlali|iansan|chasca)"/g)||[]).length,9)
+ assert.match(summary,/<section id="natlan"/);assert.equal((summary.match(/<tr id="hero-(?:kinich|kachina|mualani|xilonen|mavuika|ororon|citlali|iansan|chasca|skirk)"/g)||[]).length,10)
  assert.ok(!summary.includes('五章可用 45 名')&&!summary.includes('四章共 40 种')&&!summary.includes('怪物汇总<small>40</small>'),'汇总仍有过期统计')
  const catalog=read('docs/README.md')
- assert.match(catalog,/\| 现行解锁角色 \| 54 \|/);assert.match(catalog,/\| 怪物定义 \| 72 \|/)
- assert.match(catalog,/动作清单 \| 55 ID \/ 292 帧/)
+ assert.match(catalog,/\| 现行解锁角色 \| 55 \|/);assert.match(catalog,/\| 怪物定义 \| 72 \|/)
+ assert.match(catalog,/动作清单 \| 56 ID \/ 296 帧/)
 })
 
 test('本地 Markdown/HTML 链接与锚点全部可解析',()=>{

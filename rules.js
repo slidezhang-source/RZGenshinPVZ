@@ -124,7 +124,10 @@
     iansan:{name:'伊安珊',price:100,hp:750,cooldown:30,color:'#c083ff',element:'electro',weapon:'polearm',first:0,once:true,buff:.5,buffDuration:12,
       title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
     chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
-      title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'}
+      title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'},
+    skirk:{name:'丝柯克',price:300,hp:750,cooldown:50,color:'#9da9ff',element:'ice',weapon:'melee',first:2,period:2,range:2,damage:40,amount:.5,limit:1,tags:['终结技'],
+      riftCap:3,absorbPeriod:12,riftBonus:.25,buffDuration:12,exitDamage:150,hits:5,impactDelay:.86,hitGap:.18,
+      title:'群星寂灭',description:'限 1 名。每 2 秒横斩本路前方 2 格地面敌人，40 冰伤，附冰 0.5。触发冻结、超导或自身施加的冰被扩散时，生成虚境裂隙，最多 3 枚。每 12 秒吸收全部裂隙，每枚增加 25% 冰伤，持续 12 秒。战斗中移除或牺牲时立即吸收裂隙，对本路及上下相邻路、身后 1 格至身前 2 格连斩 5 次，每段 150 冰伤，可对空。',tip:'每 12 秒吸收裂隙，每枚冰伤 +25%。移除时再次吸收，对身后 1 格至身前 2 格、共三路连斩 5 次，每段 150 冰伤。'}
   }
   for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,range:Infinity,...h}
   const firstAttackDelay=1.2
@@ -790,8 +793,8 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:[unlocks[index]],
-    reward:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
+    unlocks:index===stages.length-1?unlocks.slice(index):[unlocks[index]],
+    reward:index<stages.length-1?unlocks[index+1]:chapters[chapter+1]?.unlocks[0],decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.

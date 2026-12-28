@@ -64,6 +64,7 @@ for(const [key,path] of Object.entries({
   sumeruUnits:'assets/runtime/sumeru/heroes.webp',sumeruMobs:'assets/runtime/sumeru/enemies.webp',
   natlanMobs:'assets/runtime/natlan/enemies.webp',
   natlanUnits:'assets/runtime/natlan/heroes.png',
+  skirk:'assets/runtime/natlan/skirk.png',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
   fontaineUnits:'assets/runtime/fontaine/heroes.png',salon:'assets/runtime/fontaine/salon-members.png',
   'thoma':'assets/runtime/units/thoma.png',
@@ -95,6 +96,7 @@ const islandArt={
   citlali:{"sheet":"natlanUnits","frames":[[51,605,198,290]],"pivot":[0.5,0.5]},
   iansan:{"sheet":"natlanUnits","frames":[[343,605,214,290]],"pivot":[0.5,0.5]},
   chasca:{"sheet":"natlanUnits","frames":[[651,605,198,290]],"pivot":[0.5,0.5]},
+  skirk:{sheet:'skirk',frames:[[0,0,219,300]],pivot:[.5,.5]},
   tighnari:{sheet:'sumeruUnits',frames:[[0,0,188,294]],pivot:[.5,.5]},
   nilou:{sheet:'sumeruUnits',frames:[[340,0,179,294]],pivot:[.5,.5]},
   dori:{sheet:'dori',frames:[[0,0,200,294]],pivot:[.5,.5]},
@@ -342,6 +344,8 @@ function board(g,selected,hover){
     if(!caster&&hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
     if(g.state==='running'&&removing?.kind==='zhongli'&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
+    if(g.state==='running'&&removing?.kind==='skirk'&&NatlanBattle.inStarfall(removing,{row:r,x:c+.5}))
+      box(x+2,y+2,cw-4,ch-4,8,'#705dff66','#a6faff',2)
     if(g.state==='running'&&removing?.kind==='mavuika'&&FontaineBattle.inDiamond13(removing,{row:r,x:c+.5}))
       box(x+2,y+2,cw-4,ch-4,8,'#ff651751','#ffcd76',2)
     if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
@@ -851,10 +855,12 @@ function draw(g,selected,hover,dt,idle){
   FontaineFX.tideBehind(g)
   islandField(g)
   const cut=Musou.active()
+  if(cut?.type==='starfall')NatlanFX.starGround(cut)
   if(cut?.type==='solar')NatlanFX.solarGround(cut)
   if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
   for(const u of g.units)if(u.kind==='alhaitham'&&g.state==='running')SumeruFX.casting(u,g.time)
   actors(g)
+  NatlanFX.field(g)
   for(const u of g.units)if(u.jelly)drawJelly(u.jelly,g.time)
   for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
   for(const a of g.arrows)projectile(a,g.time)

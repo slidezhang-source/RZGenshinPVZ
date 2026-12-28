@@ -80,6 +80,7 @@
   function buffScale(g,u,element){
     if(!u)return 1
     let bonus=(u.upgrades||0)*heroes.mavuika.upgrade
+    if(element==='ice'&&u.iceUntil>g.time+eps)bonus+=u.iceBonus
     if(u.mixUntil>g.time+eps)bonus+=heroes.xilonen.buff
     if(u.spiritUntil>g.time+eps)bonus+=heroes.iansan.buff
     // Chevreuse: 3x3 allies get +30% fire/electro direct dmg when overload happened in last 5s (non-stacking)
