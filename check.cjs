@@ -154,9 +154,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   async function checkTeamGrid(){
     assert.equal(await page.locator('#regionFilter').count(),0)
     const report=await page.evaluate(()=>{
-      const unitReg=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
-      const expectedRegions=Rules.chapters.filter(c=>
-        game.pool.some(id=>(unitReg[id]||'mond')===c.region)||stage.guardians.some(id=>(unitReg[id]||'mond')===c.region)
+      const expectedRegions=Rules.factions.filter(c=>
+        game.pool.some(id=>Rules.unitRegion(id)===c.region)||stage.guardians.some(id=>Rules.unitRegion(id)===c.region)
       ).map(c=>c.region)
       const groups=[...document.querySelectorAll('#pool .regionGroup')]
       const actualRegions=groups.map(g=>g.dataset.region)

@@ -577,7 +577,7 @@
     inRange(m,u,h){
       if(h.type==='mark')return !m.dead&&this.entered(m)&&iz.canHit(m,h)
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      const needEntered=!h.once&&(h.sumeru||h.fontaine||h.natlan||isRanged(h)||h.tags?.includes('终结技')||enemies[m.kind].air)
+      const needEntered=!h.once&&(h.sumeru||h.fontaine||h.natlanKit||isRanged(h)||h.tags?.includes('终结技')||enemies[m.kind].air)
       return !m.dead&&iz.canHit(m,h)&&(!needEntered||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=(u.surfX??u.x)&&m.x<=u.x+h.range
     }
@@ -875,7 +875,7 @@
         if(u.hp<=0)continue
         const targets=this.mobs.filter(m=>this.inRange(m,u,h))
         const attack=u.windBuff&&u.kind==='jean'?{...h,damage:h.damage*(1+u.windBuff),skillDamage:h.skillDamage*(1+u.windBuff)}:h
-        actions[h.type](this,u,h.natlan?h:ft.buffHero(this,u,attack),targets)
+        actions[h.type](this,u,h.natlanKit?h:ft.buffHero(this,u,attack),targets)
       }
       this.updateProjectiles(dt)
       sm.tickFields(this)
@@ -909,7 +909,7 @@
           if(!this.lives){this.state='lost';return}
         }
       }
-      if(this.units.some(u=>u.hp<=0&&heroes[u.kind].natlan))sm.buffs(this)
+      if(this.units.some(u=>u.hp<=0&&heroes[u.kind].natlanKit))sm.buffs(this)
       this.units=this.units.filter(u=>u.hp>0)
       this.mobs=this.mobs.filter(m=>!m.dead)
       if(this.wave&&this.spawned===wave.length){

@@ -85,7 +85,8 @@ function codexEntry(key){
 }
 
 function showCodex(container,rules){
-  const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
+  const unlocked=Rules.chapters.flatMap(c=>c.unlocks)
+  const groups=Rules.factions.map(({name,region})=>[name,unlocked.filter(id=>Rules.unitRegion(id)===region)]).filter(([,list])=>list.length)
   const ids=Object.keys(enemies)
   groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru&&!enemies[id].fontaine&&!enemies[id].natlan)],
     ['稻妻地面',ids.filter(id=>enemies[id].island&&!enemies[id].air)],

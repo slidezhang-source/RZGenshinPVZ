@@ -79,7 +79,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
   // 纳塔 6-1 选人已由 selectStage 确认九个出战位；再启动实际 tick 检查无异常。
   const nt=await selectStage('6-1')
-  assert.equal(nt.team.length,9);assert.deepEqual(nt.team.slice().sort(),['chasca','citlali','iansan','kachina','kinich','mavuika','mualani','ororon','xilonen'].sort())
+  assert.equal(nt.team.length,9)
+  assert.deepEqual(nt.team,await page.evaluate(()=>stage.recommended))
+  assert.equal(await page.evaluate(()=>game.pool.includes('kachina')),false)
   const ntState=await page.evaluate(()=>{const err=game.place('kinich',2,1);if(err)throw Error(err);game.start();for(let n=0;n<5*60;n++){game.tick(1/60);advanceEffects(1/60)};update();return {state:game.state,units:game.units.length,time:Math.round(game.time)}})
   assert.ok(ntState.units>0);console.log('Natlan 6-1:',ntState)
 

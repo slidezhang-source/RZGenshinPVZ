@@ -2,7 +2,7 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {Game,resolve}=require('../engine')
 const {levels,enemies,heroes}=require('../rules')
-const level=levels.find(l=>l.code==='6-1')
+const level=levels.find(l=>l.code==='6-3')
 const ids=Object.keys(enemies).filter(k=>enemies[k].natlan)
 function setup(){
   const events=[]
@@ -33,6 +33,11 @@ test('纳塔首登、重装间隔与收官波五路元素顺序',()=>{
   assert.deepEqual(new Set(stages.flatMap(l=>l.waves.flat().map(s=>s[2]))),new Set(ids))
   for(const k of ids)assert.equal(level.pacing.heavy.includes(k),enemies[k].hp+enemies[k].armor>=400)
   assert.ok(levels.filter(l=>l.chapter<5).every(l=>l.waves.flat().every(s=>!ids.includes(s[2]))))
+  for(const k of ['abyssPlant','abyssLeaf']){
+    assert.equal(stages.find(l=>l.waves.flat().some(s=>s[2]===k)).code,'6-3')
+    assert.ok(stages.slice(0,2).every(l=>l.waves.flat().every(s=>s[2]!==k)))
+    assert.ok(stages.slice(2).every(l=>l.waves.flat().some(s=>s[2]===k)))
+  }
   const spirits=stages.at(-1).waves.at(-1).slice(5,10)
   assert.deepEqual(spirits.map(s=>s[1]),[0,1,2,3,4])
   assert.deepEqual(spirits.map(s=>enemies[s[2]].immuneElement),['fire','water','geo','electro','ice'])

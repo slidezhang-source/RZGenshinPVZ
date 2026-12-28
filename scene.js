@@ -321,7 +321,7 @@ function board(g,selected,hover){
     const hero=heroes[selected]
     const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlan?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
+    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange

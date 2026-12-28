@@ -26,7 +26,8 @@ test('蒙德保持原间隔，璃月及以后前期放缓、后期高频分批�
       assert.equal(wave[0][0],0)
       for(const [index,[t,row,kind,group]] of wave.entries()){
         if(kind==='abyssLeaf'){
-          assert.deepEqual(wave[index-1],[t,row,'abyssPlant'])
+          assert.deepEqual(wave[index-1].slice(0,3),[t,row,'abyssPlant'])
+          assert.equal(wave[index-1][3],group)
           continue
         }
         const setup=i===0||['1-1','1-2'].includes(l.code)
@@ -70,7 +71,7 @@ test('蒙德后期保持原编制，璃月及以后后期大波 5～7 只/批并
       assert.equal(l.firstWaveDelay,28,l.code)
       const repeats=l.region==='natlan'?2:1
       assert.equal(l.waves[0].length,5*repeats,l.code)
-      assert.equal(l.waves[1].length,7*repeats+(l.code==='6-1'?2:0),l.code)
+      assert.equal(l.waves[1].filter(e=>e[2]!=='abyssLeaf').length,7*repeats+(l.code==='6-3'?1:0),l.code)
       const rushStart=l.waves.length<=3?2:2
       for(const [i,w] of l.waves.entries()){
         const grouped=i>=rushStart
@@ -79,7 +80,8 @@ test('蒙德后期保持原编制，璃月及以后后期大波 5～7 只/批并
         const groups=[]
         for(const entry of w)(groups[entry[3]]??=[]).push(entry)
         for(const entries of groups){
-          assert.ok(entries.length>=5&&entries.length<=7,l.code+' w'+(i+1))
+          const primary=entries.filter(e=>e[2]!=='abyssLeaf').length
+          assert.ok(primary>=5&&primary<=7,l.code+' w'+(i+1))
         }
         assert.ok(w.some(([t],j)=>j&&Math.abs(t-w[j-1][0]-l.pacing.rushGap)<1e-9),l.code)
       }
@@ -194,8 +196,12 @@ test('纳塔每波重复完整编队，前两波保持节奏，第三波起批�
   const stages=levels.filter(l=>l.region==='natlan')
   for(const l of stages){
     for(const [i,wave] of l.waves.entries()){
-      const extra=l.code==='6-1'&&i===1
-      if(extra)assert.deepEqual(wave.slice(-2),[[84,2,'abyssPlant'],[84,2,'abyssLeaf']])
+      const extra=l.code==='6-3'&&i===1
+      if(extra){
+        const pair=wave.slice(-2)
+        assert.deepEqual(pair.map(e=>e.slice(1)),[[2,'abyssPlant'],[2,'abyssLeaf']])
+        assert.equal(pair[0][0],pair[1][0])
+      }
       const w=extra?wave.slice(0,-2):wave
       const half=w.length/2
       const laneKind=entry=>entry.slice(1,3)
@@ -203,7 +209,10 @@ test('纳塔每波重复完整编队，前两波保持节奏，第三波起批�
       if(i===0)assert.deepEqual(w.map(s=>s[0]),Array.from({length:10},(_,j)=>j*11))
       if(i===1)for(let j=1;j<w.length;j++){
         const gap=w[j][0]-w[j-1][0]
-        assert.ok(gap===6||(j===half&&gap===l.pacing.cycle),l.code)
+        if(w[j][2]==='abyssLeaf'){assert.equal(gap,0,l.code);continue}
+        const prevPrimary=w[j-1][2]==='abyssLeaf'?w[j-2]:w[j-1]
+        const heavyBackToBack=l.pacing.heavy.includes(w[j][2])&&l.pacing.heavy.includes(prevPrimary[2])
+        assert.ok(gap===6||((j===half||heavyBackToBack)&&gap===l.pacing.cycle),l.code)
       }
     }
   }

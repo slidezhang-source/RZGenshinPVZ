@@ -27,9 +27,13 @@ function play(g,plan,level){
      for(const m of threats){
        const r=m.row
        if(m.x<6.5&&m.kind!=='tideSpirit'&&m.hp+m.armor>170)g.place('mualani',r,Math.floor(m.x)-1)
-       if(m.x<7&&m.x>5.5)g.place('kachina',r,6)
+       if(m.ward>0&&m.x<8){
+         for(const [id,c] of [['chasca',2],['ororon',3],['kinich',4],['ororon',5]]){
+           if(g.team.includes(id)&&!g.at(r,c)&&m.x>c+.5&&!g.place(id,r,c))break
+         }
+       }
        if(g.wave<2)continue
-       for(const [id,c] of [['yoimiya',2],['ganyu',3],['kinich',4],['ganyu',5],['yoimiya',6]]){
+       for(const [id,c] of [['yoimiya',2],['ganyu',3],['kinich',4],['chasca',5],['ororon',6],['ganyu',5],['yoimiya',6]]){
          if(!g.at(r,c)&&m.x>c+.5&&!g.place(id,r,c))break
        }
      }
@@ -161,8 +165,7 @@ function planFor(level){
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
   if(region==='natlan')return [
     ...(level.code==='6-9'?[0,1]:[0,1,7]).flatMap(c=>lanes.map(r=>[0,'gold',r,c])),
-    ...['yoimiya','ganyu','kinich'].flatMap((id,i)=>lanes.map(r=>[1,id,r,i+2])),
-    ...(level.code==='6-1'?[[115,'kinich',2,5]]:[])
+    ...['yoimiya','ganyu','kinich'].flatMap((id,i)=>lanes.map(r=>[1,id,r,i+2]))
   ]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
   if(region==='fontaine'){

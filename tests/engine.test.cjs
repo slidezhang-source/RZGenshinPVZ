@@ -104,7 +104,7 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
       const frames=[]
       const g=new Game((event,u,data)=>{
         if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射','霜斩'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
-      },()=>.5,kind==='candace'?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
+      },()=>.5,['candace','kachina'].includes(kind)?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
       const deployed=g.time
