@@ -34,7 +34,7 @@ async function checkNatlan(page){
   await page.click('#confirmTeam')
   assert.deepEqual(await page.evaluate(()=>game.team),ids)
   await page.evaluate(async()=>{
-    await Promise.all([...battleImages.values(),battleImage('skirk'),battleImage('kachina'),islandSheets.natlanUnits,islandSheets.abyssMobs,islandSheets.skirk].map(img=>img.decode()))
+    await Promise.all([...battleImages.values(),battleImage('skirk'),battleImage('kachina'),portraitSheet,islandSheets.abyssMobs].map(img=>img.decode()))
     if(!getComputedStyle($('game')).backgroundImage.includes(stageBackgroundUrl(stage)))throw Error('峡谷背景缺失')
     sound=false
   })

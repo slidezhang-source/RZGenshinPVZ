@@ -337,7 +337,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .reactionTable [data-rate="2"]{background:#f9e4c7;color:#91451e;font-weight:700}
 
 /* Illustrated character catalogue. */
-#modal.catalog{width:1160px}
+#modal.catalog{width:1240px}
 .catalog #content{max-height:618px}
 .catalog .tabs{display:grid;grid-template-columns:repeat(11,1fr);gap:4px 2px;margin-bottom:12px}
 .catalog .tabs button{min-width:0;padding:4px 2px 9px;font-size:16px;letter-spacing:0}
@@ -366,6 +366,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .islandEntry p{font-size:17px;line-height:1.52}
 .islandEntry p b{color:#fdd799;font-weight:500}
 .islandEntry dl{margin:6px 0 10px;gap:9px;padding:10px 0}
+.islandEntry dl:has(> :nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
 
 /* ==========================================================================
    Party Selection Modal — Nation-Grouped Fixed 8-Column Pool with Guardian Badges

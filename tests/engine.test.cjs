@@ -446,15 +446,14 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
     'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
     'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya',
-    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca']
+    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
-    if(level.code==='6-9')roster.push('skirk')
     assert.equal(level.unlock,id)
-    assert.deepEqual(level.unlocks,level.code==='6-9'?['chasca','skirk']:[id])
+    assert.deepEqual(level.unlocks,[id])
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
     else assert.equal(level.reward,undefined)
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')

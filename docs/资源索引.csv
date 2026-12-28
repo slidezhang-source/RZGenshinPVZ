@@ -55,6 +55,8 @@
 "角色","丝柯克","","skirk","其他","现行","6-9","catalog/角色动作预览.html#skirk"
 "角色","坎蒂丝","坎蒂斯（不采用）","candace","须弥","留档","留档","catalog/角色动作预览.html#candace"
 "角色","卡齐娜","卡齐娜（留档，不登场）","kachina","纳塔","留档","留档","catalog/角色动作预览.html#kachina"
+立绘,角色待机与驻守,,portraits,全章,现行,,../assets/runtime/units/portraits.webp
+验收,角色卡面前后对照,,portrait-comparison,全章,验收,,media/screenshots/portrait-comparison.webp
 "怪物","丘丘人","","scout","第1章","关卡编队","1-1","catalog/风起地-角色汇总.html#monster-scout"
 "怪物","棍棒丘丘人","","guard","第1章","关卡编队","1-3","catalog/风起地-角色汇总.html#monster-guard"
 "怪物","岩盾丘丘人","","rock","第1章","关卡编队","1-5","catalog/风起地-角色汇总.html#monster-rock"

@@ -5,6 +5,7 @@
 - [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md) · [归档与退役索引](../archive/README.md)
 - [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
+- [统一立绘图集](../assets/runtime/units/portraits.webp) · [卡面对照](media/screenshots/portrait-comparison.webp) · [来源与重建](art/prompts.md#portraits)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
 - [T6 外部资料台账](external/README.md)（仓库外 46 项，独立计数，不纳入主线或发布包）
 

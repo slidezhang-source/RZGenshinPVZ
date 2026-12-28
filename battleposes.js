@@ -116,7 +116,8 @@
       if(u.kind==='furina'&&u.revelryUntil>g.time)return '狂欢'
       if(u.kind==='lyney'&&u.charge!=null)return '起手'
       if(g.state!=='running'||!frames.起手)return '待机'
-      if(h.once||u.kind==='chevreuse'&&u.next-g.time<.35&&g.mobs.some(t=>g.inRange(t,u,h)))return '起手'
+      if(u.kind==='navia'&&u.hpLossAccum>=h.lossStep*.75)return '起手'
+      if(h.once||((u.kind==='chevreuse'||u.kind==='sigewinne')&&u.next-g.time<.35&&g.mobs.some(t=>g.inRange(t,u,h))))return '起手'
       return '待机'
     }
     if(u.kind==='dori'){
@@ -184,7 +185,7 @@
       case 'blast':return '退场'
       case 'snow':return t<.51?'技能释放':'退场'
       case 'musou':return t<.38?'胸口拔刀':t<.50?'奥义起手':'无想一刀'
-      case 'balemoon':return t<.14?'嘘声':t<.70?'张翼':'如月'
+      case 'balemoon':return t<.14?'嘘声':t<.55?'张翼':t<.70?'厄月':'如月'
     }
   }
   const api={release,hero,guard,special,exit,clorindeState}

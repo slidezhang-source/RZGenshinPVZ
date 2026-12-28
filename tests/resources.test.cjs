@@ -89,6 +89,8 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  for(const f of trackedSet){const k=norm(f).toLowerCase();if(keys.has(k)&&keys.get(k)!==f)throw Error(`路径碰撞：${keys.get(k)} / ${f}`);keys.set(k,f)}
  assert.equal(keys.size,trackedSet.size)
  const expected=new Set(migrated.map(r=>r.final_path).filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p)))
+ expected.add('assets/runtime/units/portraits.webp')
+ expected.add('docs/media/screenshots/portrait-comparison.webp')
  expected.add('assets/runtime/natlan/enemies.webp')
  expected.add('assets/runtime/natlan/abyss.png')
  expected.add('assets/runtime/effects/zhongli-meteor.png')
@@ -104,7 +106,7 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  assert.deepEqual([...new Set(actual)].sort(),[...expected].sort(),'新增未登记图片或登记项缺文件')
  const seen=new Map()
  for(const f of actual){const h=sha(fs.readFileSync(P(f)));assert.ok(!seen.has(h),`意外重复图片：${seen.get(h)} / ${f}`);seen.set(h,f)}
- assert.equal(actual.length,488)
+ assert.equal(actual.length,490)
 })
 
 test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{
@@ -126,6 +128,20 @@ test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与�
  }
  for(const h of [...book.items,...book.archived])assert.ok(byId.has(h.id),'规则角色未进动作清单：'+h.id)
  function heroesFirst(id){return book.items.find(h=>h.id===id)||null}
+})
+
+test('角色立绘与现行名单一致，裁切框与眼睛定位均在画布内',()=>{
+ const {src,frames}=atlasObject().portraits
+ assert.equal(src,'assets/runtime/units/portraits.webp')
+ assert.deepEqual(Object.keys(frames),book.items.map(h=>h.id))
+ for(const [id,[sx,sy,sw,sh,ex,ey]] of Object.entries(frames)){
+   const f=book.manifestById.get(id).frames.find(f=>f.action==='待机'||f.action==='驻守')
+   const [x,y,w,h]=f.bounds
+   assert.ok(x>=0&&y>=0&&x+w<=manifest.width&&y+h<=manifest.height,id)
+   assert.ok(sx>=0&&sy>=0&&ex>0&&ey>0&&ex<sw&&ey<sh,id)
+   assert.equal(ex,Math.round((f.eyes[0]-x)*sw/w),id)
+   assert.equal(ey,Math.round((f.eyes[1]-y)*sh/h),id)
+ }
 })
 
 test('图集与清单一一对应，所有图集文件存在且帧映射一致',()=>{
@@ -197,6 +213,13 @@ test('离线包（构建后）不残留本地 assets 外链',t=>{
  const s=read('风起地.html'),local=/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpg)/g
  const left=s.match(local)||[];assert.deepEqual(left.slice(0,10),[],'离线包残留本地图片路径')
  assert.equal(s.match(/<img[^>]+src="(?!data:image\/|#)/g),null,'离线包有外链图片')
- assert.ok((s.match(/data:image\//g)||[]).length>=100,'离线包内嵌图片数异常')
+ const assets=new Set()
+ for(const [,js] of read('index.html').matchAll(/<script src="([\w.]+)"><\/script>/g)){
+   for(const [file] of read(js).matchAll(/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp)/g))assets.add(file)
+ }
+ // Compare the actual embedded bytes, so replacing many legacy sheets with one
+ // shared atlas cannot hide an omitted or stale image.
+ const embedded=new Set([...s.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)/g)].map(m=>sha(m[1])))
+ for(const path of assets)assert.ok(embedded.has(sha(fs.readFileSync(P(path),'base64'))),'离线包缺图或未更新 '+path)
  assert.ok(!s.includes('assets/source/'),'离线包不应引用原画归档目录')
 })

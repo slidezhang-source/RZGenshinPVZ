@@ -1573,6 +1573,10 @@ function paintEffects(){
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
     switch(type){
+      case 'fontaineAttack':
+        // The camera flash consumes Charlotte in the same simulation step.
+        if(kind==='charlotte')lastPose(f,f.action,1-t)
+        break
       case 'natlanStrike':NatlanFX.enemyStrike(f);break
       case 'natlan':NatlanFX.paint(f);break
       case 'flame':case 'plant':case 'impact':{
