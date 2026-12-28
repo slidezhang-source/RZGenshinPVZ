@@ -498,7 +498,7 @@
       return f.ticks
     })
   }
-  const api={actions,tide,jellyCenter,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,sealed,interrupt,burn}
+  const api={actions,tide,jellyCenter,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,seal,sealed,interrupt,burn}
   if(typeof module!=='undefined')module.exports=api
   else root.IslandBattle=api
 })(globalThis)

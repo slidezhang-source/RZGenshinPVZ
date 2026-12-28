@@ -6,7 +6,7 @@ const files={preview:'docs/catalog/角色动作预览.html',summary:'docs/catalo
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const EL={grass:'草',geo:'岩',water:'水',fire:'火',electro:'雷',ice:'冰',wind:'风'}
 const WEAPON={claymore:'双手剑',polearm:'长枪',catalyst:'法器',sword:'单手剑',bow:'弓'}
-const ROLE={kinich:'测试关 · 草系吐息',kachina:'测试关 · 岩系前排',mualani:'测试关 · 水系冲浪',xilonen:'测试关 · 岩系辅助',mavuika:'测试关 · 火系终结技',ororon:'测试关 · 雷系弹射',citlali:'测试关 · 冰系护盾',iansan:'测试关 · 雷系增伤',chasca:'测试关 · 风系连射'}
+const ROLE={kinich:'草系吐息',kachina:'岩系前排',mualani:'水系冲浪',xilonen:'岩系辅助',mavuika:'火系终结技',ororon:'雷系弹射',citlali:'冰系护盾',iansan:'雷系增伤',chasca:'风系连射'}
 const WEAK={
  bubbleFoal:'读条 1.3 秒后泡弹落格；用击退、护盾或提前击杀保护被锁定者。',shellCrab:'护甲耗尽后永久提速 60%；破甲前留好控制或护盾。',
  ballOctopus:'两腕间隔 0.4 秒连击，需前排承伤或用护盾吸收。',bubbleStallion:'对同列三路各 95 伤；不要把关键角色摆成同列。',
@@ -34,14 +34,24 @@ function fontaineMonsters(){
     imagesBase:['../../'+move,'../../'+atk],counters:{},sign:e.sign||'',cast:e.cast,cd:e.cd,uses:e.uses,air:false}
  })
 }
+function natlanMonsters(){
+ return monsters.filter(m=>m.chapter===6).map(m=>{
+  const e=rules.enemies[m.id],el=rules.elements[e.immuneElement]
+  return {...m,hp:e.hp,armor:e.armor,dps:e.dps,pace:e.secondsPerCell[0],skill:e.skill,
+   rule:(el?'免疫'+el.name+'伤和'+el.name+'附着。':'')+e.description,weak:e.counter,
+   detail:'蓄力 '+e.cast+' 秒，'+(e.cd?'冷却 '+e.cd+' 秒，最多 '+e.uses+' 次。':'仅一次。'),
+   role:m.family,color:el?.color||'#a64b26',frames:rules.natlanArt[m.id].frames,
+   counters:{},sign:e.sign,air:!!e.air}
+ })
+}
 function natlanHeroes(){
  const wanted=heroes.items.filter(h=>h.region==='natlan').map(h=>h.id),byId=new Map(data.manifest.roster.map(r=>[r.id,r]))
  return wanted.map(id=>{
   const h=heroes.items.find(x=>x.id===id),r=rules.heroes[id],art=byId.get(id)
   return {id,name:h.name,el:EL[r.element]||r.element,role:ROLE[id],title:r.title,weapon:WEAPON[r.weapon]||r.weapon,
-   cost:r.price,hp:r.hp,cd:r.cooldown,limit:r.limit===undefined?'不限':String(r.limit),level:'6-1',description:r.description,
+   cost:r.price,hp:r.hp,cd:r.cooldown,limit:r.limit===undefined?'不限':String(r.limit),level:h.code,description:r.description,
    frames:art.frames.map(f=>({action:f.action,file:f.file})),
-   note:'数值与机制取自 rules.js；专属章节设计稿未随执行包提供，设计资料缺口待补。'}
+   note:h.code+' 起可用，数值与机制取自 rules.js。'}
  })
 }
 function previewRoster(){
@@ -53,12 +63,12 @@ function previewRoster(){
  })
 }
 function natlanSection(list){
- let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>测试关 · 6-1</em></h2>\n<div class="draft-notes"><p><b>测试关标记</b>　6-1 纳塔测试关一次解锁九名角色，提供 9 个出战位；前五章阵容与累计解锁保持原样。</p><p><b>资料口径</b>　本组数据由 <code>rules.js</code> 的 <code>levels[].unlocks</code> 与动作清单生成；专属章节设计稿与怪物新定义未随执行包提供，资料缺口待补。</p></div>\n'
- h+='<table aria-label="纳塔测试关角色"><colgroup><col class="hero"><col class="stat"><col class="stat"><col class="stat"><col></colgroup><thead><tr><th>角色</th><th>原石</th><th>冷却</th><th>生命</th><th>机制</th></tr></thead><tbody>'
+ let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>6-1 ～ 6-9</em></h2>\n<div class="draft-notes"><p>每关开放一名新角色，提供 9 个出战位，守护单独选择。</p></div>\n'
+ h+='<table aria-label="纳塔角色"><colgroup><col class="hero"><col class="stat"><col class="stat"><col class="stat"><col></colgroup><thead><tr><th>角色</th><th>原石</th><th>冷却</th><th>生命</th><th>机制</th></tr></thead><tbody>'
  for(const x of list){
   const src='../../assets/'+x.frames[0].file
   const role=esc(x.el+'系 '+x.role+' '+x.title+' '+x.description)
-  h+=`<tr id="hero-${x.id}" data-kind="部署" data-id="${x.id}" data-name="${esc(x.name)}" data-role="${role}" data-stage="6-1" style="--tone:#b45b2f"><th scope="row"><button class="identity" aria-haspopup="dialog"><span class="portrait"><img alt="" src="${src}"></span><span class="name">${esc(x.name)}<small>6-1 · 部署</small></span></button></th><td data-label="原石">${x.cost}</td><td data-label="冷却">${x.cd} 秒</td><td data-label="生命">${x.hp}</td><td class="effect"><b>${esc(x.title)}</b>${esc(x.description)}</td></tr>\n`
+  h+=`<tr id="hero-${x.id}" data-kind="部署" data-id="${x.id}" data-name="${esc(x.name)}" data-role="${role}" data-stage="${x.level}" style="--tone:#b45b2f"><th scope="row"><button class="identity" aria-haspopup="dialog"><span class="portrait"><img alt="" src="${src}"></span><span class="name">${esc(x.name)}<small>${x.level} · 部署</small></span></button></th><td data-label="原石">${x.cost}</td><td data-label="冷却">${x.cd} 秒</td><td data-label="生命">${x.hp}</td><td class="effect"><b>${esc(x.title)}</b>${esc(x.description)}</td></tr>\n`
  }
  h+='</tbody></table></section>\n<!-- natlan:end -->'
  return h
@@ -75,7 +85,7 @@ function sync(){
  const airHeroes=heroes.items.filter(h=>{const r=byName.get(h.id);return r.weapon==='bow'||r.weapon==='catalyst'||r.antiAir||/对空/.test(r.description||'')}).map(h=>h.name)
  const guardNames=heroes.items.filter(h=>h.kind==='守护').map(h=>h.name)
  const nonAttackHeroes=['多莉','阿贝多','凝光','诺艾尔','白术','希诺宁','伊安珊']
- const generated={natlanHeroes:nt,fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
+ const generated={natlanHeroes:nt,natlanMonsters:natlanMonsters(),fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
  const safe=JSON.stringify(generated).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029')
  summary=summary.replace(/(<script id="catalog-generated-data" type="application\/json">)[\s\S]*?(<\/script>)/,(_,open,close)=>open+safe+close)
  if(summary.includes('<!-- natlan:start -->'))summary=summary.replace(/<!-- natlan:start -->[\s\S]*?<!-- natlan:end -->/,()=>natlanSection(nt))
@@ -83,4 +93,4 @@ function sync(){
  console.log('preview',previewRoster().length,'summary nt',nt.length,'ft monsters',ft.length,'air',airHeroes.length)
 }
 if(require.main===module)sync()
-module.exports={sync,fontaineMonsters,natlanHeroes,previewRoster}
+module.exports={sync,natlanMonsters,fontaineMonsters,natlanHeroes,previewRoster}

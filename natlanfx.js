@@ -256,5 +256,57 @@ const NatlanFX=(()=>{
     }
     ctx.restore()
   }
-  return {range,rider,status,paint,solar,solarGround}
+  function enemyColor(e){
+    return elements[e.immuneElement]?.color||(e.jump?'#baff72':e.lock?'#d4a4ff':e.air?'#ffa0bc':'#ff925f')
+  }
+  function enemyIntent(g,m,c){
+    const e=enemies[m.kind],color=enemyColor(e)
+    const progress=clamp(1-c.left/e.cast)
+    const x=X(m.x),y=Y(m.row)-16
+    if(c.target?.dead)return
+    const cells=c.target?[c.target]:c.cells
+    ctx.save()
+    for(const p of cells){
+      const tx=X(p.x),ty=Y(p.row)
+      if(e.heal||e.jump||e.far){
+        ctx.setLineDash([8,6])
+        ctx.lineDashOffset=-g.time*40
+        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+tx)/2,Math.min(y,ty)-56,tx,ty)
+        stroke(color,2)
+        ctx.setLineDash([])
+      }
+      if(!e.heal)box(tx-cw/2+4,ty-ch/2+4,cw-8,ch-8,10,color+'33',color,2)
+      arc(tx,ty,32,19,-Math.PI/2,progress*tau,'#fff7cd',3)
+      if(e.dash)for(const offset of [-8,8]){
+        ctx.beginPath();ctx.moveTo(tx+offset+4,ty-10);ctx.lineTo(tx+offset-6,ty);ctx.lineTo(tx+offset+4,ty+10);stroke(color,4)
+      }
+      if(e.heal||e.far)seal(tx,ty,40,color,g.time*2,.84)
+    }
+    ctx.restore()
+  }
+  function enemyStrike({kind,x,y,t,data}){
+    const e=enemies[kind],color=enemyColor(e)
+    for(const p of data.cells){
+      const dx=X(p.x)-x,dy=Y(p.row)-y
+      ctx.save()
+      if(e.far||e.air||e.heal||e.lock){
+        const angle=Math.atan2(dy,dx),length=Math.hypot(dx,dy)
+        ray(0,0,angle,length,7*(1-t),color)
+        ray(0,0,angle,length,2,'#fff9e1')
+      }
+      ctx.translate(dx,dy)
+      if(e.heal){
+        petals(t,48,color)
+        label('+'+Math.ceil(data.heal),0,-28-t*38,22,'#b8ffdb')
+      }else if(e.immuneElement==='electro'){
+        ctx.beginPath();ctx.moveTo(7,-78);ctx.lineTo(-13,-38);ctx.lineTo(7,-42);ctx.lineTo(-4,16)
+        stroke(color,9*(1-t));stroke('#fff',2)
+      }else if(e.immuneElement==='fire'||e.jump)burst(t,55,color,9)
+      else if(e.armor)shards(t,51,'#ffdc88',7)
+      else arc(0,0,52,36,2+t*3,2.7,color,9*(1-t))
+      star(0,0,17*(1-t),'#fff9cd')
+      ctx.restore()
+    }
+  }
+  return {enemyStrike,enemyIntent,range,rider,status,paint,solar,solarGround}
 })()

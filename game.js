@@ -16,7 +16,7 @@ function unitName(id){
   return heroes[id].name
 }
 function levelUnlockHint(level){
-  return level.unlocks.length>1?'+ 纳塔九人 · 全员试用':'+ '+unitName(level.unlock)
+  return '+ '+unitName(level.unlock)
 }
 const gem='<svg><use href="#gem"/></svg>'
 
@@ -99,6 +99,7 @@ function onBattleEvent(type,u,data){
   if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
   if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
+  if(type==='natlanStrike')tone(data.heal?570:320,.16,data.heal?980:85,.035)
   if(type==='alert')tone(480,.22,760,.035)
   if(type==='cancel')tone(1320,.21,720,.055)
   if(type==='phoenix')tone(660,.7,62,.15)
@@ -444,7 +445,7 @@ function rulePages(){
     '<p>周围一格包含斜角。</p>'
   ].join('')
   const tactics=(stage.tip?'<p><b>'+stage.code+' · '+stage.name+'</b>　'+stage.tip+'</p>':'')+
-    (stage.region==='fontaine'?'<p><b>枫丹</b>　全章敌人均为地面单位。浊水喷吐幻灵和浊水粉碎幻灵永久自挂水，免疫水伤，元素反应不会消耗其水附着。</p>':air&&stage.region==='sumeru'?'<p><b>空中拦截</b>　浮游蕈兽与飞行圣骸兽越过前排，可用弓箭、法器、守护或艾尔海森的镜域拦截。</p>':air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
+    (stage.region==='natlan'?'<p><b>纳塔</b>　大灵按地面单位拦截，免疫对应元素的伤害和附着。绒翼龙、暝视龙能飞越前排。破甲或强制位移可打断蓄力，冻结与石化暂停倒计时。</p>':stage.region==='fontaine'?'<p><b>枫丹</b>　全章敌人均为地面单位。浊水喷吐幻灵和浊水粉碎幻灵永久自挂水，免疫水伤，元素反应不会消耗其水附着。</p>':air&&stage.region==='sumeru'?'<p><b>空中拦截</b>　浮游蕈兽与飞行圣骸兽越过前排，可用弓箭、法器、守护或艾尔海森的镜域拦截。</p>':air?'<p><b>飘浮灵</b>　飞越地面防线，同属性伤害减半。弓箭、法器、钟离、雷电影和所有守护均可对空。</p>':'')+
     (stage.paired?'<p><b>海乱鬼结对</b>　一方倒下后另一方蓄势 4 秒，恢复最多 240 生命，接触秒伤增加 30 点。</p>':'')
   const guardian=Rules.guardians[editingTeam?guardChoice:game.guardian]
   const slots=Math.min(game.pool.length,stage.teamSize)
@@ -524,20 +525,33 @@ function showIntel(){
       const air=wave.some(e=>enemies[e[2]].air)
       caption.hidden=!air
       caption.textContent=air?'飞行（对空角色及守护可攻击）':''
+      if(stage.region==='natlan'){
+        caption.hidden=false
+        caption.textContent=(air?'紫色为飞行单位，需对空攻击。':'')+'每格代表两只同种敌人，标注两次最早入场时间（秒）。点击查看对策。'
+      }
+      // Each Natlan formation repeats in the same lane order.
+      const formation=stage.region==='natlan'?wave.slice(0,wave.length/2):wave
       routes.replaceChildren()
       for(let row=0;row<stage.rows;row++){
         const lane=document.createElement('div')
         lane.innerHTML='<b>第 '+(row+1)+' 路</b>'
-        for(const [,r,key] of wave){
+        for(const [index,[offset,r,key]] of formation.entries()){
           if(row!==r)continue
           const e=enemies[key]
           const chip=document.createElement('button')
           chip.className=e.air?'air':''
           chip.title=e.name
-          chip.innerHTML='<canvas width="96" height="96"></canvas>'+e.name.split('·').at(-1).replace('特化型机关','特化型')
+          const title=e.immuneElement?e.name.split('·')[0]+' · '+elements[e.immuneElement].name+'免':e.name.split('·').at(-1).replace('特化型机关','特化型')
+          if(!e.natlan)chip.innerHTML='<canvas width="96" height="96"></canvas>'+title
+          else{
+            const repeat=wave[index+formation.length][0]
+            const times=[offset,repeat].map(t=>Number(t.toFixed(2))).join(' / ')
+            chip.innerHTML='<canvas width="96" height="96"></canvas><b>'+title+'</b><time>'+times+'</time>'
+            chip.title=e.name+' ×2 · '+times+' 秒'
+          }
           const paint=()=>{
             const c=chip.firstChild.getContext('2d')
-            if(e.sumeru||e.fontaine)islandPose(c,key,false,48,90,82,92,true)
+            if(e.sumeru||e.fontaine||e.natlan)islandPose(c,key,false,48,90,82,92,true)
             else sprite(c,key,48,90,81,true)
           }
           if(document.readyState==='complete')paint()
@@ -545,13 +559,13 @@ function showIntel(){
           chip.onclick=()=>{
             routes.querySelector('.focus')?.classList.remove('focus')
             chip.classList.add('focus')
-            hint.textContent=e.name+'　·　'+(e.counter||codexEntry(key).text)
+            hint.textContent=e.name+'　·　'+(e.natlan?e.skill+'　'+e.description+e.counter:e.counter||codexEntry(key).text)
           }
           lane.append(chip)
         }
         routes.append(lane)
       }
-      hint.textContent=stage.region==='fontaine'?'点击敌人查看技能':'点击敌人查看对策'
+      hint.textContent=stage.region==='natlan'?stage.tip:stage.region==='fontaine'?'点击敌人查看技能':'点击敌人查看对策'
     }
     tabs.append(tab)
   }
@@ -593,7 +607,7 @@ function openModal(mode){
     cleared.add(stage.code)
     let saved=true
     try{localStorage.setItem(saveKey,JSON.stringify([...cleared]))}catch{saved=false}
-    const message=stage.code==='5-9'?'已解锁 · 纳塔九人':stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
+    const message=stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
     const done=Rules.levels.every(l=>l.chapter!==stage.chapter||cleared.has(l.code))
     const completion=cleared.size===Rules.levels.length?' · 全部关卡通关':done?' · '+Rules.chapters[stage.chapter].name+'全章通关':''
     $('content').insertAdjacentHTML('beforeend','<p class="reward">'+message+completion+'</p>')

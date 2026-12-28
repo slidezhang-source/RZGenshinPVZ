@@ -446,12 +446,11 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
     'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
     'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya',
-    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich']
+    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
-    else if(level.code==='6-1')roster.push('kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca')
     else roster.push(id)
     assert.equal(level.unlock,id)
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
@@ -473,7 +472,7 @@ test('每关使用当时解锁的角色通关，空场判负',()=>{
   }
 })
 test('蒙德没有愚人众，璃月四种主敌逐关首登，召唤物不编入波次',()=>{
-  assert.equal(levels.length,46)
+  assert.equal(levels.length,54)
   assert.deepEqual(levels.slice(0,9).map(l=>l.waves.flat().length),[8,13,22,25,29,36,46,51,80])
   const first=kind=>levels.find(l=>l.waves.flat().some(e=>e[2]===kind))?.code
   for(const l of levels){

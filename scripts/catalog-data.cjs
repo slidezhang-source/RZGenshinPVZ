@@ -49,7 +49,7 @@ function validate(){
   const heroes=heroIndex(), monsters=monsterIndex()
   if(heroes.items.length!==54||heroes.items.filter(h=>h.kind==='部署').length!==49||heroes.items.filter(h=>h.kind==='守护').length!==5)throw new Error('现行阵容统计异常')
   if(heroes.archived.length!==1||heroes.archived[0].id!=='candace')throw new Error('留档阵容异常')
-  if(monsters.length!==55||new Set(monsters.map(m=>m.id)).size!==55)throw new Error('怪物定义统计异常')
+  if(monsters.length!==72||new Set(monsters.map(m=>m.id)).size!==72)throw new Error('怪物定义统计异常')
   if(manifest.roster.length!==55||manifest.roster.reduce((n,m)=>n+m.frames.length,0)!==292)throw new Error('动作清单统计异常')
   return {heroes,monsters,frameCount:292}
 }

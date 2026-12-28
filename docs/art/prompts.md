@@ -286,3 +286,12 @@ Make ONE square 2 by 2 transparent PNG sprite sheet. Use the supplied red-haired
 骑车持剑提示词
 
 Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE cutouts of the SAME chibi red-haired motorcycle rider, each on her own red motorcycle and brandishing a HUGE golden-edged BLACK AND RED BROADSWORD in one hand. Image 1 is the exact motorcycle, character and chibi style to preserve. Image 2 supplies the weapon ONLY and actions, do not draw any dismounted characters. MOST IMPORTANT: IN EVERY QUADRANT INCLUDE BOTH THE COMPLETE RED MOTORCYCLE AND THE SWORD HELD BY THE RIDER. Rider in black biker suit, long red flame hair, bright orange eyes, compact red sportbike two fiery wheels. All face RIGHT. Oversized sword with spiky solar crossguard and bright gold edge. Bold readable silhouette, crisp dark outline, detailed cel shading. TOP LEFT: rider sitting on level bike facing RIGHT holding the sword diagonally forward, ready. TOP RIGHT: blazing rider still astride bike doing a wheelie, front wheel up launching upward to RIGHT and rider holding sword upward. BOTTOM LEFT: midair on airborne motorcycle with shining gold hair raising sword overhead ready to strike, both wheels visible. BOTTOM RIGHT: still seated on red motorcycle diving down toward RIGHT, sword plunging DOWN in front of bike, tip below front wheel, hair flowing upward. Use 4 equal cells with generous empty margins, isolate each centered at 25% and 75% across and down. No text or lines. No grid, no cropping, no shadows, no ground, no large vfx, no particles. Transparent alpha background.
+
+### 纳塔怪物 · 6-1 至 6-9
+
+沿用本地 Starwatch/assets/natlan/enemies.webp，现行路径为 `assets/runtime/natlan/enemies.webp`，SHA-256 为 `d16671757b9c31e2d74aa71fe49646e78e0e5d011bbd3e39cc66c56882cf9296`。以下为原制作记录。
+
+
+按用户提供的 17 张「纳塔/怪物」同名立绘，用内置 imagegen 分六批转为透明双列 Q 版动作图。每行同一对象，左列向左行进，右列向左突击、挥武器或展翼。保留大灵的浮空冠饰、翼刃与各自的元素色，勇士的头饰和特色武器，龙的角、翼、背甲和尾部轮廓。统一深色外轮廓、分层明暗、完整武器，不带星空、地面、倒影、文字或格线。
+
+按独立轮廓裁切并缩放到 296×244 以内，打包为 `runtime/natlan/enemies.webp`，1800×1488，每格 300×248。从左到右、从上到下，每两个格一组，依次为焚燃、溯流、窟岩、雳震、凛冽、摔跤客、荡风斥候、削羽人、控念师、碎晶打者、穿浪之梭、突角龙、绒翼龙、鳍游龙、匿叶龙、暝视龙、嵴锋龙。末两格留空。卡片、情报和图鉴共用第一帧。攻击范围、元素免疫、冲刺路线和蓄力读秒由战场绘制。

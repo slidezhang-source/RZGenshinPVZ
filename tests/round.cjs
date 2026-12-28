@@ -21,6 +21,19 @@ function play(g,plan,level){
      q.shift()
    }
    if(!i)g.start()
+   if(level.region==='natlan'&&plan.length&&i%60===0){
+     // Reinforce threatened lanes after the opening economy and two archers.
+     const threats=g.mobs.filter(m=>!m.dead&&m.x<8.5).sort((a,b)=>a.x-b.x)
+     for(const m of threats){
+       const r=m.row
+       if(m.x<6.5&&m.kind!=='tideSpirit'&&m.hp+m.armor>170)g.place('mualani',r,Math.floor(m.x)-1)
+       if(m.x<7&&m.x>5.5)g.place('kachina',r,6)
+       if(g.wave<2)continue
+       for(const [id,c] of [['yoimiya',2],['ganyu',3],['kinich',4],['ganyu',5],['yoimiya',6]]){
+         if(!g.at(r,c)&&m.x>c+.5&&!g.place(id,r,c))break
+       }
+     }
+   }
    if(finale&&i%30===0){
      const last=level.code==='5-9'
      if(last&&g.time<110)for(const r of [2,1,3,0,4])for(const c of [4,5])g.place('gold',r,c)
@@ -147,9 +160,8 @@ function planFor(level){
   const {roster,region}=level
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
   if(region==='natlan')return [
-    [0,'mavuika',2,2],[0,'xilonen',2,0],[0,'citlali',2,1],
-    ...lanes.flatMap(r=>[[0,'chasca',r,3],[0,'kinich',r,r===2?4:1],[0,'kachina',r,6]]),
-    [30,'ororon',1,2],[34,'iansan',2,5],[40,'mualani',1,4]
+    ...(level.code==='6-9'?[0,1]:[0,1,7]).flatMap(c=>lanes.map(r=>[0,'gold',r,c])),
+    ...['yoimiya','ganyu','kinich'].flatMap((id,i)=>lanes.map(r=>[1,id,r,i+2]))
   ]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
   if(region==='fontaine'){

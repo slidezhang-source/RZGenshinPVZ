@@ -114,8 +114,10 @@ node check.cjs
 
 交付时简述从哪里体验、实际采用的关键数值和假设、验证结果。视觉改动可附实战截图或短录屏。按本次范围勾选适用项，未验证或受阻的项目明确写出，不将其计为通过。
 
-## 纳塔测试关补充
+## 纳塔章节补充
 
-6-1 在 `rules.js` 的 `natlanHeroes` 登记九人。章节的 `unlocks` 在测试关一次加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `natlanbattle.js` 的 `actions`。直伤在 `strike` 中按实际元素读取增益，避免再经 `buffHero` 重复放大。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inDiamond13` 范围判定。
+在 `rules.js` 的 `natlanHeroes` 登记九人。6-1 至 6-9 按章节的 `unlocks` 顺序逐关加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `natlanbattle.js` 的 `actions`。直伤在 `strike` 中按实际元素读取增益，避免再经 `buffHero` 重复放大。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inDiamond13` 范围判定。
+
+怪物在 `natlanEnemies` 登记，`natlanArt` 提供战斗、情报和图鉴共用的双帧裁切。技能选格和结算由 `natlanbattle.js` 处理。更改后运行 `node --test tests/natlan-enemies.test.cjs`，检查锁格、打断、免疫和对空。
 
 纳塔战斗事件由 `natlanfx.js` 绘制，玛薇卡的 `solar` 使用终结技时钟并保持棋盘俯视。更新角色后运行 `node --test tests/natlan.test.cjs`、`node build.cjs` 和 `node tests/natlan-browser.cjs`，核对姿态清单、图鉴、旧档、横屏与完整波次。

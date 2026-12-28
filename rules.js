@@ -295,6 +295,82 @@
     const mechanical=['发条机关','特化机关'].includes(unit.family)
     enemies[sprite]={fontaine:true,sprite,mechanical,critical:1,...unit}
   }
+  const natlanArt={
+    flameSpirit:{sheet:'natlanMobs',frames:[[2,2,187,244],[302,2,296,227]],pivot:[.5,0.53]},
+    tideSpirit:{sheet:'natlanMobs',frames:[[602,2,208,244],[902,2,296,232]],pivot:[.5,0.53]},
+    stoneSpirit:{sheet:'natlanMobs',frames:[[1202,2,172,244],[1502,2,274,244]],pivot:[.5,0.53]},
+    stormSpirit:{sheet:'natlanMobs',frames:[[2,250,159,244],[302,250,296,224]],pivot:[.5,0.53]},
+    frostSpirit:{sheet:'natlanMobs',frames:[[602,250,182,244],[902,250,296,236]],pivot:[.5,0.53]},
+    brawlWarrior:{sheet:'natlanMobs',frames:[[1202,250,197,244],[1502,250,296,221]],pivot:[.5,0.67]},
+    galeScout:{sheet:'natlanMobs',frames:[[2,498,168,244],[302,498,290,244]],pivot:[.5,0.44]},
+    featherBlade:{sheet:'natlanMobs',frames:[[602,498,139,244],[902,498,296,232]],pivot:[.5,0.62]},
+    spiritGuide:{sheet:'natlanMobs',frames:[[1202,498,166,244],[1502,498,296,209]],pivot:[.5,0.68]},
+    crystalStriker:{sheet:'natlanMobs',frames:[[2,746,172,244],[302,746,288,244]],pivot:[.5,0.63]},
+    waveArcher:{sheet:'natlanMobs',frames:[[602,746,191,244],[902,746,280,244]],pivot:[.5,0.64]},
+    tatankasaur:{sheet:'natlanMobs',frames:[[1202,746,291,244],[1502,746,296,212]],pivot:[.5,0.53]},
+    qucusaur:{sheet:'natlanMobs',frames:[[2,994,224,244],[302,994,282,244]],pivot:[.5,0.53]},
+    koholasaur:{sheet:'natlanMobs',frames:[[602,994,296,238],[902,994,296,223]],pivot:[.5,0.53]},
+    yumkasaur:{sheet:'natlanMobs',frames:[[1202,994,247,244],[1502,994,296,211]],pivot:[.5,0.53]},
+    iktomisaur:{sheet:'natlanMobs',frames:[[2,1242,226,244],[302,1242,296,220]],pivot:[.5,0.53]},
+    tepetlisaur:{sheet:'natlanMobs',frames:[[602,1242,215,244],[902,1242,296,204]],pivot:[.5,0.64]},
+  }
+  // Natlan locks a footprint when winding up. All ranges are in board cells.
+  const natlanEnemies={
+    flameSpirit:{name:'焚燃·大灵显化身',immuneElement:'fire',hp:430,dps:58,seconds:4.9,
+      skill:'焚羽火环',sign:'火环',cast:2,cd:8,reach:3,power:95,shape:'cross',
+      description:'锁定前方 3 格内首人，灼烧目标格和上下左右各一格，每格 95 伤害。',counter:'错开邻路前排，避免十字连烧。'},
+    tideSpirit:{name:'溯流·大灵显化身',immuneElement:'water',hp:390,dps:46,seconds:5,
+      skill:'回溯涌泉',sign:'回春',cast:2,cd:8,reach:2,heal:140,
+      description:'为本路及邻路、横距 2 格内损失生命最多的另一只怪物回复 140 生命。',counter:'优先击倒被水环标记的怪物。'},
+    stoneSpirit:{name:'窟岩·大灵显化身',immuneElement:'geo',hp:420,armor:260,dps:72,seconds:5.6,
+      needsArmor:true,skill:'岩棱震荡',sign:'震地',cast:2.3,cd:9,reach:2,power:120,shape:'line',
+      description:'须有护甲。震击同路前方 2 格内所有角色，各受 120 伤害。',counter:'用冰雷超导破甲，永久封住震荡。'},
+    stormSpirit:{name:'雳震·大灵显化身',immuneElement:'electro',hp:410,dps:55,seconds:4.6,
+      skill:'连岚落雷',sign:'连雷',cast:1.8,cd:8,reach:3,power:85,shape:'column',
+      description:'锁定前方 3 格内首人，雷击其所在列的本路及邻路，每格 85 伤害。',counter:'相邻两路分列部署。'},
+    frostSpirit:{name:'凛冽·大灵显化身',immuneElement:'ice',hp:405,dps:52,seconds:5,
+      skill:'寒锋噤声',sign:'禁攻',cast:1.8,cd:8,reach:3,power:70,lock:3,
+      description:'锁定前方 3 格内首名角色所在格，造成 70 伤害并封攻 3 秒。',counter:'用前排吸引寒锋，保护后排输出。'},
+    brawlWarrior:{name:'横蛮勇士·摔跤客',family:'部族勇士',hp:340,armor:100,dps:65,seconds:5.2,
+      skill:'破盾重摔',sign:'重摔',cast:1.5,cd:7,reach:1,power:110,shieldBonus:110,
+      description:'重摔前方 1 格内首名角色所在格，造成 110 伤害。命中有护盾的角色时再加 110。',counter:'蓄力时破甲，或用高生命角色承伤。'},
+    galeScout:{name:'疾迅勇士·荡风斥候',family:'部族勇士',hp:235,dps:48,seconds:3.6,
+      skill:'抢步突袭',sign:'抢步',cast:1,uses:1,reach:2.5,power:65,dash:true,
+      description:'突向前方 2.5 格内首人，在拦截者面前停下并造成 65 伤害。',counter:'预留一名近战拦住冲刺。'},
+    featherBlade:{name:'结羽勇士·削羽人',family:'部族勇士',hp:285,dps:56,seconds:4.1,
+      skill:'削羽连斩',sign:'连斩',cast:1.4,cd:6,reach:1.7,power:80,shape:'line',
+      description:'横斩同路前方 1.7 格内所有角色，各受 80 伤害。',counter:'前后排之间留一格。'},
+    spiritGuide:{name:'灵觉勇士·控念师',family:'部族勇士',hp:270,dps:42,seconds:4.8,
+      skill:'念刃缚心',sign:'缚心',cast:1.6,cd:8,reach:4,power:40,lock:2,far:true,
+      description:'锁定同路前方 4 格内最远角色所在格，造成 40 伤害并封攻 2 秒。',counter:'把主力放在射程之外。'},
+    crystalStriker:{name:'嵴锋龙武士·碎晶打者',family:'部族勇士',hp:460,armor:180,dps:76,seconds:5.3,
+      skill:'碎晶重锤',sign:'重锤',cast:2.3,cd:9,reach:1.5,power:130,shape:'square',
+      description:'锁定前方 1.5 格内首人，锤击其周围 3×3，每格 130 伤害。',counter:'集中破甲，避免密集站位。'},
+    waveArcher:{name:'鳍游龙武士·穿浪之梭',family:'部族勇士',hp:335,dps:44,seconds:4.7,
+      skill:'穿浪狙射',sign:'狙射',cast:2,cd:8,reach:5,power:145,far:true,
+      description:'狙击同路前方 5 格内最远角色所在格，造成 145 伤害。',counter:'后排留盾，瞄准框出现后可撤走目标。'},
+    tatankasaur:{name:'突角龙',family:'纳塔龙类',hp:430,armor:150,dps:66,seconds:5.1,
+      skill:'角冠冲顶',sign:'冲顶',cast:1.8,uses:1,reach:3,power:155,dash:true,
+      description:'冲向前方 3 格内首人，遇阻停下并造成 155 伤害。',counter:'蓄力时破甲可取消这次冲顶。'},
+    qucusaur:{name:'绒翼龙',family:'纳塔龙类',hp:245,dps:0,air:true,seconds:4.1,
+      skill:'赤羽俯冲',sign:'俯冲',cast:1.3,cd:7,reach:1.8,power:95,
+      description:'俯冲攻击前方 1.8 格内首名角色所在格，造成 95 伤害。',counter:'用恰斯卡迎击，别只布置地面拦截。'},
+    koholasaur:{name:'鳍游龙',family:'纳塔龙类',hp:365,dps:64,seconds:4.4,
+      skill:'逐浪噬咬',sign:'噬咬',cast:1.2,cd:6,reach:1,power:85,execute:2,
+      description:'噬咬前方 1 格内首名角色所在格，造成 85 伤害。命中时目标生命低于一半则伤害翻倍。',counter:'及时治疗残血前排。'},
+    yumkasaur:{name:'匿叶龙',family:'纳塔龙类',hp:220,dps:40,seconds:4,
+      skill:'卷叶飞跃',sign:'飞跃',cast:1.4,uses:1,reach:1.2,jump:1,
+      description:'越过前方 1.2 格内首人，落在其身后一格，落点不越过第一列。',counter:'在前排身后补一名拦截者。'},
+    iktomisaur:{name:'暝视龙',family:'纳塔龙类',hp:260,dps:0,air:true,seconds:4.6,
+      skill:'暝光散射',sign:'散射',cast:1.7,cd:8,reach:2.5,power:55,shape:'column',
+      description:'锁定前方 2.5 格内首人，攻击该列本路及邻路，每格 55 伤害。',counter:'分列布置弓手或法器角色。'},
+    tepetlisaur:{name:'嵴锋龙',family:'纳塔龙类',hp:325,armor:145,dps:60,seconds:5.2,
+      needsArmor:true,skill:'钻岩猛凿',sign:'钻岩',cast:1.8,cd:7,reach:1.2,power:135,pace:1,rage:1.6,
+      description:'有甲时钻击前方 1.2 格内首名角色所在格，造成 135 伤害。破甲后失去钻击，移速变为 1.6 倍。',counter:'破甲前先布置拦截。'}
+  }
+  for(const [sprite,{seconds,...unit}] of Object.entries(natlanEnemies)){
+    enemies[sprite]={natlan:true,sprite,critical:1,armor:0,cd:0,family:'大灵显化身',uses:2,...unit,secondsPerCell:[seconds,seconds]}
+  }
   const revenge={duration:4,heal:240,bonus:30}
   const elements = {
     grass:{name:'草',color:'#aada67'},
@@ -326,7 +402,7 @@
     cycle:heroes.ember.cooldown, minGap:heroes.ember.cooldown/2,
     rushGap:heroes.ember.cooldown/4,rushLimit:7,
     heavy:['rock','brute','hammer','cryoGunner','cicinMage','defender','destroyer','enwai','raikou',...Object.keys(sumeruEnemies).filter(id=>sumeruEnemies[id].hp>=400),
-      ...Object.keys(fontaineEnemies).filter(id=>enemies[id].hp+enemies[id].armor>=400)],
+      ...Object.keys({...fontaineEnemies,...natlanEnemies}).filter(id=>enemies[id].hp+enemies[id].armor>=400)],
     natural:[25,31], remaining:[.50,.65], checkAfter:4.01, buffer:2,
     finalTimeout:45, warning:heroes.ember.cooldown
   }
@@ -621,11 +697,70 @@
       'p2l3m2a4f3d5 x1s1t5g4h2w3 l4x4m5a3p2d1 t3s3f1w5g2h4 x5p4m5l1a2d3 t1t4s4w3h5g2 x2f2l5m4d1p3 x3t1t5s2s4x3']]
   ].map(([name,budget,lines])=>[name,budget,lines.map((line,i)=>
     i<2?wave(i?6:11,line,fontaineKinds):rush(i===2?7:6,line,fontaineKinds))])
-  const natlan=[['纳塔测试关卡',3000,[
-    wave(9,'s3 g2 g4 s1 s5'),
-    wave(6,'r3 g2 g4 r1 r5 s3 g3'),
-    rush(8,'g3s2s4g1g5 r2s2g3s4r4 b3g1s3g5s4')
-  ]]]
+  const natlanKinds={
+    f:'flameSpirit',w:'tideSpirit',g:'stoneSpirit',e:'stormSpirit',i:'frostSpirit',
+    b:'brawlWarrior',s:'galeScout',d:'featherBlade',m:'spiritGuide',h:'crystalStriker',a:'waveArcher',
+    t:'tatankasaur',q:'qucusaur',k:'koholasaur',y:'yumkasaur',o:'iktomisaur',p:'tepetlisaur'
+  }
+  // Repeat the full formation, preserving the opening pace and doubling rush speed.
+  const natlanPacing={
+    ...latePacing, earlyGap:6,
+    minGap:latePacing.minGap/2, rushGap:latePacing.rushGap/2,
+    rushLaneGap:latePacing.rushLaneGap/2, rushHeavyGap:latePacing.rushHeavyGap/2,
+    rushRecover:latePacing.rushRecover/2
+  }
+  function natlanWave(line,i){
+    const doubled=line+' '+line
+    return i<2?wave(i?6:11,doubled,natlanKinds):rush(i===2?4:3.5,doubled,natlanKinds)
+  }
+  // Each rush group covers all five lanes once. Keep its order in the scouting panel.
+  const natlan=[
+    ['悬木初巡',650,'斥候从中路突进。先布远程输出，匿叶龙出现时在前排身后再留一名拦截者。',[
+      's3 d2 s4 y1 d5',
+      'd1 y4 s2 b3 d5 s1 y2',
+      's2d4y1b3s5 y3s1d5s4b2 b5s3y2d1d4']],
+    ['钻岩隘口',675,'嵴锋龙破甲后加速。让卡齐娜拦住它，留一手冰雷超导打断突角龙的冲顶。',[
+      'p2 s4 d3 y5 b1',
+      't3 d1 p5 s2 b4 y3 p1',
+      'p1s2d3s4b5 t4y3s1p2d5 b3s5p4d2y1 t2s3b1p5d4']],
+    ['流泉伏击',700,'穿浪之梭瞄准五格内最后一人。后排靠左放，等鳍游龙聚到一起再让玛拉妮冲浪。',[
+      'k4 s2 p1 d5 y3',
+      'a2 b5 k3 s1 y4 a5 p2',
+      'k3d1s5p4a2 y5s4k2d3b1 a1p3k5s2d4 t3k4s1a5y2']],
+    ['烟谜回声',725,'控念师会封攻，暝视龙会越过前排。弓手分列，希诺宁放在主力身后。',[
+      'm1 d3 k5 s2 p4',
+      'o3 s4 m2 b1 y5 a3 k2',
+      'o2s4p3m5k1 d5b2s1a4o3 y3m1k4s2p5',
+      'm3o1s5d2b4 a2k3p1o5y4 o4s1m2b5d3']],
+    ['花羽焚风',750,'绒翼龙从空中俯冲，焚燃免疫火伤。用冰箭掩护地面，避开火环的十字范围。',[
+      'q5 s3 m1 d4 k2',
+      'f3 q1 y4 o2 b5 a1 d3',
+      'q4s2k3m1p5 f2o5d4s3y1 b1q3s5a2k4',
+      'f4d2s3q1p5 o3k1a5s4y2 q2m4b3f1d5 f5s1o4k2q3']],
+    ['溯流雷阵',775,'溯流会给邻路残血同伴回血，雳震免疫雷伤。分列避雷，用不同元素集中清掉水环目标。',[
+      'w3 k4 s2 q1 d5',
+      'e2 y1 b3 w4 a5 o2 m3',
+      'k2q5s1w3p4 e1d4a2s3b5 w5k4o3y2m1 f3s5q2e4d1',
+      'e3s2p1m5q4 k5w4d3b2s1 a1o2f4k3y5 e5q3s4w2p1']],
+    ['回声重锤',800,'窟岩免疫岩伤。冰雷破甲能打断震荡，碎晶重锤覆盖九格，前排之间多留空位。',[
+      'h2 s4 m3 q5 k1',
+      'g3 o1 b5 w2 d4 t1 s3',
+      'p1s2h3d4k5 t4q2m1w5s3 g2a3y4b1o5',
+      'h5k4s3p2m1 w4o1t3d5s2 e3b4q5a1k2 g1s5y3h2d4',
+      'g4m2k5s1o3 h1d3w2q4b5 t5s4p3e2a1 h3k2s5g1y4']],
+    ['寒锋夜袭',825,'凛冽免疫冰伤，还会封住前排攻击。让前排吸引寒锋，再用伊安珊强化邻近输出。',[
+      'i4 s2 q3 a1 p5',
+      'm1 t3 o5 k2 i4 y3 h5',
+      'i1s3b4q2d5 o4p2a3w1k5 f3d2y1m5t4 e5s4k3i2q1',
+      'h3s5m1o2k4 i5a2p3w4d1 g2q4t1s3b5 o1k2e4m3y5 i3d4h5q2s1',
+      'i2q5h4s3k1 f1m4o3b2a5 t3s5w2p1d4 e4k3q1i5y2 g5s1h2o4m3']],
+    ['圣火长明',850,'收官波第 2、10 批从上到下免疫火、水、岩、雷、冰。每路搭配两种输出，留弓手迎击最后的飞龙。',[
+      't3 q1 m5 p2 s4',
+      'h4 k2 o3 a5 b1 y4 d2',
+      't1s4m2q5p3 w2k1o4a3d5 f5b2s3h4y1 e3q2t5d1k4',
+      'g3m4o1p5s2 h2k3q4a1i5 t4w5s1d3b2 e1p3o2m5k4 f2y4h5s3q1 i3a2t1d4o5',
+      'p1t3b5d4s2 f1w2g3e4i5 q4m3y2k5o1 h3s1a4t2b5 e2p4o5w3d1 i1q3h4s5k2 g5a2t3f4m1 o2k1q5b3d4']]
+  ].map(([name,budget,tip,lines])=>[name,budget,lines.map(natlanWave),tip])
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
       unlocks:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
@@ -639,11 +774,13 @@
       unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
     {name:'纳塔',region:'natlan',stages:natlan,unlocks:Object.keys(natlanHeroes)}
   ]
-  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves],index)=>{
-    const levelPacing=chapter>=1?latePacing:pacing
+  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
+    const levelPacing=region==='natlan'?natlanPacing:chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
-    ...(region==='natlan'?{teamSize:9,recommended:unlocks,tip:'三波试炼 · 中路先行，再遇岩盾与密集群敌。推荐阵容可一次带齐纳塔九人。'}:{}),
+    ...(region==='natlan'?{teamSize:9,tip,recommended:[
+      'gold','yoimiya','ganyu','kinich',unlocks[index],'kachina','mualani','mavuika','citlali','xingqiu','ayaka','klee','zhongli','ororon'
+    ]}:{}),
     ...(region==='fontaine'?{recommended:index>=7?
       ['gold','yoimiya','alhaitham','arlecchino','ayaka','klee',unlocks[index],index===7?'ganyu':'zhongli']:
       ['gold','yoimiya','ganyu','alhaitham',...unlocks.slice(0,index+1).filter(k=>heroes[k]).reverse(),'ember','xingqiu','klee']}:{}),
@@ -653,8 +790,8 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:region==='natlan'?unlocks.slice():[unlocks[index]],
-    reward:region==='natlan'?undefined:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
+    unlocks:[unlocks[index]],
+    reward:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.
@@ -679,7 +816,7 @@
   const auraCooldown=2.5
   const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
+  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules
