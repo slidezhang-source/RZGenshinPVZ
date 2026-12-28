@@ -322,11 +322,11 @@ test('雷电影 1.2 秒首击后每 1.8 秒对空群攻，每次只积一层愿�
   assert.equal(u.wishes||0,0)
   const air=mob(g,'hydro',9),same=mob(g,'electro',8.8)
   advance(g,.02)
-  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[70,95,120,1])
+  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[60,90,120,1])
   advance(g,1.78)
   assert.equal(u.wishes,1)
   advance(g,.02)
-  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[20,70,120,2])
+  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[0,60,120,2])
 })
 test('雷电影战斗中 0 至 5 层离场只横斩一次，满层纵斩也对空，布阵移除静默',()=>{
   for(const death of [false,true])for(let n=0;n<=6;n++){
@@ -405,7 +405,7 @@ test('雷电影普攻仍只覆盖前方两格，身后和远处的敌人不能�
   assert.equal(u.wishes||0,0)
   const edge=mob(g,'scout',5.5)
   advance(g,.1)
-  assert.deepEqual([rear.hp,edge.hp,far.hp,u.wishes],[270,220,270,1])
+  assert.deepEqual([rear.hp,edge.hp,far.hp,u.wishes],[270,210,270,1])
 })
 test('无想一刀只命中已入场目标，最后一列释放时纵斩不会折返',()=>{
   for(const col of [7,8]){
