@@ -6,7 +6,7 @@ const files={preview:'docs/catalog/角色动作预览.html',summary:'docs/catalo
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const EL={grass:'草',geo:'岩',water:'水',fire:'火',electro:'雷',ice:'冰',wind:'风'}
 const WEAPON={claymore:'双手剑',polearm:'长枪',catalyst:'法器',sword:'单手剑',bow:'弓'}
-const ROLE={kinich:'草系吐息',kachina:'岩系前排',mualani:'水系冲浪',xilonen:'岩系辅助',mavuika:'火系终结技',ororon:'雷系弹射',citlali:'冰系护盾',iansan:'雷系增伤',chasca:'风系连射'}
+const ROLE={kinich:'草系吐息',kachina:'岩系前排',mualani:'水系冲浪',xilonen:'岩系辅助',mavuika:'火系终结技',ororon:'雷系弹射',citlali:'冰系护盾',iansan:'雷系增伤',chasca:'风系连射',skirk:'冰系终结技'}
 const WEAK={
  bubbleFoal:'读条 1.3 秒后泡弹落格；用击退、护盾或提前击杀保护被锁定者。',shellCrab:'护甲耗尽后永久提速 60%；破甲前留好控制或护盾。',
  ballOctopus:'两腕间隔 0.4 秒连击，需前排承伤或用护盾吸收。',bubbleStallion:'对同列三路各 95 伤；不要把关键角色摆成同列。',

@@ -59,6 +59,7 @@ module.exports=function checkBattlePoses(only){
       advance(g,45)
       actors(g)
       const m=dummy(g)
+      if(id==='skirk')Object.assign(m,{aura:'water',stacks:1})
       if(id==='kachina')m.x=2.96
       if(id==='mavuika'){
         const rider=gameFor(id)
@@ -111,6 +112,12 @@ module.exports=function checkBattlePoses(only){
       }
       if(g.units.length){
         g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()
+        if(id==='skirk'){
+          for(const age of [.35,.68,1.05,1.75]){
+            advanceEffects(age-Musou.active().age)
+            paintEffects()
+          }
+        }
         if(id==='mavuika'){
           for(const age of [.39,.72,1.22,1.59,1.94]){
             advanceEffects(age-Musou.active().age)

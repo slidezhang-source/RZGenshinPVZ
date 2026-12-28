@@ -154,6 +154,49 @@
     shoot(0)
     for(let i=1;i<h.shots;i++)later(g,h.shotGap*i,()=>shoot(i))
   }
+  // Only her direct freeze/conduct hits or a swirl of her applied ice count.
+  function rift(g,m,hit,{reaction,aura},iceOwner){
+    const effect=reaction.effect
+    const id=effect==='swirl'&&aura==='ice'?iceOwner:
+      effect==='freeze'||effect==='conduct'?hit.skirkId:null
+    if(!id)return
+    const u=g.units.find(a=>a.id===id&&a.hp>0)
+    if(!u||u.rifts.length>=heroes.skirk.riftCap)return
+    const i=u.rifts.length
+    u.rifts.push({x:m.x+(i-1)*.24,row:m.row,born:g.time})
+  }
+  function absorb(g,u,h){
+    const rifts=u.rifts.splice(0)
+    if(u.iceUntil<=g.time+eps)u.iceBonus=0
+    if(rifts.length){
+      u.iceBonus+=rifts.length*h.riftBonus
+      u.iceUntil=g.time+h.buffDuration
+    }
+    return rifts
+  }
+  function skirk(g,u,h,targets){
+    if(g.time+eps>=u.absorbAt){
+      u.absorbAt+=h.absorbPeriod
+      const rifts=absorb(g,u,h)
+      if(rifts.length)show(g,u,'汲取',u,{rifts})
+    }
+    if(!targets.length||g.time+eps<u.next)return
+    u.next=g.time+h.period
+    show(g,u,'霜斩')
+    g.touchCores(h.element,p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
+    for(const m of targets)strike(g,u,m,h.damage,h.amount,h.element,{areaHit:true,skirkId:u.id})
+  }
+  // Cell boundaries, relative to the second column of the 4 × 3 footprint.
+  const inStarfall=(u,p)=>Math.abs(p.row-u.row)<=1&&p.x>=u.x-1.5&&p.x<u.x+2.5
+  function starfall(g,u){
+    const h=heroes.skirk,rifts=absorb(g,u,h)
+    g.emit('starfall',u,{x:u.x,row:u.row,rifts})
+    g.touchCores(h.element,p=>inStarfall(u,p))
+    for(let i=0;i<h.hits;i++){
+      for(const m of g.mobs)if(!m.dead&&g.entered(m)&&inStarfall(u,m))
+        strike(g,u,m,h.exitDamage,0,h.element,{areaHit:true,antiAir:true,starHit:i})
+    }
+  }
   function mavuika(g,u,h){
     if(u.col>=h.rear)return ride(g,u,h)
     if(g.time+eps<u.next)return
@@ -292,7 +335,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca},pulse,exit}
+  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca,skirk},pulse,exit,rift,starfall,inStarfall}
   if(node)module.exports=api
   else root.NatlanBattle=api
 })(globalThis)
