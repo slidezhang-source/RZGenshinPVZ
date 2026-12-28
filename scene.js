@@ -62,6 +62,7 @@ const islandSheets={}
 for(const [key,path] of Object.entries({
   dori:'assets/runtime/sumeru/dori.webp',
   sumeruUnits:'assets/runtime/sumeru/heroes.webp',sumeruMobs:'assets/runtime/sumeru/enemies.webp',
+  natlanMobs:'assets/runtime/natlan/enemies.webp',
   natlanUnits:'assets/runtime/natlan/heroes.png',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
   fontaineUnits:'assets/runtime/fontaine/heroes.png',salon:'assets/runtime/fontaine/salon-members.png',
@@ -84,6 +85,7 @@ for(const [key,path] of Object.entries({
   img.src=path
 }
 const islandArt={
+  ...Rules.natlanArt,
   kinich:{"sheet":"natlanUnits","frames":[[53,5,195,290]],"pivot":[0.5,0.5]},
   kachina:{"sheet":"natlanUnits","frames":[[361,5,178,290]],"pivot":[0.5,0.5]},
   mualani:{"sheet":"natlanUnits","frames":[[654,5,193,290]],"pivot":[0.5,0.5]},
@@ -635,7 +637,7 @@ function combatBeat(g,m,motion){
 function drawEnemy(m,g){
   const motion=motionOf(m)
   const e=enemies[m.kind]
-  const form=m.enraged?'rage':(!m.armor && e.broken)||e.sprite
+  const form=m.enraged&&m.kind==='brute'?'rage':(!m.armor && e.broken)||e.sprite
   const large=e.family==='特化机关'||m.kind==='taintedCrusher'||e.family==='圣骸兽'||e.family==='海乱鬼'||m.kind==='brute'||m.kind==='cryoGunner'
   const flying=!!e.air||m.kind==='cicin'
   const stone=m.stoneUntil>g.time
@@ -662,7 +664,7 @@ function drawEnemy(m,g){
   const bob=flying?(e.air?26:55)+(stopped?0:Math.sin(phase*1.6)*9):0
   ctx.translate(9*hit-15*punch+7*windup,40-lift-3*punch-bob)
   ctx.rotate(sway+hit*.13-punch*.11+windup*.07+(airborne ? .18*Math.sin(phase) : 0))
-  if(e.island||e.sumeru||e.fontaine){
+  if(e.island||e.sumeru||e.fontaine||e.natlan){
     islandPose(ctx,m.kind,attack,0,0,large?120:flying?75:e.family==='原海异种'||e.family==='蕈兽'||m.kind==='defender'&&!m.armor?86:110,large?154:flying?103:134)
   }else if(fatuiFrames[form]){
     const frame=attack?2:walking&&(flying?Math.sin(gait*3)>0:step>0)?1:0
@@ -677,7 +679,7 @@ function drawEnemy(m,g){
     oval(22+12*dust,34-dust*7,8*dust,4*dust,'#fff0b364')
     oval(44+12*dust,32-dust*10,4*dust,3*dust,'#fff7ce7c')
   }
-  if(e.island||e.sumeru||e.fontaine){
+  if(e.island||e.sumeru||e.fontaine||e.natlan){
     if(e.air){
       ctx.beginPath();ctx.moveTo(-9,22);ctx.lineTo(0,17);ctx.lineTo(9,22);stroke('#fffbda',2.5)
     }
@@ -692,7 +694,12 @@ function drawEnemy(m,g){
     }
     if(m.overclockUntil>g.time||m.sprintUntil>g.time)seal(0,30,41,'#ffda65',phase,.35)
     if(m.kind==='taintedCrusher'&&m.hp<=e.hp*e.threshold)seal(0,30,48,'#30dfff',-phase,.4)
-    if(e.fontaine&&m.armor)arc(0,-7,48,43,2.18,1.92,'#ffda79',3)
+    if((e.fontaine||e.natlan)&&m.armor)arc(0,-7,48,43,2.18,1.92,'#ffda79',3)
+    if(e.immuneElement){
+      const el=elements[e.immuneElement]
+      box(-62,-24,42,22,7,'#17203aef',el.color,1.6)
+      label(el.name+'免',-41,-8,16,el.color)
+    }
     if(m.silentUntil>g.time)label('沉寂',-45,-35,15,'#ffdf88')
     if(m.partner&&!m.partner.dead)label('结',-42,-34,18,'#ffd695')
     if(m.heldUntil>g.time)label(m.exposedUntil>g.time?'露核':'硬直',m.grassStacks?-51:m.aura?-37:0,-65,16,'#ffdf88')
@@ -824,6 +831,7 @@ function actors(g){
         const remaining=clamp(1-(g.time-m.motion.start-delay)/m.motion.duration)**2
         x+=(X(m.motion.x)-x)*remaining
         y+=(Y(m.motion.row)-y)*remaining
+        if(m.motion.jump)y-=58*Math.sin(Math.PI*remaining)
       }
       ctx.save()
       ctx.translate(x+offset,y+Math.abs(offset)*.14)

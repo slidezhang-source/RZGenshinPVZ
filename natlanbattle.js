@@ -1,8 +1,8 @@
 // Chapter VI. Placement cells stay stable while a rider travels.
 (function(root){
   const node=typeof module!=='undefined'
-  const {heroes}=node?require('./rules.js'):root.Rules
-  const {canHit}=node?require('./islandbattle.js'):root.IslandBattle
+  const {heroes,enemies}=node?require('./rules.js'):root.Rules
+  const {canHit,seal}=node?require('./islandbattle.js'):root.IslandBattle
   const {buffScale,onHeroHpChange,inDiamond13}=node?require('./fontainebattle.js'):root.FontaineBattle
   const eps=1e-8
   const near=(a,b)=>Math.abs(a.row-b.row)<=1&&Math.abs(a.x-b.x)<=1+eps
@@ -212,7 +212,87 @@
         strike(g,u,m,h.exitDamage,h.exitAmount,h.element,{areaHit:true,antiAir:true})
     }
   }
-  const api={actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca},pulse,exit}
+  // Keep telegraphs and impacts on the same cells even if a defender is replaced.
+  function aimEnemy(g,m,e){
+    if(e.heal){
+      const missing=t=>enemies[t.kind].hp-t.hp
+      const target=g.mobs.filter(t=>t!==m&&!t.dead&&g.entered(t)&&missing(t)>eps&&
+        Math.abs(t.row-m.row)<=1&&Math.abs(t.x-m.x)<=e.reach+eps).sort((a,b)=>missing(b)-missing(a))[0]
+      if(target)return {target}
+      return
+    }
+    const front=g.units.filter(u=>u.hp>0&&u.kind!=='mualani'&&u.row===m.row&&
+      m.x>=u.x&&m.x-u.x<=e.reach+eps).sort((a,b)=>e.far?a.x-b.x:b.x-a.x)[0]
+    if(!front)return
+    const {x,row}=front
+    if(e.jump)return {cells:[{row,x:Math.max(.5,x-e.jump)}]}
+    const cells=[]
+    for(let r=0;r<g.stage.rows;r++)for(let c=.5;c<g.stage.cols;c++){
+      const dx=Math.abs(c-x),dy=Math.abs(r-row)
+      const inside=e.dash?!dy&&c>=x&&c<=m.x:
+        e.shape==='line'?!dy&&c<=m.x&&m.x-c<=e.reach+eps:
+        e.shape==='cross'?dx+dy<=1:e.shape==='square'?Math.max(dx,dy)<=1:
+        e.shape==='column'?!dx&&dy<=1:!dx&&!dy
+      if(inside)cells.push({x:c,row:r})
+    }
+    return {cells}
+  }
+  function fireEnemy(g,m,e,{target,cells}){
+    if(e.heal){
+      if(target.dead)return
+      const heal=Math.min(e.heal,enemies[target.kind].hp-target.hp)
+      if(heal<=0)return
+      target.hp+=heal
+      g.emit('natlanStrike',m,{cells:[{x:target.x,row:target.row}],heal})
+      return
+    }
+    const victims=g.units.filter(u=>u.hp>0&&u.kind!=='mualani'&&cells.some(p=>p.row===u.row&&p.x===u.x))
+    if(e.dash||e.jump){
+      if(m.rootUntil>g.time)return
+      if(e.dash){
+        victims.sort((a,b)=>b.x-a.x).splice(1)
+        if(victims.length)cells=[{x:victims[0].x,row:m.row}]
+      }
+      const end=e.jump?cells[0].x:Math.min(m.x,cells[0].x+.5)
+      if(e.dash&&!victims.length)cells=[cells[0]]
+      g.emit('natlanStrike',m,{cells})
+      g.move(m,end,m.row,.28)
+      m.motion.jump=!!e.jump
+      m.heldUntil=g.time+.28
+      if(e.jump)return
+    }else g.emit('natlanStrike',m,{cells})
+    for(const u of victims){
+      const shielded=u.shield>0||u.jade>0||u.opal>0
+      const power=e.power+(shielded?(e.shieldBonus||0):0)
+      g.damageHero(u,power*(e.execute&&u.hp<(u.maxHp||heroes[u.kind].hp)/2?e.execute:1))
+      if(e.lock&&u.hp>0)seal(g,u,e.lock)
+    }
+  }
+  function advanceEnemy(g,m,dt){
+    const e=enemies[m.kind]
+    if(!g.entered(m))return false
+    if(m.cast){
+      const c=m.cast
+      c.left-=dt
+      if(c.left<=eps){
+        m.cast=null
+        m.readyAt=g.time+(e.cd||0)
+        m.strikeUntil=g.time+.34
+        fireEnemy(g,m,e,c)
+      }
+      return true
+    }
+    if((m.casts||0)>=e.uses||g.time+eps<m.readyAt||e.needsArmor&&!m.armor||
+      (e.jump||e.dash)&&m.rootUntil>g.time)return false
+    const aim=aimEnemy(g,m,e)
+    if(!aim)return false
+    m.biting=false
+    m.casts=(m.casts||0)+1
+    m.cast={...aim,left:e.cast}
+    g.emit('alert',m)
+    return true
+  }
+  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca},pulse,exit}
   if(node)module.exports=api
   else root.NatlanBattle=api
 })(globalThis)

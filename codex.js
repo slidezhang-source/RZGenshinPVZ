@@ -4,6 +4,15 @@ function codexEntry(key){
   if(enemy){
     const e=enemy
     const first=Rules.levels.find(l=>l.waves.some(w=>w.some(spawn=>spawn[2]===key)))
+    if(e.natlan){
+      const el=elements[e.immuneElement]
+      const trait=el?'免疫'+el.name+'伤和'+el.name+'附着。':e.air?'飞越地面拦截。':''
+      const timing='蓄力 '+e.cast+' 秒，最多 '+e.uses+' 次。'+(e.armor?'破甲可打断。':'')
+      return {name:e.name,art:key,enemy:true,compact:true,color:el?.color,
+        source:'首登 '+first.code+' · 第 '+(1+first.waves.findIndex(w=>w.some(s=>s[2]===key)))+' 波　'+e.skill,
+        stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',冷却:e.cd?e.cd+' 秒':'仅一次'},
+        text:trait+e.description+timing+' <b>'+e.counter+'</b>'}
+    }
     if(e.island||e.sumeru||e.fontaine){
       const rule=e.fontaine?(e.cast?'蓄力 '+e.cast+' 秒，最多 '+e.uses+' 次。'+(e.armor?'破甲打断蓄力。':''):''):e.sumeru?(e.air?'飞越地面拦截，可用弓箭、法器或守护拦截。':e.family==='圣骸兽'?'破甲打断，露核 3 秒，直伤提高 25%。':''):e.air?'飞越地面拦截，同属性减伤 50%。弓箭、法器、钟离、雷电影和所有守护可命中。':e.family==='海乱鬼'?'3-9 结对时，同伴倒下 4 秒后回复至多 240 生命，接触秒伤 +30。':''
       return {name:e.name,art:key,enemy:true,source:'首次出现 · '+first.code+'　'+e.skill,
@@ -75,12 +84,13 @@ function codexEntry(key){
 function showCodex(container,rules){
   const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
   const ids=Object.keys(enemies)
-  groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru&&!enemies[id].fontaine)],
+  groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru&&!enemies[id].fontaine&&!enemies[id].natlan)],
     ['稻妻地面',ids.filter(id=>enemies[id].island&&!enemies[id].air)],
     ['飘浮灵',ids.filter(id=>enemies[id].island&&enemies[id].air)],
     ...['蕈兽','镀金旅团','圣骸兽'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]),
     ['枫丹生灵',ids.filter(id=>enemies[id].fontaine&&!enemies[id].mechanical)],
-    ['枫丹机关',ids.filter(id=>enemies[id].mechanical)])
+    ['枫丹机关',ids.filter(id=>enemies[id].mechanical)],
+    ...['大灵显化身','部族勇士','纳塔龙类'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]))
   container.innerHTML='<div class="tabs"></div><div class="pages"><div class="entries"></div><article></article></div>'
   const tabs=container.querySelector('.tabs'),list=container.querySelector('.entries'),detail=container.querySelector('article')
   function drawPortrait(canvas,item){
@@ -122,7 +132,9 @@ function showCodex(container,rules){
       list.replaceChildren()
       for(const key of keys){
         const item=codexEntry(key),b=document.createElement('button')
-        b.innerHTML=`<canvas width="174" height="174"></canvas>${item.name}`
+        const name=enemies[key]?.natlan?item.name.split('·')[enemies[key].immuneElement?0:1]||item.name:item.name
+        b.title=item.name
+        b.innerHTML=`<canvas width="174" height="174"></canvas>${name}`
         b.onclick=()=>select(item,b)
         list.append(b)
         drawPortrait(b.firstChild,item)

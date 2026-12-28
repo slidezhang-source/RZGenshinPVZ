@@ -2,12 +2,14 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const {heroes,levels,unlockCondition}=require('../rules')
 const {Game}=require('../engine')
-const {round,planFor}=require('./round.cjs')
-const level=levels.find(l=>l.code==='6-1')
+const {round}=require('./round.cjs')
+const stages=levels.filter(l=>l.region==='natlan')
+const ids=stages.map(l=>l.unlock)
+const level=stages.at(-1)
 function setup(rng=()=>.5){
   const events=[]
   const g=new Game((type,u,data)=>events.push({type,u,data}),rng,{...level,firstWaveDelay:999})
-  assert.equal(g.chooseTeam(level.recommended),undefined)
+  assert.equal(g.chooseTeam(ids),undefined)
   g.start()
   const hit=g.hit.bind(g)
   g.hits=[]
@@ -21,19 +23,36 @@ function advance(g,seconds){
 function add(g,kind,row=2,col=2){g.add(kind,row,col);return g.units.at(-1)}
 function enemy(g,x=5,row=2){return Object.assign(g.spawn(row,'scout'),{x,speed:0,hp:9999})}
 
-test('纳塔 · 6-1 同时开放九人，选队、三波通关与空场判负',()=>{
-  assert.equal(level.teamSize,9)
-  assert.deepEqual(level.unlocks,level.recommended)
-  assert.deepEqual(level.waves.map(w=>w.length),[5,7,15])
-  const old=levels.find(l=>l.code==='5-9')
-  for(const k of level.unlocks){
-    assert.equal(old.roster.includes(k),false)
-    assert.equal(unlockCondition(k),'从 6-1 起可用')
+test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算',()=>{
+  assert.deepEqual(ids,['kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca'])
+  const totals=[54,64,64,84,94,104,134,164,204]
+  for(const [i,l] of stages.entries()){
+    assert.equal(l.teamSize,9)
+    assert.equal(new Set(l.recommended).size,9)
+    assert.ok(l.recommended.includes(l.unlock))
+    assert.deepEqual(l.roster.filter(k=>heroes[k].natlan),ids.slice(0,i+1))
+    assert.equal(unlockCondition(l.unlock),'从 '+l.code+' 起可用')
+    assert.equal(l.waves.flat().length,totals[i])
+    for(const wave of l.waves.slice(2)){
+      for(let j=0;j<wave.length;j+=5)assert.equal(new Set(wave.slice(j,j+5).map(e=>e[1])).size,5)
+    }
+    const g=new Game(undefined,()=>.5,l)
+    assert.equal(g.chooseTeam(l.recommended),undefined)
+    const seen=[]
+    const spawn=g.spawn.bind(g)
+    g.spawn=(row,kind,...args)=>{seen.push([row,kind]);return spawn(row,kind,...args)}
+    g.start()
+    // Isolate the spawn and completion logic from the strength of a particular lineup.
+    for(let step=0;step<60*900&&g.state==='running';step++){
+      g.tick(1/60)
+      for(const m of g.mobs)if(!m.dead&&g.entered(m))g.hit(m,{damage:5000,antiAir:true})
+    }
+    assert.deepEqual(seen,l.waves.flat().map(([,row,kind])=>[row,kind]),l.code)
+    assert.equal(g.state,'won',l.code)
+    assert.equal(round(()=>.5,[],false,l)[0],'lost',l.code)
   }
-  assert.deepEqual(level.unlocks.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
+  assert.deepEqual(ids.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
     [200,300,8],[100,1200,8],[200,750,30],[100,300,8],[350,750,50],[150,300,8],[250,300,30],[100,750,30],[200,300,8]])
-  for(let seed of [1,2,42])assert.deepEqual(round(()=>((seed=seed*16807%2147483647)/2147483647),planFor(level),false,level).slice(0,2),['won',27])
-  assert.equal(round(()=>.5,[],false,level)[0],'lost')
 })
 test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
   const g=setup(),u=add(g,'kinich')

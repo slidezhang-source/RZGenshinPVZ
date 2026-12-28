@@ -64,8 +64,9 @@ test('蒙德后期保持原编制，璃月及以后后期大波 5～7 只/批并
       }
     }else{
       assert.equal(l.firstWaveDelay,28,l.code)
-      assert.equal(l.waves[0].length,5,l.code)
-      assert.equal(l.waves[1].length,7,l.code)
+      const repeats=l.region==='natlan'?2:1
+      assert.equal(l.waves[0].length,5*repeats,l.code)
+      assert.equal(l.waves[1].length,7*repeats,l.code)
       const rushStart=l.waves.length<=3?2:2
       for(const [i,w] of l.waves.entries()){
         const grouped=i>=rushStart
@@ -183,4 +184,34 @@ test('固定种子抽样 10000 次普通波交接，快速清场、自然超时�
     g.tick(.01)
     assert.equal(g.wave,3)
   }
+})
+
+test('纳塔每波重复完整编队，前两波保持节奏，第三波起批内和恢复间隔减半',()=>{
+  const stages=levels.filter(l=>l.region==='natlan')
+  for(const l of stages){
+    for(const [i,w] of l.waves.entries()){
+      const half=w.length/2
+      const laneKind=entry=>entry.slice(1,3)
+      assert.deepEqual(w.slice(0,half).map(laneKind),w.slice(half).map(laneKind),l.code)
+      if(i===0)assert.deepEqual(w.map(s=>s[0]),Array.from({length:10},(_,j)=>j*11))
+      if(i===1)for(let j=1;j<w.length;j++){
+        const gap=w[j][0]-w[j-1][0]
+        assert.ok(gap===6||(j===half&&gap===l.pacing.cycle),l.code)
+      }
+    }
+  }
+  const l=stages[0]
+  for(const [i,gap] of [11,6,.35].entries()){
+    const g=new Game(undefined,()=>.5,{...l,firstWaveDelay:0,waves:[l.waves[i]]})
+    g.chooseTeam(l.recommended)
+    for(let row=0;row<5;row++)g.add('yoimiya',row,0)
+    g.start()
+    g.tick(0)
+    assert.equal(g.nextSpawnAt,gap)
+    for(let n=1;n<60*gap;n++)g.tick(1/60)
+    assert.equal(g.spawned,1)
+    g.tick(1/60)
+    assert.equal(g.spawned,2)
+  }
+  assert.equal(l.pacing.rushRecover,1.5)
 })

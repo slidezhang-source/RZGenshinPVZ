@@ -419,7 +419,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     })
     await page.addScriptTag({content:play.toString()})
     const result=await page.evaluate(plan=>{
-      if(['inazuma','sumeru','fontaine'].includes(stage.region)){
+      if(['inazuma','sumeru','fontaine','natlan'].includes(stage.region)){
         const tick=game.tick.bind(game)
         const drawn=new Set()
         game.tick=dt=>{
@@ -458,7 +458,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }else if(i<levels.length-1)await page.getByText('进入下一关',{exact:true}).click()
   }
   await page.getByText('再来一局',{exact:true}).click()
-  assert.equal(await page.evaluate(()=>stage.code),'6-1')
+  assert.equal(await page.evaluate(()=>stage.code),'6-9')
   await page.evaluate(()=>reset(17))
   await choose(['gold','ember','noelle','xingqiu','ganyu','keqing'])
   await page.click('#codex')
@@ -1093,6 +1093,6 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     assert.ok((await page.textContent('.intro .tag')).includes(sumeruOrder[i][1]))
   }
   assert.deepEqual(errors,[])
-  console.log('All six chapters, 46 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
+  console.log('All six chapters, 54 stages, Fatui, rewards, saved progress, replay, controls and landscape passed.')
  }finally{await browser.close()}
 })()

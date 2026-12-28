@@ -12,13 +12,13 @@
 
 | 项目 | 当前值 | 说明 |
 | --- | ---: | --- |
-| 章节 / 可玩关卡 | 6 / 46 | 第六章为 6-1 纳塔测试关，9 人整组解锁 |
+| 章节 / 可玩关卡 | 6 / 54 | 六章各 9 关，按关卡逐步开放角色 |
 | 现行解锁角色 | 54 | 49 名部署、5 名守护；按 `levels[].unlocks` 去重 |
 | 留档角色 | 1 | 坎蒂丝（`candace`，原 4-8 设计留档，现行不可部署）；多莉（`dori`）归 4-8 |
-| 怪物定义 | 55 | 关卡编队 54 种、召唤 1 种；按稳定 ID 唯一 |
+| 怪物定义 | 72 | 关卡编队 71 种、召唤 1 种；按稳定 ID 唯一 |
 | 动作清单 | 55 ID / 292 帧 | 含坎蒂丝留档；现行 54 人与留档各按 ID 关联 |
 
-状态约定：**现行**指能从当前选关/选人入口使用；**测试关**指 6-1 纳塔九人；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
+状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
 - 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
 - **退役**：绮良良（`kirara`）整组 8 件在 [archive/retired/kirara/](../archive/retired/kirara/)，不参与现行阵容、运行与图集生成。
 - **待核**：`assets/casts.png`、`assets/fontaine/salon.png`、`assets/raiden-cutin.webp`、`assets/raiden-eye.webp` 原位保留，依据与去向见[归档索引](../archive/README.md#pending)，不按搜索无结果删除。
@@ -89,14 +89,14 @@
 | [希格雯](#hero-sigewinne) | — | `sigewinne` | 部署 | 现行 | 5-8 |
 | [那维莱特](#hero-neuvillette) | — | `neuvillette` | 部署 | 现行 | 5-9 |
 | [基尼奇](#hero-kinich) | — | `kinich` | 部署 | 现行 | 6-1 |
-| [卡齐娜](#hero-kachina) | — | `kachina` | 部署 | 现行 | 6-1 |
-| [玛拉妮](#hero-mualani) | — | `mualani` | 部署 | 现行 | 6-1 |
-| [希诺宁](#hero-xilonen) | — | `xilonen` | 部署 | 现行 | 6-1 |
-| [玛薇卡](#hero-mavuika) | — | `mavuika` | 部署 | 现行 | 6-1 |
-| [欧洛伦](#hero-ororon) | — | `ororon` | 部署 | 现行 | 6-1 |
-| [茜特菈莉](#hero-citlali) | — | `citlali` | 部署 | 现行 | 6-1 |
-| [伊安珊](#hero-iansan) | — | `iansan` | 部署 | 现行 | 6-1 |
-| [恰斯卡](#hero-chasca) | — | `chasca` | 部署 | 现行 | 6-1 |
+| [卡齐娜](#hero-kachina) | — | `kachina` | 部署 | 现行 | 6-2 |
+| [玛拉妮](#hero-mualani) | — | `mualani` | 部署 | 现行 | 6-3 |
+| [希诺宁](#hero-xilonen) | — | `xilonen` | 部署 | 现行 | 6-4 |
+| [玛薇卡](#hero-mavuika) | — | `mavuika` | 部署 | 现行 | 6-5 |
+| [欧洛伦](#hero-ororon) | — | `ororon` | 部署 | 现行 | 6-6 |
+| [茜特菈莉](#hero-citlali) | — | `citlali` | 部署 | 现行 | 6-7 |
+| [伊安珊](#hero-iansan) | — | `iansan` | 部署 | 现行 | 6-8 |
+| [恰斯卡](#hero-chasca) | — | `chasca` | 部署 | 现行 | 6-9 |
 | [坎蒂丝](#hero-candace) | 坎蒂斯（不采用） | `candace` | 留档 | 留档 | 留档（原 4-8） |
 | [丘丘人](#monster-scout) | — | `scout` | 普通敌人／关卡编队 | 现行怪物定义 | 1-1 |
 | [棍棒丘丘人](#monster-guard) | — | `guard` | 普通敌人／关卡编队 | 现行怪物定义 | 1-3 |
@@ -153,6 +153,23 @@
 | [攻坚特化型机关](#monster-assaultMek) | — | `assaultMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-5 |
 | [压制特化型机关](#monster-suppressionMek) | — | `suppressionMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-6 |
 | [歼灭特化型机关](#monster-annihilationMek) | — | `annihilationMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-9 |
+| [焚燃·大灵显化身](#monster-flameSpirit) | — | `flameSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-5 |
+| [溯流·大灵显化身](#monster-tideSpirit) | — | `tideSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-6 |
+| [窟岩·大灵显化身](#monster-stoneSpirit) | — | `stoneSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-7 |
+| [雳震·大灵显化身](#monster-stormSpirit) | — | `stormSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-6 |
+| [凛冽·大灵显化身](#monster-frostSpirit) | — | `frostSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-8 |
+| [横蛮勇士·摔跤客](#monster-brawlWarrior) | — | `brawlWarrior` | 部族勇士／关卡编队 | 现行怪物定义 | 6-1 |
+| [疾迅勇士·荡风斥候](#monster-galeScout) | — | `galeScout` | 部族勇士／关卡编队 | 现行怪物定义 | 6-1 |
+| [结羽勇士·削羽人](#monster-featherBlade) | — | `featherBlade` | 部族勇士／关卡编队 | 现行怪物定义 | 6-1 |
+| [灵觉勇士·控念师](#monster-spiritGuide) | — | `spiritGuide` | 部族勇士／关卡编队 | 现行怪物定义 | 6-4 |
+| [嵴锋龙武士·碎晶打者](#monster-crystalStriker) | — | `crystalStriker` | 部族勇士／关卡编队 | 现行怪物定义 | 6-7 |
+| [鳍游龙武士·穿浪之梭](#monster-waveArcher) | — | `waveArcher` | 部族勇士／关卡编队 | 现行怪物定义 | 6-3 |
+| [突角龙](#monster-tatankasaur) | — | `tatankasaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-2 |
+| [绒翼龙](#monster-qucusaur) | — | `qucusaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-5 |
+| [鳍游龙](#monster-koholasaur) | — | `koholasaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-3 |
+| [匿叶龙](#monster-yumkasaur) | — | `yumkasaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-1 |
+| [暝视龙](#monster-iktomisaur) | — | `iktomisaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-4 |
+| [嵴锋龙](#monster-tepetlisaur) | — | `tepetlisaur` | 纳塔龙类／关卡编队 | 现行怪物定义 | 6-2 |
 
 <a id="mond"></a>
 
@@ -345,24 +362,40 @@
 
 ## 6. 纳塔 · `natlan`
 
-> **测试关标记**：本章仅 6-1 纳塔测试关卡，九名角色整组解锁；不是六章以外的新增阵容统计。
-关卡：**6-1 纳塔测试关卡**。
+> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [关卡与波次](../README.md#natlan-campaign)
+关卡：**6-1 悬木初巡** · **6-2 钻岩隘口** · **6-3 流泉伏击** · **6-4 烟谜回声** · **6-5 花羽焚风** · **6-6 溯流雷阵** · **6-7 回声重锤** · **6-8 寒锋夜袭** · **6-9 圣火长明**。
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
 | <a id="hero-kinich"></a>**基尼奇** | `kinich` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#kinich) · [原画目录](../assets/source/poses/基尼奇/) |
-| <a id="hero-kachina"></a>**卡齐娜** | `kachina` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#kachina) · [原画目录](../assets/source/poses/卡齐娜/) |
-| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#mualani) · [原画目录](../assets/source/poses/玛拉妮/) |
-| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#xilonen) · [原画目录](../assets/source/poses/希诺宁/) |
-| <a id="hero-mavuika"></a>**玛薇卡** | `mavuika` | 部署 | 6-1 | 6 | [动作预览](catalog/角色动作预览.html#mavuika) · [原画目录](../assets/source/poses/玛薇卡/) |
-| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#ororon) · [原画目录](../assets/source/poses/欧洛伦/) |
-| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#citlali) · [原画目录](../assets/source/poses/茜特菈莉/) |
-| <a id="hero-iansan"></a>**伊安珊** | `iansan` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#iansan) · [原画目录](../assets/source/poses/伊安珊/) |
-| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#chasca) · [原画目录](../assets/source/poses/恰斯卡/) |
+| <a id="hero-kachina"></a>**卡齐娜** | `kachina` | 部署 | 6-2 | 3 | [动作预览](catalog/角色动作预览.html#kachina) · [原画目录](../assets/source/poses/卡齐娜/) |
+| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-3 | 3 | [动作预览](catalog/角色动作预览.html#mualani) · [原画目录](../assets/source/poses/玛拉妮/) |
+| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-4 | 3 | [动作预览](catalog/角色动作预览.html#xilonen) · [原画目录](../assets/source/poses/希诺宁/) |
+| <a id="hero-mavuika"></a>**玛薇卡** | `mavuika` | 部署 | 6-5 | 6 | [动作预览](catalog/角色动作预览.html#mavuika) · [原画目录](../assets/source/poses/玛薇卡/) |
+| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-6 | 3 | [动作预览](catalog/角色动作预览.html#ororon) · [原画目录](../assets/source/poses/欧洛伦/) |
+| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-7 | 3 | [动作预览](catalog/角色动作预览.html#citlali) · [原画目录](../assets/source/poses/茜特菈莉/) |
+| <a id="hero-iansan"></a>**伊安珊** | `iansan` | 部署 | 6-8 | 3 | [动作预览](catalog/角色动作预览.html#iansan) · [原画目录](../assets/source/poses/伊安珊/) |
+| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-9 | 3 | [动作预览](catalog/角色动作预览.html#chasca) · [原画目录](../assets/source/poses/恰斯卡/) |
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
-| — | — | — | 无本章新增定义 | — |
+| [焚燃·大灵显化身](#monster-flameSpirit) | `flameSpirit` | 大灵显化身 | 关卡编队 | 6-5 |
+| [溯流·大灵显化身](#monster-tideSpirit) | `tideSpirit` | 大灵显化身 | 关卡编队 | 6-6 |
+| [窟岩·大灵显化身](#monster-stoneSpirit) | `stoneSpirit` | 大灵显化身 | 关卡编队 | 6-7 |
+| [雳震·大灵显化身](#monster-stormSpirit) | `stormSpirit` | 大灵显化身 | 关卡编队 | 6-6 |
+| [凛冽·大灵显化身](#monster-frostSpirit) | `frostSpirit` | 大灵显化身 | 关卡编队 | 6-8 |
+| [横蛮勇士·摔跤客](#monster-brawlWarrior) | `brawlWarrior` | 部族勇士 | 关卡编队 | 6-1 |
+| [疾迅勇士·荡风斥候](#monster-galeScout) | `galeScout` | 部族勇士 | 关卡编队 | 6-1 |
+| [结羽勇士·削羽人](#monster-featherBlade) | `featherBlade` | 部族勇士 | 关卡编队 | 6-1 |
+| [灵觉勇士·控念师](#monster-spiritGuide) | `spiritGuide` | 部族勇士 | 关卡编队 | 6-4 |
+| [嵴锋龙武士·碎晶打者](#monster-crystalStriker) | `crystalStriker` | 部族勇士 | 关卡编队 | 6-7 |
+| [鳍游龙武士·穿浪之梭](#monster-waveArcher) | `waveArcher` | 部族勇士 | 关卡编队 | 6-3 |
+| [突角龙](#monster-tatankasaur) | `tatankasaur` | 纳塔龙类 | 关卡编队 | 6-2 |
+| [绒翼龙](#monster-qucusaur) | `qucusaur` | 纳塔龙类 | 关卡编队 | 6-5 |
+| [鳍游龙](#monster-koholasaur) | `koholasaur` | 纳塔龙类 | 关卡编队 | 6-3 |
+| [匿叶龙](#monster-yumkasaur) | `yumkasaur` | 纳塔龙类 | 关卡编队 | 6-1 |
+| [暝视龙](#monster-iktomisaur) | `iktomisaur` | 纳塔龙类 | 关卡编队 | 6-4 |
+| [嵴锋龙](#monster-tepetlisaur) | `tepetlisaur` | 纳塔龙类 | 关卡编队 | 6-2 |
 
 - 独立角色/怪物章节设计稿：**缺口**（执行包只提供全局 [美术提示词](art/prompts.md) 与 [战斗姿态标准](art/角色战斗姿态与技能特效设计标准.md)）；现行规则、关卡与动作分别以规则模块、动作清单和本页链接为准。
 - 历史图鉴：无独立文件；通用入口和实战截图见下。
@@ -377,7 +410,7 @@
 | --- | --- | --- | ---: | --- |
 | <a id="hero-candace"></a>坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/source/poses/坎蒂丝/) |
 
-## 怪物逐项索引（55 个定义）
+## 怪物逐项索引（72 个定义）
 
 | ID | 名称 | 类型 | 首遇 | 出场/状态 |
 | --- | --- | --- | --- | --- |
@@ -436,6 +469,23 @@
 | `taintedSpout` | <a id="monster-taintedSpout"></a>浊水喷吐幻灵 | 浊水幻灵 | 5-7 | 关卡编队 |
 | `taintedCrusher` | <a id="monster-taintedCrusher"></a>浊水粉碎幻灵 | 浊水幻灵 | 5-8 | 关卡编队 |
 | `annihilationMek` | <a id="monster-annihilationMek"></a>歼灭特化型机关 | 特化机关 | 5-9 | 关卡编队 |
+| `brawlWarrior` | <a id="monster-brawlWarrior"></a>横蛮勇士·摔跤客 | 部族勇士 | 6-1 | 关卡编队 |
+| `featherBlade` | <a id="monster-featherBlade"></a>结羽勇士·削羽人 | 部族勇士 | 6-1 | 关卡编队 |
+| `galeScout` | <a id="monster-galeScout"></a>疾迅勇士·荡风斥候 | 部族勇士 | 6-1 | 关卡编队 |
+| `yumkasaur` | <a id="monster-yumkasaur"></a>匿叶龙 | 纳塔龙类 | 6-1 | 关卡编队 |
+| `tatankasaur` | <a id="monster-tatankasaur"></a>突角龙 | 纳塔龙类 | 6-2 | 关卡编队 |
+| `tepetlisaur` | <a id="monster-tepetlisaur"></a>嵴锋龙 | 纳塔龙类 | 6-2 | 关卡编队 |
+| `koholasaur` | <a id="monster-koholasaur"></a>鳍游龙 | 纳塔龙类 | 6-3 | 关卡编队 |
+| `waveArcher` | <a id="monster-waveArcher"></a>鳍游龙武士·穿浪之梭 | 部族勇士 | 6-3 | 关卡编队 |
+| `iktomisaur` | <a id="monster-iktomisaur"></a>暝视龙 | 纳塔龙类 | 6-4 | 关卡编队 |
+| `spiritGuide` | <a id="monster-spiritGuide"></a>灵觉勇士·控念师 | 部族勇士 | 6-4 | 关卡编队 |
+| `flameSpirit` | <a id="monster-flameSpirit"></a>焚燃·大灵显化身 | 大灵显化身 | 6-5 | 关卡编队 |
+| `qucusaur` | <a id="monster-qucusaur"></a>绒翼龙 | 纳塔龙类 | 6-5 | 关卡编队 |
+| `stormSpirit` | <a id="monster-stormSpirit"></a>雳震·大灵显化身 | 大灵显化身 | 6-6 | 关卡编队 |
+| `tideSpirit` | <a id="monster-tideSpirit"></a>溯流·大灵显化身 | 大灵显化身 | 6-6 | 关卡编队 |
+| `crystalStriker` | <a id="monster-crystalStriker"></a>嵴锋龙武士·碎晶打者 | 部族勇士 | 6-7 | 关卡编队 |
+| `stoneSpirit` | <a id="monster-stoneSpirit"></a>窟岩·大灵显化身 | 大灵显化身 | 6-7 | 关卡编队 |
+| `frostSpirit` | <a id="monster-frostSpirit"></a>凛冽·大灵显化身 | 大灵显化身 | 6-8 | 关卡编队 |
 
 ## 展示页、历史图鉴与通用截图
 

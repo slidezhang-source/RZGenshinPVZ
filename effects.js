@@ -6,7 +6,7 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  natlan:.62,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  natlanStrike:.48,  natlan:.62,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
@@ -1143,6 +1143,7 @@ function paintEffects(){
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
     switch(type){
+      case 'natlanStrike':NatlanFX.enemyStrike(f);break
       case 'natlan':NatlanFX.paint(f);break
       case 'flame':case 'plant':case 'impact':{
         const color=type==='plant'?'#efb0ff':'#ff9153'
@@ -1479,6 +1480,7 @@ function islandField(g){
     const c=m.cast
     if(!c)continue
     const x=X(m.x),y=Y(m.row)
+    if(enemies[m.kind].natlan){NatlanFX.enemyIntent(g,m,c);continue}
     if(enemies[m.kind].fontaine){FontaineFX.enemyIntent(g,m,c);continue}
     if(enemies[m.kind].sumeru){sumeruIntent(m,c,clock);continue}
     if(c.target){

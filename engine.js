@@ -31,6 +31,8 @@
   }
   function resolve(target,hit,now=0){
     const {element,amount=0}=hit
+    if(element&&element===enemies[target.kind]?.immuneElement)
+      return {damage:0,immune:true,aura:target.aura,reaction:null,extraReaction:null}
     // Commit every part of the impact before break/hit listeners see the target.
     if(hit.type==='meteor'){
       target.armor=target.armorBonus=0
@@ -555,6 +557,7 @@
       // A defender in the last column must not pin an enemy outside the board.
       const defender=!air&&this.entered(m)&&this.units.find(u=>u.kind!=='mualani'&&u.row===m.row&&u.hp>0&&m.x>=u.x&&m.x-u.x<=(u.kind==='kachina'?heroes.kachina.range:.63))
       if(enemies[m.kind].sumeru&&sm.advance(this,m,dt))return
+      if(enemies[m.kind].natlan&&nt.advanceEnemy(this,m,dt))return
       if(fontaine&&ft.advanceEnemy(this,m,dt))return
       const drive=m.overclockUntil>this.time?enemies.clockAmp.boost:1
       if(island&&iz.advance(this,m,dt,defender))return
@@ -579,7 +582,7 @@
       m.walked=rifle&&distance+epsilon>=rifle.steps?rifle.steps:distance
       const oldX=m.x
       m.x-=m.walked-before
-      if((island||fontaine||enemies[m.kind].sumeru)&&oldX>this.stage.cols)m.walked=before+Math.max(0,this.stage.cols-m.x)
+      if((island||fontaine||enemies[m.kind].natlan||enemies[m.kind].sumeru)&&oldX>this.stage.cols)m.walked=before+Math.max(0,this.stage.cols-m.x)
       if(rifle&&m.walked===rifle.steps)m.x=Math.round(m.x*1e9)/1e9
       if(rifle&&Math.floor(m.walked+epsilon)>Math.floor(before+epsilon)){
         m.stationary=m.walked===rifle.steps
@@ -600,6 +603,7 @@
       return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=width/2+epsilon)
     }
     move(m,x,row,duration){
+      if(m.cast&&enemies[m.kind].natlan)iz.interrupt(this,m)
       m.motion={x:m.x,row:m.row,start:this.time,duration}
       m.x=x
       m.row=row
@@ -612,6 +616,7 @@
         m.speed*=e.rage/e.pace
         m.enraged=true
       }
+      if(e.natlan&&m.cast)iz.interrupt(this,m)
       if(e.fontaine)ft.breakArmor(this,m)
       if(e.sumeru)sm.breakArmor(this,m)
       iz.breakArmor(this,m)
@@ -638,6 +643,10 @@
       const result=resolve(m,h,this.time)
       const impact=h.columnCut?{columnCut:true}:h.plunge?{plunge:true}:undefined
       if(impact)Object.assign(result,impact)
+      if(result.immune&&e.immuneElement){
+        this.emit('hit',m,{...result,element:h.element})
+        return true
+      }
       if(result.shield){
         this.emit('wardHit',m,result)
         return
