@@ -859,13 +859,11 @@ function draw(g,selected,hover,dt,idle){
   for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
-  // Finish the fall on the simulation frame that starts the impact effect.
+  // Draw the swirling sky vortex, 3D monolith materialization and dive over the full delay.
   for(const {meteor:p,next} of g.delayed){
-    if(!p||next-g.time>.35)continue
-    ctx.save()
-    ctx.translate(X(p.x),Y(p.row)-7)
-    meteor(.2*clamp(1-(next-g.time)/.35))
-    ctx.restore()
+    if(!p)continue
+    const t=clamp(1-(next-g.time)/heroes.zhongli.impactDelay)
+    ZhongliMeteor.skyDescent(g,p,t)
   }
   if(selected==='remove'&&hover&&g.state==='running'&&g.at(hover.row,hover.col)?.kind==='nahida'){
     const targets=g.mobs.filter(m=>!m.dead&&g.entered(m))
