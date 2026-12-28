@@ -346,7 +346,7 @@ test('克洛琳德：无限次守护，3×80 雷枪＋闪电贯穿至 3 格＋�
   assert.equal(g.guardRows[2].remaining,Infinity)
 })
 
-test('阿蕾奇诺：初始 100 契、普攻耗 10% 加 5×消耗、损血增契、移除/牺牲触发如月长存时停 13 格大爆',()=>{
+test('阿蕾奇诺：初始 100 契、普攻耗 10% 加 5×消耗、损血增契、移除/牺牲触发如月长存时停椭圆大爆',()=>{
   const events=[]
   const g=new Game((type,u,data)=>events.push({type,kind:u?.kind,data}),()=>.01,{...testLevel,budget:9999,firstWaveDelay:999})
   const full=[...new Set(['arlecchino',...g.pool])].slice(0,g.stage.teamSize)
@@ -363,16 +363,24 @@ test('阿蕾奇诺：初始 100 契、普攻耗 10% 加 5×消耗、损血增契
   // Lose 10% HP (75) -> +10 bond
   g.damageHero(u,75)
   near(u.bond,100)
-  // Test 13-cell diamond exit burst on remove emits 'balemoon' (and NOT 'removed')
-  const d2=mob(g,2.5,0) // dy=2, dx=0 -> IN 13-cell diamond
-  const out=mob(g,4.5,0) // dy=2, dx=2 -> OUTSIDE 13-cell diamond
+  // Test 2-cell ellipse boundary (center 2.5, 2) on remove emits 'balemoon' (and NOT 'removed')
+  const inside=[
+    mob(g,4.5,2),  // dx=2, dy=0 -> IN
+    mob(g,4.23,1), // dx=1.73, dy=1 -> 1.73^2+1^2=3.9929 <= 4 -> IN
+    mob(g,2.5,0)   // dx=0, dy=2 -> IN
+  ]
+  const outside=[
+    mob(g,4.51,2), // dx=2.01, dy=0 -> OUT
+    mob(g,4.24,1), // dx=1.74, dy=1 -> 1.74^2+1^2=4.0276 > 4 -> OUT
+    mob(g,2.51,0)  // dx=0.01, dy=2 -> OUT
+  ]
   const expected=200+u.bond*10
   events.length=0
   g.place('remove',2,2)
   assert.ok(events.some(e=>e.type==='balemoon'&&e.kind==='arlecchino'))
   assert.ok(!events.some(e=>e.type==='removed'&&e.kind==='arlecchino'))
-  near(5000-d2.hp,expected)
-  assert.equal(out.hp,5000)
+  for(const t of inside)near(5000-t.hp,expected)
+  for(const t of outside)assert.equal(t.hp,5000)
   // Test lethal damage emits 'balemoon' (and NOT 'fallen')
   g.cool.arlecchino=0
   g.place('arlecchino',2,2)

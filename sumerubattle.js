@@ -198,7 +198,7 @@
         const n=h.count-left
         at(g,p,'mirror',.23,{step:n})
         const slash=(n-1)%3===0?h:{...h,amount:0}
-        for(const m of g.area(p))if(g.entered(m))g.hit(m,slash)
+        for(const m of g.area(p))g.hit(m,{...slash,allowUnentered:true})
       })
       at(g,p,'alhaitham')
     },
@@ -216,9 +216,10 @@
   }
   function markAll(g,u,h){
     at(g,u,'nahida')
-    for(const m of g.mobs)if(!m.dead&&g.entered(m)){
+    const finisher={...h,allowUnentered:true}
+    for(const m of g.mobs)if(!m.dead){
       // The mark belongs to the target even when a shield absorbs the hit.
-      g.hit(m,h)
+      g.hit(m,finisher)
       if(m.dead)continue
       at(g,m,'leaf')
       const expires=g.time+h.markDelay
@@ -227,7 +228,7 @@
         if(m.seedUntil===expires)m.seedUntil=0
         if(m.dead||!g.mobs.includes(m))return
         at(g,m,'seedBurst',.6)
-        g.hit(m,h)
+        g.hit(m,finisher)
       })
     }
   }

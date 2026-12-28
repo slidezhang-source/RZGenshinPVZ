@@ -113,7 +113,7 @@
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
-      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon,antiAir:hit.antiAir})
+      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon,antiAir:hit.antiAir,allowUnentered:!!hit.allowUnentered})
     }
     const raw=hit.damage*(reaction?.multiplier??1)
     // Only the fraction spent on armor is amplified. Overflow hits HP at base strength.
@@ -291,7 +291,7 @@
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
       sm.touch(g,'fire',p=>Math.abs(p.row-u.row)<=1&&Math.abs(p.x-u.x)<=1.5)
-      for(const m of g.area(u))g.hit(m,h)
+      for(const m of g.area(u))g.hit(m,{...h,allowUnentered:true})
       g.emit('blast',u)
       u.hp=0
     }
@@ -357,7 +357,7 @@
       const center={row:u.row,x:u.x}
       this.delayed.push({meteor:center,next:this.time+h.impactDelay,interval:0,remaining:1,apply:()=>{
         this.emit('meteor',u,center)
-        for(const m of this.area(center))if(this.entered(m))this.hit(m,h)
+        for(const m of this.area(center))this.hit(m,{...h,allowUnentered:true})
       }})
       return true
     }
@@ -549,7 +549,8 @@
     inRange(m,u,h){
       if(h.type==='mark')return !m.dead&&this.entered(m)&&iz.canHit(m,h)
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||h.natlan||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
+      const needEntered=!h.once&&(h.sumeru||h.fontaine||h.natlan||isRanged(h)||h.tags?.includes('终结技')||enemies[m.kind].air)
+      return !m.dead&&iz.canHit(m,h)&&(!needEntered||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=(u.surfX??u.x)&&m.x<=u.x+h.range
     }
     advanceEnemy(m,dt){
@@ -624,7 +625,8 @@
     }
     hit(m,h,ranged=isRanged(h)){
       const e=enemies[m.kind]
-      if(m.dead||!iz.canHit(m,h)||((ranged||e.air)&&!this.entered(m)))return
+      const allowUnentered=!!h.allowUnentered
+      if(m.dead||!iz.canHit(m,h)||(!allowUnentered&&(ranged||e.air)&&!this.entered(m)))return
       if(h.type!=='meteor'){
         h=sm.direct(this,m,h)
         if(e.island||this.mobs.some(s=>s.links?.includes(m))){
@@ -666,8 +668,8 @@
       if(!h.enhanced||reaction.effect!=='quicken')this.reactionCount++
       if(result.extraReaction&&(!h.enhanced||result.extraReaction.effect!=='quicken'))this.reactionCount++
       if(!reaction.effect){if(reaction.name==='融化')this.melts++;return true}
-      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(!(ranged||enemies[t.kind].air)||this.entered(t)))
-      const secondary={weapon:h.weapon,antiAir:h.antiAir,indirect:true,damage:reaction.damage}
+      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(allowUnentered||!(ranged||enemies[t.kind].air)||this.entered(t)))
+      const secondary={weapon:h.weapon,antiAir:h.antiAir,indirect:true,damage:reaction.damage,allowUnentered}
       if(reaction.effect==='conduct'){
         for(const target of nearby){
           if(target.armor>0)target.armorBonus=reaction.bonus
@@ -820,7 +822,7 @@
         if(m.shocks?.length){
           m.shocks=m.shocks.filter(dot=>{
             while(dot.left && dot.next<=this.time+epsilon && !m.dead){
-              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,antiAir:dot.antiAir,indirect:true})
+              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,antiAir:dot.antiAir,indirect:true,allowUnentered:dot.allowUnentered})
               dot.left--
               dot.next+=dot.rule.interval
             }

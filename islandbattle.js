@@ -198,8 +198,8 @@
     g.units.splice(g.units.indexOf(u),1)
     // Both passes resolve at the caster's original position. A surviving enemy
     // in the intersection is eligible for the second, non-applying strike.
-    const targets=g.mobs.filter(m=>!m.dead&&g.entered(m)&&canHit(m,h))
-    const blade={...h,damage:h.finisher,amount:h.burstAmount}
+    const targets=g.mobs.filter(m=>!m.dead&&canHit(m,h))
+    const blade={...h,damage:h.finisher,amount:h.burstAmount,allowUnentered:true}
     g.touchCores('electro',p=>p.row===u.row)
     for(const m of targets)if(m.row===u.row)g.hit(m,blade,true)
     if(column!=null){
@@ -218,17 +218,18 @@
   }
   function advanceSnow(g,dt){
     const h=heroes.ayaka
+    const maxX=g.stage.cols+.5
     g.snow=g.snow.filter(s=>{
       if(s.target&&(s.target.dead||s.target.row!==s.row||Math.abs(s.target.x-s.x)>h.radius+eps))s.target=null
       if(!s.target){
-        const end=Math.min(g.stage.cols,s.x+dt*h.speed)
+        const end=Math.min(maxX,s.x+dt*h.speed)
         const hit=g.mobs.filter(m=>!m.dead&&m.row===s.row&&canHit(m,h)&&m.x>=s.x-.3-eps&&m.x<=end+.3+eps).sort(leftmost)[0]
         if(hit){
           s.x=Math.min(end,Math.max(s.x,hit.x))
           s.target=hit
         }else{
           s.x=end
-          return end<g.stage.cols-eps
+          return end<maxX-eps
         }
       }
       if(g.time+eps>=s.nextHit){
@@ -237,14 +238,14 @@
           const amount=s.strikes%h.icd===0?h.amount:0
           for(const m of hitList){
             if(!m.ward)m.rootUntil=Math.max(m.rootUntil||0,g.time+h.root)
-            g.hit(m,{...h,amount})
+            g.hit(m,{...h,amount,allowUnentered:true})
           }
           s.strikes++
           s.nextHit=g.time+h.interval
           if(s.target?.dead)s.target=null
         }
       }
-      return s.strikes<h.hits&&s.x<g.stage.cols-eps
+      return s.strikes<h.hits&&(!!s.target||s.x<maxX-eps)
     })
   }
 

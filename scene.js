@@ -344,9 +344,6 @@ function board(g,selected,hover){
     if(!caster&&hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
     if(g.state==='running'&&removing?.kind==='zhongli'&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
-    if(g.state==='running'&&removing?.kind==='mavuika'&&FontaineBattle.inDiamond13(removing,{row:r,x:c+.5}))
-      box(x+2,y+2,cw-4,ch-4,8,'#ff651751','#ffcd76',2)
-    if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
     if(upgrade&&upgrade.col===c&&upgrade.row===r){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
@@ -362,6 +359,21 @@ function board(g,selected,hover){
     if(burst&&removing.wishes===heroes.raiden.capacity&&offset>=1&&offset<=heroes.raiden.columns)box(x+2,y+2,cw-4,ch-4,8,'#ad65ff73','#e7cbff',2)
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
+  }
+  if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
+    const isMav=removing.kind==='mavuika'
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.beginPath()
+    ctx.ellipse(X(removing.x),Y(removing.row),2*cw,2*ch,0,0,tau)
+    ctx.fillStyle=isMav?'#ff651742':'#ff385042'
+    ctx.fill()
+    ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
   }
   if(typeof inspectedUnit!=='undefined'&&inspectedUnit&&!inspectedUnit.dead&&g.units.includes(inspectedUnit)){
     const ix=X(inspectedUnit.x),iy=Y(inspectedUnit.row)
@@ -868,7 +880,7 @@ function draw(g,selected,hover,dt,idle){
     ZhongliMeteor.skyDescent(g,p,t)
   }
   if(selected==='remove'&&hover&&g.state==='running'&&g.at(hover.row,hover.col)?.kind==='nahida'){
-    const targets=g.mobs.filter(m=>!m.dead&&g.entered(m))
+    const targets=g.mobs.filter(m=>!m.dead)
     for(const m of targets)if(['water','fire','electro'].includes(m.aura))seal(X(m.x),Y(m.row),37,elements[m.aura].color,g.time*2,.85)
     label('所闻遍计 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }

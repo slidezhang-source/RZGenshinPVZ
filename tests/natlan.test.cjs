@@ -140,7 +140,7 @@ test('玛薇卡 · 驰轮追击与半径，撞击不逐帧叠伤，牺牲仍砸�
   assert.ok(Math.abs(Math.hypot(u.bike.x-m.x,u.bike.row-m.row)-1)<1e-6)
   assert.equal(m.hp,9969)
   m.x-=.25;advance(g,2/3);assert.equal(m.hp,9939)
-  const back=enemy(g,2.1),outside=enemy(g,7.1)
+  const back=enemy(g,2.5),outside=enemy(g,6.51)
   const killer=enemy(g,5.1)
   u.hp=.1;advance(g,1/60)
   assert.equal(killer.hp,9099)
@@ -208,23 +208,22 @@ test('玛拉妮 · 目标数量提高总伤害，范围外目标不参与均分'
     assert.equal(out.hp,9999);assert.equal(other.hp,9999)
   }
 })
-test('玛薇卡 · 13 格各命中一次，十字延伸与边界一致，只有终结技对空',()=>{
+test('玛薇卡 · 横纵半径各 2 格椭圆范围各命中一次，边界精确且只有终结技对空',()=>{
   const g=setup(),u=add(g,'mavuika',2,3)
   const air=Object.assign(g.spawn(2,'sporeLeaf'),{x:5,hp:9999,speed:0})
   advance(g,2)
   assert.equal(air.hp,9999)
   const cells=[]
   for(let dr=-2;dr<=2;dr++)for(let dx=-2;dx<=2;dx++){
-    cells.push([enemy(g,u.x+dx,u.row+dr),Math.abs(dx)+Math.abs(dr)<=2])
+    cells.push([enemy(g,u.x+dx,u.row+dr),dx*dx+dr*dr<=4])
   }
-  const edges=[enemy(g,6),enemy(g,5,1),enemy(g,4,0)]
-  const beyond=[enemy(g,6.01),enemy(g,5.01,1),enemy(g,4.01,0)]
+  const edges=[enemy(g,u.x+2,2),enemy(g,u.x+1.73,1),enemy(g,u.x,0)]
+  const beyond=[enemy(g,u.x+2.01,2),enemy(g,u.x+1.74,1),enemy(g,u.x+.01,0)]
   g.place('remove',2,3)
   for(const [m,inside] of cells){
     assert.equal(m.hp,inside?9099:9999)
     assert.equal(m.stacks,inside?2:0)
   }
-  assert.equal(cells.filter(([m])=>m.hp<9999).length,13)
   assert.ok(edges.every(m=>m.hp===9099)&&beyond.every(m=>m.hp===9999))
   assert.deepEqual([air.hp,air.aura,air.stacks],[9099,'fire',2])
 })
