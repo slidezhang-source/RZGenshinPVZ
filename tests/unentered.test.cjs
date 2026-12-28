@@ -99,6 +99,19 @@ test('终结技可命中未入场敌人，但同角色的普通攻击不可命�
     assert.equal(ground.hp,2100)
     assert.equal(air.hp,2100)
   }
+  // 6. 丝柯克：普通霜斩不打未入场，终结技「群星寂灭」命中 inStarfall 范围内的未入场地面与飞行敌人
+  {
+    const g=setup(['skirk'])
+    assert.equal(g.place('skirk',2,8),undefined)
+    const ground=spawn(g,2,9.4,'scout',3000)
+    const air=spawn(g,1,9.3,'hydro',3000)
+    step(g,3.0)
+    assert.equal(ground.hp,3000)
+    assert.equal(air.hp,3000)
+    assert.equal(g.place('remove',2,8),undefined)
+    assert.equal(ground.hp,2250)
+    assert.equal(air.hp,2250)
+  }
 })
 
 test('一次性角色可命中未入场敌人，常规远程角色仍受入场限制',()=>{

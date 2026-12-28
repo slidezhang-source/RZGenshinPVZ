@@ -16,7 +16,7 @@ function unitName(id){
   return heroes[id].name
 }
 function levelUnlockHint(level){
-  return '+ '+unitName(level.unlock)
+  return '+ '+level.unlocks.map(unitName).join(' · ')
 }
 const gem='<svg><use href="#gem"/></svg>'
 
@@ -164,6 +164,10 @@ function salonStatus(u){
   return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
     ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
 }
+function riftStatus(u){
+  const bonus=u.iceUntil>game.time?Math.round(u.iceBonus*100):0
+  return '虚境裂隙 '+u.rifts.length+' / '+heroes.skirk.riftCap+' · 冰伤 +'+bonus+'% · '+Math.max(0,u.absorbAt-game.time).toFixed(1)+' 秒后吸收'
+}
 function lampStatus(u){
   return '下次产石 '+Math.max(0,u.next-game.time).toFixed(1)+' 秒'
 }
@@ -179,6 +183,7 @@ function showInspector(u){
   if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
   if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
   if(u.kind==='neuvillette')stats.push('源水之滴 '+(game.droplets?.length||0)+' / '+heroes.sigewinne.dropletCap)
+  if(u.kind==='skirk')stats.push('<span id="riftStatus">'+riftStatus(u)+'</span>')
   if(u.kind==='mavuika')stats.push((u.col<h.rear?'焚曜之环':'驰轮车')+' · 强化 '+(u.upgrades||0)+' / 2')
   if(stage.region==='natlan')stats.push('<span id="opalStatus">'+(u.opal?'白曜盾 '+Math.ceil(u.opal):'')+'</span>')
   if(u.shield)stats.push('普通盾 '+Math.ceil(u.shield))
@@ -858,7 +863,7 @@ field.onclick=e=>{
     const u=game.at(p.row,p.col)
     if(u&&(!pendingRemove||pendingRemove.row!==p.row||pendingRemove.col!==p.col||performance.now()>pendingRemove.until)){
       pendingRemove={row:p.row,col:p.col,until:performance.now()+2800}
-      const finisher=game.state==='running'&&{zhongli:'天动万象',nahida:'所闻遍计',raiden:'无想一刀',arlecchino:'如月长存',mavuika:'恭听太阳的轰鸣'}[u.kind]
+      const finisher=game.state==='running'&&{zhongli:'天动万象',nahida:'所闻遍计',raiden:'无想一刀',arlecchino:'如月长存',mavuika:'恭听太阳的轰鸣',skirk:'群星寂灭'}[u.kind]
       say(finisher?'再次点击'+heroes[u.kind].name+'：触发'+finisher+'并退场':'再次点击移除 '+heroes[u.kind].name+'（不返还原石）',2800)
       return
     }
@@ -936,6 +941,7 @@ function update(){
     if(bar)bar.style.width=Math.max(0,Math.min(100,inspectedUnit.hp/h.hp*100))+'%'
     if(sm)sm.textContent='生命 '+Math.ceil(inspectedUnit.hp)+' / '+h.hp
     if($('opalStatus'))write('opalStatus',inspectedUnit.opal?'白曜盾 '+Math.ceil(inspectedUnit.opal):'')
+    if(inspectedUnit.kind==='skirk')write('riftStatus',riftStatus(inspectedUnit))
     if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
     if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }

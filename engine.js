@@ -13,10 +13,11 @@
     if(hit?.ignoreAuraCooldown)return true
     return now+epsilon>=(target.auraUntil?.[element]??-Infinity)
   }
-  function markAttached(target,element,now){
+  function markAttached(target,element,now,hit){
     if(!auraElements.includes(element))return
     target.auraUntil??=auraTimers()
     target.auraUntil[element]=now+auraCooldown
+    if(element==='ice')target.iceOwner=hit.skirkId
   }
   function setAura(target,element,amount){
     target.stacks=amount>epsilon?Math.min(stage.cap,amount):0
@@ -75,7 +76,7 @@
             const ice=aura==='ice'?target.stacks:0
             const grass=aura==='grass'?target.stacks:target.grassStacks||0
             setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
-            markAttached(target,element,now)
+            markAttached(target,element,now,hit)
           }
         }else if(pair&&target.grassStacks){
           const ice=target.stacks-amount*pair.consume
@@ -87,7 +88,7 @@
             if(grass<0){
               if(attachable){
                 setAura(target,element,-grass/grassRule.consume)
-                markAttached(target,element,now)
+                markAttached(target,element,now,hit)
               }else setAura(target,null,0)
             }else setAura(target,'grass',grass)
           }else setIceGrass(target,ice,target.grassStacks)
@@ -97,12 +98,12 @@
           if(remaining<0&&persistent&&carry){
             if(attachable){
               setAura(target,element,-remaining/pair.consume)
-              markAttached(target,element,now)
+              markAttached(target,element,now,hit)
             }else setAura(target,null,0)
           }else setAura(target,aura,remaining)
         }else if(!thaw&&attachable&&(!aura||aura===element)){
           setAura(target,element,amount+(aura===element?target.stacks:0))
-          markAttached(target,element,now)
+          markAttached(target,element,now,hit)
         }
       }
     }
@@ -335,6 +336,7 @@
       const h=heroes[kind]
       const firstAt=this.time+h.first
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
+      if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
       if(h.type==='crane')unit.stored=0
       this.units.push(unit)
       sm.buffs(this)
@@ -346,6 +348,11 @@
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
     exitSkill(u){
+      if(u.kind==='skirk'&&this.state==='running'&&!u.bursted){
+        u.bursted=true
+        nt.starfall(this,u)
+        return true
+      }
       if(u.kind==='mavuika'&&this.state==='running'){nt.exit(this,u);return true}
       if(this.state!=='running'||u.bursted||!['zhongli','nahida'].includes(u.kind))return false
       u.bursted=true
@@ -642,8 +649,11 @@
         if(m.dead)return
       }
       const armor=m.armor
+      const iceOwner=m.aura==='ice'?m.iceOwner:null
       const result=resolve(m,h,this.time)
-      const impact=h.columnCut?{columnCut:true}:h.plunge?{plunge:true}:undefined
+      if(m.iceOwner&&m.aura!=='ice')delete m.iceOwner
+      if(result.reaction)nt.rift(this,m,h,result,iceOwner)
+      const impact=h.starHit!=null?{starHit:h.starHit}:h.columnCut?{columnCut:true}:h.plunge?{plunge:true}:undefined
       if(impact)Object.assign(result,impact)
       if(result.immune&&e.immuneElement){
         this.emit('hit',m,{...result,element:h.element})

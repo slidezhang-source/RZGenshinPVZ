@@ -355,11 +355,14 @@ test('阿蕾奇诺：初始 100 契、普攻耗 10% 加 5×消耗、损血增契
   g.place('arlecchino',2,2)
   const u=g.at(2,2)
   assert.equal(u.bond,100)
-  const m=mob(g,3.2,2)
-  const startHp=m.hp
-  tick(g,73) // 1.2s first slash: spent=10, dmg=60+50=110
+  const far=mob(g,u.x+2.01),rear=mob(g,u.x-.01)
+  tick(g,73)
+  near(u.bond,100)
+  const m=mob(g,u.x+2)
+  tick(g,1)
   near(u.bond,90)
-  near(startHp-m.hp,110)
+  near(5000-m.hp,40+5*10)
+  assert.deepEqual([far.hp,rear.hp],[5000,5000])
   // Lose 10% HP (75) -> +10 bond
   g.damageHero(u,75)
   near(u.bond,100)

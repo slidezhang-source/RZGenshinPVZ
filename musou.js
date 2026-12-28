@@ -4,12 +4,13 @@
 const Musou=(()=>{
   const duration=1.56,rowAt=.78,columnAt=1.06
   const balemoonDuration=2.2,balemoonSnapAt=1.38,balemoonHitAt=1.63
-  const active=()=>fx.find(f=>f.type==='musou'||f.type==='balemoon'||f.type==='solar')
-  const hitAt=f=>!f?0:f.type==='solar'?heroes.mavuika.impactDelay:f.type==='balemoon'?balemoonHitAt:rowAt
+  const active=()=>fx.find(f=>f.type==='musou'||f.type==='balemoon'||f.type==='solar'||f.type==='starfall')
+  const hitAt=f=>!f?0:f.type==='starfall'?heroes.skirk.impactDelay:f.type==='solar'?heroes.mavuika.impactDelay:f.type==='balemoon'?balemoonHitAt:rowAt
   const lastHit=f=>f.data.column==null?rowAt:columnAt
   function frozen(){
     const f=active()
     if(!f)return false
+    if(f.type==='starfall')return f.age<hitAt(f)+(heroes.skirk.hits-1)*heroes.skirk.hitGap+.20
     if(f.type==='solar')return f.age<hitAt(f)+.20
     return f.type==='balemoon'?f.age<balemoonHitAt+.20:f.age<lastHit(f)+.18
   }

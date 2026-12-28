@@ -6,7 +6,7 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  natlanStrike:.48,  natlan:.62,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  natlanStrike:.48,  natlan:.62,starfall:2.2,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
@@ -31,7 +31,7 @@ function effect(type,u,data){
   if(type==='wardHit'){
     state.hit=animationTime+(data.plunge?plungeDelay:0)
     const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42&&!!f.data.plunge===!!data.plunge&&f.data.columnCut===data.columnCut)
-    if(previous){
+    if(previous&&data.starHit==null){
       previous.data.spent+=data.spent
       previous.data.broken=data.broken
       previous.age=previous.t=0
@@ -53,7 +53,7 @@ function effect(type,u,data){
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
     const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.immune===data.immune&&!data.plunge&&f.data.columnCut===data.columnCut)
-    if(previous&&(!data.reaction||!previous.data.reaction)){
+    if(data.starHit==null&&previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
       if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,extraReaction:data.extraReaction,aura:data.aura,element:data.element})
       return
@@ -61,6 +61,7 @@ function effect(type,u,data){
   }
   const x=X(u.x),y=Y(u.row)
   const f={type,id:u.id,x,y,kind:u.kind,age:0,t:0,data,action}
+  if(data?.starHit!=null)f.age=-data.starHit*heroes.skirk.hitGap
   if(data?.columnCut)f.age=Musou.rowAt-Musou.columnAt
   if(data?.plunge){
     f.age=-plungeDelay
@@ -85,6 +86,8 @@ function advanceEffects(dt){
 // Resolve positions once per impact. A crowd can share a number when all
 // targets at that position took the same damage from the same reaction.
 function layoutDamage(){
+  // Only show the current cut over each target during the five-hit flurry.
+  for(const f of fx)if(f.type==='hit'&&f.data.starHit<heroes.skirk.hits-1&&f.age>=heroes.skirk.hitGap)f.grouped=true
   const numbers=fx.filter(f=>f.type==='hit'&&f.age>=0&&!f.grouped)
   const placed=numbers.filter(f=>f.labelX!=null && f.age<.54)
   const groups=new Map()
@@ -1565,7 +1568,7 @@ function paintEffects(){
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
     const pending=f.age<0||(cut&&cut.age<Musou.hitAt(cut)&&f.age===0)
-    if(type==='solar'||type==='musou'||type==='balemoon'||(pending&&type!=='death'))continue
+    if(type==='starfall'||type==='solar'||type==='musou'||type==='balemoon'||(pending&&type!=='death'))continue
     ctx.save()
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
@@ -1783,7 +1786,8 @@ function paintEffects(){
     }
     ctx.restore()
   }
-  if(cut?.type==='solar')NatlanFX.solar(cut)
+  if(cut?.type==='starfall')NatlanFX.starfall(cut)
+  else if(cut?.type==='solar')NatlanFX.solar(cut)
   else if(cut)Musou.paint(cut)
 }
 
@@ -1791,6 +1795,8 @@ function paintLabels(){
   for(const f of fx){
     const {type,x,y,t,data,kind}=f
     if(f.grouped||f.age<0)continue
+    if(type==='wardHit'&&data.starHit!=null&&data.starHit>0)continue
+    if(type==='hit'&&Musou.active()?.type==='starfall'&&data.starHit==null)continue
     ctx.save()
     ctx.globalAlpha=clamp((1-t)*3.6)
     if(type==='hit'){

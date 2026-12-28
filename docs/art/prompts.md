@@ -287,6 +287,18 @@ Make ONE square 2 by 2 transparent PNG sprite sheet. Use the supplied red-haired
 
 Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE cutouts of the SAME chibi red-haired motorcycle rider, each on her own red motorcycle and brandishing a HUGE golden-edged BLACK AND RED BROADSWORD in one hand. Image 1 is the exact motorcycle, character and chibi style to preserve. Image 2 supplies the weapon ONLY and actions, do not draw any dismounted characters. MOST IMPORTANT: IN EVERY QUADRANT INCLUDE BOTH THE COMPLETE RED MOTORCYCLE AND THE SWORD HELD BY THE RIDER. Rider in black biker suit, long red flame hair, bright orange eyes, compact red sportbike two fiery wheels. All face RIGHT. Oversized sword with spiky solar crossguard and bright gold edge. Bold readable silhouette, crisp dark outline, detailed cel shading. TOP LEFT: rider sitting on level bike facing RIGHT holding the sword diagonally forward, ready. TOP RIGHT: blazing rider still astride bike doing a wheelie, front wheel up launching upward to RIGHT and rider holding sword upward. BOTTOM LEFT: midair on airborne motorcycle with shining gold hair raising sword overhead ready to strike, both wheels visible. BOTTOM RIGHT: still seated on red motorcycle diving down toward RIGHT, sword plunging DOWN in front of bike, tip below front wheel, hair flowing upward. Use 4 equal cells with generous empty margins, isolate each centered at 25% and 75% across and down. No text or lines. No grid, no cropping, no shadows, no ground, no large vfx, no particles. Transparent alpha background.
 
+### 玛薇卡驰轮拖剑修订
+
+用户指出驰轮帧应是拖着剑而不是举起剑。以仓库内已有驰轮帧为底图做编辑，只改持剑姿态：剑臂后伸下压，宽刃斜指地面后方，剑尖与车轮落在同一地线，在车后刮出扇形金橙火星；剑身沿用坠日帧的黑刃红纹金边与八角金护手。保留红色摩托、朝右构图、Q 版比例、深色轮廓与透明背景，无地面与投影。生成后按背景抠图流程补透明通道，等比缩放到 768×512，按车身与地线对齐原帧（整体右移 5 像素、上移 3 像素），清单中 bounds 记为 [68,129,496,341]，出手点记为剑尖 [142,458]。
+
+拖剑修订提示词
+
+Picture 1 is the base art to edit. Picture 2 shows the same greatsword she carries.
+
+Change only how she holds the sword in Picture 1: instead of raising the greatsword forward and up, she now DRAGS it along the ground. Her sword arm reaches back and down behind her, the broad blade angled down toward the ground behind the motorcycle, the tip scraping the ground on the same ground line as the wheels, at the lower-left of the frame, throwing a small fan of orange-gold sparks and embers off the tip. Build the sword with exactly the weapon design from Picture 2: broad black blade with a red center stripe, bright glowing gold edges, spiky eight-pointed gold solar crossguard.
+
+Keep the rest of Picture 1 unchanged: the same red motorcycle facing right with its two fiery wheels, the same rider and outfit, the same camera angle, the same scale, and the same placement of rider and bike inside the frame, the same polished chibi anime proportions, crisp dark contour lines, layered cel shading and a fully transparent background with no floor and no cast shadow. The sword may extend into the empty lower-left area of the frame; rider, bike, sword, hair and sparks all stay inside the frame.
+
 ### 纳塔怪物 · 6-1 至 6-9
 
 沿用本地 Starwatch/assets/natlan/enemies.webp，现行路径为 `assets/runtime/natlan/enemies.webp`，SHA-256 为 `d16671757b9c31e2d74aa71fe49646e78e0e5d011bbd3e39cc66c56882cf9296`。以下为原制作记录。
@@ -299,3 +311,7 @@ Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE 
 ### 钟离天星 2D 陨石贴图
 
 `assets/runtime/effects/zhongli-meteor.png`（512×512 透明 PNG）。参考用户提供的鲁班锁造型「天星」实物图，去除金属挂链、文字徽章、倒影与背景后，由内置 imagegen 转为纯 2D 赛璐璐游戏道具原画，再经边缘泛洪绿幕抠图与去色溢处理居中打包。忠实保留三轴正交穿插的黑曜石厚方梁、L/Z 形阶梯状白金缝光、矩形琥珀金晶窗及璃月几何回纹刻槽；由 `scene.js` 预加载，`effects.js` 的 `ZhongliMeteor` 模块以纯 2D 缩放与轻倾角绘制出场旋涡、坠落尾焰与撞击裂解。
+
+### 丝柯克 · 6-9
+
+内置 imagegen 以用户提供的「丝柯克_立绘.png」为造型参考，参考茜特菈莉待机的 Q 版比例。透明 2×2 图按左上、右上、左下、右下依次为右向待机、前冲霜斩、闭眼汲取、腾空举剑寂灭。保留银白长发、晶蝶发饰、玫红眼、蓝白衣裙及靛蓝晶剑。按独立轮廓切片，统一至 768×512，脚底锚点 [384,467]。卡片与图鉴用 assets/runtime/natlan/skirk.png，战斗用 assets/combat/skirk.webp。参考用户提供的「群星寂灭.mov」中彗星、交错斩线和裂面崩解的动作，在棋盘上以程序绘制星轨、五道裂痕和飞散晶片。
