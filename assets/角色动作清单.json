@@ -7418,7 +7418,7 @@
     {
       "id": "kachina",
       "name": "卡齐娜",
-      "code": "6-2",
+      "code": "留档",
       "frames": [
         {
           "order": 1,
@@ -7498,12 +7498,12 @@
       ],
       "region": "纳塔",
       "regionKey": "natlan",
-      "status": "current"
+      "status": "archived"
     },
     {
       "id": "mualani",
       "name": "玛拉妮",
-      "code": "6-3",
+      "code": "6-2",
       "frames": [
         {
           "order": 1,
@@ -7588,7 +7588,7 @@
     {
       "id": "xilonen",
       "name": "希诺宁",
-      "code": "6-4",
+      "code": "6-7",
       "frames": [
         {
           "order": 1,
@@ -7833,7 +7833,7 @@
     {
       "id": "ororon",
       "name": "欧洛伦",
-      "code": "6-6",
+      "code": "6-3",
       "frames": [
         {
           "order": 1,
@@ -7918,7 +7918,7 @@
     {
       "id": "citlali",
       "name": "茜特菈莉",
-      "code": "6-7",
+      "code": "6-6",
       "frames": [
         {
           "order": 1,
@@ -8088,7 +8088,7 @@
     {
       "id": "chasca",
       "name": "恰斯卡",
-      "code": "6-9",
+      "code": "6-4",
       "frames": [
         {
           "order": 1,
@@ -8272,8 +8272,8 @@
           ]
         }
       ],
-      "region": "纳塔",
-      "regionKey": "natlan",
+      "region": "其他",
+      "regionKey": "other",
       "status": "current"
     }
   ]

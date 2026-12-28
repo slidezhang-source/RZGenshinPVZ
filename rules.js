@@ -125,11 +125,11 @@
       title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
     chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
       title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'},
-    skirk:{name:'丝柯克',price:300,hp:750,cooldown:50,color:'#9da9ff',element:'ice',weapon:'melee',first:2,period:2,range:2,damage:40,amount:.5,limit:1,tags:['终结技'],
+    skirk:{name:'丝柯克',natlan:false,region:'other',price:300,hp:750,cooldown:50,color:'#9da9ff',element:'ice',weapon:'melee',first:2,period:2,range:2,damage:40,amount:.5,limit:1,tags:['终结技'],
       riftCap:3,absorbPeriod:12,riftBonus:.25,buffDuration:12,exitDamage:150,hits:5,impactDelay:.86,hitGap:.18,
       title:'群星寂灭',description:'限 1 名。每 2 秒横斩本路前方 2 格地面敌人，40 冰伤，附冰 0.5。触发冻结、超导或自身施加的冰被扩散时，生成虚境裂隙，最多 3 枚。每 12 秒吸收全部裂隙，每枚增加 25% 冰伤，持续 12 秒。战斗中移除或牺牲时立即吸收裂隙，对本路及上下相邻路、身后 1 格至身前 2 格连斩 5 次，每段 150 冰伤，可对空。',tip:'每 12 秒吸收裂隙，每枚冰伤 +25%。移除时再次吸收，对身后 1 格至身前 2 格、共三路连斩 5 次，每段 150 冰伤。'}
   }
-  for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,range:Infinity,...h}
+  for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,natlanKit:true,range:Infinity,...h}
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -324,7 +324,7 @@
     family:'深渊魔物',hp:1200,dps:50,seconds:6,uses:0,skill:'深渊护盾',
     ward:{element:'abyss',amount:40,normal:1,natlan:3},
     description:'同路相邻两列成对出现，各有 40 点深渊护盾。普通元素直伤每击削 1 点，纳塔角色每击削 3 点。聚变反应不额外削盾。',
-    counter:'用基尼奇同时攻击两只，破盾后再打本体。'
+    counter:'用基尼奇、欧洛伦、恰斯卡等纳塔角色快速破盾，破盾后再打本体。'
   }
   const natlanEnemies={
     abyssPlant:{...abyssEnemy,name:'深邃摹结株',partner:'abyssLeaf'},
@@ -734,49 +734,49 @@
   const natlan=[
     ['悬木初巡',650,'斥候从中路突进。先布远程输出，匿叶龙出现时在前排身后再留一名拦截者。',[
       's3 d2 s4 y1 d5',
-      'd1 y4 s2 b3 d5 s1 y2|v3',
+      'd1 y4 s2 b3 d5 s1 y2',
       's2d4y1b3s5 y3s1d5s4b2 b5s3y2d1d4']],
-    ['钻岩隘口',675,'嵴锋龙破甲后加速。让卡齐娜拦住它，留一手冰雷超导打断突角龙的冲顶。',[
+    ['钻岩隘口',675,'嵴锋龙破甲后加速，突角龙会冲锋。用冰雷超导破甲打断，等敌群聚集再让玛拉妮冲浪清场。',[
       'p2 s4 d3 y5 b1',
       't3 d1 p5 s2 b4 y3 p1',
       'p1s2d3s4b5 t4y3s1p2d5 b3s5p4d2y1 t2s3b1p5d4']],
-    ['流泉伏击',700,'穿浪之梭瞄准五格内最后一人。后排靠左放，等鳍游龙聚到一起再让玛拉妮冲浪。',[
+    ['流泉伏击',700,'穿浪之梭瞄准五格内最后一人。深渊魔物成对入场并开启深渊护盾，用欧洛伦弹射与基尼奇快速破盾。',[
       'k4 s2 p1 d5 y3',
-      'a2 b5 k3 s1 y4 a5 p2',
+      'a2 b5 k3 s1 y4 a5 p2|v3',
       'k3d1s5p4a2 y5s4k2d3b1 a1p3k5s2d4 t3k4s1a5y2']],
-    ['烟谜回声',725,'控念师会封攻，暝视龙会越过前排。弓手分列，希诺宁放在主力身后。',[
+    ['烟谜回声',725,'控念师会封攻，暝视龙会越过前排，本关还将出现大量深渊魔物。用恰斯卡六连射快速破除深渊护盾并拦截空中目标。',[
       'm1 d3 k5 s2 p4',
-      'o3 s4 m2 b1 y5 a3 k2',
-      'o2s4p3m5k1 d5b2s1a4o3 y3m1k4s2p5',
-      'm3o1s5d2b4 a2k3p1o5y4 o4s1m2b5d3']],
-    ['花羽焚风',750,'绒翼龙从空中俯冲，焚燃免疫火伤。用冰箭掩护地面，避开火环的十字范围。',[
+      'o3 s4 m2 v1 y5 a3 k2',
+      'o2v4p3m5k1 d5v2s1a4o3 y3m1k4s2v5',
+      'm3o1v5v2b4 a2k3v1o5y4 o4s1m2b5v3']],
+    ['花羽焚风',750,'绒翼龙从空中俯冲，焚燃免疫火伤。用冰箭掩护地面，避开火环十字范围，玛薇卡与纳塔角色可速破深渊盾。',[
       'q5 s3 m1 d4 k2',
       'f3 q1 y4 o2 b5 a1 d3',
-      'q4s2k3m1p5 f2o5d4s3y1 b1q3s5a2k4',
-      'f4d2s3q1p5 o3k1a5s4y2 q2m4b3f1d5 f5s1o4k2q3']],
-    ['溯流雷阵',775,'溯流会给邻路残血同伴回血，雳震免疫雷伤。分列避雷，用不同元素集中清掉水环目标。',[
+      'q4s2k3m1p5 f2o5d4v3y1 b1q3s5a2k4',
+      'f4d2s3q1p5 o3k1a5s4y2 q2m4v3f1d5 f5s1o4k2q3']],
+    ['溯流雷阵',775,'溯流会给邻路残血同伴回血，雳震免疫雷伤。分列避雷，让茜特菈莉为前排套上白曜盾持续挂冰破盾。',[
       'w3 k4 s2 q1 d5',
       'e2 y1 b3 w4 a5 o2 m3',
-      'k2q5s1w3p4 e1d4a2s3b5 w5k4o3y2m1 f3s5q2e4d1',
-      'e3s2p1m5q4 k5w4d3b2s1 a1o2f4k3y5 e5q3s4w2p1']],
-    ['回声重锤',800,'窟岩免疫岩伤。冰雷破甲能打断震荡，碎晶重锤覆盖九格，前排之间多留空位。',[
+      'k2q5s1w3p4 e1d4a2v3b5 w5k4o3y2m1 f3s5q2e4d1',
+      'e3s2p1m5q4 k5w4d3b2s1 a1o2f4v3y5 e5q3s4w2p1']],
+    ['回声重锤',800,'窟岩免疫岩伤，碎晶重锤覆盖九格。前排多留空位，把希诺宁放在主力身后提供增伤、治疗或原石。',[
       'h2 s4 m3 q5 k1',
       'g3 o1 b5 w2 d4 t1 s3',
-      'p1s2h3d4k5 t4q2m1w5s3 g2a3y4b1o5',
-      'h5k4s3p2m1 w4o1t3d5s2 e3b4q5a1k2 g1s5y3h2d4',
-      'g4m2k5s1o3 h1d3w2q4b5 t5s4p3e2a1 h3k2s5g1y4']],
-    ['寒锋夜袭',825,'凛冽免疫冰伤，还会封住前排攻击。让前排吸引寒锋，再用伊安珊强化邻近输出。',[
+      'p1s2h3d4k5 t4q2m1w5v3 g2a3y4b1o5',
+      'h5k4s3p2m1 w4o1t3d5v2 e3b4q5a1k2 g1s5y3h2d4',
+      'g4m2k5s1o3 h1d3w2q4b5 t5v4p3e2a1 h3k2s5g1y4']],
+    ['寒锋夜袭',825,'凛冽免疫冰伤并封攻前排。用前排吸引寒锋，再以伊安珊强化周围友方迅速击穿深渊防线。',[
       'i4 s2 q3 a1 p5',
       'm1 t3 o5 k2 i4 y3 h5',
-      'i1s3b4q2d5 o4p2a3w1k5 f3d2y1m5t4 e5s4k3i2q1',
-      'h3s5m1o2k4 i5a2p3w4d1 g2q4t1s3b5 o1k2e4m3y5 i3d4h5q2s1',
-      'i2q5h4s3k1 f1m4o3b2a5 t3s5w2p1d4 e4k3q1i5y2 g5s1h2o4m3']],
-    ['圣火长明',850,'收官波第 2、10 批从上到下免疫火、水、岩、雷、冰。每路搭配两种输出，留弓手迎击最后的飞龙。',[
+      'i1s3b4q2d5 o4p2a3w1k5 f3v2y1m5t4 e5s4k3i2q1',
+      'h3s5m1o2k4 i5a2p3w4d1 g2q4t1v3b5 o1k2e4m3y5 i3d4h5q2s1',
+      'i2q5h4s3k1 f1m4o3b2a5 t3s5w2p1v4 e4k3q1i5y2 g5s1h2o4m3']],
+    ['圣火长明',850,'本关有大量深渊魔物，收官波第 2、10 批从上到下免疫火、水、岩、雷、冰。每路搭配多种输出，用纳塔多段攻击速破深渊盾。',[
       't3 q1 m5 p2 s4',
-      'h4 k2 o3 a5 b1 y4 d2',
-      't1s4m2q5p3 w2k1o4a3d5 f5b2s3h4y1 e3q2t5d1k4',
-      'g3m4o1p5s2 h2k3q4a1i5 t4w5s1d3b2 e1p3o2m5k4 f2y4h5s3q1 i3a2t1d4o5',
-      'p1t3b5d4s2 f1w2g3e4i5 q4m3y2k5o1 h3s1a4t2b5 e2p4o5w3d1 i1q3h4s5k2 g5a2t3f4m1 o2k1q5b3d4']]
+      'h4 v2 o3 a5 b1 v4 d2',
+      't1v4m2q5p3 w2k1o4a3v5 f5v2s3h4y1 e3q2t5d1k4',
+      'g3m4o1v5s2 h2v3q4a1i5 t4w5v1d3b2 e1p3o2m5v4 f2y4h5s3q1 i3v2t1d4o5',
+      'p1t3b5d4s2 f1w2g3e4i5 q4m3v2k5o1 h3v1a4t2b5 e2v4o5w3d1 i1q3h4v5k2 g5a2v3f4m1 o2k1q5b3d4']]
   ].map(([name,budget,tip,lines])=>[name,budget,lines.map(natlanWave),tip])
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
@@ -789,14 +789,20 @@
       unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
     {name:'枫丹',region:'fontaine',stages:fontaine,
       unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
-    {name:'纳塔',region:'natlan',stages:natlan,unlocks:Object.keys(natlanHeroes)}
+    {name:'纳塔',region:'natlan',stages:natlan,
+      unlocks:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
   ]
+  const factions=[...chapters.map(({name,region})=>({name,region})),{name:'其他',region:'other'}]
+  const chapterRegion=Object.fromEntries(chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
+  function unitRegion(id){
+    return (heroes[id]||guardians[id])?.region||chapterRegion[id]||'mond'
+  }
   const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
     const levelPacing=region==='natlan'?natlanPacing:chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
     ...(region==='natlan'?{teamSize:9,tip,recommended:[
-      'gold','yoimiya','ganyu','kinich',unlocks[index],'kachina','mualani','mavuika','citlali','xingqiu','ayaka','klee','zhongli','ororon'
+      'gold','yoimiya','ganyu','kinich',unlocks[index],'chasca','ororon','mualani','mavuika','citlali','xingqiu','ayaka','klee','zhongli'
     ]}:{}),
     ...(region==='fontaine'?{recommended:index>=7?
       ['gold','yoimiya','alhaitham','arlecchino','ayaka','klee',unlocks[index],index===7?'ganyu':'zhongli']:
@@ -833,7 +839,7 @@
   const auraCooldown=2.5
   const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
+  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules

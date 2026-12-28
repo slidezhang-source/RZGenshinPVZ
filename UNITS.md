@@ -116,7 +116,7 @@ node check.cjs
 
 ## 纳塔章节补充
 
-在 `rules.js` 的 `natlanHeroes` 登记九人。6-1 至 6-9 按章节的 `unlocks` 顺序逐关加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `natlanbattle.js` 的 `actions`。直伤在 `strike` 中按实际元素读取增益，避免再经 `buffHero` 重复放大。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inEllipse2`（横纵半径各 2 格的椭圆区域）范围判定。
+在 `rules.js` 的 `natlanHeroes` 登记八名纳塔现行角色、丝柯克（`natlan: false, region: 'other'`，归入「其他」阵营，直击深渊护盾每击削 1 点）以及留档的卡齐娜（保留实现与资源，不写入 `unlocks`）。6-1 至 6-9 按章节的 `unlocks` 顺序逐关加入阵容，推荐阵容和 9 个出战位同步检查。每名角色以 ID 作为技能类型，动作注册在 `natlanbattle.js` 的 `actions`（`natlanKit: true` 控制动作路由、预览范围与避免 `buffHero` 重复放大；`natlan` 仅表示纳塔户口与深渊护盾 3 点削盾资格）。直伤在 `strike` 中按实际元素读取增益。白曜盾在普通盾、玉璋盾之后结算。玛薇卡移除和牺牲都使用部署格作为中心，终结技与阿蕾奇诺共用 `inEllipse2`（横纵半径各 2 格的椭圆区域）范围判定。
 
 怪物在 `natlanEnemies` 登记，`natlanArt` 提供战斗、情报和图鉴共用的双帧裁切。技能选格和结算由 `natlanbattle.js` 处理。更改后运行 `node --test tests/natlan-enemies.test.cjs`，检查锁格、打断、免疫和对空。
 

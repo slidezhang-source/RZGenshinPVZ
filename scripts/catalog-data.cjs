@@ -2,7 +2,11 @@
 // 目录、预览页与资源检查复用此模块，不从手写列表或名称相似度推断。
 const rules=require('../rules.js')
 const manifest=require('../assets/角色动作清单.json')
-const REGION_ORDER=['mond','liyue','inazuma','sumeru','fontaine','natlan']
+const REGION_ORDER=['mond','liyue','inazuma','sumeru','fontaine','natlan','other']
+const ARCHIVED={
+  candace:{region:'sumeru',regionName:'须弥',origCode:'4-8'},
+  kachina:{region:'natlan',regionName:'纳塔',origCode:'6-2'}
+}
 
 function contentIds(value,out=new Set()){
   if(typeof value==='string')out.add(value)
@@ -21,10 +25,16 @@ function heroIndex(){
     const level=first.get(id), chapter=rules.chapters[level.chapter]
     const unit=rules.heroes[id]||rules.guardians[id],art=manifestById.get(id)
     if(!unit||!art)throw new Error('规则与动作清单缺一：'+id)
-    return {id,name:unit.name,kind:rules.heroes[id]?'部署':'守护',region:chapter.region,regionName:chapter.name,
+    const region=rules.unitRegion(id)
+    const regionName=rules.factions.find(f=>f.region===region)?.name||chapter.name
+    return {id,name:unit.name,kind:rules.heroes[id]?'部署':'守护',region,regionName,
       code:level.code,order:i+1,actions:art.frames.map(f=>f.action),files:art.frames.map(f=>f.file),weapon:art.weapon||unit.weapon||null}
   })
-  const archived=manifest.roster.filter(r=>!seen.has(r.id)).map(r=>({id:r.id,name:rules.heroes[r.id]?.name||r.name,kind:'留档',region:'sumeru',regionName:'须弥',code:'留档',actions:r.frames.map(f=>f.action),files:r.frames.map(f=>f.file)}))
+  const archived=manifest.roster.filter(r=>!seen.has(r.id)).map(r=>{
+    const meta=ARCHIVED[r.id]
+    if(!meta)throw new Error('动作清单存在未知留档 ID：'+r.id)
+    return {id:r.id,name:rules.heroes[r.id]?.name||r.name,kind:'留档',region:meta.region,regionName:meta.regionName,origCode:meta.origCode,code:'留档',actions:r.frames.map(f=>f.action),files:r.frames.map(f=>f.file)}
+  })
   return {items,archived,first,manifestById}
 }
 
@@ -47,12 +57,12 @@ function monsterIndex(){
 
 function validate(){
   const heroes=heroIndex(), monsters=monsterIndex()
-  if(heroes.items.length!==55||heroes.items.filter(h=>h.kind==='部署').length!==50||heroes.items.filter(h=>h.kind==='守护').length!==5)throw new Error('现行阵容统计异常')
-  if(heroes.archived.length!==1||heroes.archived[0].id!=='candace')throw new Error('留档阵容异常')
+  if(heroes.items.length!==54||heroes.items.filter(h=>h.kind==='部署').length!==49||heroes.items.filter(h=>h.kind==='守护').length!==5)throw new Error('现行阵容统计异常')
+  if(heroes.archived.length!==2||heroes.archived.map(h=>h.id).sort().join(',')!=='candace,kachina')throw new Error('留档阵容异常')
   if(monsters.length!==74||new Set(monsters.map(m=>m.id)).size!==74)throw new Error('怪物定义统计异常')
   if(manifest.roster.length!==56||manifest.roster.reduce((n,m)=>n+m.frames.length,0)!==296)throw new Error('动作清单统计异常')
   return {heroes,monsters,frameCount:296}
 }
 
-module.exports={REGION_ORDER,contentIds,heroIndex,monsterIndex,validate,manifest,rules}
+module.exports={REGION_ORDER,ARCHIVED,contentIds,heroIndex,monsterIndex,validate,manifest,rules}
 if(require.main===module){const {heroes,monsters,frameCount}=validate();console.log(JSON.stringify({current:heroes.items.length,deploy:heroes.items.filter(h=>h.kind==='部署').length,guardians:heroes.items.filter(h=>h.kind==='守护').length,archived:heroes.archived.map(x=>x.id),monsters:monsters.length,manifestIds:manifest.roster.length,frameCount},null,2))}

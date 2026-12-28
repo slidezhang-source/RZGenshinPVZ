@@ -44,15 +44,21 @@ function natlanMonsters(){
    counters:{},sign:e.sign,air:!!e.air}
  })
 }
+function heroDetail(h,byId,note){
+ const r=rules.heroes[h.id],art=byId.get(h.id)
+ return {id:h.id,name:h.name,el:EL[r.element]||r.element,role:ROLE[h.id],title:r.title,weapon:WEAPON[r.weapon]||r.weapon,
+  cost:r.price,hp:r.hp,cd:r.cooldown,limit:r.limit===undefined?'不限':String(r.limit),level:h.code,kind:h.kind,regionName:h.regionName,
+  description:r.description,frames:art.frames.map(f=>({action:f.action,file:f.file})),note}
+}
 function natlanHeroes(){
- const wanted=heroes.items.filter(h=>h.region==='natlan').map(h=>h.id),byId=new Map(data.manifest.roster.map(r=>[r.id,r]))
- return wanted.map(id=>{
-  const h=heroes.items.find(x=>x.id===id),r=rules.heroes[id],art=byId.get(id)
-  return {id,name:h.name,el:EL[r.element]||r.element,role:ROLE[id],title:r.title,weapon:WEAPON[r.weapon]||r.weapon,
-   cost:r.price,hp:r.hp,cd:r.cooldown,limit:r.limit===undefined?'不限':String(r.limit),level:h.code,description:r.description,
-   frames:art.frames.map(f=>({action:f.action,file:f.file})),
-   note:h.code+' 起可用，数值与机制取自 rules.js。'}
- })
+ const byId=new Map(data.manifest.roster.map(r=>[r.id,r]))
+ const current=heroes.items.filter(h=>h.region==='natlan').map(h=>heroDetail(h,byId,h.code+' 起可用，数值与机制取自 rules.js。'))
+ const archived=heroes.archived.filter(h=>h.region==='natlan').map(h=>heroDetail(h,byId,`原 ${h.origCode} 纳塔设计留档，现行不可部署；数值与动作保留。`))
+ return [...current,...archived]
+}
+function otherHeroes(){
+ const byId=new Map(data.manifest.roster.map(r=>[r.id,r]))
+ return heroes.items.filter(h=>h.region==='other').map(h=>heroDetail(h,byId,h.code+' 起可用，阵营归属「其他」（不计为纳塔户口，深渊护盾每击削 1 点），数值与机制取自 rules.js。'))
 }
 function previewRoster(){
  const {items,archived}=data.heroIndex(),byId=new Map(data.manifest.roster.map(r=>[r.id,r]))
@@ -62,14 +68,21 @@ function previewRoster(){
    weapon:r.weapon||h.weapon||null,frames:r.frames.map(f=>({action:f.action,file:f.file}))}
  })
 }
-function natlanSection(list){
- let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>6-1 ～ 6-9</em></h2>\n<div class="draft-notes"><p>每关开放一名新角色，提供 9 个出战位，守护单独选择。</p></div>\n'
+function heroRowHtml(x,tone){
+ const src='../../assets/'+x.frames[0].file
+ const role=esc(x.el+'系 '+x.role+' '+x.title+' '+x.description)
+ const kind=x.kind==='留档'?'留档':'部署'
+ const sub=kind==='留档'?'留档 · 不登场':`${x.level} · 部署`
+ return `<tr id="hero-${x.id}" data-kind="${kind}" data-id="${x.id}" data-name="${esc(x.name)}" data-role="${role}" data-stage="${x.level}" style="--tone:${tone}"><th scope="row"><button class="identity" aria-haspopup="dialog"><span class="portrait"><img alt="" src="${src}"></span><span class="name">${esc(x.name)}<small>${sub}</small></span></button></th><td data-label="原石">${x.cost}</td><td data-label="冷却">${x.cd} 秒</td><td data-label="生命">${x.hp}</td><td class="effect"><b>${esc(x.title)}</b>${esc(x.description)}</td></tr>\n`
+}
+function natlanSection(ntList,otherList){
+ let h='<!-- natlan:start -->\n<section id="natlan" data-region="纳塔"><h2><span>06</span>纳塔 <em>6-1 ～ 6-8</em></h2>\n<div class="draft-notes"><p>6-1 至 6-8 每关开放一名纳塔角色，提供 9 个出战位，守护单独选择。6-9 开放「其他」阵营的丝柯克；卡齐娜留档不再登场。</p></div>\n'
  h+='<table aria-label="纳塔角色"><colgroup><col class="hero"><col class="stat"><col class="stat"><col class="stat"><col></colgroup><thead><tr><th>角色</th><th>原石</th><th>冷却</th><th>生命</th><th>机制</th></tr></thead><tbody>'
- for(const x of list){
-  const src='../../assets/'+x.frames[0].file
-  const role=esc(x.el+'系 '+x.role+' '+x.title+' '+x.description)
-  h+=`<tr id="hero-${x.id}" data-kind="部署" data-id="${x.id}" data-name="${esc(x.name)}" data-role="${role}" data-stage="${x.level}" style="--tone:#b45b2f"><th scope="row"><button class="identity" aria-haspopup="dialog"><span class="portrait"><img alt="" src="${src}"></span><span class="name">${esc(x.name)}<small>${x.level} · 部署</small></span></button></th><td data-label="原石">${x.cost}</td><td data-label="冷却">${x.cd} 秒</td><td data-label="生命">${x.hp}</td><td class="effect"><b>${esc(x.title)}</b>${esc(x.description)}</td></tr>\n`
- }
+ for(const x of ntList)h+=heroRowHtml(x,'#b45b2f')
+ h+='</tbody></table></section>\n'
+ h+='<section id="other" data-region="其他"><h2><span>07</span>其他 <em>6-9 解锁</em></h2>\n<div class="draft-notes"><p>非七国户口的现行角色。仍随第六章 6-9 解锁，但不计入纳塔阵营，直击深渊护盾每击仅削 1 点。</p></div>\n'
+ h+='<table aria-label="其他阵营角色"><colgroup><col class="hero"><col class="stat"><col class="stat"><col class="stat"><col></colgroup><thead><tr><th>角色</th><th>原石</th><th>冷却</th><th>生命</th><th>机制</th></tr></thead><tbody>'
+ for(const x of otherList)h+=heroRowHtml(x,'#5e69bd')
  h+='</tbody></table></section>\n<!-- natlan:end -->'
  return h
 }
@@ -79,18 +92,18 @@ function sync(){
  preview=preview.replace(/const roster=\/\* roster:start \*\/[\s\S]*?\/\* roster:end \*\//,()=> 'const roster=/* roster:start */'+pdata+'/* roster:end */')
  fs.writeFileSync(files.preview,preview)
  let summary=fs.readFileSync(files.summary,'utf8')
- const nt=natlanHeroes(),ft=fontaineMonsters()
+ const nt=natlanHeroes(),ot=otherHeroes(),ft=fontaineMonsters()
  const active=heroes.items.map(h=>h.name)
  const byName=new Map(heroes.items.map(h=>[h.id,rules.heroes[h.id]||rules.guardians[h.id]]))
  const airHeroes=heroes.items.filter(h=>{const r=byName.get(h.id);return r.weapon==='bow'||r.weapon==='catalyst'||r.antiAir||/对空/.test(r.description||'')}).map(h=>h.name)
  const guardNames=heroes.items.filter(h=>h.kind==='守护').map(h=>h.name)
  const nonAttackHeroes=['多莉','阿贝多','凝光','诺艾尔','白术','希诺宁','伊安珊']
- const generated={natlanHeroes:nt,natlanMonsters:natlanMonsters(),fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
+ const generated={natlanHeroes:nt,otherHeroes:ot,natlanMonsters:natlanMonsters(),fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
  const safe=JSON.stringify(generated).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029')
  summary=summary.replace(/(<script id="catalog-generated-data" type="application\/json">)[\s\S]*?(<\/script>)/,(_,open,close)=>open+safe+close)
- if(summary.includes('<!-- natlan:start -->'))summary=summary.replace(/<!-- natlan:start -->[\s\S]*?<!-- natlan:end -->/,()=>natlanSection(nt))
+ if(summary.includes('<!-- natlan:start -->'))summary=summary.replace(/<!-- natlan:start -->[\s\S]*?<!-- natlan:end -->/,()=>natlanSection(nt,ot))
  fs.writeFileSync(files.summary,summary)
- console.log('preview',previewRoster().length,'summary nt',nt.length,'ft monsters',ft.length,'air',airHeroes.length)
+ console.log('preview',previewRoster().length,'summary nt',nt.length,'other',ot.length,'ft monsters',ft.length,'air',airHeroes.length)
 }
 if(require.main===module)sync()
-module.exports={sync,natlanMonsters,fontaineMonsters,natlanHeroes,previewRoster}
+module.exports={sync,natlanMonsters,fontaineMonsters,natlanHeroes,otherHeroes,previewRoster}

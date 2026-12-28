@@ -33,7 +33,7 @@ module.exports=function checkBattlePoses(only){
   const level=Rules.levels.at(-1)
   const gameFor=(id,guard=null)=>{
     fx.length=0
-    const stage=id==='candace'?{...level,roster:[...level.roster,id]}:level
+    const stage=['candace','kachina'].includes(id)?{...level,roster:[...level.roster,id]}:level
     const g=new Engine.Game(effect,()=>.5,stage)
     const team=[...new Set([id,...g.pool])].slice(0,g.stage.teamSize)
     const error=g.chooseTeam(team,guard)

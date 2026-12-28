@@ -17,8 +17,8 @@ async function checkNatlan(page){
   await page.locator('.choice').last().click()
   await page.getByText('波次情报',{exact:true}).click()
   await page.locator('.tabs button').last().click()
-  assert.match(await page.textContent('.tabs .current'),/80 只/)
-  assert.equal(await page.locator('.routes button').count(),40)
+  assert.match(await page.textContent('.tabs .current'),/90 只/)
+  assert.equal(await page.locator('.routes button').count(),45)
   assert.ok(await page.locator('.routes time').evaluateAll(nodes=>nodes.every(el=>el.textContent.includes(' / ')&&el.scrollWidth<=el.parentElement.clientWidth)))
   await page.locator('.routes button').last().click()
   assert.match(await page.textContent('.tactic'),/赤羽俯冲/)
@@ -26,13 +26,15 @@ async function checkNatlan(page){
   await page.getByText('返回选人',{exact:true}).click()
   assert.equal(await page.locator('#regionFilter').count(),0)
   assert.equal(await page.locator('[data-pick]:visible').count(),level.roster.length)
-  assert.equal(await page.locator('.regionGroup[data-region="natlan"] [data-pick]:visible').count(),10)
+  assert.equal(await page.locator('.regionGroup[data-region="natlan"] [data-pick]:visible').count(),8)
+  assert.equal(await page.locator('.regionGroup[data-region="other"] [data-pick]:visible').count(),1)
+  assert.equal(await page.locator('[data-pick="kachina"]').count(),0)
   const ids=levels.slice(45).map(l=>l.unlock)
   for(const id of ids)await page.locator('[data-pick="'+id+'"]').click()
   await page.click('#confirmTeam')
   assert.deepEqual(await page.evaluate(()=>game.team),ids)
   await page.evaluate(async()=>{
-    await Promise.all([...battleImages.values(),battleImage('skirk'),islandSheets.natlanUnits,islandSheets.abyssMobs,islandSheets.skirk].map(img=>img.decode()))
+    await Promise.all([...battleImages.values(),battleImage('skirk'),battleImage('kachina'),islandSheets.natlanUnits,islandSheets.abyssMobs,islandSheets.skirk].map(img=>img.decode()))
     if(!getComputedStyle($('game')).backgroundImage.includes(stageBackgroundUrl(stage)))throw Error('峡谷背景缺失')
     sound=false
   })
@@ -49,12 +51,19 @@ async function checkNatlan(page){
   }
   await page.getByText('纳塔',{exact:true}).click()
   const entries=page.locator('.entries button')
-  assert.equal(await entries.count(),10)
+  assert.equal(await entries.count(),8)
   for(const entry of await entries.all()){
     await entry.click()
     assert.doesNotMatch(await page.textContent('article'),/undefined|NaN/)
     assert.ok(await page.evaluate(()=>$('content').scrollHeight<=$('content').clientHeight+1&&$('content').scrollWidth<=$('content').clientWidth+1),await entry.textContent())
   }
+  await page.getByText('其他',{exact:true}).click()
+  assert.equal(await page.locator('.entries button').count(),1)
+  await page.locator('.entries button').first().click()
+  assert.match(await page.textContent('article'),/丝柯克/)
+  assert.match(await page.textContent('article'),/从 6-9 起可用/)
+  assert.doesNotMatch(await page.textContent('article'),/undefined|NaN/)
+  assert.ok(await page.evaluate(()=>$('content').scrollHeight<=$('content').clientHeight+1&&$('content').scrollWidth<=$('content').clientWidth+1),'其他/丝柯克')
   await page.keyboard.press('Escape')
   const viewport=page.viewportSize()
   assert.equal(await page.evaluate(()=>{
@@ -83,11 +92,11 @@ async function checkNatlan(page){
     assert.equal(await cards.count(),9)
     assert.ok(await page.evaluate(()=>$('cards').lastChild.getBoundingClientRect().right<=$('remove').getBoundingClientRect().left))
     await cards.last().click()
-    assert.equal(await page.evaluate(()=>selected),'chasca')
+    assert.equal(await page.evaluate(()=>selected),'skirk')
     await page.keyboard.press('9')
   }
-  const seen=await page.evaluate(require('./battleposes.cjs'),[...ids,'skirk'])
-  const roster=require('../assets/角色动作清单.json').roster.filter(r=>r.regionKey==='natlan')
+  const seen=await page.evaluate(require('./battleposes.cjs'),[...ids,'kachina'])
+  const roster=require('../assets/角色动作清单.json').roster.filter(r=>r.regionKey==='natlan'||r.id==='skirk')
   assert.deepEqual(roster.flatMap(m=>m.frames.map(f=>m.id+'/'+f.action)).filter(k=>!seen.includes(k)),[])
   await page.evaluate(async()=>{
     await Promise.all([...battleImages.values()].map(img=>img.decode()))
@@ -114,16 +123,16 @@ async function checkNatlan(page){
     },age)
     await shot(name)
   }
-  await page.evaluate(()=>reset(45))
+  await page.evaluate(()=>reset(47))
   await page.getByText('波次情报',{exact:true}).click()
   await page.locator('.tabs button').nth(1).click()
   for(const name of ['深邃摹结株','深邃拟覆叶']){
     const chip=page.locator('.routes button').filter({hasText:name})
-    assert.equal(await chip.locator('time').textContent(),'84')
+    assert.equal(await chip.locator('time').textContent(),String(levels[47].waves[1].at(-1)[0]))
     await chip.click()
     assert.match(await page.textContent('.tactic'),/40 点深渊护盾/)
   }
-  await page.getByText('返回选人',{exact:true}).click()
+  await page.evaluate(()=>reset(45))
   await page.getByText('推荐阵容',{exact:true}).click()
   await page.click('#confirmTeam')
   await page.addScriptTag({content:play.toString()})
@@ -137,7 +146,7 @@ async function checkNatlan(page){
     }
     play(game,plan,stage)
     return [game.state,game.kills]
-  },planFor(levels[45])),['won',56])
+  },planFor(levels[45])),['won',54])
   await page.waitForSelector('.reward')
   // Exercise every reward and next-stage link without depending on team balance.
   for(const l of levels.slice(46)){
@@ -153,7 +162,7 @@ async function checkNatlan(page){
         advanceEffects(1/60)
         for(const m of game.mobs)if(!m.dead&&game.entered(m)){
           draw(game,null,null,0,0)
-          game.hit(m,{damage:5000,antiAir:true})
+          game.hit(m,{damage:5000,element:m.ward?'fire':undefined,antiAir:true})
         }
       }
       return game.kills

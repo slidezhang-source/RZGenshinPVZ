@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {heroes,levels,unlockCondition}=require('../rules')
+const {heroes,levels,unlockCondition,unitRegion}=require('../rules')
 const {Game}=require('../engine')
 const {round}=require('./round.cjs')
 const stages=levels.filter(l=>l.region==='natlan')
@@ -24,21 +24,34 @@ function add(g,kind,row=2,col=2){g.add(kind,row,col);return g.units.at(-1)}
 function enemy(g,x=5,row=2){return Object.assign(g.spawn(row,'scout'),{x,speed:0,hp:9999})}
 
 test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算',()=>{
-  assert.deepEqual(ids,['kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca'])
-  const totals=[56,64,64,84,94,104,134,164,204]
+  assert.deepEqual(ids,['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk'])
+  const totals=[54,64,66,100,98,108,140,170,234]
   for(const [i,l] of stages.entries()){
     assert.equal(l.teamSize,9)
     assert.equal(new Set(l.recommended).size,9)
     assert.ok(l.recommended.includes(l.unlock))
-    assert.deepEqual(l.roster.filter(k=>heroes[k].natlan),i===stages.length-1?[...ids,'skirk']:ids.slice(0,i+1))
+    assert.ok(!l.roster.includes('kachina'),l.code)
+    assert.ok(!l.recommended.includes('kachina'),l.code)
+    assert.deepEqual(l.roster.filter(k=>heroes[k].natlan),ids.slice(0,Math.min(i+1,8)))
     assert.equal(unlockCondition(l.unlock),'从 '+l.code+' 起可用')
+    assert.deepEqual(l.unlocks,[ids[i]])
     if(i===stages.length-1){
-      assert.deepEqual(l.unlocks,['chasca','skirk'])
-      assert.equal(unlockCondition('skirk'),'从 6-9 起可用')
+      assert.equal(heroes.skirk.natlan,false)
+      assert.equal(heroes.skirk.region,'other')
+      assert.equal(unitRegion('skirk'),'other')
     }
-    assert.equal(l.waves.flat().length,totals[i])
+    assert.equal(l.waves.flat().length,totals[i],l.code)
     for(const wave of l.waves.slice(2)){
-      for(let j=0;j<wave.length;j+=5)assert.equal(new Set(wave.slice(j,j+5).map(e=>e[1])).size,5)
+      const groups=new Map()
+      for(const entry of wave){
+        if(!groups.has(entry[3]))groups.set(entry[3],[])
+        groups.get(entry[3]).push(entry)
+      }
+      for(const entries of groups.values()){
+        const primary=entries.filter(e=>e[2]!=='abyssLeaf')
+        assert.equal(primary.length,5,l.code)
+        assert.equal(new Set(primary.map(e=>e[1])).size,5,l.code)
+      }
     }
     const g=new Game(undefined,()=>.5,l)
     assert.equal(g.chooseTeam(l.recommended),undefined)
@@ -56,7 +69,7 @@ test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算'
     assert.equal(round(()=>.5,[],false,l)[0],'lost',l.code)
   }
   assert.deepEqual(ids.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
-    [200,300,8],[100,1200,8],[200,750,30],[100,300,8],[350,750,50],[150,300,8],[250,300,30],[100,750,30],[200,300,8]])
+    [200,300,8],[200,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[100,300,8],[100,750,30],[300,750,50]])
 })
 test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
   const g=setup(),u=add(g,'kinich')
@@ -315,4 +328,39 @@ test('丝柯克 · 备战移除、唯一与再部署，牺牲时保留有效冰�
   b.damageHero(u,750)
   assert.equal(hp-t.hp,5*150*1.5)
   assert.equal(b.events.filter(e=>e.type==='starfall').length,1)
+})
+test('卡齐娜留档不可选队，丝柯克非纳塔户口对深渊盾仅削 1 点且不重复增伤',()=>{
+  assert.equal(heroes.kachina.name,'卡齐娜')
+  for(const l of levels){
+    assert.equal(l.roster.includes('kachina'),false,l.code)
+    assert.equal(l.recommended?.includes('kachina')||false,false,l.code)
+  }
+  const check=new Game(()=>{},()=>.5,level)
+  assert.ok(check.chooseTeam([...ids.slice(0,8),'kachina']))
+  const g=setup(),u=add(g,'skirk',2,2)
+  const abyss=Object.assign(g.spawn(2,'abyssPlant'),{x:4,speed:0,ward:40})
+  advance(g,2)
+  assert.equal(abyss.ward,39)
+  add(g,'iansan',2,1)
+  advance(g,1/60)
+  g.hits.length=0
+  advance(g,2)
+  assert.equal(g.hits.at(-1).damage,60)
+  g.place('remove',2,2)
+  assert.equal(abyss.ward,33)
+})
+test('深渊魔物自 6-3 起每关登场，6-4 与 6-9 大量出现',()=>{
+  const counts=stages.map(l=>{
+    const all=l.waves.flat()
+    const plants=all.filter(e=>e[2]==='abyssPlant').length
+    const leaves=all.filter(e=>e[2]==='abyssLeaf').length
+    assert.equal(plants,leaves,l.code)
+    return plants+leaves
+  })
+  assert.deepEqual(counts.slice(0,2),[0,0])
+  for(const [i,n] of counts.entries())if(i>=2)assert.ok(n>=2,stages[i].code)
+  assert.equal(counts[3],32)
+  assert.equal(counts[8],60)
+  assert.ok(counts[3]>counts[2]&&counts[3]>counts[4]&&counts[3]>counts[5]&&counts[3]>counts[6]&&counts[3]>counts[7])
+  assert.ok(counts[8]>counts[3])
 })

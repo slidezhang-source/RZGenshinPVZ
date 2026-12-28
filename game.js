@@ -22,8 +22,7 @@ const gem='<svg><use href="#gem"/></svg>'
 
 const VISUAL_ELEMENT={gold:'geo',noelle:'geo',ningguang:'geo',baizhu:'grass',dori:'electro',candace:'water',diluc:'fire',xiao:'wind',sara:'electro',cyno:'electro',clorinde:'electro'}
 function heroElement(id){return (heroes[id]||Rules.guardians[id])?.element||VISUAL_ELEMENT[id]||'geo'}
-const UNIT_REGION=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
-function unitRegion(id){return UNIT_REGION[id]||'mond'}
+function unitRegion(id){return Rules.unitRegion(id)}
 const airIcon='<svg viewBox="0 0 24 24"><use href="#ic-air"/></svg>'
 const shieldIcon='<svg viewBox="0 0 24 24"><use href="#ic-shield"/></svg>'
 const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
@@ -530,7 +529,8 @@ function showIntel(){
       const air=wave.some(e=>enemies[e[2]].air)
       caption.hidden=!air
       caption.textContent=air?'飞行（对空角色及守护可攻击）':''
-      const extra=stage.region==='natlan'&&enemies[wave.at(-2)?.[2]]?.partner?2:0
+      const mirrored=list=>list.length%2===0&&list.slice(0,list.length/2).every((e,i)=>e[1]===list[i+list.length/2][1]&&e[2]===list[i+list.length/2][2])
+      const extra=stage.region==='natlan'&&!mirrored(wave)&&enemies[wave.at(-2)?.[2]]?.partner?2:0
       if(stage.region==='natlan'){
         caption.hidden=false
         caption.textContent=(air?'紫色为飞行单位，需对空攻击。':'')+(extra?'常规编队出场两轮，末尾追加一对深渊魔物。数字为最早入场秒数。':'每格代表两只同种敌人，标注两次最早入场时间（秒）。点击查看对策。')
@@ -673,7 +673,7 @@ function showTeam(button){
   const allPoolButtons=[]
   const guardBtns=[]
   const regionGroups=[]
-  for(const chapter of Rules.chapters){
+  for(const chapter of Rules.factions){
     const chapterHeroes=game.pool.filter(id=>unitRegion(id)===chapter.region)
     const chapterGuards=stage.guardians.filter(id=>unitRegion(id)===chapter.region)
     if(!chapterHeroes.length&&!chapterGuards.length)continue

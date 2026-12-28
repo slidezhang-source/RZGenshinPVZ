@@ -13,10 +13,10 @@
 | 项目 | 当前值 | 说明 |
 | --- | ---: | --- |
 | 章节 / 可玩关卡 | 6 / 54 | 六章各 9 关，按关卡逐步开放角色 |
-| 现行解锁角色 | 55 | 50 名部署、5 名守护；按 `levels[].unlocks` 去重 |
-| 留档角色 | 1 | 坎蒂丝（`candace`，原 4-8 设计留档，现行不可部署）；多莉（`dori`）归 4-8 |
+| 现行解锁角色 | 54 | 49 名部署、5 名守护；按 `levels[].unlocks` 去重 |
+| 留档角色 | 2 | 坎蒂丝（`candace`，原 4-8 设计留档）、卡齐娜（`kachina`，原 6-2 设计留档），现行不可部署 |
 | 怪物定义 | 74 | 关卡编队 73 种、召唤 1 种；按稳定 ID 唯一 |
-| 动作清单 | 56 ID / 296 帧 | 含坎蒂丝留档；现行 55 人与留档各按 ID 关联 |
+| 动作清单 | 56 ID / 296 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
 - 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
@@ -89,16 +89,16 @@
 | [希格雯](#hero-sigewinne) | — | `sigewinne` | 部署 | 现行 | 5-8 |
 | [那维莱特](#hero-neuvillette) | — | `neuvillette` | 部署 | 现行 | 5-9 |
 | [基尼奇](#hero-kinich) | — | `kinich` | 部署 | 现行 | 6-1 |
-| [卡齐娜](#hero-kachina) | — | `kachina` | 部署 | 现行 | 6-2 |
-| [玛拉妮](#hero-mualani) | — | `mualani` | 部署 | 现行 | 6-3 |
-| [希诺宁](#hero-xilonen) | — | `xilonen` | 部署 | 现行 | 6-4 |
+| [玛拉妮](#hero-mualani) | — | `mualani` | 部署 | 现行 | 6-2 |
+| [欧洛伦](#hero-ororon) | — | `ororon` | 部署 | 现行 | 6-3 |
+| [恰斯卡](#hero-chasca) | — | `chasca` | 部署 | 现行 | 6-4 |
 | [玛薇卡](#hero-mavuika) | — | `mavuika` | 部署 | 现行 | 6-5 |
-| [欧洛伦](#hero-ororon) | — | `ororon` | 部署 | 现行 | 6-6 |
-| [茜特菈莉](#hero-citlali) | — | `citlali` | 部署 | 现行 | 6-7 |
+| [茜特菈莉](#hero-citlali) | — | `citlali` | 部署 | 现行 | 6-6 |
+| [希诺宁](#hero-xilonen) | — | `xilonen` | 部署 | 现行 | 6-7 |
 | [伊安珊](#hero-iansan) | — | `iansan` | 部署 | 现行 | 6-8 |
-| [恰斯卡](#hero-chasca) | — | `chasca` | 部署 | 现行 | 6-9 |
 | [丝柯克](#hero-skirk) | — | `skirk` | 部署 | 现行 | 6-9 |
 | [坎蒂丝](#hero-candace) | 坎蒂斯（不采用） | `candace` | 留档 | 留档 | 留档（原 4-8） |
+| [卡齐娜](#hero-kachina) | 卡齐娜（留档，不登场） | `kachina` | 留档 | 留档 | 留档（原 6-2） |
 | [丘丘人](#monster-scout) | — | `scout` | 普通敌人／关卡编队 | 现行怪物定义 | 1-1 |
 | [棍棒丘丘人](#monster-guard) | — | `guard` | 普通敌人／关卡编队 | 现行怪物定义 | 1-3 |
 | [岩盾丘丘人](#monster-rock) | — | `rock` | 普通敌人／关卡编队 | 现行怪物定义 | 1-5 |
@@ -154,8 +154,8 @@
 | [攻坚特化型机关](#monster-assaultMek) | — | `assaultMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-5 |
 | [压制特化型机关](#monster-suppressionMek) | — | `suppressionMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-6 |
 | [歼灭特化型机关](#monster-annihilationMek) | — | `annihilationMek` | 特化机关／关卡编队 | 现行怪物定义 | 5-9 |
-| [深邃摹结株](#monster-abyssPlant) | — | `abyssPlant` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-1 |
-| [深邃拟覆叶](#monster-abyssLeaf) | — | `abyssLeaf` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-1 |
+| [深邃摹结株](#monster-abyssPlant) | — | `abyssPlant` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-3 |
+| [深邃拟覆叶](#monster-abyssLeaf) | — | `abyssLeaf` | 深渊魔物／关卡编队 | 现行怪物定义 | 6-3 |
 | [焚燃·大灵显化身](#monster-flameSpirit) | — | `flameSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-5 |
 | [溯流·大灵显化身](#monster-tideSpirit) | — | `tideSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-6 |
 | [窟岩·大灵显化身](#monster-stoneSpirit) | — | `stoneSpirit` | 大灵显化身／关卡编队 | 现行怪物定义 | 6-7 |
@@ -365,26 +365,25 @@
 
 ## 6. 纳塔 · `natlan`
 
-> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [深渊魔物](../assets/runtime/natlan/abyss.png) · [关卡与波次](../README.md#natlan-campaign)
+> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [深渊魔物](../assets/runtime/natlan/abyss.png) · [关卡与波次](../README.md#natlan-campaign) · 6-9 解锁「其他」阵营的[丝柯克](#hero-skirk)
 关卡：**6-1 悬木初巡** · **6-2 钻岩隘口** · **6-3 流泉伏击** · **6-4 烟谜回声** · **6-5 花羽焚风** · **6-6 溯流雷阵** · **6-7 回声重锤** · **6-8 寒锋夜袭** · **6-9 圣火长明**。
 
 | 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
 | --- | --- | --- | --- | ---: | --- |
 | <a id="hero-kinich"></a>**基尼奇** | `kinich` | 部署 | 6-1 | 3 | [动作预览](catalog/角色动作预览.html#kinich) · [原画目录](../assets/source/poses/基尼奇/) |
-| <a id="hero-kachina"></a>**卡齐娜** | `kachina` | 部署 | 6-2 | 3 | [动作预览](catalog/角色动作预览.html#kachina) · [原画目录](../assets/source/poses/卡齐娜/) |
-| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-3 | 3 | [动作预览](catalog/角色动作预览.html#mualani) · [原画目录](../assets/source/poses/玛拉妮/) |
-| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-4 | 3 | [动作预览](catalog/角色动作预览.html#xilonen) · [原画目录](../assets/source/poses/希诺宁/) |
+| <a id="hero-mualani"></a>**玛拉妮** | `mualani` | 部署 | 6-2 | 3 | [动作预览](catalog/角色动作预览.html#mualani) · [原画目录](../assets/source/poses/玛拉妮/) |
+| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-3 | 3 | [动作预览](catalog/角色动作预览.html#ororon) · [原画目录](../assets/source/poses/欧洛伦/) |
+| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-4 | 3 | [动作预览](catalog/角色动作预览.html#chasca) · [原画目录](../assets/source/poses/恰斯卡/) |
 | <a id="hero-mavuika"></a>**玛薇卡** | `mavuika` | 部署 | 6-5 | 6 | [动作预览](catalog/角色动作预览.html#mavuika) · [原画目录](../assets/source/poses/玛薇卡/) |
-| <a id="hero-ororon"></a>**欧洛伦** | `ororon` | 部署 | 6-6 | 3 | [动作预览](catalog/角色动作预览.html#ororon) · [原画目录](../assets/source/poses/欧洛伦/) |
-| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-7 | 3 | [动作预览](catalog/角色动作预览.html#citlali) · [原画目录](../assets/source/poses/茜特菈莉/) |
+| <a id="hero-citlali"></a>**茜特菈莉** | `citlali` | 部署 | 6-6 | 3 | [动作预览](catalog/角色动作预览.html#citlali) · [原画目录](../assets/source/poses/茜特菈莉/) |
+| <a id="hero-xilonen"></a>**希诺宁** | `xilonen` | 部署 | 6-7 | 3 | [动作预览](catalog/角色动作预览.html#xilonen) · [原画目录](../assets/source/poses/希诺宁/) |
 | <a id="hero-iansan"></a>**伊安珊** | `iansan` | 部署 | 6-8 | 3 | [动作预览](catalog/角色动作预览.html#iansan) · [原画目录](../assets/source/poses/伊安珊/) |
-| <a id="hero-chasca"></a>**恰斯卡** | `chasca` | 部署 | 6-9 | 3 | [动作预览](catalog/角色动作预览.html#chasca) · [原画目录](../assets/source/poses/恰斯卡/) |
-| <a id="hero-skirk"></a>**丝柯克** | `skirk` | 部署 | 6-9 | 4 | [动作预览](catalog/角色动作预览.html#skirk) · [原画目录](../assets/source/poses/丝柯克/) |
+> 另有 1 名**留档**：卡齐娜（`kachina`），不计入现行名单，见下方留档区。
 
 | 怪物 | ID | 类别 | 状态 | 首遇 |
 | --- | --- | --- | --- | --- |
-| [深邃摹结株](#monster-abyssPlant) | `abyssPlant` | 深渊魔物 | 关卡编队 | 6-1 |
-| [深邃拟覆叶](#monster-abyssLeaf) | `abyssLeaf` | 深渊魔物 | 关卡编队 | 6-1 |
+| [深邃摹结株](#monster-abyssPlant) | `abyssPlant` | 深渊魔物 | 关卡编队 | 6-3 |
+| [深邃拟覆叶](#monster-abyssLeaf) | `abyssLeaf` | 深渊魔物 | 关卡编队 | 6-3 |
 | [焚燃·大灵显化身](#monster-flameSpirit) | `flameSpirit` | 大灵显化身 | 关卡编队 | 6-5 |
 | [溯流·大灵显化身](#monster-tideSpirit) | `tideSpirit` | 大灵显化身 | 关卡编队 | 6-6 |
 | [窟岩·大灵显化身](#monster-stoneSpirit) | `stoneSpirit` | 大灵显化身 | 关卡编队 | 6-7 |
@@ -406,15 +405,26 @@
 - 独立角色/怪物章节设计稿：**缺口**（执行包只提供全局 [美术提示词](art/prompts.md) 与 [战斗姿态标准](art/角色战斗姿态与技能特效设计标准.md)）；现行规则、关卡与动作分别以规则模块、动作清单和本页链接为准。
 - 历史图鉴：无独立文件；通用入口和实战截图见下。
 
-<a id="candace"></a>
+<a id="other"></a>
+
+## 7. 其他 · `other`
+
+非七国户口的现行角色，仍按关卡顺序解锁，但不计入纳塔户口（直击深渊护盾每击削 1 点）。
+
+| 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |
+| --- | --- | --- | --- | ---: | --- |
+| <a id="hero-skirk"></a>**丝柯克** | `skirk` | 部署 | 6-9 | 4 | [动作预览](catalog/角色动作预览.html#skirk) · [原画目录](../assets/source/poses/丝柯克/) |
+
+<a id="candace"></a><a id="kachina"></a>
 
 ## 留档角色
 
-坎蒂丝（`candace`）只在原始设计、动作清单和原画中保留，`levels[].unlocks` 不含她。4-8 的现行角色是[多莉（`dori`）](catalog/角色动作预览.html#dori)。
+坎蒂丝（`candace`）与卡齐娜（`kachina`）只在原始设计、动作清单和原画中保留（代码实现仍在仓库），`levels[].unlocks` 不含她们。4-8 的现行角色是[多莉（`dori`）](catalog/角色动作预览.html#dori)。
 
 | 名称 | ID | 状态 | 动作数 | 预览与原画 |
 | --- | --- | --- | ---: | --- |
 | <a id="hero-candace"></a>坎蒂丝 | `candace` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#candace) · [原画目录](../assets/source/poses/坎蒂丝/) |
+| <a id="hero-kachina"></a>卡齐娜 | `kachina` | **留档**，现行不可部署 | 3 | [动作预览](catalog/角色动作预览.html#kachina) · [原画目录](../assets/source/poses/卡齐娜/) |
 
 ## 怪物逐项索引（74 个定义）
 
@@ -475,14 +485,14 @@
 | `taintedSpout` | <a id="monster-taintedSpout"></a>浊水喷吐幻灵 | 浊水幻灵 | 5-7 | 关卡编队 |
 | `taintedCrusher` | <a id="monster-taintedCrusher"></a>浊水粉碎幻灵 | 浊水幻灵 | 5-8 | 关卡编队 |
 | `annihilationMek` | <a id="monster-annihilationMek"></a>歼灭特化型机关 | 特化机关 | 5-9 | 关卡编队 |
-| `abyssLeaf` | <a id="monster-abyssLeaf"></a>深邃拟覆叶 | 深渊魔物 | 6-1 | 关卡编队 |
-| `abyssPlant` | <a id="monster-abyssPlant"></a>深邃摹结株 | 深渊魔物 | 6-1 | 关卡编队 |
 | `brawlWarrior` | <a id="monster-brawlWarrior"></a>横蛮勇士·摔跤客 | 部族勇士 | 6-1 | 关卡编队 |
 | `featherBlade` | <a id="monster-featherBlade"></a>结羽勇士·削羽人 | 部族勇士 | 6-1 | 关卡编队 |
 | `galeScout` | <a id="monster-galeScout"></a>疾迅勇士·荡风斥候 | 部族勇士 | 6-1 | 关卡编队 |
 | `yumkasaur` | <a id="monster-yumkasaur"></a>匿叶龙 | 纳塔龙类 | 6-1 | 关卡编队 |
 | `tatankasaur` | <a id="monster-tatankasaur"></a>突角龙 | 纳塔龙类 | 6-2 | 关卡编队 |
 | `tepetlisaur` | <a id="monster-tepetlisaur"></a>嵴锋龙 | 纳塔龙类 | 6-2 | 关卡编队 |
+| `abyssLeaf` | <a id="monster-abyssLeaf"></a>深邃拟覆叶 | 深渊魔物 | 6-3 | 关卡编队 |
+| `abyssPlant` | <a id="monster-abyssPlant"></a>深邃摹结株 | 深渊魔物 | 6-3 | 关卡编队 |
 | `koholasaur` | <a id="monster-koholasaur"></a>鳍游龙 | 纳塔龙类 | 6-3 | 关卡编队 |
 | `waveArcher` | <a id="monster-waveArcher"></a>鳍游龙武士·穿浪之梭 | 部族勇士 | 6-3 | 关卡编队 |
 | `iktomisaur` | <a id="monster-iktomisaur"></a>暝视龙 | 纳塔龙类 | 6-4 | 关卡编队 |
