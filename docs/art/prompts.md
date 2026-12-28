@@ -1,6 +1,37 @@
 # 内置 imagegen 生成记录
 
-> **归档标注**：原文、旧数字和生成来源按交接稿保留；文中人数、帧数或关卡统计为设计当时口径，不是现行验收计数。现行 54 人、55 个怪物定义及 55 ID / 292 帧见[资源总目录](../README.md)。
+> **归档标注**：原文、旧数字和生成来源按交接稿保留；文中人数、帧数或关卡统计为设计当时口径，不是现行验收计数。现行 54 人、74 个怪物定义及 56 ID / 296 帧见[资源总目录](../README.md)。
+
+<a id="portraits"></a>
+
+## 六章角色立绘统一
+
+基准为 `c0bc770` 的 [角色动作清单](../../assets/角色动作清单.json) 与 [透明原画](../../assets/source/poses/)。按解锁顺序将每章九张「待机」或「驻守」排成三列三行，每张保留原角色的配色、装备和动作。以内置 imagegen 编辑，先用蒙德原图指导第二至六章，再以完成的璃月组回校蒙德。枫丹的起手、释放各一组，阿蕾奇诺与那维莱特的终结技各三帧合成另一组，夏沃蕾另校正三帧眼罩。其余章节沿用原有战斗动作。两名留档角色保持原样。
+
+- 现行原画拆分为 768 × 512 透明 PNG，按脚底中心对齐 [384, 467]，保留腾空位移。`sourceRect` 记录生成图中的裁切框，`bounds` 和 `eyes` 使用单帧 PNG 坐标。对照基准可用 `git show c0bc770:assets/角色动作清单.json` 查旧图路径。
+- 运行 `node build.cjs` 由 [打图脚本](../../packposes.cjs) 生成 [战斗图集](../../assets/combat/) 和 [现行立绘图集](../../assets/runtime/units/portraits.webp)。每行依次为同章九名角色，末格为归属「其他」的丝柯克。每格 360 × 360，四边至少留 8 像素。图鉴绘制全身，卡面按眼睛中点定位。旧静态素材保留作参考，含怪物和投射物的混合图集仍供战斗使用。
+- [卡面验收对照](../media/screenshots/portrait-comparison.webp) 由 Chromium 调用离线版 `portrait` 绘制，按解锁顺序排列，上方为基准，下方为本次结果。对照图仅供文档使用。
+
+### 立绘编辑提示词
+
+Use case: style-transfer. Image 1 is the EDIT TARGET. Image 2 is the STYLE GUIDE ONLY. Restyle the nine existing full-body transparent chibi illustrations of Image 1 to look hand inked by exactly the artist of Image 2. Preserve Image 1's 3x3 order, all nine distinct identities, detailed original costumes, specific props and weapons, eye colors, hairstyles, skin tones, expressions, stance, body orientation and gender. No elements or characters from Image 2. Match Image 2's proportions, slightly bigger rounded heads, short stout bodies, tiny boots, glossy sparkling and expressive anime eyes, warm blush, confident dark warm brown clean ink contour of even thickness, colorful rich luminous cel shading, crisp glossy highlights, graphic readable shadow shapes, and contrast, with warm light from top left. Every figure including the headwear about 2.1 heads tall. Each character must stay wholly inside its own equal square cell with a clear transparent gutter on ALL four sides including the bottom row feet. Each figure fills 86% of its cell height, centered. Square canvas. True transparent alpha background, NO grid or borders, NO lettering, NO sticker outline, NO casts or floor shadows, NO scenery, NO background glow. High detail at maximum resolution.
+
+- 第 1 章　Keep the exact red bow, white coat, eyepatch, witch hat, lantern, stuffed toy, dark sword, maid headdress, fine turquoise sword and the lyre. Maintain gaze to the right. Match the style guide's rich colors, glossy highlights and face sizes closely.
+- 第 2 章　Preserve the two pairs of glasses, neck snake, hair ornaments, mask, weapons and crossed arms. Keep faces turned to the right.
+- 第 3 章　Maintain the precise fan, wand, red horns, bow, purple braid and other accessories as shown. Preserve original faces turned to the right.
+- 第 4 章　Preserve dark skin of central and bottom right figures, tall ears, elaborate headgear, turquoise halo, staffs, bows, magical lamp, glasses, and weapons. Faces turned to the right.
+- 第 5 章　Retain the camera, top hat and bow, little crown and sword, parasol, long gun, red scythe, rapier and pistol, syringe and folded gloved hands respectively. Especially shorten the long legs to match the style guide.
+- 第 6 章　Match Image 1 skin tones exactly especially bottom center, top center and bottom left. Keep sunglasses, fancy tall headwear, earphones, mixing deck, feather, skull hair ornament and ponytail. Keep faces turned to the right.
+
+### 枫丹动作与眼罩校正
+
+Use case: style-transfer. Redraw the transparent sprite sheet in Image 1 in the EXACT illustrated style and character proportions of Image 2. Image 1 is the action drawing to edit. Preserve its poses, gestures, expressions, facing, clothing and weapon directions exactly, in the same cells. Image 2 is ONLY a model sheet for anatomy, costume and drawing style. Match Image 2's compact short chibi legs and bodies, extra large glossy expressive heads HALF as tall as the whole character, warm blush, dark warm clean strong ink outlines and bright rich saturated cel shading. No printed text, borders, white sticker edges, scenery, ground shadows, background or extraneous elements. True transparent background. Keep ALL figures including feet, hats, small effects and weapons INSIDE individual evenly spaced invisible square cells with generous transparent padding between rows and columns.
+
+- Square 3x3. Aim camera, draw bow firing to the right, prepare bubbles, aim closed parasol gun, kneel aiming long rifle, swing red scythe, fire flintlock gun while holding rapier, aim pink bubble gun, hold cane with bubbles. Keep open spaces inside bow transparent.
+- Square 3x3. Jump with camera flash, conjure black kitten in tiny top hat, raise sword, salute with parasol gun firing, standing firing long rifle, point red star and hold red scythe, lunge right with long electrified rapier, shoot blue bunny bubble, outstretched palm with blue water ring. Preserve exact poses and effects.
+- Landscape 3x2 grid. EXACTLY SIX sprites! Same woman three times in top row with same single red wing. First index finger vertically to lips, second side pose turned to the right, third wing fully extended. Same man three times in bottom row, frontal with hands on cane, first eyes firmly closed, second glowing cyan eyes and raised hands on cane, third long blue coat fully flared, eyes glowing. Use ONLY the two corresponding white-haired characters from Image 2. Preserve the same height and head size in all six.
+
+Precise object edit on transparent illustration. Make the character's black eye patch with a gold four pointed star identical on all three figures: copy the eyepatch on viewer's RIGHT in the third pose onto the same eye in the first and second pose, covering that eye fully. Always keep the purple eye on viewer's left visible. Three matching full-body chibis, 3 equal columns in one horizontal row, separated by empty space. Preserve all other details including exact poses standing at rest, kneeling and aiming, standing firing with muzzle flash, hat, colors, proportions and size. No cropping. Keep the background fully transparent with no ground and no shadow.
 
 ## cast.png
 参考图片依次为用户提供的丘丘人、阿贝多、凯亚、安柏。下排敌人在渲染时水平翻转，图集按实际边界切分。

@@ -385,15 +385,7 @@ function buildCards(){
   paintCards()
 }
 function paintCards(){for(const k of keys)portrait(cards[k].firstChild,k)}
-atlas.onload=paintCards
-extraAtlas.onload=paintCards
-guardianAtlas.onload=paintCards
-liyueAtlas.onload=paintCards
-keqingArt.onload=paintCards
-hutaoArt.onload=paintCards
-ningguangArt.onload=paintCards
-xianyunArt.onload=paintCards
-xiaoArt.onload=()=>{if(modal==='team')paintTeam()}
+portraitSheet.onload=paintCards
 window.addEventListener('load',()=>{
   if(modal==='team')paintTeam()
   paintCards()

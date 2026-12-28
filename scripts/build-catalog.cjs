@@ -39,6 +39,7 @@ p('')
 p('- [返回仓库首页](../README.md) · [基线验收报告](acceptance/T0-基线核对.md)'+(exists('archive/README.md')?' · [归档与退役索引](../archive/README.md)':''))
 p(`- [现行角色与怪物汇总](${summaryPage}) · [现行动作预览](${actionPage})`)
 p('- [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)')
+p('- [统一立绘图集](../assets/runtime/units/portraits.webp) · [卡面对照](media/screenshots/portrait-comparison.webp) · [来源与重建](art/prompts.md#portraits)')
 p('- [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）')
 if(exists('docs/external/README.md'))p('- [T6 外部资料台账](external/README.md)（仓库外 46 项，独立计数，不纳入主线或发布包）')
 p('')
@@ -170,6 +171,8 @@ for(const h of [...heroes.items,...heroes.archived]){
  const actual=manifest.roster.find(r=>r.id===h.id).name, alias=[actual!==h.name?actual:null,aliases[h.id]||null].filter(Boolean).join('；')
  q.push(['角色',h.name,alias,h.id,h.regionName,h.kind==='留档'?'留档':'现行',h.kind==='留档'?'留档':h.code,actionPage+'#'+h.id].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))
 }
+q.push('立绘,角色待机与驻守,,portraits,全章,现行,,../assets/runtime/units/portraits.webp',
+  '验收,角色卡面前后对照,,portrait-comparison,全章,验收,,media/screenshots/portrait-comparison.webp')
 for(const m of monsters)q.push(['怪物',m.name,'',m.id,'第'+m.chapter+'章',m.mode,m.stage,summaryPage+'#monster-'+m.id].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))
 fs.writeFileSync(path.join(root,'docs/资源索引.csv'),q.join('\n')+'\n')
 console.log('docs/README.md',out.length,'lines; index',q.length-1,'rows')

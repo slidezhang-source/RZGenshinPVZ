@@ -58,6 +58,13 @@ module.exports=function checkBattlePoses(only){
       actors(g)
       advance(g,45)
       actors(g)
+      if(id==='furina'){
+        // Three nearby allies losing 70% HP reach 100 fanfare.
+        for(const [row,kind] of ['ember','gold','frost'].entries()){
+          const err=g.place(kind,row+1,1)
+          if(err)throw Error(err)
+        }
+      }
       const m=dummy(g)
       if(id==='skirk')Object.assign(m,{aura:'water',stacks:1})
       if(id==='kachina')m.x=2.96
@@ -75,6 +82,8 @@ module.exports=function checkBattlePoses(only){
         // Leave Xianyun's three lanes empty for a generation cycle, then return.
         if(id==='xianyun'&&frame===120)m.row=0
         if(id==='xianyun'&&frame===390)m.row=2
+        if(id==='furina'&&frame===150)for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.7)
+        if(id==='navia'&&(frame===60||frame===105))g.damageHero(u,heroes.navia.lossStep*(frame===60?.8:.2))
         if(id==='itto'&&frame===136)g.damageHero(u,300)
         if(id==='zhongli'&&frame===120)g.place('remove',2,2)
         if(id==='raiden'&&frame===960&&!g.burst(u))throw Error('Missing burst')
@@ -141,6 +150,10 @@ module.exports=function checkBattlePoses(only){
         advance(g)
         actors(g)
         paintEffects()
+      }
+      if(id==='clorinde'){
+        advance(g,Math.round(Rules.guardians.clorinde.shots*Rules.guardians.clorinde.shotInterval*60)+1)
+        actors(g)
       }
       if(id==='xiao'){
         // Sample the leap, the grounded spear strike and the return independently.

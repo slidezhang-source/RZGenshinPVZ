@@ -104,7 +104,7 @@ function showCodex(container,rules){
       else if(fatuiFrames[item.art])fatuiPose(c,item.art,0,canvas.width/2,canvas.height/2,canvas.height-8,true)
       else sprite(c,item.art,canvas.width/2,canvas.height-4,canvas.height-8,item.enemy)
     }
-    if([atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,xiaoArt,fatuiAtlas,...Object.values(islandSheets)].every(sheet=>sheet.complete))draw()
+    if(preloadImages.every(sheet=>sheet.complete))draw()
     else window.addEventListener('load',draw,{once:true})
   }
   function select(item,button){
