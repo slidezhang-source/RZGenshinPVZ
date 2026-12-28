@@ -315,15 +315,33 @@ const NatlanFX=(()=>{
   function solarGround(f){
     const hit=heroes.mavuika.impactDelay
     const t=f.age-hit
+    const cx=X(f.data.x),cy=Y(f.data.row)
     ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
+    ctx.clip()
     ctx.globalAlpha=clamp((f.age-.35)*2.4)*clamp(1-t/.64)
-    for(let row=0;row<stage.rows;row++)for(let c=0;c<stage.cols;c++){
-      if(!FontaineBattle.inDiamond13(f.data,{row,x:c+.5}))continue
-      const x=X(c),y=Y(row)-ch/2
-      const delay=(Math.abs(row-f.data.row)+Math.abs(c+.5-f.data.x))*.052
-      const flash=t>=delay&&t<delay+.22
-      box(x+3,y+3,cw-6,ch-6,7,flash?'#fff2ad88':'#ff6a132a',flash?'#fff6bb':'#ffbb6699',2)
-      if(flash)burstAtCell(x+cw/2,y+ch*.63,(t-delay)/.22)
+    const flash=t>=0&&t<.26
+    ctx.beginPath()
+    ctx.ellipse(cx,cy,2*cw,2*ch,0,0,tau)
+    ctx.fillStyle=flash?'#fff2ad66':'#ff6a1326'
+    ctx.fill()
+    ctx.strokeStyle=flash?'#fff6bb':'#ffbb66b0'
+    ctx.lineWidth=flash?3.5:2.4
+    ctx.stroke()
+    if(t>=0&&t<.56){
+      const p=ease(t/.56)
+      ctx.beginPath()
+      ctx.ellipse(cx,cy,2*cw*p,2*ch*p,0,0,tau)
+      ctx.strokeStyle='rgba(255,232,140,'+(1-p)+')'
+      ctx.lineWidth=8*(1-p)+2
+      ctx.stroke()
+      if(t<.24){
+        for(let i=0;i<8;i++){
+          const a=i*tau/8
+          burstAtCell(cx+Math.cos(a)*1.3*cw*p,cy+Math.sin(a)*1.3*ch*p,t/.24)
+        }
+      }
     }
     ctx.restore()
   }

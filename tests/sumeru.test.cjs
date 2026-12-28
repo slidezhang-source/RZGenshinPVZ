@@ -182,20 +182,21 @@ test('镜域十二斩逐次重选地面和浮空目标，只在第 1、4、7、1
   assert.equal(c.hp,280)
   assert.equal(b.hp,enemies.scout.hp-60)
 })
-test('边列镜域不打未入场目标，漂浮敌人中途进入按镜域总斩数附草',()=>{
+test('边列镜域可命中 3×3 内未入场目标，漂浮敌人中途进入按镜域总斩数附草',()=>{
   const g=game('alhaitham'),a=mob(g,9.1,1,'sporeLeaf'),b=mob(g,9.1)
+  const late=mob(g,10.2,1,'sporeLeaf')
   g.add('alhaitham',2,8)
   tick(g,120)
-  assert.equal(a.hp,enemies.sporeLeaf.hp)
-  assert.equal(b.hp,enemies.scout.hp)
-  a.x=8.9
+  assert.ok(a.dead&&b.dead)
+  assert.equal(late.hp,enemies.sporeLeaf.hp)
+  late.x=8.9
   tick(g,24)
-  assert.equal(a.hp,enemies.sporeLeaf.hp-120)
-  assert.equal(a.stacks,0)
-  a.hp=300
+  assert.equal(late.hp,enemies.sporeLeaf.hp-120)
+  assert.equal(late.stacks,0)
+  late.hp=300
   tick(g,12)
-  assert.equal(a.hp,240)
-  near(a.stacks,1)
+  assert.equal(late.hp,240)
+  near(late.stacks,1)
 })
 test('赛诺逐爪重选、首爪附雷、每路独立两次、同敌不重触发',()=>{
   const g=game(),a=mob(g,0,2,'sporeGale')
@@ -352,7 +353,7 @@ test('纳西妲每 6 秒全场随机选至多三个不同目标，普攻不留�
   assert.deepEqual(losses(),[10,20,10,10,0])
   assert.equal(g.at(2,5).kind,'nahida')
 })
-test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒引爆一次并附草 2',()=>{
+test('纳西妲终结技可命中未入场敌人并留印，跟随移动，满五秒引爆一次并附草 2',()=>{
   const g=game('nahida')
   const a=mob(g),b=mob(g,5,1,'sporeGale'),out=mob(g,9.3,4),lost=mob(g,6,4)
   assert.equal(g.place('nahida',2,3),undefined)
@@ -360,7 +361,8 @@ test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒�
   g.damageHero(g.at(2,3),750)
   assert.equal(a.hp,260)
   near(a.seedUntil,5.8)
-  assert.ok(b.seedUntil&&!out.seedUntil)
+  assert.ok(b.seedUntil&&out.seedUntil)
+  assert.equal(out.hp,260)
   const before=b.hp
   a.x=2;a.row=3;a.aura=null;a.stacks=0
   out.x=7
@@ -368,7 +370,7 @@ test('纳西妲只对赋种时命中的敌人留印，跟随移动，满五秒�
   tick(g,299)
   assert.equal(a.hp,260)
   tick(g,1)
-  assert.deepEqual([a.hp,a.aura,a.stacks,a.seedUntil,b.hp,out.hp,lost.hp],[250,'grass',2,0,before-10,270,260])
+  assert.deepEqual([a.hp,a.aura,a.stacks,a.seedUntil,b.hp,out.hp,lost.hp],[250,'grass',2,0,before-10,250,260])
   tick(g,301)
   assert.equal(a.hp,250)
 })

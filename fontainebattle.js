@@ -11,9 +11,9 @@
   }
   const within=(a,b,w=1.5,r=1)=>Math.abs(a.row-b.row)<=r&&Math.abs(a.x-b.x)<=w+eps
   const in5x5=(u,p)=>Math.abs(p.row-u.row)<=2&&Math.abs(p.x-u.x)<=2.5+eps
-  const inDiamond13=(u,p)=>{
-    const dx=Math.abs(p.x-u.x),dy=Math.abs(p.row-u.row)
-    return (dy<=1&&dx<=1.5+eps)||(dy===0&&dx<=2.5+eps)||(dy===2&&dx<=0.5+eps)
+  const inEllipse2=(u,p)=>{
+    const dx=(p.x-u.x)/2,dy=(p.row-u.row)/2
+    return dx*dx+dy*dy<=1+eps
   }
   const canTarget=(g,m)=>!m.dead&&g.entered(m)
   const salonDefs=[
@@ -128,10 +128,10 @@
     const dmg=(h.exitBase+bond*h.exitPerBond)*buffScale(g,u,h.element)
     // Emit balemoon before hits/deaths so all impact effects & labels hold until the climax shatter.
     g.emit('balemoon',u,{bond,damage:dmg})
-    g.touchCores(h.element,p=>inDiamond13(u,p))
+    g.touchCores(h.element,p=>inEllipse2(u,p))
     for(const m of g.mobs){
-      if(canTarget(g,m)&&inDiamond13(u,pOrM(m))){
-        g.hit(m,{damage:dmg,element:h.element,amount:h.amount,antiAir:true,areaHit:true,weapon:h.weapon})
+      if(!m.dead&&inEllipse2(u,pOrM(m))){
+        g.hit(m,{damage:dmg,element:h.element,amount:h.amount,antiAir:true,areaHit:true,weapon:h.weapon,allowUnentered:true})
       }
     }
     u.bond=0
@@ -428,7 +428,7 @@
       pushFx(g,'charlotte',u.x,u.row,.65)
       g.emit('fontaineAttack',u,'闪拍')
       for(const m of g.area(u)){
-        if(canTarget(g,m))g.hit(m,{...h,damage:h.damage*buffScale(g,u,h.element),areaHit:true})
+        if(!m.dead)g.hit(m,{...h,damage:h.damage*buffScale(g,u,h.element),areaHit:true,allowUnentered:true})
       }
       for(const a of g.units){
         if(a.hp<=0||a===u||a.kind==='arlecchino'||!within(a,u))continue
@@ -681,7 +681,7 @@
     return true
   }
 
-  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inDiamond13,spawnDroplet,returningTide}
+  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inEllipse2,inDiamond13:inEllipse2,spawnDroplet,returningTide}
   if(typeof module!=='undefined')module.exports=api
   else root.FontaineBattle=api
 })(globalThis)
