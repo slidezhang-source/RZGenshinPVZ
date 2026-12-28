@@ -608,7 +608,7 @@ const FontaineFX=(()=>{
   }
   // Project the eclipse onto the tiles. Its centre stays on the cast cell.
   function eclipse(age,open){
-    const r=cw*(.42+1.83*open)
+    const r=cw*(.42+1.58*open)
     ctx.save()
     ctx.scale(1,ch/cw)
     const disk=ctx.createRadialGradient(0,0,0,0,0,r*1.22)
@@ -660,12 +660,14 @@ const FontaineFX=(()=>{
     ctx.beginPath()
     ctx.rect(left-x,topY-y,cw*stage.cols,ch*stage.rows)
     ctx.clip()
-    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
-      const distance=Math.abs(dr)+Math.abs(dc)
-      if(distance>2)continue
-      ctx.globalAlpha=ease((age-distance*.12)/.32)*(1-impact)
-      box((dc-.5)*cw+3,(dr-.5)*ch+3,cw-6,ch-6,8,impact?'#f2221375':'#fa371421',impact?'#ffb35e':'#ff866481',2)
-    }
+    ctx.globalAlpha=ease((age-.08)/.34)*(1-impact)
+    ctx.beginPath()
+    ctx.ellipse(0,0,2*cw,2*ch,0,0,tau)
+    ctx.fillStyle=impact?'#f2221366':'#fa371422'
+    ctx.fill()
+    ctx.strokeStyle=impact?'#ffb35e':'#ff86649c'
+    ctx.lineWidth=2.5
+    ctx.stroke()
     ctx.restore()
     if(age<.52)curtain(age)
     if(age<Musou.balemoonSnapAt)closingBlades(age)

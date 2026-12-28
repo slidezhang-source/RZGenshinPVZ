@@ -3,7 +3,7 @@
   const node=typeof module!=='undefined'
   const {heroes,enemies}=node?require('./rules.js'):root.Rules
   const {canHit,seal}=node?require('./islandbattle.js'):root.IslandBattle
-  const {buffScale,onHeroHpChange,inDiamond13}=node?require('./fontainebattle.js'):root.FontaineBattle
+  const {buffScale,onHeroHpChange,inEllipse2}=node?require('./fontainebattle.js'):root.FontaineBattle
   const eps=1e-8
   const near=(a,b)=>Math.abs(a.row-b.row)<=1&&Math.abs(a.x-b.x)<=1+eps
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.row-b.row)
@@ -46,17 +46,21 @@
   }
   function mualani(g,u,h,targets){
     const m=first(targets)
+    const exitX=g.stage.cols+.5
     const x=(u.surfX??u.x)+h.speed*g.stepTime
     if(!m||m.x>x+eps){
       u.surfX=x
-      if(x>=g.stage.cols){u.hp=0;show(g,u,'离场',{x,row:u.row})}
+      if(x>=exitX){u.hp=0;show(g,u,'离场',{x,row:u.row})}
       return
     }
     const inside=p=>p.row===m.row&&Math.abs(p.x-m.x)<=h.width/2+eps
-    const count=g.mobs.filter(t=>valid(g,t,h)&&inside(t)).length
+    const hitEligible=t=>!t.dead&&canHit(t,h)&&inside(t)
+    const count=g.mobs.filter(hitEligible).length
     show(g,u,'突袭',m)
     const total=h.damage*(1+h.extraTarget*(count-1))
-    area(g,u,inside,total/count,h.amount)
+    g.touchCores(h.element,inside)
+    for(const t of g.mobs)if(hitEligible(t))
+      strike(g,u,t,total/count,h.amount,h.element,{areaHit:true,allowUnentered:true})
     u.hp=0
   }
   function xilonen(g,u,h){
@@ -193,8 +197,8 @@
     g.emit('starfall',u,{x:u.x,row:u.row,rifts})
     g.touchCores(h.element,p=>inStarfall(u,p))
     for(let i=0;i<h.hits;i++){
-      for(const m of g.mobs)if(!m.dead&&g.entered(m)&&inStarfall(u,m))
-        strike(g,u,m,h.exitDamage,0,h.element,{areaHit:true,antiAir:true,starHit:i})
+      for(const m of g.mobs)if(!m.dead&&inStarfall(u,m))
+        strike(g,u,m,h.exitDamage,0,h.element,{areaHit:true,antiAir:true,starHit:i,allowUnentered:true})
     }
   }
   function mavuika(g,u,h){
@@ -248,11 +252,11 @@
     const h=heroes.mavuika
     const from=u.bike||u
     g.emit('solar',u,{x:u.x,row:u.row,from:{x:from.x,row:from.row}})
-    const inside=p=>inDiamond13(u,p)
+    const inside=p=>inEllipse2(u,p)
     g.touchCores(h.element,inside)
     for(const m of g.mobs){
-      if(!m.dead&&g.entered(m)&&inside(m))
-        strike(g,u,m,h.exitDamage,h.exitAmount,h.element,{areaHit:true,antiAir:true})
+      if(!m.dead&&inside(m))
+        strike(g,u,m,h.exitDamage,h.exitAmount,h.element,{areaHit:true,antiAir:true,allowUnentered:true})
     }
   }
   // Keep telegraphs and impacts on the same cells even if a defender is replaced.

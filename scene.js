@@ -26,6 +26,8 @@ const sakuraArt=new Image()
 sakuraArt.src='assets/runtime/summons/sakura.png'
 const xiaoArt=new Image()
 xiaoArt.src='assets/runtime/units/xiao.png'
+const meteorArt=new Image()
+meteorArt.src='assets/runtime/effects/zhongli-meteor.png'
 const fatuiAtlas=new Image()
 fatuiAtlas.src='assets/runtime/units/fatui.png'
 // These enemies already face left. Each row uses its own ground anchor.
@@ -346,9 +348,6 @@ function board(g,selected,hover){
       box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
     if(g.state==='running'&&removing?.kind==='skirk'&&NatlanBattle.inStarfall(removing,{row:r,x:c+.5}))
       box(x+2,y+2,cw-4,ch-4,8,'#705dff66','#a6faff',2)
-    if(g.state==='running'&&removing?.kind==='mavuika'&&FontaineBattle.inDiamond13(removing,{row:r,x:c+.5}))
-      box(x+2,y+2,cw-4,ch-4,8,'#ff651751','#ffcd76',2)
-    if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
     if(upgrade&&upgrade.col===c&&upgrade.row===r){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
@@ -364,6 +363,21 @@ function board(g,selected,hover){
     if(burst&&removing.wishes===heroes.raiden.capacity&&offset>=1&&offset<=heroes.raiden.columns)box(x+2,y+2,cw-4,ch-4,8,'#ad65ff73','#e7cbff',2)
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
+  }
+  if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
+    const isMav=removing.kind==='mavuika'
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.beginPath()
+    ctx.ellipse(X(removing.x),Y(removing.row),2*cw,2*ch,0,0,tau)
+    ctx.fillStyle=isMav?'#ff651742':'#ff385042'
+    ctx.fill()
+    ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
   }
   if(typeof inspectedUnit!=='undefined'&&inspectedUnit&&!inspectedUnit.dead&&g.units.includes(inspectedUnit)){
     const ix=X(inspectedUnit.x),iy=Y(inspectedUnit.row)
@@ -435,7 +449,7 @@ function releaseOffset(kind,action,height=116){
 }
 const strikeSheet=new Image()
 strikeSheet.src='assets/runtime/units/strikes.png'
-const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
+const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,meteorArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
 const strikes={
   scout:[86,20,229,320,.5], guard:[375,22,312,318,.55],
   rock:[776,24,292,317,.51], brute:[1107,9,335,335,.51],
@@ -865,16 +879,14 @@ function draw(g,selected,hover,dt,idle){
   for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
-  // Finish the fall on the simulation frame that starts the impact effect.
+  // Draw the swirling sky vortex, 3D monolith materialization and dive over the full delay.
   for(const {meteor:p,next} of g.delayed){
-    if(!p||next-g.time>.35)continue
-    ctx.save()
-    ctx.translate(X(p.x),Y(p.row)-7)
-    meteor(.2*clamp(1-(next-g.time)/.35))
-    ctx.restore()
+    if(!p)continue
+    const t=clamp(1-(next-g.time)/heroes.zhongli.impactDelay)
+    ZhongliMeteor.skyDescent(g,p,t)
   }
   if(selected==='remove'&&hover&&g.state==='running'&&g.at(hover.row,hover.col)?.kind==='nahida'){
-    const targets=g.mobs.filter(m=>!m.dead&&g.entered(m))
+    const targets=g.mobs.filter(m=>!m.dead)
     for(const m of targets)if(['water','fire','electro'].includes(m.aura))seal(X(m.x),Y(m.row),37,elements[m.aura].color,g.time*2,.85)
     label('所闻遍计 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }

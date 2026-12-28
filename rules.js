@@ -83,9 +83,9 @@
     dehya:{name:'迪希雅',sumeru:true,color:'#ff7447',price:175,hp:1200,cooldown:30,type:'punch',period:3,range:1.5,weapon:'melee',damage:24,element:'fire',amount:1,limit:2,buff:.1,
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
-      title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内已入场的地面和飞行敌人造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
+      title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内地面和飞行敌人（含未入场目标）造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
     nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
-      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有已入场敌人造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
+      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
   })
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
@@ -101,7 +101,7 @@
     furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
       title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
     arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:2,damage:40,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
-      title:'赤月血契',description:'攻击前方 2 格地面敌人，基础 40 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心 13 格（3×3 加延伸上下左右各 1 格，可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
+      title:'赤月血契',description:'攻击前方 2 格地面敌人，基础 40 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心横半径 2 格、竖半径 2 格的椭圆形区域（可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
     neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:300,hp:750,cooldown:50,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
       recast:{name:'潮水啊，我已归来！',damage:200,amount:1,droplets:6,eyesAt:.22,surgeAt:.45,duration:1.3},
       title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5。再次部署改为原地释放「潮水啊，我已归来！」，周围 3×3 造成 200 水伤、附水 1，召唤 6 枚源水之滴。'}
@@ -116,7 +116,7 @@
     xilonen:{name:'希诺宁',price:100,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
       title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。'},
     mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,bikeAmount:.5,radius:1,turn:1,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
-      title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围 13 格，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒打击本路及相邻两路首敌，20 火伤。其余列驰轮车追击这三路前方 2 格内的敌人，半径 1 格，每秒 1 圈，碰撞 30 火伤。两者每击附火 0.5。原格再部署增伤 25%，最多两次。移除或牺牲时骑车持剑后撤一格，冲天砸回本格。3×3 加四向各延伸 1 格，900 火伤，附火 2，可对空。'},
+      title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围横纵半径各 2 格的椭圆区域，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒打击本路及相邻两路首敌，20 火伤。其余列驰轮车追击这三路前方 2 格内的敌人，半径 1 格，每秒 1 圈，碰撞 30 火伤。两者每击附火 0.5。原格再部署增伤 25%，最多两次。移除或牺牲时骑车持剑后撤一格，冲天砸回本格。横半径 2 格、竖半径 2 格的椭圆形区域，900 火伤，附火 2，可对空。'},
     ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:4.5,period:4.5,damage:20,amount:.5,bounces:4,bounceGap:.16,
       title:'雷电球',description:'每 4.5 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 20 雷伤，附雷 0.5。'},
     citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:10,amount:1,reach:2,
