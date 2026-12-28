@@ -143,7 +143,17 @@ test('玛薇卡 · 驰轮追击与半径，撞击不逐帧叠伤，牺牲仍砸�
   assert.equal(u.bike.target,m)
   assert.ok(Math.abs(Math.hypot(u.bike.x-m.x,u.bike.row-m.row)-1)<1e-6)
   assert.equal(m.hp,9969)
-  m.x-=.25;advance(g,2/3);assert.equal(m.hp,9939)
+  const angle=u.bike.angle
+  m.x-=.25
+  const side=enemy(g,m.x-1,m.row)
+  advance(g,.5)
+  assert.ok(Math.abs(u.bike.angle-angle-Math.PI)<1e-6)
+  assert.deepEqual([m.hp,side.hp],[9969,9969])
+  advance(g,.5)
+  assert.ok(Math.abs(u.bike.angle-angle-2*Math.PI)<1e-6)
+  assert.deepEqual([m.hp,side.hp],[9939,9969])
+  const contacts=g.hits.filter(h=>h.m===m||h.m===side)
+  assert.deepEqual(contacts.map(h=>[h.element,h.amount]),Array(3).fill(['fire',.5]))
   const back=enemy(g,2.1),outside=enemy(g,7.1)
   const killer=enemy(g,5.1)
   u.hp=.1;advance(g,1/60)

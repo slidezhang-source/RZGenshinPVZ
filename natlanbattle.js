@@ -237,7 +237,7 @@
       const sweep=t===m&&turn>=0&&turn!==b.lastTurn
       if((overlap||sweep)&&!b.contacts.has(t)){
         show(g,u,'撞击',t)
-        strike(g,u,t,h.bikeDamage,0,h.element,{areaHit:true})
+        strike(g,u,t,h.bikeDamage,h.bikeAmount,h.element,{areaHit:true})
       }
       if(overlap)b.contacts.add(t)
       else b.contacts.delete(t)
