@@ -26,6 +26,8 @@ const sakuraArt=new Image()
 sakuraArt.src='assets/runtime/summons/sakura.png'
 const xiaoArt=new Image()
 xiaoArt.src='assets/runtime/units/xiao.png'
+const meteorArt=new Image()
+meteorArt.src='assets/runtime/effects/zhongli-meteor.png'
 const fatuiAtlas=new Image()
 fatuiAtlas.src='assets/runtime/units/fatui.png'
 // These enemies already face left. Each row uses its own ground anchor.
@@ -431,7 +433,7 @@ function releaseOffset(kind,action,height=116){
 }
 const strikeSheet=new Image()
 strikeSheet.src='assets/runtime/units/strikes.png'
-const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
+const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,meteorArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
 const strikes={
   scout:[86,20,229,320,.5], guard:[375,22,312,318,.55],
   rock:[776,24,292,317,.51], brute:[1107,9,335,335,.51],

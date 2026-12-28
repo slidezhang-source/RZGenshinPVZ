@@ -523,84 +523,10 @@ function explosion(t,radius){
 }
 
 const ZhongliMeteor=(()=>{
-  const monolithFaces=(()=>{
-    const norm=([x,y,z])=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l]}
-    const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-    const axes=[
-      [[0,0,1],[1,0,0]],[[0,0,-1],[-1,0,0]],
-      [[1,0,0],[0,0,-1]],[[-1,0,0],[0,0,1]],
-      [[0,1,0],[1,0,0]],[[0,-1,0],[1,0,0]]
-    ]
-    const list=[]
-    // 6 thick octagonal obsidian armor slabs around the molten core.
-    const h=.82,m=.44,d=.76,th=.11,bs=.84
-    const oct=[[ -m,-h],[m,-h],[h,-m],[h,m],[m,h],[-m,h],[-h,m],[-h,-m]]
-    axes.forEach(([n,u],idx)=>{
-      const v=cross(n,u)
-      const pt=(px,py,pd)=>[
-        n[0]*pd+u[0]*px+v[0]*py,
-        n[1]*pd+u[1]*px+v[1]*py,
-        n[2]*pd+u[2]*px+v[2]*py
-      ]
-      list.push({
-        kind:'plate',n,u,v,d,glyph:idx%3,idx,
-        base:oct.map(([px,py])=>pt(px,py,d)),
-        outer:oct.map(([px,py])=>pt(px*bs,py*bs,d+th)),
-        center:pt(0,0,d+th*.5),
-        spin:[u[0]*.7+v[0]*.7,u[1]*.7+v[1]*.7,u[2]*.7+v[2]*.7]
-      })
-    })
-    // 8 chamfered corner blocks completing the iconic Planet Befall polyhedron.
-    for(const sx of [-1,1])for(const sy of [-1,1])for(const sz of [-1,1]){
-      const n=norm([sx,sy,sz])
-      const ref=Math.abs(n[1])<.9?[0,1,0]:[1,0,0]
-      const u=norm(cross(ref,n)),v=cross(n,u)
-      const cr=.37,cd=.96,cth=.08,cb=.76
-      const tri=[]
-      for(let i=0;i<6;i++){
-        const a=i*tau/6+((sx*sy*sz)>0?.26:-.26)
-        const rr=i%2?cr*.92:cr*1.12
-        tri.push([Math.cos(a)*rr,Math.sin(a)*rr])
-      }
-      const pt=(px,py,pd)=>[
-        n[0]*pd+u[0]*px+v[0]*py,
-        n[1]*pd+u[1]*px+v[1]*py,
-        n[2]*pd+u[2]*px+v[2]*py
-      ]
-      list.push({
-        kind:'corner',n,u,v,d:cd,idx:list.length,
-        base:tri.map(([px,py])=>pt(px,py,cd)),
-        outer:tri.map(([px,py])=>pt(px*cb,py*cb,cd+cth)),
-        center:pt(0,0,cd+cth*.5),
-        spin:norm([v[0]-u[0],v[1]-u[1],v[2]-u[2]])
-      })
-    }
-    return list
-  })()
-
   function vortexOffset(cx,cy){
     const ox=cx>1180?-118:118
     const targetVy=Math.max(158,cy-196)
     return [ox,targetVy-cy]
-  }
-
-  function rotVec(p,rx,ry,rz){
-    let [x,y,z]=p
-    const cx=Math.cos(rx),sx=Math.sin(rx)
-    let ny=y*cx-z*sx,nz=y*sx+z*cx;y=ny;z=nz
-    const cy=Math.cos(ry),sy=Math.sin(ry)
-    let nx=x*cy+z*sy;nz=-x*sy+z*cy;x=nx;z=nz
-    const cz=Math.cos(rz),sz=Math.sin(rz)
-    nx=x*cz-y*sz;ny=x*sz+y*cz;x=nx;y=ny
-    return [x,y,z]
-  }
-
-  function shadeHex(hex,factor){
-    const n=parseInt(hex.slice(1),16)
-    const r=clamp(((n>>16)&255)*factor/255)*255|0
-    const g=clamp(((n>>8)&255)*factor/255)*255|0
-    const b=clamp((n&255)*factor/255)*255|0
-    return 'rgb('+r+','+g+','+b+')'
   }
 
   // Dark-core gold-rimmed obsidian flakes seen orbiting Zhongli's splash meteor.
@@ -751,206 +677,52 @@ const ZhongliMeteor=(()=>{
     ctx.restore()
   }
 
-  // Draw recessed perspective-locked Liyue geometric geo glyphs onto a face plate.
-  function drawFaceGlyph(proj,variant,heat){
-    const strokePath=(pts,close=false)=>{
-      ctx.beginPath()
-      ctx.moveTo(pts[0][0],pts[0][1])
-      for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])
-      if(close)ctx.closePath()
-    }
-    const glowColor=heat>.6?'#fff4a6':'#ffaa1e'
-    const coreColor=heat>.5?'#ffffff':'#fff6c2'
-    const drawLines=(list,close,wDark,wGlow,wCore)=>{
-      ctx.lineJoin='round';ctx.lineCap='round'
-      for(const pts of list){
-        strokePath(pts,close)
-        ctx.strokeStyle='#241108cc';ctx.lineWidth=wDark;ctx.stroke()
-      }
-      for(const pts of list){
-        strokePath(pts,close)
-        ctx.strokeStyle=glowColor;ctx.lineWidth=wGlow;ctx.stroke()
-      }
-      for(const pts of list){
-        strokePath(pts,close)
-        ctx.strokeStyle=coreColor;ctx.lineWidth=wCore;ctx.stroke()
-      }
-    }
-    if(variant===0){
-      // Nested glowing square frame with blazing central geo lozenge.
-      const sq=[proj(-.40,-.40),proj(.40,-.40),proj(.40,.40),proj(-.40,.40)]
-      const dm=[proj(0,-.24),proj(.24,0),proj(0,.24),proj(-.24,0)]
-      drawLines([sq],true,5.2,3.4,1.6)
-      strokePath(dm,true)
-      ctx.fillStyle='#ffcb3c';ctx.fill()
-      ctx.strokeStyle='#fffbe2';ctx.lineWidth=1.5;ctx.stroke()
-      drawLines([
-        [proj(-.40,0),proj(-.24,0)],[proj(.24,0),proj(.40,0)],
-        [proj(0,-.40),proj(0,-.24)],[proj(0,.24),proj(0,.40)]
-      ],false,4.2,2.6,1.2)
-    }else if(variant===1){
-      // Notched Liyue corner-fret frame with central vertical geo seal bar.
-      const paths=[
-        [proj(-.42,-.18),proj(-.42,-.42),proj(-.18,-.42)],
-        [proj(.18,-.42),proj(.42,-.42),proj(.42,-.18)],
-        [proj(.42,.18),proj(.42,.42),proj(.18,.42)],
-        [proj(-.18,.42),proj(-.42,.42),proj(-.42,.18)],
-        [proj(-.20,-.20),proj(.20,-.20),proj(.20,.20),proj(-.20,.20),proj(-.20,-.20)],
-        [proj(0,-.34),proj(0,.34)]
-      ]
-      drawLines(paths,false,4.6,3.0,1.4)
-    }else{
-      // Angular molten diagonal rune fissure with twin glowing geo rectangles.
-      const paths=[
-        [proj(-.44,-.24),proj(-.10,-.24),proj(.10,.24),proj(.44,.24)],
-        [proj(-.26,.12),proj(-.08,.12),proj(-.08,.36),proj(-.26,.36),proj(-.26,.12)],
-        [proj(.08,-.36),proj(.26,-.36),proj(.26,-.12),proj(.08,-.12),proj(.08,-.36)]
-      ]
-      drawLines(paths,false,4.8,3.2,1.5)
-    }
-  }
-
-  // True 3D-rotated chamfered obsidian-gold cube monolith with blazing molten core.
-  function drawMonolith(x,y,radius,rx,ry,rz,heat=0,shatter=0,alpha=1){
-    if(radius<=1||alpha<=.01)return
+  // Pure 2D cel-shaded Luban-lock meteor sprite (zero 3D projection).
+  function drawMeteorSprite(x,y,size,angle=0,heat=0,alpha=1,spin=0){
+    if(size<=2||alpha<=.01)return
+    const r=size*.5
     ctx.save()
     ctx.translate(x,y)
     ctx.globalAlpha*=clamp(alpha)
 
-    const fov=4.6
-    const project=p=>{
-      const q=rotVec(p,rx,ry,rz)
-      const s=radius*fov/(fov-q[2])
-      return [q[0]*s,q[1]*s,q[2]]
+    // Warm 2D amber-gold aura separating the dark charcoal beams from any backdrop.
+    const haloR=r*(1.45+heat*.42)
+    const halo=ctx.createRadialGradient(0,0,r*.18,0,0,haloR)
+    halo.addColorStop(0,'rgba(255,254,232,'+(.90+heat*.10)+')')
+    halo.addColorStop(.36,'rgba(255,212,72,'+(.72+heat*.18)+')')
+    halo.addColorStop(.70,'rgba(235,128,18,'+(.28+heat*.20)+')')
+    halo.addColorStop(1,'rgba(180,68,8,0)')
+    oval(0,0,haloR,haloR,halo)
+
+    ctx.save()
+    ctx.rotate(angle)
+    if(typeof meteorArt!=='undefined'&&meteorArt.naturalWidth){
+      ctx.drawImage(meteorArt,-r,-r,size,size)
+    }else{
+      // Minimal 2D fallback before texture decode completes.
+      polygon([-r*.6,-r*.2,r*.6,-r*.2,r*.6,r*.2,-r*.6,r*.2],'#2d221c','#ffd452',2)
+      polygon([-r*.2,-r*.6,r*.2,-r*.6,r*.2,r*.6,-r*.2,r*.6],'#3b2b22','#ffd452',2)
     }
+    ctx.restore()
 
-    // 1. Intense blazing golden halo & white-hot interior molten core peeking through seams.
-    const coreScale=1+.45*heat+shatter*.55
-    const halo=ctx.createRadialGradient(0,0,radius*.12,0,0,radius*1.85*coreScale)
-    halo.addColorStop(0,'rgba(255,255,238,'+clamp(.96-shatter*.2)+')')
-    halo.addColorStop(.28,'rgba(255,212,68,'+clamp(.85-shatter*.25)+')')
-    halo.addColorStop(.58,'rgba(235,120,16,'+clamp(.40-shatter*.2)+')')
-    halo.addColorStop(1,'rgba(180,62,8,0)')
-    oval(0,0,radius*1.85*coreScale,radius*1.85*coreScale,halo)
-
-    // Solid inner glowing core sphere visible in every crack between obsidian plates.
-    const innerR=radius*(.83+shatter*.16)
-    if(innerR>2){
-      const core=ctx.createRadialGradient(-innerR*.18,-innerR*.18,innerR*.08,0,0,innerR)
-      core.addColorStop(0,'#ffffff')
-      core.addColorStop(.45,'#fff19e')
-      core.addColorStop(.78,'#ffb422')
-      core.addColorStop(1,'#c9570c')
-      oval(0,0,innerR,innerR,core)
-    }
-
-    // 2. Depth-sort all 14 beveled obsidian armor pieces.
-    const light=rotVec([-.52,-.68,.52],0,0,0)
-    const lLen=Math.hypot(...light)
-    light[0]/=lLen;light[1]/=lLen;light[2]/=lLen
-
-    const items=[]
-    for(const f of monolithFaces){
-      const rn=rotVec(f.n,rx,ry,rz)
-      if(shatter<=0&&rn[2]<-.22)continue
-      const push=shatter*(f.kind==='plate'?1.12:1.42)*(0.78+.32*Math.sin(f.idx*2.3+1))
-      const dx=f.n[0]*push,dy=f.n[1]*push,dz=f.n[2]*push
-      const tumble=shatter*(1.65+(f.idx%4)*.48)*(f.idx%2?1:-1)
-      const xform=p=>{
-        if(shatter<=.001)return p
-        const c=[p[0]-f.center[0],p[1]-f.center[1],p[2]-f.center[2]]
-        const t=rotVec(c,tumble*f.spin[0],tumble*f.spin[1],tumble*f.spin[2])
-        return [t[0]+f.center[0]+dx,t[1]+f.center[1]+dy,t[2]+f.center[2]+dz]
-      }
-      const rc=project(xform(f.center))
-      items.push({f,rn,z:rc[2],xform})
-    }
-    items.sort((a,b)=>a.z-b.z)
-
-    // 3. Paint beveled dark obsidian slabs with blazing molten-gold seams & carved runes.
-    for(const {f,rn,xform} of items){
-      const ndl=Math.max(0,rn[0]*light[0]+rn[1]*light[1]+rn[2]*light[2])
-      const rim=Math.pow(clamp(1-Math.abs(rn[2])),2.1)
-      const basePts=f.base.map(p=>project(xform(p)))
-      const outPts=f.outer.map(p=>project(xform(p)))
-
-      const poly=(pts,fill,strokeCol,lw)=>{
-        ctx.beginPath()
-        ctx.moveTo(pts[0][0],pts[0][1])
-        for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])
-        ctx.closePath()
-        if(fill){ctx.fillStyle=fill;ctx.fill()}
-        if(strokeCol){ctx.strokeStyle=strokeCol;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.stroke()}
-      }
-
-      // Bevel skirt: darker obsidian edge outlined with blazing golden crack glow.
-      const skirtBase=f.kind==='plate'?'#3b1c0e':'#2c140a'
-      const skirtCol=shadeHex(skirtBase,.75+ndl*.55)
-      poly(basePts,skirtCol,'#ffb82e',Math.max(1.8,radius*.042*(1+heat*.4)))
-
-      // Subtle glowing inner-wall highlight when tilted.
-      poly(basePts,null,'#fff2a6',Math.max(.8,radius*.015*(1+heat*.5)))
-
-      // Outer lit armor face with diagonal molten-bronze to deep-obsidian gradient.
-      const cA=f.kind==='plate'
-        ? shadeHex('#bd6d24',.46+ndl*.72+heat*.22)
-        : shadeHex('#8f4c1a',.42+ndl*.65+heat*.18)
-      const cB=shadeHex('#2b1409',.78+ndl*.38+rim*.32)
-      const p0=outPts[0],pMid=outPts[Math.floor(outPts.length/2)]
-      const grad=ctx.createLinearGradient(p0[0],p0[1],pMid[0],pMid[1])
-      grad.addColorStop(0,cA)
-      grad.addColorStop(.55,shadeHex('#5d3015',.75+ndl*.55))
-      grad.addColorStop(1,cB)
-      poly(outPts,grad,rim>.45||heat>.45?'#ffe278':'#d98720',Math.max(1.3,radius*.026))
-
-      // Specular inner rim edge on the sunlit plate side + chisel bevel ridge.
-      if(f.kind==='plate'){
-        const faceProj=(px,py)=>project(xform([
-          f.n[0]*(f.d+.115)+f.u[0]*px*.86+f.v[0]*py*.86,
-          f.n[1]*(f.d+.115)+f.u[1]*px*.86+f.v[1]*py*.86,
-          f.n[2]*(f.d+.115)+f.u[2]*px*.86+f.v[2]*py*.86
-        ]))
-        // Recessed stone bevel highlight frame giving slabs real chiseled weight.
-        const bevelPts=[faceProj(-.58,-.30),faceProj(-.58,-.58),faceProj(-.30,-.58)]
-        ctx.beginPath();ctx.moveTo(bevelPts[0][0],bevelPts[0][1])
-        ctx.lineTo(bevelPts[1][0],bevelPts[1][1]);ctx.lineTo(bevelPts[2][0],bevelPts[2][1])
-        ctx.strokeStyle=rn[2]>-.02?'rgba(255,214,120,.58)':'rgba(255,180,68,.38)'
-        ctx.lineWidth=1.5;ctx.stroke()
-        if(rn[2]>-.02||shatter>.05)drawFaceGlyph(faceProj,f.glyph,Math.max(heat,shatter))
-      }else if(f.kind==='corner'&&(rn[2]>.12||shatter>.08)){
-        // Small glowing golden diamond boss inlaid on corner blocks.
-        const c=project(xform([f.n[0]*(f.d+.095),f.n[1]*(f.d+.095),f.n[2]*(f.d+.095)]))
-        const dr=Math.max(2.5,radius*.085)
-        ctx.save()
-        ctx.translate(c[0],c[1])
-        diamond(0,0,dr,'#ffbe32')
-        diamond(0,0,dr*.55,'#fff9cc')
-        ctx.restore()
-      }
-    }
-
-    // 4. Additive glint flare across the hottest cracks so the meteor reads as blazing.
-    if(shatter<.85){
+    // Subtle additive golden pulse on peak dive/impact heat without blurring crisp ink lines.
+    if(heat>.08){
       ctx.save()
       ctx.globalCompositeOperation='lighter'
-      ctx.globalAlpha*=(.36+heat*.34)*(1-shatter*.8)
-      const flare=ctx.createRadialGradient(0,0,2,0,0,radius*1.25)
-      flare.addColorStop(0,'#fff6c0')
-      flare.addColorStop(.45,'#ffae2266')
-      flare.addColorStop(1,'#ff770000')
-      oval(0,0,radius*1.25,radius*1.25,flare)
+      ctx.globalAlpha*=clamp(heat*.45)
+      const pulse=ctx.createRadialGradient(0,0,r*.05,0,0,r*1.08)
+      pulse.addColorStop(0,'#fff8d6')
+      pulse.addColorStop(.52,'rgba(255,186,42,.55)')
+      pulse.addColorStop(1,'rgba(255,128,0,0)')
+      oval(0,0,r*1.08,r*1.08,pulse)
       ctx.restore()
     }
 
-    // 5. Tightly orbiting dark-core gold-rimmed rock flakes around the monolith.
-    if(shatter<.6){
-      const flakeCount=6
-      for(let i=0;i<flakeCount;i++){
-        const a=i*tau/flakeCount+ry*1.4+rx*.8
-        const rr=radius*(1.12+.14*Math.sin(i*3.4+ry*2))
-        const fx=Math.cos(a)*rr,fy=Math.sin(a)*rr*.78
-        drawObsidianFlake(fx,fy,radius*(.085+(i%2)*.035),a*1.8,1-shatter)
-      }
+    // Small orbiting 2D obsidian-gold flakes.
+    for(let i=0;i<5;i++){
+      const a=i*tau/5+spin*1.35
+      const d=r*(1.02+.12*Math.sin(i*3.1+spin*2))
+      drawObsidianFlake(Math.cos(a)*d,Math.sin(a)*d*.82,size*(.055+(i%2)*.018),a*1.4,.9)
     }
     ctx.restore()
   }
@@ -1053,7 +825,7 @@ const ZhongliMeteor=(()=>{
       diamond(r-20,0,4.5,'#fff')
     }
     // Shrinking darkening elliptical meteor shadow conveying height & weight.
-    const dive=t<.48?0:((t-.48)/.52)**2.3
+    const dive=t<.45?0:((t-.45)/.55)**2.3
     const sr=cw*(.96-.42*dive)
     const sAlpha=.14+.46*dive
     oval(0,12,sr,sr*.46,'rgba(24,10,4,'+sAlpha+')')
@@ -1111,7 +883,7 @@ const ZhongliMeteor=(()=>{
     ctx.restore()
   }
 
-  // Full 1.0s sky vortex spawn + monolith materialization + gravity dive.
+  // Full 1.0s sky vortex spawn + 2D meteor materialization + gravity dive.
   function skyDescent(g,p,t){
     const cx=X(p.x),cy=Y(p.row)
     const [ox,oy]=vortexOffset(cx,cy)
@@ -1120,19 +892,19 @@ const ZhongliMeteor=(()=>{
     const rowScale=cy<310?.84:1
     const vortexScale=appear*rowScale*(1+.06*Math.sin(t*14))
     const vortexFade=t<.86?1:1-(t-.86)/.14*.18
-    const dive=t<.48?0:((t-.48)/.52)**2.3
+    const dive=t<.45?0:((t-.45)/.55)**2.3
     const mx=vx+(cx-vx)*dive
-    const my=vy+(cy-18-vy)*dive
-    const mScale=ease(t/.40)
-    const radius=64*mScale*(1+.08*dive)
-    const rx=.58+t*2.8
-    const ry=.44+t*4.1
-    const rz=-.18+dive*1.15
-    const heat=clamp(dive*1.15+(t<.48?.18*(1-t/.48):0))
+    const my=vy+(cy-20-vy)*dive
+    const mScale=ease(t/.38)
+    const size=154*rowScale*mScale*(1+.06*dive)
+    // Pure 2D hover sway then subtle lean toward the diagonal dive vector.
+    const tiltDir=ox>0?-1:1
+    const angle=(t<.45?Math.sin(t*7)*.05:tiltDir*.18*dive)
+    const heat=clamp(dive*1.05+(t<.45?.18*(1-t/.45):0))
 
-    drawVortex(vx,vy,vortexScale,t*2.4,vortexFade,t<.36?(1-t/.36)*.6:dive*.35)
-    if(dive>.02)drawTrail(vx,vy,mx,my,dive,t*2.4)
-    drawMonolith(mx,my,radius,rx,ry,rz,heat,0,clamp(t/.14))
+    drawVortex(vx,vy,vortexScale,t*2.2,vortexFade,t<.36?(1-t/.36)*.55:dive*.32)
+    if(dive>.02)drawTrail(vx,vy,mx,my,dive,t*2.2)
+    drawMeteorSprite(mx,my,size,angle,heat,clamp(t/.14),t*2.1)
   }
 
   // Impact phase (fx type === 'meteor', f.t in [0, 1]).
@@ -1143,12 +915,12 @@ const ZhongliMeteor=(()=>{
     ctx.save()
     ctx.translate(dx,7) // Align origin back to exact (X(data.x), Y(data.row)).
 
-    // 1. Seamlessly dissipate the high-altitude vortex over the first 42% of impact.
-    if(t<.42){
+    // 1. Seamlessly dissipate the high-altitude vortex over the first 40% of impact.
+    if(t<.40){
       const [ox,oy]=vortexOffset(X(data.x),y)
       const rowScale=y<310?.84:1
-      const vt=t/.42
-      drawVortex(ox,oy,(1+.14*vt)*rowScale,2.4+vt*1.5,(1-vt)*(1-vt)*.82,0)
+      const vt=t/.40
+      drawVortex(ox,oy,(1+.14*vt)*rowScale,2.2+vt*1.4,(1-vt)*(1-vt)*.80,0)
     }
 
     // 2. Impact shockwaves: dark-umber dust ring + blinding white-gold ring + octagonal seal.
@@ -1175,42 +947,44 @@ const ZhongliMeteor=(()=>{
     // 3. Initial blinding white-gold flash at ground zero.
     if(t<.30){
       const ft=1-t/.30
-      glow(0,-6,175*(1-ft*.35),'#ffaa22')
-      oval(0,-6,96*ft,74*ft,'rgba(255,255,240,'+(ft*.95)+')')
-      star(0,-6,118*ft,'#fffbe4')
+      glow(0,-6,178*(1-ft*.35),'#ffaa22')
+      oval(0,-6,98*ft,74*ft,'rgba(255,255,240,'+(ft*.95)+')')
+      star(0,-6,120*ft,'#fffbe4')
     }
 
-    // 4. The 3D obsidian-gold monolith slams in and shatters outward in golden core light.
-    if(t<.38){
-      const st=t/.38
-      drawMonolith(0,-18+24*ease(st),67*(1-.08*st),3.38+st*.7,4.54+st*.9,.97+st*.6,1,ease(st)*1.15,clamp((1-st)*1.4))
+    // 4. The 2D Luban-lock meteor slams down, swells with golden overload, and bursts cleanly.
+    if(t<.24){
+      const st=t/.24
+      const rowScale=y<310?.84:1
+      const impactAngle=(X(data.x)>1180?1:-1)*(.18-.08*st)
+      drawMeteorSprite(0,-18+24*ease(st),162*rowScale*(1+.22*ease(st)),impactAngle,1,clamp(1-st*st),2.2+st*1.5)
     }
 
-    // 5. Bursting dark-core gold-rimmed obsidian flakes & golden sparks.
-    for(let i=0;i<14;i++){
+    // 5. Bursting 2D dark-core gold-rimmed obsidian shards & golden sparks.
+    for(let i=0;i<16;i++){
       const a=i*2.399+.35
-      const travel=(18+168*ease(t))*(.72+.28*Math.cos(i*4.1))
+      const travel=(18+174*ease(t))*(.72+.28*Math.cos(i*4.1))
       const fx=Math.cos(a)*travel
-      const fy=Math.sin(a)*travel*.62+56*t*t-24*t
-      drawObsidianFlake(fx,fy,(9+(i%3)*4)*(1-t*.75),a+t*5.5,1-t*.9)
+      const fy=Math.sin(a)*travel*.62+58*t*t-26*t
+      drawObsidianFlake(fx,fy,(10+(i%3)*4.5)*(1-t*.72),a+t*5.5,1-t*.88)
     }
-    shards(t,172,'#cc711c',16)
-    burst(t,158,'#ffd034',18)
+    shards(t,176,'#cc711c',16)
+    burst(t,162,'#ffd034',18)
     ctx.restore()
   }
 
-  return {vortexOffset,drawVortex,drawMonolith,drawTrail,groundTelegraph,groundImpact,skyDescent,impact}
+  return {vortexOffset,drawVortex,drawMeteorSprite,drawTrail,groundTelegraph,groundImpact,skyDescent,impact}
 })()
 
 function meteor(t){
   if(t<.2){
     const p=clamp(t/.2)
     ZhongliMeteor.drawVortex(80,-195,ease(p*1.5),p*2,1,0)
-    ZhongliMeteor.drawMonolith(80*(1-p),-195*(1-p*p),58,.6+p*2,.5+p*3,p*.9,p,0,1)
+    ZhongliMeteor.drawMeteorSprite(80*(1-p),-195*(1-p*p),140,.12*p,p,1,p*2)
     return
   }
   const st=(t-.2)/.8
-  if(st<.35)ZhongliMeteor.drawMonolith(0,-10,64,2.6,3.5,.9,1,ease(st/.35),1-st/.35)
+  if(st<.25)ZhongliMeteor.drawMeteorSprite(0,-12,150*(1+.2*st),.1,1,1-st/.25,2+st)
   const r=180*ease(st*1.6)
   arc(0,10,r,r*.67,0,tau,'#ffb022be',12*(1-st))
   arc(0,10,r,r*.67,0,tau,'#fff7b1',3*(1-st))
