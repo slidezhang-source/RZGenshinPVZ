@@ -25,7 +25,7 @@ function enemy(g,x=5,row=2){return Object.assign(g.spawn(row,'scout'),{x,speed:0
 
 test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算',()=>{
   assert.deepEqual(ids,['kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca'])
-  const totals=[54,64,64,84,94,104,134,164,204]
+  const totals=[56,64,64,84,94,104,134,164,204]
   for(const [i,l] of stages.entries()){
     assert.equal(l.teamSize,9)
     assert.equal(new Set(l.recommended).size,9)
@@ -49,7 +49,7 @@ test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算'
     // Isolate the spawn and completion logic from the strength of a particular lineup.
     for(let step=0;step<60*900&&g.state==='running';step++){
       g.tick(1/60)
-      for(const m of g.mobs)if(!m.dead&&g.entered(m))g.hit(m,{damage:5000,antiAir:true})
+      for(const m of g.mobs)if(!m.dead&&g.entered(m))g.hit(m,{damage:5000,element:m.ward?"fire":undefined,antiAir:true})
     }
     assert.deepEqual(seen,l.waves.flat().map(([,row,kind])=>[row,kind]),l.code)
     assert.equal(g.state,'won',l.code)

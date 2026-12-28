@@ -26,18 +26,18 @@ async function checkNatlan(page){
   await page.getByText('返回选人',{exact:true}).click()
   assert.equal(await page.locator('#regionFilter').count(),0)
   assert.equal(await page.locator('[data-pick]:visible').count(),level.roster.length)
-  assert.equal(await page.locator('.regionGroup[data-region="natlan"] [data-pick]:visible').count(),9)
+  assert.equal(await page.locator('.regionGroup[data-region="natlan"] [data-pick]:visible').count(),10)
   const ids=levels.slice(45).map(l=>l.unlock)
   for(const id of ids)await page.locator('[data-pick="'+id+'"]').click()
   await page.click('#confirmTeam')
   assert.deepEqual(await page.evaluate(()=>game.team),ids)
   await page.evaluate(async()=>{
-    await Promise.all([...battleImages.values(),islandSheets.natlanUnits].map(img=>img.decode()))
+    await Promise.all([...battleImages.values(),battleImage('skirk'),islandSheets.natlanUnits,islandSheets.abyssMobs,islandSheets.skirk].map(img=>img.decode()))
     if(!getComputedStyle($('game')).backgroundImage.includes(stageBackgroundUrl(stage)))throw Error('峡谷背景缺失')
     sound=false
   })
   await page.click('#codex')
-  for(const [name,total] of [['大灵显化身',5],['部族勇士',6],['纳塔龙类',6]]){
+  for(const [name,total] of [['大灵显化身',5],['部族勇士',6],['纳塔龙类',6],['深渊魔物',2]]){
     await page.getByText(name,{exact:true}).click()
     const mobs=page.locator('.entries button')
     assert.equal(await mobs.count(),total)
@@ -49,7 +49,7 @@ async function checkNatlan(page){
   }
   await page.getByText('纳塔',{exact:true}).click()
   const entries=page.locator('.entries button')
-  assert.equal(await entries.count(),9)
+  assert.equal(await entries.count(),10)
   for(const entry of await entries.all()){
     await entry.click()
     assert.doesNotMatch(await page.textContent('article'),/undefined|NaN/)
@@ -75,7 +75,7 @@ async function checkNatlan(page){
       count+=poses.size
     }
     return count
-  }),34)
+  }),38)
   for(const v of [{width:844,height:390},{width:1536,height:864}]){
     await page.setViewportSize(v)
     await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
@@ -86,7 +86,7 @@ async function checkNatlan(page){
     assert.equal(await page.evaluate(()=>selected),'chasca')
     await page.keyboard.press('9')
   }
-  const seen=await page.evaluate(require('./battleposes.cjs'),ids)
+  const seen=await page.evaluate(require('./battleposes.cjs'),[...ids,'skirk'])
   const roster=require('../assets/角色动作清单.json').roster.filter(r=>r.regionKey==='natlan')
   assert.deepEqual(roster.flatMap(m=>m.frames.map(f=>m.id+'/'+f.action)).filter(k=>!seen.includes(k)),[])
   await page.evaluate(async()=>{
@@ -115,6 +115,15 @@ async function checkNatlan(page){
     await shot(name)
   }
   await page.evaluate(()=>reset(45))
+  await page.getByText('波次情报',{exact:true}).click()
+  await page.locator('.tabs button').nth(1).click()
+  for(const name of ['深邃摹结株','深邃拟覆叶']){
+    const chip=page.locator('.routes button').filter({hasText:name})
+    assert.equal(await chip.locator('time').textContent(),'84')
+    await chip.click()
+    assert.match(await page.textContent('.tactic'),/40 点深渊护盾/)
+  }
+  await page.getByText('返回选人',{exact:true}).click()
   await page.getByText('推荐阵容',{exact:true}).click()
   await page.click('#confirmTeam')
   await page.addScriptTag({content:play.toString()})
@@ -128,7 +137,7 @@ async function checkNatlan(page){
     }
     play(game,plan,stage)
     return [game.state,game.kills]
-  },planFor(levels[45])),['won',54])
+  },planFor(levels[45])),['won',56])
   await page.waitForSelector('.reward')
   // Exercise every reward and next-stage link without depending on team balance.
   for(const l of levels.slice(46)){
@@ -171,7 +180,7 @@ async function run(){
     await page.goto('file://'+process.cwd()+'/风起地.html')
     await checkNatlan(page)
     assert.deepEqual(errors,[])
-    console.log('纳塔离线实战、图鉴、横屏、30 帧及终结技检查通过')
+    console.log('纳塔离线实战、图鉴、横屏、38 帧怪物及终结技检查通过')
   }finally{await browser.close()}
 }
 if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1})

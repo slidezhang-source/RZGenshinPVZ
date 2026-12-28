@@ -29,7 +29,7 @@ function cast(g,m){
 }
 test('纳塔首登、重装间隔与收官波五路元素顺序',()=>{
   const stages=levels.filter(l=>l.region==='natlan')
-  assert.equal(ids.length,17)
+  assert.equal(ids.length,19)
   assert.deepEqual(new Set(stages.flatMap(l=>l.waves.flat().map(s=>s[2]))),new Set(ids))
   for(const k of ids)assert.equal(level.pacing.heavy.includes(k),enemies[k].hp+enemies[k].armor>=400)
   assert.ok(levels.filter(l=>l.chapter<5).every(l=>l.waves.flat().every(s=>!ids.includes(s[2]))))
@@ -184,4 +184,60 @@ test('绒翼龙与暝视龙入场后才可索敌，飞越地面防线，仅对�
     tick(g,180)
     assert.ok(m.x<u.x&&!m.biting)
   }
+})
+
+test('第二波末尾成对出发，先后入场各开一次盾，破盾当击不溢出',()=>{
+  const g=setup(),wave=level.waves[1]
+  g.wave=1
+  g.beginWave()
+  g.spawned=wave.length-2
+  const hp=g.waveHealth
+  g.spawnNext(wave)
+  const [front,rear]=g.mobs
+  assert.deepEqual(g.mobs.map(m=>[m.kind,m.row,m.x,m.ward]),[
+    ['abyssPlant',2,9.5,0],['abyssLeaf',2,10.5,0]])
+  assert.equal(g.spawned,wave.length)
+  assert.equal(g.waveHealth-hp,2400)
+  g.hit(rear,{damage:9999})
+  tick(g,180)
+  assert.deepEqual([front.ward,rear.ward,rear.hp],[40,0,1200])
+  tick(g,360)
+  assert.deepEqual([front.ward,rear.ward],[40,40])
+  g.hit(front,{damage:9999})
+  g.hit(front,{damage:0,element:'water',amount:1})
+  assert.equal(front.ward,40)
+  g.hit(front,heroes.zhongli)
+  assert.equal(front.ward,39)
+  g.hit(front,{damage:99,element:'water',amount:3})
+  assert.equal(front.ward,38)
+  for(let i=0;i<13;i++)g.hit(front,heroes.mualani)
+  assert.deepEqual([front.ward,front.hp,rear.ward],[0,1200,40])
+  front.x=9.1
+  tick(g,60)
+  assert.equal(g.events.filter(e=>e.type==='wardUp').length,2)
+  g.hit(front,heroes.mualani)
+  assert.equal(g.kills,1)
+  assert.equal(rear.ward,40)
+})
+test('扩散和超载波及深渊盾均不扣点，恰斯卡六发逐击削盾',()=>{
+  const g=setup(),m=g.spawn(2,'abyssLeaf')
+  g.advanceEnemy(m,3)
+  Object.assign(m,{x:6,speed:0})
+  for(const element of ['wind','electro']){
+    const other=spawn(g,'brute',6.5)
+    g.hit(other,{element:'fire',damage:1,amount:1})
+    g.hit(other,{element,damage:1,amount:1})
+    assert.equal(m.ward,40)
+    other.dead=true
+  }
+  assert.equal(g.reactionCount,2)
+  g.add('chasca',2,1)
+  tick(g,320)
+  assert.deepEqual([m.ward,m.hp],[22,1200])
+  for(let i=0;i<22;i++)g.hit(m,{damage:30,element:'fire',amount:0})
+  assert.deepEqual([m.ward,m.hp],[0,1200])
+  g.hit(m,{damage:30,element:'fire',amount:1})
+  g.hit(m,{damage:30,element:'water',amount:1})
+  assert.equal(g.reactionCount,3)
+  assert.ok(m.hp<1140)
 })

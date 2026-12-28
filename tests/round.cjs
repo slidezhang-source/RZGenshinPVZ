@@ -161,7 +161,8 @@ function planFor(level){
   const lanes=[...new Set(level.waves.flat().map(event=>event[1]))]
   if(region==='natlan')return [
     ...(level.code==='6-9'?[0,1]:[0,1,7]).flatMap(c=>lanes.map(r=>[0,'gold',r,c])),
-    ...['yoimiya','ganyu','kinich'].flatMap((id,i)=>lanes.map(r=>[1,id,r,i+2]))
+    ...['yoimiya','ganyu','kinich'].flatMap((id,i)=>lanes.map(r=>[1,id,r,i+2])),
+    ...(level.code==='6-1'?[[115,'kinich',2,5]]:[])
   ]
   const mint=region==='liyue'&&roster.includes('ningguang')?'ningguang':'gold'
   if(region==='fontaine'){

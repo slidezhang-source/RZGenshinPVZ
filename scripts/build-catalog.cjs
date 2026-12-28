@@ -91,7 +91,7 @@ for(const [ci,chapter] of rules.chapters.entries()){
  p('')
  p(`## ${ci+1}. ${chapter.name} · \`${key}\``)
  p('')
- if(key==='natlan')p('> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [关卡与波次](../README.md#natlan-campaign)')
+ if(key==='natlan')p('> [纳塔怪物图集](../assets/runtime/natlan/enemies.webp) · [深渊魔物](../assets/runtime/natlan/abyss.png) · [关卡与波次](../README.md#natlan-campaign)')
  p(`关卡：${levels.map(l=>`**${l.code} ${l.name}**`).join(' · ')}。`)
  p('')
  p('| 角色 | ID | 类型 | 首个可用关 | 动作数 | 原画与预览 |')

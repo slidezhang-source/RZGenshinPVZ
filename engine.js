@@ -34,6 +34,14 @@
     const {element,amount=0}=hit
     if(element&&element===enemies[target.kind]?.immuneElement)
       return {damage:0,immune:true,aura:target.aura,reaction:null,extraReaction:null}
+    const ward=enemies[target.kind]?.ward
+    if(target.ward>0&&ward?.element==='abyss'){
+      const direct=!hit.indirect&&hit.damage>0
+      const cost=direct?(hit.natlan?ward.natlan:element?ward.normal:0):0
+      const spent=Math.min(target.ward,cost)
+      target.ward-=spent
+      return {damage:0,shield:ward.element,spent,broken:!target.ward}
+    }
     // Commit every part of the impact before break/hit listeners see the target.
     if(hit.type==='meteor'){
       target.armor=target.armorBonus=0
@@ -465,6 +473,19 @@
         else m.revenge=revenge.duration
       }
       this.waveHealth+=m.hp+m.armor
+      // Consume both entries together so lane recovery cannot split the pair.
+      const partner=enemies[kind].partner
+      if(partner){
+        const next=wave[this.spawned]
+        if(!next||next[0]!==offset||next[1]!==row||next[2]!==partner)
+          throw Error('缺少同路同步出场的 '+enemies[partner].name)
+        this.spawned++
+        const rear=this.spawn(row,partner)
+        rear.x=m.x+1
+        rear.wave=m.wave
+        rear.group=group
+        this.waveHealth+=rear.hp+rear.armor
+      }
       this.lastSpawnAt=this.time
       const next=wave[this.spawned]
       if(!next){
@@ -595,7 +616,9 @@
         m.stationary=m.walked===rifle.steps
         this.shootRifle(m,rifle)
       }
-      if(ward&&before+epsilon<ward.after&&m.walked+epsilon>=ward.after){
+      const entering=oldX>this.stage.cols+epsilon&&this.entered(m)
+      if(ward&&(ward.element==='abyss'?entering&&!m.wardOpened:before+epsilon<ward.after&&m.walked+epsilon>=ward.after)){
+        m.wardOpened=true
         m.ward=ward.amount
         setAura(m,null,0)
         this.emit('wardUp',m,ward.element)
@@ -631,7 +654,7 @@
     }
     hit(m,h,ranged=isRanged(h)){
       const e=enemies[m.kind]
-      if(m.dead||!iz.canHit(m,h)||((ranged||e.air)&&!this.entered(m)))return
+      if(m.dead||!iz.canHit(m,h)||((ranged||e.air||e.ward?.element==='abyss')&&!this.entered(m)))return
       if(h.type!=='meteor'){
         h=sm.direct(this,m,h)
         if(e.island||this.mobs.some(s=>s.links?.includes(m))){

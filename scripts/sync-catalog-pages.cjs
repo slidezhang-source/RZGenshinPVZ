@@ -39,8 +39,8 @@ function natlanMonsters(){
   const e=rules.enemies[m.id],el=rules.elements[e.immuneElement]
   return {...m,hp:e.hp,armor:e.armor,dps:e.dps,pace:e.secondsPerCell[0],skill:e.skill,
    rule:(el?'免疫'+el.name+'伤和'+el.name+'附着。':'')+e.description,weak:e.counter,
-   detail:'蓄力 '+e.cast+' 秒，'+(e.cd?'冷却 '+e.cd+' 秒，最多 '+e.uses+' 次。':'仅一次。'),
-   role:m.family,color:el?.color||'#a64b26',frames:rules.natlanArt[m.id].frames,
+   detail:e.ward?'深渊护盾 '+e.ward.amount+' 点，破盾当击免伤。':'蓄力 '+e.cast+' 秒，'+(e.cd?'冷却 '+e.cd+' 秒，最多 '+e.uses+' 次。':'仅一次。'),
+   abyss:rules.natlanArt[m.id].sheet==='abyssMobs'||undefined,role:m.family,color:el?.color||'#a64b26',frames:rules.natlanArt[m.id].frames,
    counters:{},sign:e.sign,air:!!e.air}
  })
 }

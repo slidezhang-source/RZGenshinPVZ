@@ -311,3 +311,7 @@ Keep the rest of Picture 1 unchanged: the same red motorcycle facing right with 
 ### 丝柯克 · 6-9
 
 内置 imagegen 以用户提供的「丝柯克_立绘.png」为造型参考，参考茜特菈莉待机的 Q 版比例。透明 2×2 图按左上、右上、左下、右下依次为右向待机、前冲霜斩、闭眼汲取、腾空举剑寂灭。保留银白长发、晶蝶发饰、玫红眼、蓝白衣裙及靛蓝晶剑。按独立轮廓切片，统一至 768×512，脚底锚点 [384,467]。卡片与图鉴用 assets/runtime/natlan/skirk.png，战斗用 assets/combat/skirk.webp。参考用户提供的「群星寂灭.mov」中彗星、交错斩线和裂面崩解的动作，在棋盘上以程序绘制星轨、五道裂痕和飞散晶片。
+
+
+### 纳塔深渊魔物
+`assets/runtime/natlan/abyss.png` 按用户提供的《深邃摹结株》《深邃拟覆叶》立绘，用 imagegen 生成透明双行战斗图。上排保留四枚蓝眼与尖叶，下排保留羽翼和青色球芯。左列悬浮行进，右列向左突刺，切片与锚点见 rules.js。
