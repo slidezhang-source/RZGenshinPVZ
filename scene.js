@@ -815,10 +815,11 @@ function draw(g,selected,hover,dt,idle){
   if(cut?.type==='solar')NatlanFX.solarGround(cut)
   if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
   for(const u of g.units)if(u.kind==='alhaitham'&&g.state==='running')SumeruFX.casting(u,g.time)
+  VentiVortex.behind(g)
   actors(g)
   NatlanFX.field(g)
   for(const u of g.units)if(u.jelly)drawJelly(u.jelly,g.time)
-  for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
+  VentiVortex.front(g)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
   // Draw the swirling sky vortex, 3D monolith materialization and dive over the full delay.
