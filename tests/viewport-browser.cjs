@@ -78,6 +78,32 @@ async function checkViewport(page, shotDir) {
   await page.reload()
   await page.waitForSelector('#loader', { state: 'hidden' })
 
+  // 3b. Title screen layout & portrait mask checks across landscape aspect ratios.
+  for (const [width, height] of [[1024, 768], [1536, 864], [844, 390], [2560, 1080]]) {
+    await waitForStage(page, width, height)
+    const titleInfo = await page.evaluate(() => {
+      const screen = $('titleScreen')
+      const r = $('game').getBoundingClientRect()
+      const issues = []
+      for (const node of screen.querySelectorAll('#titleProgress,#titleSound,#titleStart,#titleLevels,#titleCodex,.titleNation,#titleStageCard')) {
+        const rect = node.getBoundingClientRect()
+        if (!rect.width) continue
+        if (rect.left < r.left - 0.5 || rect.right > r.right + 0.5 || rect.top < r.top - 0.5 || rect.bottom > r.bottom + 0.5) {
+          issues.push((node.id || node.className) + ' clipped')
+        }
+      }
+      const menuRect = document.querySelector('.titleHero').getBoundingClientRect()
+      const footerRect = document.querySelector('.titleFooter').getBoundingClientRect()
+      if (menuRect.bottom > footerRect.top + 1) issues.push('titleHero overlaps titleFooter')
+      return { visible: !screen.hidden && document.body.classList.contains('title-screen'), issues }
+    })
+    assert.equal(titleInfo.visible, true, `${width}x${height} title visible`)
+    assert.deepEqual(titleInfo.issues, [], `${width}x${height} title issues`)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForFunction(() => document.body.dataset.orientation === 'portrait' && !$('rotateMask').hidden)
+  await waitForStage(page, 1536, 864)
+
   // Move to 1-1 for battle coordinate and HUD layout checks.
   await page.evaluate(() => reset(0))
 
