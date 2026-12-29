@@ -567,7 +567,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     update()
     draw(game,null,null,0,0)
     return game.at(2,1).stored
-  }),4)
+  }),3)
   await snapshot('crane-ready')
   assert.deepEqual(await page.evaluate(()=>{
     for(const row of [0,1,2,3,4]){
@@ -581,7 +581,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     }
     draw(game,null,null,0,0)
     return game.cranes.map(c=>c.target.row)
-  }),[2,1,3,2])
+  }),[2,1,3])
   await snapshot('crane-volley')
   await page.evaluate(()=>reset(Rules.levels.findIndex(l=>l.code==='5-9')))
   await choose(['ember','noelle','ningguang','xingqiu','ganyu','xianyun','gold','lisa'])

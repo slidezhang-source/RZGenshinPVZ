@@ -444,10 +444,10 @@ function drawHero(u,g,poseTime){
   const frames=poseAtlas.sheets[u.kind].frames
   const action=BattlePoses.hero(g,u,motion,animationTime,frames)
   const follow=clamp(1-elapsed/.43)
-  const close=['cleave','club','torrent','resolve'].includes(h.type)
+  const close=['cleave','club','resolve'].includes(h.type)
   const impulse=Math.sin(Math.PI*clamp(elapsed/.29))
   const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
-  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+impulse*(close?3:1)
+  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
   let lunge=close?impulse*13:0
   if(u.kind==='hutao'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
@@ -473,7 +473,8 @@ function drawHero(u,g,poseTime){
   ctx.translate(lunge-hurt*5,41-lift)
   ctx.rotate(.012*breath+.04*hurt)
   if(entering)ctx.globalAlpha=1-.55*entering
-  battlePose(u.kind,action)
+  const bodyAction=u.kind==='ayato'&&(action==='起手'||action==='一段斩'||action==='二段斩'||action==='三段斩')?'警戒':action
+  battlePose(u.kind,bodyAction)
   if(charging&&action!=='受击')chargeEffect(u.kind,h.color,charge,poseTime,action)
   ctx.restore()
   if(u.kind==='klee'&&g.state==='running'&&u.next-g.time<.32){
@@ -499,16 +500,17 @@ function drawHero(u,g,poseTime){
       else if(i===u.stored)diamond(x,16,6*progress,h.color)
     }
   }
-  if(u.kind==='ayato'&&u.strikes>0){
-    // Shimmering water illusion clone accompanying Ayato's active strike sequence.
-    const ripple=Math.sin(poseTime*7)
+  if(u.kind==='ayato'&&(u.strikes>0||elapsed<.62)){
+    // Real body remains poised in place over a calm mirror-water ripple ring.
+    const launch=clamp(1-elapsed/.25)
+    const pulse=.5+.5*Math.sin(poseTime*3.6)
     ctx.save()
-    ctx.translate(-34+ripple*2,41-lift+Math.cos(poseTime*5)*2)
-    ctx.globalAlpha=.46
-    seal(0,-4,44,'#53c6ff',poseTime*2.4,.3)
-    battlePose('ayato',action==='收势'?'警戒':action,108)
+    ctx.translate(0,39)
+    ctx.globalAlpha*=.34+.16*pulse+launch*.26
+    arc(0,0,46+launch*12,11+launch*3,poseTime*.9,tau*.78,'#6ad9ff',1.8+launch*.9)
+    arc(0,0,34+pulse*4,8+pulse*1.2,-poseTime*1.2,tau*.62,'#dffbff',1.2)
     ctx.restore()
-    bar(27,u.strikes/h.maxStrikes,'#58cfff')
+    if(u.strikes>0)bar(27,u.strikes/h.maxStrikes,'#58cfff')
   }
   if(u.kind==='yae'&&u.chargeStart!=null){
     const pct=clamp((g.time-u.chargeStart)/h.charge)

@@ -146,7 +146,7 @@ test('六名远程角色等怪物中心到达最右格才开始瞄准或攻击�
     advance(g,6)
     assert.deepEqual(events,[],kind)
     assert.equal(u.charge,null,kind)
-    if(kind==='xianyun')assert.equal(u.stored,2)
+    if(kind==='xianyun')assert.equal(u.stored,3)
     m.x=g.stage.cols
     advance(g,1/60)
     if(heroes[kind].windup){
@@ -155,7 +155,14 @@ test('六名远程角色等怪物中心到达最右格才开始瞄准或攻击�
       advance(g,heroes[kind].windup)
     }
     assert.equal(events.length,1,kind)
-    if(kind==='xianyun')assert.equal(g.cranes.length,2)
+    if(kind==='xianyun'){
+      assert.equal(g.cranes.length,1)
+      assert.equal(u.stored,2)
+      advance(g,heroes.xianyun.releaseGap*2)
+      assert.equal(events.length,3)
+      assert.equal(g.cranes.length,3)
+      assert.equal(u.stored,0)
+    }
   }
 })
 test('最右列的角色不能将怪物挡在场外，入场后双方正常攻击',()=>{
@@ -213,6 +220,29 @@ test('凯亚严格覆盖前方两格、4.5 秒间隔，同行群攻',()=>{
   assert.deepEqual(g.mobs.map(m=>m.hp),[270,230,230,270,270])
   advance(g,1/60)
   assert.deepEqual(g.mobs.map(m=>m.hp),[270,190,190,270,270])
+  // Smoke-test Kaeya's cascading 2-cell frost peak renderer across all phases.
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  const calls={fills:0,strokes:0,flakes:0,shards:0,stars:0}
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
+    fill(){calls.fills++},stroke(){calls.strokes++},
+    createLinearGradient:grad
+  }
+  const vmEnv={
+    ctx,cw:128,clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval:noop,glow:noop,
+    star(){calls.stars++},
+    frostFlake(){calls.flakes++},
+    gemShard(){calls.shards++}
+  }
+  const src=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const code=src.slice(src.indexOf('function drawIcePeak('),src.indexOf('function swordSweep('))
+  const frostPeaks=vm.runInNewContext(code+'\nfrostPeaks',vmEnv)
+  for(const t of [.05,.25,.50,.85])frostPeaks(t,2)
+  assert.ok(calls.fills>20&&calls.strokes>20&&calls.flakes>0&&calls.shards>0&&calls.stars>0)
 })
 test('护甲溢出、临界值、移速、接触伤害',()=>{
   const g=sandbox();g.spawn(0,'guard')
@@ -721,7 +751,7 @@ test('行秋每 3 击附水 0.5，甘雨每次歇 3 秒蓄力 1.5 秒射出霜�
   g.place('xingqiu',0,0)
   g.place('ganyu',3,0)
   const first=target(g,0,2),second=target(g,0,3)
-  const a=target(g,3,2),b=target(g,3,2.5),c=target(g,3,2.51),adjacent=target(g,4,2)
+  const a=target(g,3,2),b=target(g,3,2.75),c=target(g,3,2.76),adjacent=target(g,4,2)
   advance(g,1.5)
   assert.equal(first.hp,260)
   assert.equal(first.aura,'water')
@@ -736,9 +766,38 @@ test('行秋每 3 击附水 0.5，甘雨每次歇 3 秒蓄力 1.5 秒射出霜�
   advance(g,.5)
   assert.deepEqual([a.hp,b.hp,c.hp,adjacent.hp],[210,210,270,270])
   assert.equal(b.aura,'ice')
+  const rearIn=target(g,3,1.25),rearOut=target(g,3,1.24)
+  const rearHits=g.near(a,heroes.ganyu.splash).map(t=>t.id)
+  assert.ok(rearHits.includes(rearIn.id)&&!rearHits.includes(rearOut.id))
   advance(g,4.5)
   assert.deepEqual(shots.filter(s=>s[0]==='ganyu').map(s=>s[1]),[270,540])
   assert.deepEqual(shots.filter(s=>s[0]==='xingqiu').slice(0,5).map(s=>s[1]),[72,132,192,252,312])
+  // Smoke-test Ganyu's downward triangular frostflake bloom and Hu Tao's flame butterflies.
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  const calls={fills:0,bezier:0,rays:0}
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
+    bezierCurveTo(){calls.bezier++},fill(){calls.fills++},stroke:noop,
+    createLinearGradient:grad,createRadialGradient:grad
+  }
+  const vmEnv={
+    ctx,cw:128,tau:Math.PI*2,unitScale:1,elements:{fire:{color:'#ff704b'}},durations:{slash:.47},
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval:noop,arc:noop,glow:noop,star:noop,frostFlake:noop,gemShard:noop,crescent:noop,
+    ray(){calls.rays++},releaseOffset:()=>[20,0]
+  }
+  const src=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const bloomCode=src.slice(src.indexOf('function frostflakeBloom('),src.indexOf('function iceFlower('))
+  const hutaoCode=src.slice(src.indexOf('function drawFlameButterfly('),src.indexOf('function spaceCuts('))
+  const {frostflakeBloom,swordSweep}=vm.runInNewContext(bloomCode+'\n'+hutaoCode+'\n({frostflakeBloom,swordSweep})',vmEnv)
+  for(const t of [.05,.25,.55,.85])frostflakeBloom(t)
+  assert.ok(calls.fills>0&&calls.rays>=20)
+  calls.bezier=0
+  for(const t of [.1,.35,.65])swordSweep(t,'hutao',{range:2,element:'fire'})
+  assert.ok(calls.bezier>=8,'Hu Tao thrust renders flame butterfly wings')
 })
 test('冻结停止行动，火融化立即解冻，重复冻结减半且不解除石化',()=>{
   const g=encounter()
@@ -812,7 +871,7 @@ test('钟离 0.6 秒给各行前排加盾，移除 1 秒后天星同时破盾、
   assert.equal(center.stoneUntil,undefined)
   assert.equal(center.hp,270)
   advance(g,1/60)
-  assert.deepEqual(breaks,[['rock',0,70,6],['guard',0,300,6],['guard',0,70,6]])
+  assert.deepEqual(breaks,[['rock',0,70,8],['guard',0,300,8],['guard',0,70,8]])
   guard.speed=.2
   assert.deepEqual([center.armor,outside.armor],[0,1100])
   assert.deepEqual([rock.armor,rock.hp,guard.armor,outer.armor],[0,70,0,1100])
@@ -821,8 +880,39 @@ test('钟离 0.6 秒给各行前排加盾，移除 1 秒后天星同时破盾、
   advance(g,1)
   assert.ok(Math.abs(front.jade-700)<1e-6)
   assert.equal(front.hp,1200)
-  advance(g,4.9);assert.equal(guard.x,4)
+  advance(g,6.9);assert.equal(guard.x,4)
   advance(g,.2);assert.ok(guard.x<4)
+})
+test('钟离登场后每 50 秒刷新一次玉璋护盾，周期内保持待机并在末尾起手蓄力',()=>{
+  const jades=[]
+  const g=encounter((type,u)=>{if(type==='jade')jades.push([Math.round(g.time*60),u.kind,u.jade])})
+  g.add('noelle',1,2);g.add('gold',1,0)
+  assert.equal(g.place('zhongli',2,2),undefined)
+  const zl=g.at(2,2),front=g.at(1,2),back=g.at(1,0)
+  advance(g,.6)
+  assert.equal(front.jade,750)
+  assert.equal(zl.jade,750)
+  assert.equal(back.jade,0)
+  assert.equal(jades.length,2)
+  front.jade=200
+  g.add('ember',1,4)
+  const newFront=g.at(1,4)
+  const BattlePoses=require('../battleposes.js')
+  const frames={待机:1,起手:1,蓄力:1}
+  const motion={entry:-1,hit:-1,cast:-1,action:null}
+  advance(g,10)
+  assert.equal(BattlePoses.hero(g,zl,motion,g.time,frames),'待机')
+  advance(g,40-1/60)
+  assert.equal(front.jade,200)
+  assert.equal(newFront.jade,0)
+  assert.equal(BattlePoses.hero(g,zl,motion,g.time,frames),'蓄力')
+  advance(g,1/60)
+  assert.equal(newFront.jade,750)
+  assert.equal(zl.jade,750)
+  assert.equal(front.jade,200)
+  assert.equal(jades.length,4)
+  advance(g,49.55)
+  assert.equal(BattlePoses.hero(g,zl,motion,g.time,frames),'起手')
 })
 test('钟离未赋盾即牺牲，原格再部署不影响天星按落地时的位置选敌',()=>{
   const g=encounter()
@@ -919,7 +1009,7 @@ test('诺艾尔和闲云的部署冷却均为 30 秒',()=>{
   advance(g,1/60)
   for(const id of ['noelle','xianyun'])assert.equal(g.available(id),undefined)
 })
-test('闲云 1.2 秒蓄好首个机关，之后每 3.3 秒蓄一个机关，部分蓄力时齐射不重置进度，持续有敌时每次仅发一鹤',()=>{
+test('闲云 1.2 秒蓄好首个机关，之后每 2.2 秒蓄一个机关，部分蓄力时发射不重置进度，持续有敌时每次仅发一鹤',()=>{
   const casts=[]
   const g=craneBattle((type,u,data)=>{if(type==='crane')casts.push([Math.round(g.time*60),data.length])})
   const u=g.units[0]
@@ -927,84 +1017,120 @@ test('闲云 1.2 秒蓄好首个机关，之后每 3.3 秒蓄一个机关，部�
   assert.equal(u.stored,0)
   advance(g,1/60)
   assert.equal(u.stored,1)
-  advance(g,2)
+  advance(g,1)
   const m=target(g,2,7)
   advance(g,1/60)
   assert.equal(u.stored,0)
-  advance(g,7)
-  assert.deepEqual(casts,[[193,1],[270,1],[468,1]])
-  assert.equal(m.hp,180)
+  advance(g,5)
+  assert.deepEqual(casts,[[133,1],[204,1],[336,1]])
+  assert.equal(m.hp,210)
 })
-test('闲云仅索敌本行与上下相邻行，最多存四鹤，满蓄齐射后重新等待 3.3 秒',()=>{
-  const g=craneBattle(),u=g.units[0]
+test('闲云仅索敌本行与上下相邻行，最多存三鹤，满蓄以 0.2 秒间隔依次发射并重新等待 2.2 秒',()=>{
+  const launches=[]
+  const g=craneBattle((type,u,data)=>{if(type==='crane')launches.push([Math.round(g.time*60),data[0].id])}),u=g.units[0]
   const outside=[target(g,0,3.5),target(g,4,3.5)]
-  for(const n of [1,2,3,4,4]){
-    advance(g,n===1?1.2:3.3)
+  for(const n of [1,2,3,3]){
+    advance(g,n===1?1.2:2.2)
     assert.equal(u.stored,n)
   }
-  const inRange=[target(g,2,2),target(g,1,5),target(g,3,6),target(g,2,7)]
+  const inRange=[target(g,2,2),target(g,1,5),target(g,3,6)]
   advance(g,1/60)
+  const t0=Math.round(g.time*60)
+  assert.equal(u.stored,2)
+  assert.equal(g.cranes.length,1)
+  advance(g,.2)
+  assert.equal(u.stored,1)
+  advance(g,.2)
   assert.equal(u.stored,0)
-  assert.deepEqual(g.cranes.map(c=>c.target.id),inRange.map(m=>m.id))
-  advance(g,3.3-1/60)
+  assert.deepEqual(launches,[[t0,inRange[0].id],[t0+12,inRange[1].id],[t0+24,inRange[2].id]])
+  advance(g,2.2-.4-1/60)
   assert.deepEqual(outside.map(m=>m.hp),[270,270])
-  assert.deepEqual(inRange.map(m=>m.hp),[240,240,240,240])
+  assert.deepEqual(inRange.map(m=>m.hp),[250,250,250])
   assert.equal(g.cranes.length,0)
   advance(g,1/60)
   assert.equal(g.cranes.length,1)
 })
-test('闲云优先分攻，每个目标分别承受 30、15，仅首个机关附带 0.5 风',()=>{
+test('闲云优先分攻，每个目标分别承受 20、10，仅首个机关附带 0.5 风',()=>{
   const g=craneBattle()
-  advance(g,16)
+  advance(g,10)
   const a=target(g,1,2),b=target(g,3,7,'scout','ice',2)
   const hits=[]
   const hit=g.hit.bind(g)
   g.hit=(m,h)=>{hits.push([m.id,h.damage,h.amount]);hit(m,h)}
-  advance(g,1)
-  assert.deepEqual(hits,[[a.id,30,.5],[a.id,15,0],[b.id,30,0],[b.id,15,0]])
+  advance(g,1.5)
+  assert.deepEqual(hits,[[a.id,20,.5],[a.id,10,0],[b.id,20,0]])
   assert.equal(b.aura,'ice')
-  assert.deepEqual([a.hp,b.hp],[225,225])
+  assert.deepEqual([a.hp,b.hp],[240,250])
 })
-test('闲云同轮四鹤集火 75 点，两名闲云各自计算减伤',()=>{
+test('闲云同轮三鹤集火 40 点，两名闲云各自计算减伤',()=>{
   const g=craneBattle()
   g.add('xianyun',1,2)
-  advance(g,16)
+  advance(g,10)
   const m=target(g,2,7)
-  advance(g,1)
-  assert.equal(m.hp,270-75*2)
-  advance(g,4)
-  assert.equal(m.hp,270-75*2-30*2)
+  advance(g,2)
+  assert.equal(m.hp,270-40*2)
+  advance(g,2.2)
+  assert.equal(m.hp,270-40*2-20*2)
 })
-test('闲云飞行中丢失目标仅在原范围内重选，按实际命中减伤，越界不追击',()=>{
+test('闲云飞行中丢失目标仅在原范围内重选，中途无敌时保留未发机关',()=>{
   const g=craneBattle(undefined,0,0)
-  advance(g,4.5)
+  advance(g,3.4)
   const first=target(g,1,4),next=target(g,0,6),outside=target(g,2,2)
-  advance(g,.1)
-  assert.equal(g.cranes.length,2)
-  first.dead=true
-  advance(g,1)
-  assert.deepEqual([next.hp,outside.hp],[225,270])
-  advance(g,2.3)
+  advance(g,1/60)
   assert.equal(g.cranes.length,1)
-  g.move(next,5,2,.32)
-  advance(g,1)
+  assert.equal(g.units[0].stored,1)
+  first.dead=true
+  advance(g,1.5)
+  assert.deepEqual([next.hp,outside.hp],[240,270])
   assert.equal(g.cranes.length,0)
-  assert.deepEqual([next.hp,outside.hp],[225,270])
+  // If all targets disappear mid-volley, remaining unlaunched cranes stay stored.
+  const g2=craneBattle(),u2=g2.units[0]
+  advance(g2,5.6)
+  assert.equal(u2.stored,3)
+  const m=target(g2,2,7)
+  advance(g2,1/60)
+  assert.equal(u2.stored,2)
+  m.dead=true
+  advance(g2,.5)
+  assert.equal(u2.stored,2)
+  assert.equal(u2.volley,null)
 })
-test('闲云只有每轮首鹤能触发扩散和削元素盾',()=>{
+test('闲云只有每轮首鹤能触发扩散和削元素盾，windDropBurst 绘制无异常',()=>{
   const g=craneBattle()
-  advance(g,5.2)
+  advance(g,3.4)
   const back=target(g,2,2,'scout','fire',1)
   const warded=target(g,3,7,'hammer')
   warded.ward=8
   advance(g,1)
   assert.equal(back.aura,'fire')
   assert.ok(Math.abs(back.stacks-.55)<1e-8)
-  assert.equal(back.hp,220)
+  assert.equal(back.hp,230)
   assert.equal(warded.ward,8)
   back.dead=true
-  advance(g,4)
+  advance(g,2.2)
   assert.equal(warded.ward,7.75)
+  // Smoke-test the spectral adeptal crane dissipation renderer across phases and directions.
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  const calls={bezier:0,quad:0,fills:0,strokes:0}
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+    bezierCurveTo(){calls.bezier++},quadraticCurveTo(){calls.quad++},
+    fill(){calls.fills++},stroke(){calls.strokes++},
+    createRadialGradient:grad,createLinearGradient:grad
+  }
+  const sandbox={
+    ctx,tau:Math.PI*2,clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    glow:noop,ray:noop,arc:noop,oval:noop,petals:noop,burst:noop,star:noop,leaf:noop
+  }
+  const src=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const start=src.indexOf('function drawAdeptalCrane(')
+  const end=src.indexOf('function jadeLance(')
+  const fn=vm.runInNewContext(src.slice(start,end)+'\nwindDropBurst',sandbox)
+  for(const vx of [1,-1])for(const t of [.05,.25,.55,.85])fn(t,{vx,vy:0,slot:0})
+  assert.ok(calls.bezier>0&&calls.quad>0&&calls.fills>0&&calls.strokes>0)
 })
 test('魈只在守护线触发，身后 1 格至前方 3 格各受 400 风伤并击退 3 格',()=>{
   const casts=[]
