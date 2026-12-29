@@ -558,75 +558,81 @@ const NatlanFX=(()=>{
     burst(t,52,'#ffb529',7)
     ctx.restore()
   }
-  // Sweep through the planted tip. The tangents turn from a dive to an upswing.
-  function solarScar(t,y){
-    const head=ease(t/.23),tail=clamp((t-.36)/.66)**2
-    const heat=1-clamp((t-.14)/.76)
+  // Two sides of the same tilted swing, separated in depth by the rider.
+  function solarSweep(t,front){
+    const age=t-(front ? .07 : 0)
+    const head=ease(age/.32),tail=clamp((age-.25)/.71)**1.5
     if(head<=tail)return
-    const rise=Math.min(1,(y-132)/220)
-    function point(p){
-      const u=p*2-1
-      const x=u*(255+30*u-33*u*u),y=rise*u*(76-144*u)
-      const dx=255+60*u-99*u*u,dy=rise*(76-288*u)
-      const len=Math.hypot(dx,dy)
-      return {x,y,nx:-dy/len,ny:dx/len}
+    const heat=1-clamp((age-.21)/.72)
+    const radius=166+103*ease(age/.28)+23*age
+    const sign=front?1:-1
+    const width=front?38:26
+    // Progress along the sweep, with the far blade travelling left to right.
+    function point(p,offset){
+      const a=.18+2.72*p+.34*(age-.28)
+      const x=sign*(radius+offset)*Math.cos(a)
+      const y=sign*(radius*.36+offset)*Math.sin(a)-x*.18-25
+      return [x,y]
     }
-    // All strands share the same spine. The hotter cutting edge faces out.
-    function strand(start,end,offset,width,color){
-      const lo=Math.max(start,tail),hi=Math.min(end,head)
-      if(hi<=lo)return
+    function band(start,end,offset,w,color,ragged=0){
+      const lo=Math.max(tail,start),hi=Math.min(head,end)
+      if(lo>=hi)return
+      const steps=Math.ceil(56*(hi-lo))+3
       ctx.beginPath()
-      for(const side of [1,-1])for(let i=0;i<=44;i++){
-        const k=side>0?i/44:1-i/44
-        const p=lo+(hi-lo)*k
-        const {x,y,nx,ny}=point(p)
-        const taper=Math.sin(Math.PI*k)
-        const d=offset*Math.sin(Math.PI*p)+side*width*taper*(.35+.65*heat)
-        ctx.lineTo(x+nx*d,y+ny*d)
+      for(const side of [1,-1])for(let i=0;i<=steps;i++){
+        const k=side===1?i/steps:1-i/steps,p=lo+(hi-lo)*k
+        const flicker=Math.sin(p*56-age*28)+.6*Math.sin(p*107-age*39)
+        const taper=Math.sin(k*Math.PI)**.72
+        const d=offset+side*w*taper*(.35+.65*heat)*(1+ragged*flicker)
+        const [x,y]=point(p,d)
+        ctx.lineTo(x,y)
       }
       ctx.closePath()
       ctx.fillStyle=color
       ctx.fill()
     }
+    const blade=ctx.createLinearGradient(sign*radius,0,-sign*radius,0)
+    const colors=front?['#ed1c34','#ff5a1c','#ffc042','#fffbda','#fff48b','#ff7312']
+      :['#ff2649','#ff7568','#ffedb9','#ffffff','#deffff','#28faff']
+    const stops=[0,.23,.55,.78,.90,1]
+    colors.forEach((color,i)=>blade.addColorStop(stops[i],color))
     ctx.save()
-    ctx.globalAlpha*=ease(t/.065)
-    strand(0,1,-5,52,'#ff31052b')
-    strand(0,1,-5,34,'#ff470559')
-    strand(0,1,-4,24,'#ec280b')
-    strand(.03,1,-9,16,'#8f1021')
-    strand(.02,.97,-5,14,'#ff5908')
-    strand(.01,1,4,10,'#ffca24')
-    strand(0,1,5,5,'#fffccd')
-    strand(.07,.92,-10,2,'#ffb11e')
-    strand(.09,.78,24+12*t,2.6,'#ffda56')
-    strand(.36,.98,20+16*t,1.4,'#fff7c0')
-    strand(.16,.96,-35-19*t,3.2,'#ff670c')
-    // Flame tongues peel off the inner lip and trail the moving blade.
-    for(let i=0;i<21;i++){
-      const p=.09+i*.042
-      if(p>head||p<tail)continue
-      const {x,y,nx,ny}=point(p)
-      const size=(12+31*Math.sin(i*5.4+t*6)**2)*Math.sin(Math.PI*p)*heat
-      ctx.save()
-      ctx.globalAlpha*=clamp(Math.min(head-p,p-tail)*18)*heat
-      ctx.translate(x,y)
-      ctx.rotate(Math.atan2(-nx,ny))
-      ctx.beginPath()
-      ctx.moveTo(12,-4)
-      ctx.quadraticCurveTo(0,-size*.74,-size*1.56,-size*1.24)
-      ctx.quadraticCurveTo(-size*.7,-size*.65,-size,-size*.58)
-      ctx.quadraticCurveTo(-size*.34,-size*.55,-27,-4)
-      ctx.fillStyle=i%3?'#ff4a06cb':'#ef2714d9'
-      ctx.fill()
-      ray(-6,-8,-2.67,size*1.13,3*heat,'#ffb219')
-      ctx.restore()
-      const lift=(i%3?-1:1)*(size+16+92*t)
-      ray(x+nx*lift,y+ny*lift,Math.atan2(nx,-ny),size*.82,2.4*heat,i%2?'#fff6a5':'#ff5808')
+    ctx.globalAlpha*=ease(age/.09)*clamp((1-t)*2.5)
+    band(0,1,0,width*1.85,'#ff481629',.16)
+    band(0,.97,2,width*1.35,'#e2102866',.22)
+    band(.01,.95,4,width,'#8b071cf5',.24)
+    band(.04,.99,-7,width*.76,'#ed132b',.17)
+    band(.19,1,-1,width*.61,'#ff7817',.12)
+    band(.24,.99,-2,width*.44,'#ffdb49',.12)
+    // Tapered tongues run lengthwise with the blade and peel away as it cools.
+    for(let i=0;i<15;i++){
+      const p=(i*.37+age*.56)%1
+      const side=i%2?1:-1
+      const lift=side*width*(.53+.82*Math.sin(i*4.1)**2+age*.55)
+      band(p-.17,p+.05,lift,3+i%8,i%3?'#df132ac4':'#ffaf37',.21)
     }
-    const tip=point(head)
-    ctx.globalAlpha*=1-clamp((t-.14)/.22)
-    glow(tip.x,tip.y,55,'#ff8100')
-    star(tip.x,tip.y,33,'#fffde5')
+    band(0,1,0,width*.31,blade,.09)
+    band(.37,.94,1,4,'#ffffe3')
+    if(!front)band(.79,1,-2,7,'#77ffffbb')
+    band(.09,.77,width*1.19,2,'#ffdb64')
+    band(.44,.94,-width*.85,2.5,'#fff7a1')
+    for(let i=0;i<30;i++){
+      const p=(i*.618+age*.44)%1
+      if(p<tail||p>head)continue
+      const [x,y]=point(p,(i%2?1:-1)*(width+9+i%8*4+age*41))
+      const [tx,ty]=point(p-.07,0)
+      const [sx,sy]=point(p,0)
+      ray(x,y,Math.atan2(ty-sy,tx-sx),heat*(10+i%7*5),1.8*heat,i%3?'#ffdb6a':'#fffde3')
+    }
+    const [x,y]=point(head*(.7+.18*age),0)
+    ctx.globalAlpha*=heat
+    ctx.translate(x,y)
+    ctx.rotate(-.18)
+    ctx.scale(1,.46)
+    ctx.globalCompositeOperation='lighter'
+    glow(0,0,118,front?'#ff6612':'#ffb400')
+    star(0,0,48,'#fff8c3')
+    for(const side of [-1,1])ray(0,0,side<0?Math.PI:0,122,9,'#fffeda')
     ctx.restore()
   }
   function solar(f){
@@ -690,15 +696,32 @@ const NatlanFX=(()=>{
       ctx.translate(x,y)
       ctx.globalAlpha=clamp((1-t)*2)
       ctx.save()
-      ctx.globalAlpha*=.58*(1-p)
-      ctx.save();ctx.scale(1,.42);sun(42+114*p,t*2);ctx.restore()
-      ctx.rotate(-.13)
-      for(let i=0;i<3;i++)fireArc(45+211*p,t*8+i*tau/3,t,27*(1-t))
+      ctx.scale(1,.54)
+      const haze=ctx.createRadialGradient(0,0,12,0,0,346)
+      haze.addColorStop(0,'#ffb72354')
+      haze.addColorStop(.62,'#9c001c91')
+      haze.addColorStop(1,'#94001c00')
+      oval(0,0,346,346,haze)
+      ctx.globalAlpha*=1-p
+      sun(42+114*p,t*2)
       ctx.restore()
-      glow(0,-12,110*(1-t),'#ff910d')
-      burst(t,180,'#ff932c',30)
-      solarScar(t,y)
+      solarSweep(t,false)
+      glow(0,-12,122*(1-t),'#ff910d')
+      // A brief ground flash stretches from the point of impact.
+      ctx.save()
+      ctx.globalAlpha*=1-clamp(t/.5)
+      ctx.scale(1,.085)
+      glow(0,-30,270*p,'#ffb421')
+      ctx.restore()
+      for(let i=0;i<14;i++){
+        const side=i%2?1:-1
+        const d=side*(35+(i*79%183))*p
+        const h=Math.sin(i*4.8)*21
+        ray(d,h,Math.atan2(h*.5,d),p*(38+i*7),2.6*(1-t)**2,i%3?'#ffcb31':'#fffbe2')
+      }
+      burst(t,184,'#ff932c',30)
       battlePose('mavuika','坠日',116*unitScale)
+      solarSweep(t,true)
     }
     ctx.restore()
   }
