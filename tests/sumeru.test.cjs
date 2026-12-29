@@ -300,7 +300,7 @@ test('所有须弥关卡用推荐阵容与正常资源可通关',()=>{
 
 test('雷电影费用及须弥角色再部署时间、前排生命',()=>{
   assert.equal(heroes.raiden.price,250)
-  const cooldowns={tighnari:8,nilou:30,dori:12,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:50}
+  const cooldowns={tighnari:8,nilou:30,dori:8,candace:30,wanderer:8,faruzan:30,dehya:30,alhaitham:30,nahida:50}
   for(const [id,cd] of Object.entries(cooldowns)){
     const g=game(id)
     assert.equal(g.place(id,2,3),undefined)
@@ -512,9 +512,10 @@ test('多莉备战部署扣 100，开战后每 12 秒结算，战中补位另起
   tick(g,720)
   assert.equal(g.time,0)
   g.start()
-  tick(g,719)
-  assert.deepEqual(received,[])
+  tick(g,479)
   assert.equal(g.place('dori',1,1),'部署冷却中')
+  tick(g,240)
+  assert.deepEqual(received,[])
   const before=g.money
   tick(g,1)
   assert.equal(g.money,before+25)

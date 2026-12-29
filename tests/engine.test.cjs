@@ -324,10 +324,20 @@ test('可莉允许在敌方脚下部署，覆盖九格且只引爆一次',()=>{
   assert.equal(g.cool.klee,50)
   assert.equal(g.money,350)
 })
+test('所有可部署角色基准冷却均属于 8 / 30 / 50 秒三档',()=>{
+  const tiers=new Set([8,30,50])
+  for(const [id,h] of Object.entries(heroes)){
+    assert.ok(tiers.has(h.cooldown),`${id} cooldown ${h.cooldown}`)
+  }
+  assert.deepEqual(
+    {jean:heroes.jean.cooldown,dori:heroes.dori.cooldown,kokomi:heroes.kokomi.cooldown,sigewinne:heroes.sigewinne.cooldown,chevreuse:heroes.chevreuse.cooldown},
+    {jean:8,dori:8,kokomi:30,sigewinne:30,chevreuse:30}
+  )
+})
 test('琴满 7.5 秒蓄力后风压剑 80 伤击退 0.5 格，连击普攻 40 伤无击退',()=>{
   const g=encounter()
   g.place('jean',1,1)
-  assert.equal(g.cool.jean,7.5)
+  assert.equal(g.cool.jean,8)
   advance(g,7.5-1/60)
   const a=target(g,1,3.5)
   const b=target(g,1,2.4)

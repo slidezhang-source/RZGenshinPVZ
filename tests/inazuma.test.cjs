@@ -418,7 +418,7 @@ test('无想一刀只命中已入场目标，最后一列释放时纵斩不会�
     assert.ok(entered.dead&&!!side.dead===(col===7)&&waiting.every(m=>!m.dead))
   }
 })
-test('心海在 3-9 接替末位，150 原石、15 秒冷却，最多两名，空场保留召唤',()=>{
+test('心海在 3-9 接替末位，150 原石、30 秒冷却，最多两名，空场保留召唤',()=>{
   const g=battle(['kokomi'])
   assert.equal(levels[25].reward,'kokomi')
   assert.ok(!levels[25].roster.includes('kokomi')&&levels[26].recommended.includes('kokomi'))
@@ -427,7 +427,7 @@ test('心海在 3-9 接替末位，150 原石、15 秒冷却，最多两名，�
   assert.equal(g.money,money-150)
   const u=g.at(1,1)
   u.hp=200
-  advance(g,14.95)
+  advance(g,29.95)
   assert.equal(g.place('kokomi',3,1),'部署冷却中')
   assert.deepEqual([u.hp,u.shots,u.jelly],[200,undefined,undefined])
   advance(g,.05)
