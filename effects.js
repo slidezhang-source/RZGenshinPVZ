@@ -46,7 +46,7 @@ function effect(type,u,data){
       caster.action=action
     }
     if(type==='combo'){
-      caster.combo=data.burst
+      caster.path=data.burst?BattlePoses.keqingPath(u,data,stage):null
       caster.destination=data
     }
   }
@@ -1697,21 +1697,53 @@ function swordSweep(t,kind,{range,element,step,sweep}){
   }
   ctx.restore()
 }
-function lightningCuts(t,combo){
-  if(combo){
-    const r=61*ease(t*5)
-    oval(0,0,r,r,'#20084258')
-    arc(0,0,r,r,t*4,5.5,'#c584ff',2)
-    if(t>.5)shards((t-.5)*2,92,'#b797ff',11)
+function spaceCuts(path,elapsed,dash){
+  const {dashStep,keqingDash}=BattlePoses
+  ctx.save()
+  ctx.scale(1/unitScale,1/unitScale)
+  // Keep earlier cuts suspended for a few beats as the sword doubles back.
+  for(let i=0;i<=dash.i;i++){
+    const age=elapsed-i*dashStep
+    const fade=1-clamp((age-dashStep)/.38)
+    if(!fade)continue
+    const [x,y]=path[i],[tx,ty]=path[i+1]
+    const dx=(tx-x)*cw,dy=(ty-y)*ch
+    const length=Math.hypot(dx,dy)*(i===dash.i?dash.p:1)
+    ctx.save()
+    ctx.translate(x*cw,y*ch-8)
+    ctx.rotate(Math.atan2(dy,dx))
+    ctx.globalAlpha*=fade
+    for(const [w,c] of [[19,'#7f22ff45'],[9,'#420580'],[6,'#ca77ff'],[2.3,'#fffaff']]){
+      const b=w*fade
+      polygon([-20,0,length*.48,-b,length+26,0,length*.58,b],c)
+    }
+    for(let j=1;j<=7;j++){
+      const px=length*j/8,py=Math.sin(i+j*4.2)*(9+age*70)
+      gemShard(px,py,fade*(3+j%3*3),i+j+age*6,j%2?'#974aff':'#ebaaff')
+    }
+    star(length,0,22*fade,'#ffffff')
+    ctx.restore()
   }
-  for(let i=0;i<(combo?8:1);i++){
-    const p=clamp((t-.08-i*.064)*2.6)
+  for(let i=1;i<=3;i++){
+    const echo=keqingDash(path,elapsed-.034*i)
+    if(!echo)break
+    ctx.save()
+    ctx.translate(echo.x*cw,echo.y*ch)
+    ctx.scale(echo.facing,1)
+    ctx.globalAlpha*=.32-i*.07
+    battlePose('keqing','技能释放',116*unitScale,0,41*unitScale)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+function lightningCuts(t,combo){
+  for(let i=0;i<(combo?2:1);i++){
+    const p=clamp(combo?(t-.04-i*.11)*1.6:(t-.08)*2.6)
     if(p<=0||p>=1)continue
     ctx.save()
     ctx.rotate(.66+i*1.93)
-    if(combo)ctx.translate(0,Math.sin(i*2.7)*36)
     ctx.globalAlpha*=1-p*p
-    const span=ease(p*3)*(combo?94:68)
+    const span=ease(p*3)*(combo?57:68)
     polygon([-span,0,-3,-8,span,0,6,8],'#a046ffb0')
     polygon([-span,0,0,-2.3,span,0,6,2.3],'#fff4ff')
     if(combo)star(span*.57,0,10*(1-p),'#fff')
@@ -2017,27 +2049,91 @@ function fireworkExplosion(t){
   }
   if(t<.35)star(0,0,34*(1-t/.35),'#ffffff')
 }
-function drawSnowSphere(x,y,clock){
+function frostFlake(x,y,size,angle){
   ctx.save()
-  ctx.translate(x,y-8)
-  const r=46+Math.sin(clock*10)*3
-  // Outer frosty sphere aura
-  const grad=ctx.createRadialGradient(-10,-12,6,0,0,r)
-  grad.addColorStop(0,'#ffffffeb')
-  grad.addColorStop(.4,'#9fefffcc')
-  grad.addColorStop(.78,'#3eb7ff7a')
-  grad.addColorStop(1,'#2990f000')
-  oval(0,0,r,r,grad)
-  // Swirling blizzard shells & crystal rim
-  arc(0,0,r*.88,r*.88,clock*5,4.2,'#d9fbff',3)
-  arc(0,0,r*.72,r*.34,clock*8,4.6,'#ffffffde',3,.45)
-  arc(0,0,r*.72,r*.34,-clock*7+1.4,4.4,'#8ce7ff',2.6,-.45)
-  arc(0,0,r*.52,r*.24,clock*11+2.1,3.8,'#ffffff',2,.15)
-  for(let i=0;i<6;i++){
-    const a=clock*5.5+i*tau/6
-    gemShard(Math.cos(a)*r*.78,Math.sin(a)*r*.78,10,a+Math.PI/2,i%2?'#e8ffff':'#7ad9ff')
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.beginPath()
+  for(let k=0;k<6;k++){
+    ctx.rotate(tau/6)
+    ctx.moveTo(0,0);ctx.lineTo(size,0)
+    ctx.moveTo(size*.74,-size*.26);ctx.lineTo(size*.51,0);ctx.lineTo(size*.74,size*.26)
   }
-  star(0,0,15+Math.sin(clock*14)*3,'#ffffff')
+  stroke('#68cfff',size*.28)
+  stroke('#ffffff',size*.14)
+  ctx.restore()
+}
+// The far half carries the mist and wake. A few fast ribbons cross the actors.
+function snowstorm(s,clock,front){
+  const h=heroes.ayaka
+  const pulse=s.target?clamp((s.nextHit-clock)/h.interval):0
+  const r=h.radius*cw,wind=clock*6.6
+  ctx.save()
+  ctx.translate(X(s.x),Y(s.row)-7)
+  ctx.rotate(-.11)
+  if(front)ctx.globalAlpha*=.78
+  if(!front){
+    const cloud=ctx.createRadialGradient(0,0,0,0,0,1)
+    cloud.addColorStop(0,'#fcffffeb')
+    cloud.addColorStop(.42,'#a7f1ffcc')
+    cloud.addColorStop(.77,'#378bef9e')
+    cloud.addColorStop(1,'#0d72d200')
+    ctx.save();ctx.scale(r*1.34,65+pulse*6)
+    ctx.fillStyle=cloud;ctx.fillRect(-1,-1,2,2)
+    ctx.restore()
+    for(let i=0;i<9;i++){
+      const a=i*2.4+wind*.56
+      const x=Math.cos(a)*r*.57,y=Math.sin(a)*32
+      ctx.save();ctx.translate(x,y);ctx.scale(58,29)
+      ctx.globalAlpha*=.56
+      ctx.fillStyle=cloud;ctx.fillRect(-1,-1,2,2)
+      ctx.restore()
+    }
+    for(let i=0;i<36;i++){
+      const p=(clock*1.7+i*.71)%1
+      const y=Math.sin(i*5.6)*48
+      const x=-p*r*(s.target?.91:1.43)
+      ray(x,y,Math.PI-.12,66*(1-p),2.6*(1-p),i%2?'#d0fcff':'#79d6ff')
+      oval(x*1.4,y-4,1.8,1.8,'#f4ffff')
+    }
+    frostFlake(0,0,26+4*Math.sin(wind*2),-clock*2)
+  }
+  // Each spiral narrows at its ends and banks as it sweeps round the core.
+  for(let i=0;i<6;i++){
+    const a=wind+i*tau/6
+    if((Math.sin(a)>0)!==front)continue
+    const radius=r*(.86+.14*Math.sin(a*2)+.06*pulse)
+    const y=(i%3-1)*26
+    ctx.save()
+    ctx.translate(0,y)
+    ctx.rotate(.18*Math.cos(a))
+    ctx.beginPath()
+    for(let j=0;j<=24;j++){
+      const p=j/24,b=a+2.7*(p-.5)
+      const x=radius*Math.cos(b),z=(19+5*(i%2))*Math.sin(b)-21*p
+      if(j===0)ctx.moveTo(x,z)
+      else ctx.lineTo(x,z)
+    }
+    stroke('#398dff70',7);stroke(i%2?'#dffeffec':'#87ecffec',2.5)
+    for(let j=24;j>=0;j--){
+      const p=j/24,b=a+2.7*(p-.5)
+      ctx.lineTo(radius*Math.cos(b),(19+5*(i%2))*Math.sin(b)-21*p+Math.sin(p*Math.PI)*10)
+    }
+    ctx.fillStyle=i%2?'#fff9':'#88edff85';ctx.fill()
+    ctx.restore()
+  }
+  for(let i=0;i<66;i++){
+    const a=i*2.4+wind*(.8+(i%5)*.12)
+    if((Math.sin(a)>0)!==front)continue
+    const x=Math.cos(a)*r*(.48+i%9*.082),y=41*Math.sin(i*45.3)+Math.sin(a)*14
+    if(i%13===0)frostFlake(x,y,8+i%6,clock*2+i)
+    else if(i%5===0)gemShard(x,y,7+i%7,a,'#86eaff')
+    else{
+      const size=1+i%3*.65
+      oval(x,y,size,size,'#fff')
+      ray(x,y,-.2,Math.sin(a)*size*7,size,'#e4fdffdc')
+    }
+  }
   ctx.restore()
 }
 function paintEffects(){
@@ -2374,7 +2470,7 @@ function islandField(g){
     box(X(f.col)+2,Y(f.row)-ch/2+2,cw-4,ch-4,7,'#ff671167','#ffd166',2)
     for(let i=0;i<6;i++)star(X(f.x)+38*Math.sin(i),Y(f.row)-28*Math.cos(clock*5+i),10,'#ffde67')
   }
-  for(const s of g.snow)drawSnowSphere(X(s.x),Y(s.row),clock)
+  for(const s of g.snow)snowstorm(s,clock,false)
   for(const u of g.units)if(u.flowers)for(const f of u.flowers){
     const fxPos=X(f.x)+42,fyPos=Y(f.row)+20+Math.sin(clock*3+f.row)*4
     ctx.save()

@@ -558,6 +558,30 @@ const NatlanFX=(()=>{
     burst(t,52,'#ffb529',7)
     ctx.restore()
   }
+  // Follow the plunge through the sword tip, leaving a dark hot-edged cut.
+  function solarScar(t){
+    const spread=ease(t/.18),heat=1-clamp((t-.12)/.68)
+    ctx.save()
+    ctx.rotate(.71)
+    const leftTip=-246*spread,rightTip=212*spread
+    for(const [width,color] of [[43,'#ff440450'],[27,'#fa3408'],[19,'#ffc32b'],[14,'#fff9ba'],[10,'#551120']]){
+      const b=width*(.5+.5*heat)
+      polygon([leftTip,0,-44,-b,73,-b*.7,rightTip,0,29,b,-72,b*.61],color)
+    }
+    for(let i=0;i<14;i++){
+      const side=i%2?1:-1
+      const x=(i-6.7)*26*spread,y=side*(10-Math.abs(x)*.043)
+      const d=(18+25*Math.sin(3.8*i)**2)*side*spread
+      polygon([x-11,y,x+3,y+d*.65,x+5,y+d*.45,x+21,y+d,x+2,y+d*.22,x-4,y+d*.34,x+8,y],'#ff4c0b','#ffbf3a',1.2)
+      const lift=d*(1+3*t)
+      ray(x+18*t,lift,side*Math.PI/2,31*heat,3*heat,'#fff6ad')
+    }
+    ctx.globalAlpha*=heat
+    polygon([leftTip,0,0,-6*heat,rightTip,0,0,6*heat],'#fffdd9')
+    star(rightTip,0,34*heat,'#fffede')
+    star(leftTip,0,23*heat,'#fffede')
+    ctx.restore()
+  }
   function solar(f){
     const a=f.age,hit=heroes.mavuika.impactDelay
     const x=X(f.data.x),y=Y(f.data.row)+30,from=f.data.from
@@ -625,6 +649,7 @@ const NatlanFX=(()=>{
       ctx.restore()
       glow(0,-12,110*(1-t),'#ff910d')
       burst(t,180,'#ff932c',30)
+      solarScar(t)
       battlePose('mavuika','坠日',116*unitScale)
     }
     ctx.restore()

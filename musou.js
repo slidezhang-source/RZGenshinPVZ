@@ -67,13 +67,12 @@ const Musou=(()=>{
     c.fillRect(-1,-1,2,2)
     return ink
   }
-  function scar(x,y,len,breadth,elapsed,vertical){
+  function rowScar(x,y,len,breadth,elapsed){
     if(elapsed<0||elapsed>.50||len<=0)return
     const front=ease(elapsed/.15),tail=mix(elapsed,.21,.50)
-    const radius=Math.min(vertical?100:48,breadth*.5)
+    const radius=Math.min(48,breadth*.5)
     ctx.save()
     ctx.translate(x,y)
-    if(vertical)ctx.rotate(Math.PI/2)
     ctx.beginPath()
     ctx.rect(0,-breadth/2,len*front,breadth)
     ctx.clip()
@@ -109,6 +108,78 @@ const Musou=(()=>{
     if(front>.6)spark(-len*.5,0,18*(1-tail),0)
     ctx.restore()
   }
+  // The blade spans the column. The eye opens across it, in screen space.
+  function columnScar(x,width,elapsed){
+    if(elapsed<0)return
+    const h=ch*stage.rows/2,front=ease(elapsed/.14),tail=mix(elapsed,.23,duration-columnAt)
+    const open=ease((elapsed-.025)/.135)*(1-tail*tail)
+    const w=width*.46,r=Math.min(35,w*.42)
+    ctx.save()
+    ctx.translate(x,topY+h)
+    ctx.beginPath()
+    ctx.rect(-width/2,-h,width,2*h*front)
+    ctx.clip()
+    ctx.globalAlpha*=1-tail
+    const aura=ctx.createLinearGradient(-w,0,w,0)
+    for(const [at,c] of [[0,'#5214fb00'],[.39,'#5415f9b0'],[.5,'#f4cfff'],[.61,'#5415f9b0'],[1,'#5214fb00']])aura.addColorStop(at,c)
+    ctx.fillStyle=aura
+    ctx.fillRect(-w,-h,2*w,2*h)
+    for(const side of [-1,1]){
+      const dx=side*w*open
+      for(let i=0;i<2;i++){
+        const end=i?h:-h
+        filament(0,end,dx*.68,-end*.92,7,Math.floor(elapsed*24)+i+side)
+        ray(dx*.24,end*.42,i?-Math.PI/2-.09*side:Math.PI/2+.09*side,h*.53,2,'#cca5ff')
+      }
+      for(let i=0;i<14;i++){
+        const p=(i*.618+elapsed*1.3)%1
+        const y=h*(p*2-1)
+        gemShard(dx*(.16+.72*Math.sin(i*7.1)**2),y,3+7*Math.sin(Math.PI*p),side*.23,i%2?'#b275ff':'#5718d0')
+      }
+    }
+    // Ink splinters follow the blade, tapering towards both ends.
+    for(const side of [-1,1]){
+      for(let i=0;i<36;i++){
+        const p=(i*.618+elapsed*.66)%1
+        const y=(2*p-1)*h
+        const b=Math.sin(p*Math.PI)*open
+        const x=side*(13+27*Math.sin(i*13.1)**2)*b
+        const len=26+55*Math.cos(i*7)**2
+        polygon([x*.64,y-len,x*1.12,y-4,x*.84,y-10,x*.98,y+len*.8,x*.32,y+len],
+          i%4?'#20003f95':'#ad63ffad')
+        ray(x,y,Math.PI*.5+side*.06,len*.88,1.2*b,i%3?'#5018bb':'#f6eaff')
+      }
+    }
+    for(const [span,c] of [[21,'#ad6aff'],[16,'#ffffff'],[12,'#23034c'],[2,'#ffaaff']]){
+      const b=span*open
+      ctx.beginPath();ctx.moveTo(0,-h)
+      ctx.quadraticCurveTo(b*2,0,0,h)
+      ctx.quadraticCurveTo(-b*2,0,0,-h)
+      ctx.fillStyle=c
+      ctx.fill()
+    }
+    spark(0,h*(2*front-1),24,0)
+    if(open>0){
+      ctx.save()
+      ctx.scale(open,open)
+      ctx.beginPath();ctx.moveTo(-w,0)
+      ctx.bezierCurveTo(-w*.48,-r*.24,-w*.26,-r*2.48,w,0)
+      ctx.bezierCurveTo(w*.48,r*.24,w*.26,r*2.48,-w,0)
+      const iris=ctx.createRadialGradient(0,0,r*.8,0,0,w)
+      iris.addColorStop(0,'#080018');iris.addColorStop(.65,'#3d0d88');iris.addColorStop(1,'#d095ff')
+      ctx.fillStyle=iris;ctx.fill()
+      stroke('#7628ff',8);stroke('#f7eaff',2)
+      const img=eyeTexture()
+      if(img){
+        // Take only the round seal from the original art at uniform scale.
+        oval(0,0,r*1.1,r*1.1,'#100225')
+        ctx.clip()
+        ctx.drawImage(img,635,12,426,426,-r*1.18,-r*1.18,r*2.36,r*2.36)
+      }else star(0,0,r,'#fff')
+      ctx.restore()
+    }
+    ctx.restore()
+  }
   function paint(f){
     if(f.type==='balemoon'){FontaineFX.paintBalemoon(f);return}
     const {age,x,y,data:{column}}=f
@@ -117,10 +188,10 @@ const Musou=(()=>{
     ctx.fillStyle='rgba(6,2,26,'+(.19*ease(age/.18)*fade)+')'
     ctx.fillRect(0,0,1536,864)
     if(age>=rowAt){
-      scar(left,y,stage.cols*cw,ch,age-rowAt,false)
+      rowScar(left,y,stage.cols*cw,ch,age-rowAt)
       if(column!=null){
         const width=Math.min(stage.cols-column,heroes.raiden.columns)
-        scar(X(column+width/2),topY,ch*stage.rows,cw*width,age-columnAt,true)
+        columnScar(X(column+width/2),cw*width,age-columnAt)
       }
     }
     ctx.save()
