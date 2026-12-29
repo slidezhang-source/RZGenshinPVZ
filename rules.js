@@ -52,8 +52,8 @@
       title:'乱神之怪力',description:'每 3 秒挥棒攻击同路前方 2 格内最近的敌人，造成 30 点岩伤。每累计承受 300 点伤害（含护盾吸收）获得 1 层怪力，最多 2 层。有怪力时消耗 1 层，改为对范围内全体造成 60 点岩伤，再各削减最多 60 点实体护甲。',tip:'让一斗站在最前排。托马的普通护盾既能保住他的生命，又能把敌人的攻击转化为下一棒的群体伤害。'},
     sara:{name:'九条裟罗',color:'#9e85ec',cooldown:6,uses:1,range:4,damage:750,element:'electro',amount:1,adjacent:120,
       title:'天狗咒雷',description:'敌人抵达守护线时，从左至右向身后 1 格至前方 4 格依次落雷。本路全体受到 750 点雷伤，附雷 1 单位；上下相邻路同范围各受 120 点雷伤，不附雷。每路守护 1 次，可对空，不击退。',tip:'单次本路爆发极高且可拦截飘浮灵。因为每路仅守护一次，需把握防线缺口。'},
-    raiden:{name:'雷电影',tags:['终结技'],color:'#9965eb',cooldown:50,fullRefund:20,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:50,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
-      title:'愿力与无想一刀',description:'每 1.8 秒斩击同路前方 2 格内的所有敌人，造成 50 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。首次达到 6 层时，部署冷却缩短 20 秒。战斗中阵亡或移除时横斩整行，满 6 层再纵斩身前两列。每刀造成 1500 点雷伤，只有横斩附雷 2 单位。普攻和两刀均可对空。场上限 1 名。',tip:'未满愿力也能横斩。满层后等强敌进入身前两列再移除，交叉处可连中两刀。'},
+    raiden:{name:'雷电影',tags:['终结技'],color:'#9965eb',cooldown:50,fullRefund:20,price:250,hp:750,type:'resolve',columns:2,antiAir:true,period:1.8,range:2,damage:60,element:'electro',amount:.5,limit:1,capacity:6,finisher:1500,burstAmount:2,
+      title:'愿力与无想一刀',description:'每 1.8 秒斩击同路前方 2 格内的所有敌人，造成 60 点雷伤，附雷 0.5 单位。每次出手积 1 层愿力。首次达到 6 层时，部署冷却缩短 20 秒。战斗中阵亡或移除时横斩整行，满 6 层再纵斩身前两列。每刀造成 1500 点雷伤，只有横斩附雷 2 单位。普攻和两刀均可对空。场上限 1 名。',tip:'未满愿力也能横斩。满层后等强敌进入身前两列再移除，交叉处可连中两刀。'},
     kokomi:{...ranged,name:'珊瑚宫心海',color:'#69e3ff',price:150,cooldown:30,limit:2,period:2,windup:0,damage:8,element:'water',healOnHit:40,
       jelly:{delay:1.8,period:12,interval:2,pulses:4,damage:4,amount:1},
       title:'游鱼疗愈',
@@ -83,9 +83,9 @@
     dehya:{name:'迪希雅',sumeru:true,color:'#ff7447',price:175,hp:1200,cooldown:30,type:'punch',period:3,range:1.5,weapon:'melee',damage:24,element:'fire',amount:1,limit:2,buff:.1,
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
-      title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内已入场的地面和飞行敌人造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
+      title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内地面和飞行敌人（含未入场目标）造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
     nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
-      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有已入场敌人造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
+      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
   })
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
@@ -100,8 +100,8 @@
       title:'玫瑰礼花',description:'不主动普攻。生命值每减少 600 点以及战斗牺牲时，召唤玫瑰礼花打击身前 1×1（前方 1.5 格内）所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
     furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
       title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
-    arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:1.5,damage:60,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
-      title:'赤月血契',description:'攻击前方 1.5 格地面敌人，基础 60 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心 13 格（3×3 加延伸上下左右各 1 格，可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
+    arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:2,damage:40,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
+      title:'赤月血契',description:'攻击前方 2 格地面敌人，基础 40 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心横半径 2 格、竖半径 2 格的椭圆形区域（可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
     neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:300,hp:750,cooldown:50,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
       recast:{name:'潮水啊，我已归来！',damage:200,amount:1,droplets:6,eyesAt:.22,surgeAt:.45,duration:1.3},
       title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5。再次部署改为原地释放「潮水啊，我已归来！」，周围 3×3 造成 200 水伤、附水 1，召唤 6 枚源水之滴。'}
@@ -115,8 +115,8 @@
       title:'鲨鲨冲浪板',description:'开战后沿本路向前冲浪，撞到首敌时，攻击碰撞点前后各 0.75 格内的同路敌人。基础水伤 1200，每多命中一人增加 600 总伤害，再均分给所有命中目标，不附水。撞击或驶出战场后退场，建议等敌人靠近再部署。'},
     xilonen:{name:'希诺宁',price:100,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
       title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。'},
-    mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,radius:1,turn:2/3,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
-      title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围 13 格，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒攻击本路及相邻两路的各自首敌，20 火伤，附火 0.5。其余列骑车追击这三路前方 2 格内的敌人，绕敌半径 1 格，每次碰撞 30 火伤。原格再部署增伤 25%，最多两次。战斗中移除或牺牲时骑车持剑后撤一格，冲天后砸回本格。3×3 加上下左右各延伸 1 格，造成 900 火伤，附火 2，可对空。'},
+    mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,bikeAmount:.5,radius:1,turn:1,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
+      title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围横纵半径各 2 格的椭圆区域，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒打击本路及相邻两路首敌，20 火伤。其余列驰轮车追击这三路前方 2 格内的敌人，半径 1 格，每秒 1 圈，碰撞 30 火伤。两者每击附火 0.5。原格再部署增伤 25%，最多两次。移除或牺牲时骑车持剑后撤一格，冲天砸回本格。横半径 2 格、竖半径 2 格的椭圆形区域，900 火伤，附火 2，可对空。'},
     ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:4.5,period:4.5,damage:20,amount:.5,bounces:4,bounceGap:.16,
       title:'雷电球',description:'每 4.5 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 20 雷伤，附雷 0.5。'},
     citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:10,amount:1,reach:2,
@@ -124,9 +124,12 @@
     iansan:{name:'伊安珊',price:100,hp:750,cooldown:30,color:'#c083ff',element:'electro',weapon:'polearm',first:0,once:true,buff:.5,buffDuration:12,
       title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
     chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
-      title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'}
+      title:'追影六连射',description:'本路前方有敌时蓄力 4.5 秒，向首敌连射 6 发。前四发各自随机抽取周围 3×3 中一名火、水、雷、冰友方的元素，每发伤害为符合条件人数 ×5，至少 10。无人可染色时及末两发为 10 风伤。仅第 1、3、5 发附对应元素 1。'},
+    skirk:{name:'丝柯克',natlan:false,region:'other',price:300,hp:750,cooldown:50,color:'#9da9ff',element:'ice',weapon:'melee',first:2,period:2,range:2,damage:40,amount:.5,limit:1,tags:['终结技'],
+      riftCap:3,absorbPeriod:12,riftBonus:.25,buffDuration:12,exitDamage:150,hits:5,impactDelay:.86,hitGap:.18,
+      title:'群星寂灭',description:'限 1 名。每 2 秒横斩本路前方 2 格地面敌人，40 冰伤，附冰 0.5。触发冻结、超导或自身施加的冰被扩散时，生成虚境裂隙，最多 3 枚。每 12 秒吸收全部裂隙，每枚增加 25% 冰伤，持续 12 秒。战斗中移除或牺牲时立即吸收裂隙，对本路及上下相邻路、身后 1 格至身前 2 格连斩 5 次，每段 150 冰伤，可对空。',tip:'每 12 秒吸收裂隙，每枚冰伤 +25%。移除时再次吸收，对身后 1 格至身前 2 格、共三路连斩 5 次，每段 150 冰伤。'}
   }
-  for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,range:Infinity,...h}
+  for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,natlanKit:true,range:Infinity,...h}
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -296,6 +299,8 @@
     enemies[sprite]={fontaine:true,sprite,mechanical,critical:1,...unit}
   }
   const natlanArt={
+    abyssPlant:{sheet:'abyssMobs',frames:[[90,48,438,544],[570,76,580,500]],pivot:[.5,.61]},
+    abyssLeaf:{sheet:'abyssMobs',frames:[[4,690,604,416],[610,723,612,376]],pivot:[.5,.49]},
     flameSpirit:{sheet:'natlanMobs',frames:[[2,2,187,244],[302,2,296,227]],pivot:[.5,0.53]},
     tideSpirit:{sheet:'natlanMobs',frames:[[602,2,208,244],[902,2,296,232]],pivot:[.5,0.53]},
     stoneSpirit:{sheet:'natlanMobs',frames:[[1202,2,172,244],[1502,2,274,244]],pivot:[.5,0.53]},
@@ -315,7 +320,15 @@
     tepetlisaur:{sheet:'natlanMobs',frames:[[602,1242,215,244],[902,1242,296,204]],pivot:[.5,0.64]},
   }
   // Natlan locks a footprint when winding up. All ranges are in board cells.
+  const abyssEnemy={
+    family:'深渊魔物',hp:1200,dps:50,seconds:6,uses:0,skill:'深渊护盾',
+    ward:{element:'abyss',amount:40,normal:1,natlan:3},
+    description:'同路相邻两列成对出现，各有 40 点深渊护盾。普通元素直伤每击削 1 点，纳塔角色每击削 3 点。聚变反应不额外削盾。',
+    counter:'用基尼奇、欧洛伦、恰斯卡等纳塔角色快速破盾，破盾后再打本体。'
+  }
   const natlanEnemies={
+    abyssPlant:{...abyssEnemy,name:'深邃摹结株',partner:'abyssLeaf'},
+    abyssLeaf:{...abyssEnemy,name:'深邃拟覆叶'},
     flameSpirit:{name:'焚燃·大灵显化身',immuneElement:'fire',hp:430,dps:58,seconds:4.9,
       skill:'焚羽火环',sign:'火环',cast:2,cd:8,reach:3,power:95,shape:'cross',
       description:'锁定前方 3 格内首人，灼烧目标格和上下左右各一格，每格 95 伤害。',counter:'错开邻路前排，避免十字连烧。'},
@@ -373,6 +386,7 @@
   }
   const revenge={duration:4,heal:240,bonus:30}
   const elements = {
+    abyss:{name:'深渊',color:'#bf9aff'},
     grass:{name:'草',color:'#aada67'},
     fire:{name:'火',color:'#ff8049'}, ice:{name:'冰',color:'#6fe4ff'},
     electro:{name:'雷',color:'#daafff'}, wind:{name:'风',color:'#79ffcf'},
@@ -438,7 +452,7 @@
     const rushHeavyGap=p.rushHeavyGap??minGap
     let last=-Infinity,lastHeavy=-Infinity,previousGroup
     const lanes=[]
-    return wave.map(([earliest,row,kind,group])=>{
+    return wave.flatMap(([earliest,row,kind,group])=>{
       const strong=heavy.includes(kind)
       const grouped=group!=null
       const gap=setup?setupGap:grouped?(group===previousGroup?rushGap:minGap):earlyGap
@@ -449,7 +463,9 @@
       lanes[row]=last
       if(strong)lastHeavy=last
       previousGroup=group
-      return grouped?[last,row,kind,group]:[last,row,kind]
+      const entry=id=>grouped?[last,row,id,group]:[last,row,id]
+      const partner=enemies[kind].partner
+      return partner?[entry(kind),entry(partner)]:[entry(kind)]
     })
   }
   const campaign=[
@@ -700,7 +716,7 @@
   const natlanKinds={
     f:'flameSpirit',w:'tideSpirit',g:'stoneSpirit',e:'stormSpirit',i:'frostSpirit',
     b:'brawlWarrior',s:'galeScout',d:'featherBlade',m:'spiritGuide',h:'crystalStriker',a:'waveArcher',
-    t:'tatankasaur',q:'qucusaur',k:'koholasaur',y:'yumkasaur',o:'iktomisaur',p:'tepetlisaur'
+    v:'abyssPlant',t:'tatankasaur',q:'qucusaur',k:'koholasaur',y:'yumkasaur',o:'iktomisaur',p:'tepetlisaur'
   }
   // Repeat the full formation, preserving the opening pace and doubling rush speed.
   const natlanPacing={
@@ -710,7 +726,8 @@
     rushRecover:latePacing.rushRecover/2
   }
   function natlanWave(line,i){
-    const doubled=line+' '+line
+    const [formation,extra]=line.split('|')
+    const doubled=formation+' '+formation+(extra?' '+extra:'')
     return i<2?wave(i?6:11,doubled,natlanKinds):rush(i===2?4:3.5,doubled,natlanKinds)
   }
   // Each rush group covers all five lanes once. Keep its order in the scouting panel.
@@ -719,47 +736,47 @@
       's3 d2 s4 y1 d5',
       'd1 y4 s2 b3 d5 s1 y2',
       's2d4y1b3s5 y3s1d5s4b2 b5s3y2d1d4']],
-    ['钻岩隘口',675,'嵴锋龙破甲后加速。让卡齐娜拦住它，留一手冰雷超导打断突角龙的冲顶。',[
+    ['钻岩隘口',675,'嵴锋龙破甲后加速，突角龙会冲锋。用冰雷超导破甲打断，等敌群聚集再让玛拉妮冲浪清场。',[
       'p2 s4 d3 y5 b1',
       't3 d1 p5 s2 b4 y3 p1',
       'p1s2d3s4b5 t4y3s1p2d5 b3s5p4d2y1 t2s3b1p5d4']],
-    ['流泉伏击',700,'穿浪之梭瞄准五格内最后一人。后排靠左放，等鳍游龙聚到一起再让玛拉妮冲浪。',[
+    ['流泉伏击',700,'穿浪之梭瞄准五格内最后一人。深渊魔物成对入场并开启深渊护盾，用欧洛伦弹射与基尼奇快速破盾。',[
       'k4 s2 p1 d5 y3',
-      'a2 b5 k3 s1 y4 a5 p2',
+      'a2 b5 k3 s1 y4 a5 p2|v3',
       'k3d1s5p4a2 y5s4k2d3b1 a1p3k5s2d4 t3k4s1a5y2']],
-    ['烟谜回声',725,'控念师会封攻，暝视龙会越过前排。弓手分列，希诺宁放在主力身后。',[
+    ['烟谜回声',725,'控念师会封攻，暝视龙会越过前排，本关还将出现大量深渊魔物。用恰斯卡六连射快速破除深渊护盾并拦截空中目标。',[
       'm1 d3 k5 s2 p4',
-      'o3 s4 m2 b1 y5 a3 k2',
-      'o2s4p3m5k1 d5b2s1a4o3 y3m1k4s2p5',
-      'm3o1s5d2b4 a2k3p1o5y4 o4s1m2b5d3']],
-    ['花羽焚风',750,'绒翼龙从空中俯冲，焚燃免疫火伤。用冰箭掩护地面，避开火环的十字范围。',[
+      'o3 s4 m2 v1 y5 a3 k2',
+      'o2v4p3m5k1 d5v2s1a4o3 y3m1k4s2v5',
+      'm3o1v5v2b4 a2k3v1o5y4 o4s1m2b5v3']],
+    ['花羽焚风',750,'绒翼龙从空中俯冲，焚燃免疫火伤。用冰箭掩护地面，避开火环十字范围，玛薇卡与纳塔角色可速破深渊盾。',[
       'q5 s3 m1 d4 k2',
       'f3 q1 y4 o2 b5 a1 d3',
-      'q4s2k3m1p5 f2o5d4s3y1 b1q3s5a2k4',
-      'f4d2s3q1p5 o3k1a5s4y2 q2m4b3f1d5 f5s1o4k2q3']],
-    ['溯流雷阵',775,'溯流会给邻路残血同伴回血，雳震免疫雷伤。分列避雷，用不同元素集中清掉水环目标。',[
+      'q4s2k3m1p5 f2o5d4v3y1 b1q3s5a2k4',
+      'f4d2s3q1p5 o3k1a5s4y2 q2m4v3f1d5 f5s1o4k2q3']],
+    ['溯流雷阵',775,'溯流会给邻路残血同伴回血，雳震免疫雷伤。分列避雷，让茜特菈莉为前排套上白曜盾持续挂冰破盾。',[
       'w3 k4 s2 q1 d5',
       'e2 y1 b3 w4 a5 o2 m3',
-      'k2q5s1w3p4 e1d4a2s3b5 w5k4o3y2m1 f3s5q2e4d1',
-      'e3s2p1m5q4 k5w4d3b2s1 a1o2f4k3y5 e5q3s4w2p1']],
-    ['回声重锤',800,'窟岩免疫岩伤。冰雷破甲能打断震荡，碎晶重锤覆盖九格，前排之间多留空位。',[
+      'k2q5s1w3p4 e1d4a2v3b5 w5k4o3y2m1 f3s5q2e4d1',
+      'e3s2p1m5q4 k5w4d3b2s1 a1o2f4v3y5 e5q3s4w2p1']],
+    ['回声重锤',800,'窟岩免疫岩伤，碎晶重锤覆盖九格。前排多留空位，把希诺宁放在主力身后提供增伤、治疗或原石。',[
       'h2 s4 m3 q5 k1',
       'g3 o1 b5 w2 d4 t1 s3',
-      'p1s2h3d4k5 t4q2m1w5s3 g2a3y4b1o5',
-      'h5k4s3p2m1 w4o1t3d5s2 e3b4q5a1k2 g1s5y3h2d4',
-      'g4m2k5s1o3 h1d3w2q4b5 t5s4p3e2a1 h3k2s5g1y4']],
-    ['寒锋夜袭',825,'凛冽免疫冰伤，还会封住前排攻击。让前排吸引寒锋，再用伊安珊强化邻近输出。',[
+      'p1s2h3d4k5 t4q2m1w5v3 g2a3y4b1o5',
+      'h5k4s3p2m1 w4o1t3d5v2 e3b4q5a1k2 g1s5y3h2d4',
+      'g4m2k5s1o3 h1d3w2q4b5 t5v4p3e2a1 h3k2s5g1y4']],
+    ['寒锋夜袭',825,'凛冽免疫冰伤并封攻前排。用前排吸引寒锋，再以伊安珊强化周围友方迅速击穿深渊防线。',[
       'i4 s2 q3 a1 p5',
       'm1 t3 o5 k2 i4 y3 h5',
-      'i1s3b4q2d5 o4p2a3w1k5 f3d2y1m5t4 e5s4k3i2q1',
-      'h3s5m1o2k4 i5a2p3w4d1 g2q4t1s3b5 o1k2e4m3y5 i3d4h5q2s1',
-      'i2q5h4s3k1 f1m4o3b2a5 t3s5w2p1d4 e4k3q1i5y2 g5s1h2o4m3']],
-    ['圣火长明',850,'收官波第 2、10 批从上到下免疫火、水、岩、雷、冰。每路搭配两种输出，留弓手迎击最后的飞龙。',[
+      'i1s3b4q2d5 o4p2a3w1k5 f3v2y1m5t4 e5s4k3i2q1',
+      'h3s5m1o2k4 i5a2p3w4d1 g2q4t1v3b5 o1k2e4m3y5 i3d4h5q2s1',
+      'i2q5h4s3k1 f1m4o3b2a5 t3s5w2p1v4 e4k3q1i5y2 g5s1h2o4m3']],
+    ['圣火长明',850,'本关有大量深渊魔物，收官波第 2、10 批从上到下免疫火、水、岩、雷、冰。每路搭配多种输出，用纳塔多段攻击速破深渊盾。',[
       't3 q1 m5 p2 s4',
-      'h4 k2 o3 a5 b1 y4 d2',
-      't1s4m2q5p3 w2k1o4a3d5 f5b2s3h4y1 e3q2t5d1k4',
-      'g3m4o1p5s2 h2k3q4a1i5 t4w5s1d3b2 e1p3o2m5k4 f2y4h5s3q1 i3a2t1d4o5',
-      'p1t3b5d4s2 f1w2g3e4i5 q4m3y2k5o1 h3s1a4t2b5 e2p4o5w3d1 i1q3h4s5k2 g5a2t3f4m1 o2k1q5b3d4']]
+      'h4 v2 o3 a5 b1 v4 d2',
+      't1v4m2q5p3 w2k1o4a3v5 f5v2s3h4y1 e3q2t5d1k4',
+      'g3m4o1v5s2 h2v3q4a1i5 t4w5v1d3b2 e1p3o2m5v4 f2y4h5s3q1 i3v2t1d4o5',
+      'p1t3b5d4s2 f1w2g3e4i5 q4m3v2k5o1 h3v1a4t2b5 e2v4o5w3d1 i1q3h4v5k2 g5a2v3f4m1 o2k1q5b3d4']]
   ].map(([name,budget,tip,lines])=>[name,budget,lines.map(natlanWave),tip])
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
@@ -772,14 +789,20 @@
       unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
     {name:'枫丹',region:'fontaine',stages:fontaine,
       unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
-    {name:'纳塔',region:'natlan',stages:natlan,unlocks:Object.keys(natlanHeroes)}
+    {name:'纳塔',region:'natlan',stages:natlan,
+      unlocks:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
   ]
+  const factions=[...chapters.map(({name,region})=>({name,region})),{name:'其他',region:'other'}]
+  const chapterRegion=Object.fromEntries(chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
+  function unitRegion(id){
+    return (heroes[id]||guardians[id])?.region||chapterRegion[id]||'mond'
+  }
   const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
     const levelPacing=region==='natlan'?natlanPacing:chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
     ...(region==='natlan'?{teamSize:9,tip,recommended:[
-      'gold','yoimiya','ganyu','kinich',unlocks[index],'kachina','mualani','mavuika','citlali','xingqiu','ayaka','klee','zhongli','ororon'
+      'gold','yoimiya','ganyu','kinich',unlocks[index],'chasca','ororon','mualani','mavuika','citlali','xingqiu','ayaka','klee','zhongli'
     ]}:{}),
     ...(region==='fontaine'?{recommended:index>=7?
       ['gold','yoimiya','alhaitham','arlecchino','ayaka','klee',unlocks[index],index===7?'ganyu':'zhongli']:
@@ -790,8 +813,8 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:[unlocks[index]],
-    reward:(unlocks[index+1]??chapters[chapter+1]?.unlocks[0]),decay:.2,
+    unlocks:index===stages.length-1?unlocks.slice(index):[unlocks[index]],
+    reward:index<stages.length-1?unlocks[index+1]:chapters[chapter+1]?.unlocks[0],decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.
@@ -816,7 +839,7 @@
   const auraCooldown=2.5
   const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,phoenix,
+  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules

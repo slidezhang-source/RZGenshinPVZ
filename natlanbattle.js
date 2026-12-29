@@ -3,7 +3,7 @@
   const node=typeof module!=='undefined'
   const {heroes,enemies}=node?require('./rules.js'):root.Rules
   const {canHit,seal}=node?require('./islandbattle.js'):root.IslandBattle
-  const {buffScale,onHeroHpChange,inDiamond13}=node?require('./fontainebattle.js'):root.FontaineBattle
+  const {buffScale,onHeroHpChange,inEllipse2}=node?require('./fontainebattle.js'):root.FontaineBattle
   const eps=1e-8
   const near=(a,b)=>Math.abs(a.row-b.row)<=1&&Math.abs(a.x-b.x)<=1+eps
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.row-b.row)
@@ -18,7 +18,7 @@
   function strike(g,u,m,damage,amount,element=heroes[u.kind].element,extra={}){
     const h=heroes[u.kind]
     const scale=buffScale(g,u,element)*(element==='wind'?1+(u.windBuff||0):1)
-    g.hit(m,{damage:damage*scale,amount,element,weapon:h.weapon,...extra},true)
+    g.hit(m,{damage:damage*scale,amount,element,natlan:h.natlan,weapon:h.weapon,...extra},true)
   }
   function area(g,u,contains,damage,amount,extra={}){
     const h=heroes[u.kind]
@@ -46,17 +46,21 @@
   }
   function mualani(g,u,h,targets){
     const m=first(targets)
+    const exitX=g.stage.cols+.5
     const x=(u.surfX??u.x)+h.speed*g.stepTime
     if(!m||m.x>x+eps){
       u.surfX=x
-      if(x>=g.stage.cols){u.hp=0;show(g,u,'离场',{x,row:u.row})}
+      if(x>=exitX){u.hp=0;show(g,u,'离场',{x,row:u.row})}
       return
     }
     const inside=p=>p.row===m.row&&Math.abs(p.x-m.x)<=h.width/2+eps
-    const count=g.mobs.filter(t=>valid(g,t,h)&&inside(t)).length
+    const hitEligible=t=>!t.dead&&canHit(t,h)&&inside(t)
+    const count=g.mobs.filter(hitEligible).length
     show(g,u,'突袭',m)
     const total=h.damage*(1+h.extraTarget*(count-1))
-    area(g,u,inside,total/count,h.amount)
+    g.touchCores(h.element,inside)
+    for(const t of g.mobs)if(hitEligible(t))
+      strike(g,u,t,total/count,h.amount,h.element,{areaHit:true,allowUnentered:true})
     u.hp=0
   }
   function xilonen(g,u,h){
@@ -154,6 +158,49 @@
     shoot(0)
     for(let i=1;i<h.shots;i++)later(g,h.shotGap*i,()=>shoot(i))
   }
+  // Only her direct freeze/conduct hits or a swirl of her applied ice count.
+  function rift(g,m,hit,{reaction,aura},iceOwner){
+    const effect=reaction.effect
+    const id=effect==='swirl'&&aura==='ice'?iceOwner:
+      effect==='freeze'||effect==='conduct'?hit.skirkId:null
+    if(!id)return
+    const u=g.units.find(a=>a.id===id&&a.hp>0)
+    if(!u||u.rifts.length>=heroes.skirk.riftCap)return
+    const i=u.rifts.length
+    u.rifts.push({x:m.x+(i-1)*.24,row:m.row,born:g.time})
+  }
+  function absorb(g,u,h){
+    const rifts=u.rifts.splice(0)
+    if(u.iceUntil<=g.time+eps)u.iceBonus=0
+    if(rifts.length){
+      u.iceBonus+=rifts.length*h.riftBonus
+      u.iceUntil=g.time+h.buffDuration
+    }
+    return rifts
+  }
+  function skirk(g,u,h,targets){
+    if(g.time+eps>=u.absorbAt){
+      u.absorbAt+=h.absorbPeriod
+      const rifts=absorb(g,u,h)
+      if(rifts.length)show(g,u,'汲取',u,{rifts})
+    }
+    if(!targets.length||g.time+eps<u.next)return
+    u.next=g.time+h.period
+    show(g,u,'霜斩')
+    g.touchCores(h.element,p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
+    for(const m of targets)strike(g,u,m,h.damage,h.amount,h.element,{areaHit:true,skirkId:u.id})
+  }
+  // Cell boundaries, relative to the second column of the 4 × 3 footprint.
+  const inStarfall=(u,p)=>Math.abs(p.row-u.row)<=1&&p.x>=u.x-1.5&&p.x<u.x+2.5
+  function starfall(g,u){
+    const h=heroes.skirk,rifts=absorb(g,u,h)
+    g.emit('starfall',u,{x:u.x,row:u.row,rifts})
+    g.touchCores(h.element,p=>inStarfall(u,p))
+    for(let i=0;i<h.hits;i++){
+      for(const m of g.mobs)if(!m.dead&&inStarfall(u,m))
+        strike(g,u,m,h.exitDamage,0,h.element,{areaHit:true,antiAir:true,starHit:i,allowUnentered:true})
+    }
+  }
   function mavuika(g,u,h){
     if(u.col>=h.rear)return ride(g,u,h)
     if(g.time+eps<u.next)return
@@ -194,7 +241,7 @@
       const sweep=t===m&&turn>=0&&turn!==b.lastTurn
       if((overlap||sweep)&&!b.contacts.has(t)){
         show(g,u,'撞击',t)
-        strike(g,u,t,h.bikeDamage,0,h.element,{areaHit:true})
+        strike(g,u,t,h.bikeDamage,h.bikeAmount,h.element,{areaHit:true})
       }
       if(overlap)b.contacts.add(t)
       else b.contacts.delete(t)
@@ -205,11 +252,11 @@
     const h=heroes.mavuika
     const from=u.bike||u
     g.emit('solar',u,{x:u.x,row:u.row,from:{x:from.x,row:from.row}})
-    const inside=p=>inDiamond13(u,p)
+    const inside=p=>inEllipse2(u,p)
     g.touchCores(h.element,inside)
     for(const m of g.mobs){
-      if(!m.dead&&g.entered(m)&&inside(m))
-        strike(g,u,m,h.exitDamage,h.exitAmount,h.element,{areaHit:true,antiAir:true})
+      if(!m.dead&&inside(m))
+        strike(g,u,m,h.exitDamage,h.exitAmount,h.element,{areaHit:true,antiAir:true,allowUnentered:true})
     }
   }
   // Keep telegraphs and impacts on the same cells even if a defender is replaced.
@@ -292,7 +339,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca},pulse,exit}
+  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca,skirk},pulse,exit,rift,starfall,inStarfall}
   if(node)module.exports=api
   else root.NatlanBattle=api
 })(globalThis)

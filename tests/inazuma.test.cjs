@@ -72,7 +72,7 @@ test('飘浮灵无视地面拦截与无对空能力的攻击，行秋的飞剑�
   assert.equal(m.hp,90)
   assert.equal(u.hp,300)
 })
-test('天星可对空伤害并石化，保留范围和入场限制',()=>{
+test('天星可对空伤害并石化，命中范围内未入场目标并保留范围限制',()=>{
   const g=battle()
   unit(g,'zhongli',7)
   g.place('remove',2,7)
@@ -82,6 +82,14 @@ test('天星可对空伤害并石化，保留范围和入场限制',()=>{
   assert.equal(air.hp,100)
   assert.ok(Math.abs(air.stoneUntil-7)<1e-6)
   for(const m of [out,side])assert.deepEqual([m.hp,m.stoneUntil],[120,undefined])
+  // At col=8, 3x3 covers x <= 10.0 so an unentered flyer at 9.3 IS hit and petrified.
+  const g2=battle()
+  unit(g2,'zhongli',8)
+  g2.place('remove',2,8)
+  const unenteredAir=Object.assign(mob(g2,'hydro',9.3,1),{hp:300})
+  advance(g2,1.1)
+  assert.equal(unenteredAir.hp,100)
+  assert.ok(Math.abs(unenteredAir.stoneUntil-7)<1e-6)
 })
 test('温迪能以飘浮灵为目标并牵引相邻行飞行目标，旋风命中五次',()=>{
   const g=battle()
@@ -322,11 +330,11 @@ test('雷电影 1.2 秒首击后每 1.8 秒对空群攻，每次只积一层愿�
   assert.equal(u.wishes||0,0)
   const air=mob(g,'hydro',9),same=mob(g,'electro',8.8)
   advance(g,.02)
-  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[70,95,120,1])
+  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[60,90,120,1])
   advance(g,1.78)
   assert.equal(u.wishes,1)
   advance(g,.02)
-  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[20,70,120,2])
+  assert.deepEqual([air.hp,same.hp,waiting.hp,u.wishes],[0,60,120,2])
 })
 test('雷电影战斗中 0 至 5 层离场只横斩一次，满层纵斩也对空，布阵移除静默',()=>{
   for(const death of [false,true])for(let n=0;n<=6;n++){
@@ -384,30 +392,36 @@ test('无想一刀按横纵顺序各造成 1500 雷伤，交叉格可受两击�
   const rear=tough(.5,2),center=tough(u.x,2)
   const fragile=mob(g,'scout',4.2,2)
   const second=tough(5,3),flying=mob(g,'anemo',5.5,3)
-  const outside=[tough(9.01,2),tough(3.99,1),tough(6,3),mob(g,'cryo',.5,1)]
+  const outside=[tough(3.99,1),tough(6,3),mob(g,'cryo',.5,1)]
+  const waitingRow=tough(9.01,2)
   u.wishes=6
   assert.equal(g.burst(u),true)
   assert.equal(g.burst(u),false)
   assert.deepEqual(hits,[
     [both.id,1500,'electro',false],[edge.id,1500,'electro',false],[rear.id,1500,'electro',false],
-    [center.id,1500,'electro',false],[fragile.id,1500,'electro',false],
+    [center.id,1500,'electro',false],[fragile.id,1500,'electro',false],[waitingRow.id,1500,'electro',false],
     [top.id,1500,'electro',true],[both.id,1500,'electro',true],[bottom.id,1500,'electro',true],
     [second.id,1500,'electro',true],[flying.id,1500,'electro',true]
   ])
-  assert.deepEqual([both.hp,both.aura,both.stacks,edge.hp,rear.hp,center.hp],[2000,'electro',2,3500,3500,3500])
+  assert.deepEqual([both.hp,both.aura,both.stacks,edge.hp,rear.hp,center.hp,waitingRow.hp],[2000,'electro',2,3500,3500,3500,3500])
   assert.deepEqual([top.hp,top.aura,top.stacks,bottom.hp,bottom.aura,g.reactionCount],[3500,'fire',1,3500,null,0])
   assert.ok(fragile.dead&&flying.dead&&g.kills===2&&outside.every(m=>!m.dead))
 })
-test('雷电影普攻仍只覆盖前方两格，身后和远处的敌人不能用于积攒愿力',()=>{
+test('雷电影普攻仍只覆盖前方两格且不打未入场目标，身后和远处的敌人不能用于积攒愿力',()=>{
   const g=battle(),u=unit(g,'raiden',3,2)
   const rear=mob(g,'scout',3.49),far=mob(g,'scout',5.51)
   advance(g,1.3)
   assert.equal(u.wishes||0,0)
   const edge=mob(g,'scout',5.5)
   advance(g,.1)
-  assert.deepEqual([rear.hp,edge.hp,far.hp,u.wishes],[270,220,270,1])
+  assert.deepEqual([rear.hp,edge.hp,far.hp,u.wishes],[270,210,270,1])
+  // At col=8, normal attacks must NOT hit unentered ground or air enemies.
+  const g2=battle(),u2=unit(g2,'raiden',8,2)
+  const waitGround=mob(g2,'scout',9.2,2),waitAir=mob(g2,'hydro',9.2,2)
+  advance(g2,3.1)
+  assert.deepEqual([waitGround.hp,waitAir.hp,u2.wishes||0],[270,120,0])
 })
-test('无想一刀只命中已入场目标，最后一列释放时纵斩不会折返',()=>{
+test('无想一刀可命中同行及纵斩列内的未入场目标，最后一列释放时纵斩不会折返',()=>{
   for(const col of [7,8]){
     const g=battle()
     const u=unit(g,'raiden',col)
@@ -415,7 +429,9 @@ test('无想一刀只命中已入场目标，最后一列释放时纵斩不会�
     const entered=mob(g,'scout',9,2),side=mob(g,'scout',9,0)
     const waiting=[mob(g,'scout',9.01,2),mob(g,'scout',9.01,4)]
     g.damageHero(u,1000)
-    assert.ok(entered.dead&&!!side.dead===(col===7)&&waiting.every(m=>!m.dead))
+    assert.ok(entered.dead&&!!side.dead===(col===7))
+    assert.ok(waiting[0].dead)
+    assert.equal(!!waiting[1].dead,col===7)
   }
 })
 test('心海在 3-9 接替末位，150 原石、30 秒冷却，最多两名，空场保留召唤',()=>{

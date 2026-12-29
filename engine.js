@@ -13,10 +13,11 @@
     if(hit?.ignoreAuraCooldown)return true
     return now+epsilon>=(target.auraUntil?.[element]??-Infinity)
   }
-  function markAttached(target,element,now){
+  function markAttached(target,element,now,hit){
     if(!auraElements.includes(element))return
     target.auraUntil??=auraTimers()
     target.auraUntil[element]=now+auraCooldown
+    if(element==='ice')target.iceOwner=hit.skirkId
   }
   function setAura(target,element,amount){
     target.stacks=amount>epsilon?Math.min(stage.cap,amount):0
@@ -33,6 +34,14 @@
     const {element,amount=0}=hit
     if(element&&element===enemies[target.kind]?.immuneElement)
       return {damage:0,immune:true,aura:target.aura,reaction:null,extraReaction:null}
+    const ward=enemies[target.kind]?.ward
+    if(target.ward>0&&ward?.element==='abyss'){
+      const direct=!hit.indirect&&hit.damage>0
+      const cost=direct?(hit.natlan?ward.natlan:element?ward.normal:0):0
+      const spent=Math.min(target.ward,cost)
+      target.ward-=spent
+      return {damage:0,shield:ward.element,spent,broken:!target.ward}
+    }
     // Commit every part of the impact before break/hit listeners see the target.
     if(hit.type==='meteor'){
       target.armor=target.armorBonus=0
@@ -75,7 +84,7 @@
             const ice=aura==='ice'?target.stacks:0
             const grass=aura==='grass'?target.stacks:target.grassStacks||0
             setIceGrass(target,ice+(element==='ice'?amount:0),grass+(element==='grass'?amount:0))
-            markAttached(target,element,now)
+            markAttached(target,element,now,hit)
           }
         }else if(pair&&target.grassStacks){
           const ice=target.stacks-amount*pair.consume
@@ -87,7 +96,7 @@
             if(grass<0){
               if(attachable){
                 setAura(target,element,-grass/grassRule.consume)
-                markAttached(target,element,now)
+                markAttached(target,element,now,hit)
               }else setAura(target,null,0)
             }else setAura(target,'grass',grass)
           }else setIceGrass(target,ice,target.grassStacks)
@@ -97,12 +106,12 @@
           if(remaining<0&&persistent&&carry){
             if(attachable){
               setAura(target,element,-remaining/pair.consume)
-              markAttached(target,element,now)
+              markAttached(target,element,now,hit)
             }else setAura(target,null,0)
           }else setAura(target,aura,remaining)
         }else if(!thaw&&attachable&&(!aura||aura===element)){
           setAura(target,element,amount+(aura===element?target.stacks:0))
-          markAttached(target,element,now)
+          markAttached(target,element,now,hit)
         }
       }
     }
@@ -113,7 +122,7 @@
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
-      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon,antiAir:hit.antiAir})
+      target.shocks.push({next:now+reaction.interval,left:reaction.count,rule:reaction,weapon:hit.weapon,antiAir:hit.antiAir,allowUnentered:!!hit.allowUnentered})
     }
     const raw=hit.damage*(reaction?.multiplier??1)
     // Only the fraction spent on armor is amplified. Overflow hits HP at base strength.
@@ -291,7 +300,7 @@
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
       sm.touch(g,'fire',p=>Math.abs(p.row-u.row)<=1&&Math.abs(p.x-u.x)<=1.5)
-      for(const m of g.area(u))g.hit(m,h)
+      for(const m of g.area(u))g.hit(m,{...h,allowUnentered:true})
       g.emit('blast',u)
       u.hp=0
     }
@@ -335,6 +344,7 @@
       const h=heroes[kind]
       const firstAt=this.time+h.first
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
+      if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
       if(h.type==='crane')unit.stored=0
       this.units.push(unit)
       sm.buffs(this)
@@ -346,6 +356,11 @@
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
     exitSkill(u){
+      if(u.kind==='skirk'&&this.state==='running'&&!u.bursted){
+        u.bursted=true
+        nt.starfall(this,u)
+        return true
+      }
       if(u.kind==='mavuika'&&this.state==='running'){nt.exit(this,u);return true}
       if(this.state!=='running'||u.bursted||!['zhongli','nahida'].includes(u.kind))return false
       u.bursted=true
@@ -357,7 +372,7 @@
       const center={row:u.row,x:u.x}
       this.delayed.push({meteor:center,next:this.time+h.impactDelay,interval:0,remaining:1,apply:()=>{
         this.emit('meteor',u,center)
-        for(const m of this.area(center))if(this.entered(m))this.hit(m,h)
+        for(const m of this.area(center))this.hit(m,{...h,allowUnentered:true})
       }})
       return true
     }
@@ -458,6 +473,19 @@
         else m.revenge=revenge.duration
       }
       this.waveHealth+=m.hp+m.armor
+      // Consume both entries together so lane recovery cannot split the pair.
+      const partner=enemies[kind].partner
+      if(partner){
+        const next=wave[this.spawned]
+        if(!next||next[0]!==offset||next[1]!==row||next[2]!==partner)
+          throw Error('缺少同路同步出场的 '+enemies[partner].name)
+        this.spawned++
+        const rear=this.spawn(row,partner)
+        rear.x=m.x+1
+        rear.wave=m.wave
+        rear.group=group
+        this.waveHealth+=rear.hp+rear.armor
+      }
       this.lastSpawnAt=this.time
       const next=wave[this.spawned]
       if(!next){
@@ -549,7 +577,8 @@
     inRange(m,u,h){
       if(h.type==='mark')return !m.dead&&this.entered(m)&&iz.canHit(m,h)
       if(h.type==='crane')return this.craneInRange(m,u.row,h)
-      return !m.dead&&iz.canHit(m,h)&&(!(h.sumeru||h.fontaine||h.natlan||isRanged(h)||enemies[m.kind].air)||this.entered(m))&&
+      const needEntered=!h.once&&(h.sumeru||h.fontaine||h.natlanKit||isRanged(h)||h.tags?.includes('终结技')||enemies[m.kind].air)
+      return !m.dead&&iz.canHit(m,h)&&(!needEntered||this.entered(m))&&
         Math.abs(m.row-u.row)<=(h.type==='combo'?1:0)&&m.x>=(u.surfX??u.x)&&m.x<=u.x+h.range
     }
     advanceEnemy(m,dt){
@@ -588,7 +617,9 @@
         m.stationary=m.walked===rifle.steps
         this.shootRifle(m,rifle)
       }
-      if(ward&&before+epsilon<ward.after&&m.walked+epsilon>=ward.after){
+      const entering=oldX>this.stage.cols+epsilon&&this.entered(m)
+      if(ward&&(ward.element==='abyss'?entering&&!m.wardOpened:before+epsilon<ward.after&&m.walked+epsilon>=ward.after)){
+        m.wardOpened=true
         m.ward=ward.amount
         setAura(m,null,0)
         this.emit('wardUp',m,ward.element)
@@ -624,7 +655,8 @@
     }
     hit(m,h,ranged=isRanged(h)){
       const e=enemies[m.kind]
-      if(m.dead||!iz.canHit(m,h)||((ranged||e.air)&&!this.entered(m)))return
+      const allowUnentered=!!h.allowUnentered
+      if(m.dead||!iz.canHit(m,h)||(!allowUnentered&&(ranged||e.air||e.ward?.element==='abyss')&&!this.entered(m)))return
       if(h.type!=='meteor'){
         h=sm.direct(this,m,h)
         if(e.island||this.mobs.some(s=>s.links?.includes(m))){
@@ -640,8 +672,11 @@
         if(m.dead)return
       }
       const armor=m.armor
+      const iceOwner=m.aura==='ice'?m.iceOwner:null
       const result=resolve(m,h,this.time)
-      const impact=h.columnCut?{columnCut:true}:h.plunge?{plunge:true}:undefined
+      if(m.iceOwner&&m.aura!=='ice')delete m.iceOwner
+      if(result.reaction)nt.rift(this,m,h,result,iceOwner)
+      const impact=h.starHit!=null?{starHit:h.starHit}:h.columnCut?{columnCut:true}:h.plunge?{plunge:true}:undefined
       if(impact)Object.assign(result,impact)
       if(result.immune&&e.immuneElement){
         this.emit('hit',m,{...result,element:h.element})
@@ -666,8 +701,8 @@
       if(!h.enhanced||reaction.effect!=='quicken')this.reactionCount++
       if(result.extraReaction&&(!h.enhanced||result.extraReaction.effect!=='quicken'))this.reactionCount++
       if(!reaction.effect){if(reaction.name==='融化')this.melts++;return true}
-      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(!(ranged||enemies[t.kind].air)||this.entered(t)))
-      const secondary={weapon:h.weapon,antiAir:h.antiAir,indirect:true,damage:reaction.damage}
+      const nearby=this.near(m).filter(t=>iz.canHit(t,h)&&(allowUnentered||!(ranged||enemies[t.kind].air)||this.entered(t)))
+      const secondary={weapon:h.weapon,antiAir:h.antiAir,indirect:true,damage:reaction.damage,allowUnentered}
       if(reaction.effect==='conduct'){
         for(const target of nearby){
           if(target.armor>0)target.armorBonus=reaction.bonus
@@ -820,7 +855,7 @@
         if(m.shocks?.length){
           m.shocks=m.shocks.filter(dot=>{
             while(dot.left && dot.next<=this.time+epsilon && !m.dead){
-              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,antiAir:dot.antiAir,indirect:true})
+              this.hit(m,{damage:dot.rule.damage,element:'electro',amount:0,weapon:dot.weapon,antiAir:dot.antiAir,indirect:true,allowUnentered:dot.allowUnentered})
               dot.left--
               dot.next+=dot.rule.interval
             }
@@ -840,7 +875,7 @@
         if(u.hp<=0)continue
         const targets=this.mobs.filter(m=>this.inRange(m,u,h))
         const attack=u.windBuff&&u.kind==='jean'?{...h,damage:h.damage*(1+u.windBuff),skillDamage:h.skillDamage*(1+u.windBuff)}:h
-        actions[h.type](this,u,h.natlan?h:ft.buffHero(this,u,attack),targets)
+        actions[h.type](this,u,h.natlanKit?h:ft.buffHero(this,u,attack),targets)
       }
       this.updateProjectiles(dt)
       sm.tickFields(this)
@@ -874,7 +909,7 @@
           if(!this.lives){this.state='lost';return}
         }
       }
-      if(this.units.some(u=>u.hp<=0&&heroes[u.kind].natlan))sm.buffs(this)
+      if(this.units.some(u=>u.hp<=0&&heroes[u.kind].natlanKit))sm.buffs(this)
       this.units=this.units.filter(u=>u.hp>0)
       this.mobs=this.mobs.filter(m=>!m.dead)
       if(this.wave&&this.spawned===wave.length){

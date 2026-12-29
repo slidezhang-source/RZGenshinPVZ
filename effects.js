@@ -6,7 +6,7 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  natlanStrike:.48,  natlan:.62,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  natlanStrike:.48,  natlan:.62,starfall:2.2,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
@@ -31,7 +31,7 @@ function effect(type,u,data){
   if(type==='wardHit'){
     state.hit=animationTime+(data.plunge?plungeDelay:0)
     const previous=fx.find(f=>f.type==='wardHit'&&f.id===u.id&&f.age<.42&&!!f.data.plunge===!!data.plunge&&f.data.columnCut===data.columnCut)
-    if(previous){
+    if(previous&&data.starHit==null){
       previous.data.spent+=data.spent
       previous.data.broken=data.broken
       previous.age=previous.t=0
@@ -53,7 +53,7 @@ function effect(type,u,data){
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
     const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.immune===data.immune&&!data.plunge&&f.data.columnCut===data.columnCut)
-    if(previous&&(!data.reaction||!previous.data.reaction)){
+    if(data.starHit==null&&previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
       if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,extraReaction:data.extraReaction,aura:data.aura,element:data.element})
       return
@@ -61,6 +61,7 @@ function effect(type,u,data){
   }
   const x=X(u.x),y=Y(u.row)
   const f={type,id:u.id,x,y,kind:u.kind,age:0,t:0,data,action}
+  if(data?.starHit!=null)f.age=-data.starHit*heroes.skirk.hitGap
   if(data?.columnCut)f.age=Musou.rowAt-Musou.columnAt
   if(data?.plunge){
     f.age=-plungeDelay
@@ -85,6 +86,8 @@ function advanceEffects(dt){
 // Resolve positions once per impact. A crowd can share a number when all
 // targets at that position took the same damage from the same reaction.
 function layoutDamage(){
+  // Only show the current cut over each target during the five-hit flurry.
+  for(const f of fx)if(f.type==='hit'&&f.data.starHit<heroes.skirk.hits-1&&f.age>=heroes.skirk.hitGap)f.grouped=true
   const numbers=fx.filter(f=>f.type==='hit'&&f.age>=0&&!f.grouped)
   const placed=numbers.filter(f=>f.labelX!=null && f.age<.54)
   const groups=new Map()
@@ -364,21 +367,502 @@ function crescent(x,y,w,h,angle,color){
   ctx.restore()
 }
 
-function cyclone(x,y,radius,phase){
-  ctx.save()
-  ctx.translate(x,y)
-  const a=phase*9
-  for(let i=0;i<5;i++){
-    const r=radius*(.33+i*.19)
-    const height=radius*(.48-i*.29)
-    const offset=Math.sin(a+i*.7)*radius*.14
-    const start=a+i*1.7
-    arc(offset,height,r,r*.28,start,4.5,'#08b99772',r*.2,-.14)
-    arc(offset,height,r,r*.28,start,3.9,i%2?'#cafff7':'#52ffd4',r*.089,-.14)
-    arc(offset,height,r,r*.28,start,2.3,'#fff',1.6,-.14)
-    leaf(r*Math.cos(start),height+r*.3*Math.sin(start),start,7,'#a2ffd2')
+const VentiVortex=(()=>{
+  function state(v,clock){
+    const age=Math.max(0,clock-v.start)
+    const dur=v.h.duration||2
+    const t=clamp(age/dur)
+    const open=ease(age/.16)
+    const fade=clamp((1-t)/.16)
+    const pullBoost=clamp(1-age/.36)
+    const interval=v.h.interval||.4
+    const pulseFrac=(((age%interval)+interval)%interval)/interval
+    const pulseFlash=Math.exp(-pulseFrac*5.5)
+    return {age,dur,t,open,fade,pullBoost,pulseFrac,pulseFlash}
   }
-  ctx.restore()
+
+  // Paint a closed, aerodynamically tapered ribbon along a tilted elliptical arc.
+  function windRibbon(rx,ry,tilt,start,span,width,color,yOff=0,steps=16){
+    if(span<=.03||width<=.2)return
+    const ct=Math.cos(tilt),st=Math.sin(tilt)
+    const upper=[],lower=[]
+    for(let i=0;i<=steps;i++){
+      const p=i/steps
+      const a=start+span*p
+      const ca=Math.cos(a),sa=Math.sin(a)
+      const lx=rx*ca,ly=ry*sa
+      const px=lx*ct-ly*st
+      const py=lx*st+ly*ct+yOff
+      // Tangent vector in rotated frame for smooth normal extrusion
+      const tx=(-rx*sa)*ct-(ry*ca)*st
+      const ty=(-rx*sa)*st+(ry*ca)*ct
+      const tl=Math.hypot(tx,ty)||1
+      const nx=-ty/tl,ny=tx/tl
+      const half=width*.5*Math.pow(Math.sin(p*Math.PI),.85)
+      upper.push(px+nx*half,py+ny*half)
+      lower.push(px-nx*half,py-ny*half)
+    }
+    ctx.beginPath()
+    ctx.moveTo(upper[0],upper[1])
+    for(let i=2;i<upper.length;i+=2)ctx.lineTo(upper[i],upper[i+1])
+    for(let i=lower.length-2;i>=0;i-=2)ctx.lineTo(lower[i],lower[i+1])
+    ctx.closePath()
+    ctx.fillStyle=color
+    ctx.fill()
+  }
+
+  // Split a continuous orbiting arc into contiguous back (sin<=0) or front (sin>=0)
+  // sub-arcs so ribbons physically weave behind and in front of pulled enemies.
+  function orbitRibbon(rx,ry,tilt,start,span,width,outerCol,midCol,edgeCol,yOff,pass){
+    const back=pass==='back'
+    const steps=28
+    let runStart=null
+    const flush=(s,e)=>{
+      const sub=e-s
+      if(sub<.10)return
+      windRibbon(rx,ry,tilt,s,sub,width,outerCol,yOff,14)
+      if(midCol)windRibbon(rx,ry,tilt,s+sub*.04,sub*.92,width*.44,midCol,yOff,12)
+      if(edgeCol)windRibbon(rx,ry,tilt,s+sub*.10,sub*.74,Math.max(1.2,width*.15),edgeCol,yOff-1,10)
+    }
+    for(let i=0;i<=steps;i++){
+      const a=start+span*(i/steps)
+      const sa=Math.sin(a)
+      const inPass=back?sa<=.06:sa>=-.06
+      if(inPass&&runStart===null)runStart=a
+      else if(!inPass&&runStart!==null){flush(runStart,a);runStart=null}
+    }
+    if(runStart!==null)flush(runStart,start+span)
+  }
+
+  function dandelion(x,y,r,angle,alpha=1){
+    if(r<=.5||alpha<=.02)return
+    ctx.save()
+    ctx.globalAlpha*=clamp(alpha)
+    ctx.translate(x,y)
+    ctx.rotate(angle)
+    for(let i=0;i<5;i++){
+      const a=i*tau/5
+      const ex=Math.cos(a)*r,ey=Math.sin(a)*r
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.quadraticCurveTo(ex*.45-ey*.25,ey*.45+ex*.25,ex,ey)
+      stroke('#e8fff8bb',.95)
+      oval(ex,ey,.9,.9,'#ffffff')
+    }
+    oval(0,0,r*.24,r*.24,'#fffee8')
+    ctx.restore()
+  }
+
+  // Barbatos four-point Mondstadt wind-compass astrolabe on the ground.
+  function windCompass(radius,spin,alpha,flash){
+    ctx.save()
+    ctx.globalAlpha*=clamp(alpha)
+    ctx.rotate(spin)
+    arc(0,0,radius,radius,0,tau,'rgba(124,255,222,'+(.42+flash*.28)+')',1.7)
+    arc(0,0,radius*.80,radius*.80,0,tau,'rgba(216,255,244,'+(.28+flash*.22)+')',1.15)
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2
+      ctx.save()
+      ctx.rotate(a)
+      polygon([radius*.34,0,radius*.82,-radius*.075,radius*1.04,0,radius*.82,radius*.075],'rgba(154,255,232,'+(.26+flash*.26)+')','rgba(235,255,249,'+(.58+flash*.25)+')',1.1)
+      diamond(radius*.80,0,radius*.065,'#fff1b2')
+      ctx.restore()
+    }
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+Math.PI/4
+      ctx.save()
+      ctx.rotate(a)
+      ctx.beginPath()
+      ctx.moveTo(radius*.72,0)
+      ctx.lineTo(radius*.92,0)
+      stroke('rgba(184,255,240,'+(.40+flash*.2)+')',1.3)
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+
+  const TIERS=[
+    // [rx, ry, yOff, tilt, speed, width, phase]
+    [54,18,34,-.16,9.2,11.0,0.0],
+    [72,24,10,.13,-7.8,13.5,1.6],
+    [90,29,-16,-.12,8.6,15.5,3.1],
+    [104,33,-44,.16,-7.1,13.0,4.4],
+    [116,35,-72,-.09,6.4,10.5,5.7]
+  ]
+
+  function arrow(x,y,clock,travelled){
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.beginPath()
+    ctx.rect(-Math.max(0,travelled-14),-52,travelled+86,104)
+    ctx.clip()
+
+    // 1. Wide deep-teal-to-mint slipstream plume anchoring the gale shot on bright grass.
+    const trail=ctx.createLinearGradient(-122,0,16,0)
+    trail.addColorStop(0,'rgba(5,58,64,0)')
+    trail.addColorStop(.45,'rgba(11,135,126,.34)')
+    trail.addColorStop(.82,'rgba(44,235,196,.68)')
+    trail.addColorStop(1,'rgba(255,255,255,.94)')
+    ctx.beginPath()
+    ctx.moveTo(-122,-1.5)
+    ctx.lineTo(16,-7.5)
+    ctx.lineTo(16,7.5)
+    ctx.lineTo(-122,1.5)
+    ctx.closePath()
+    ctx.fillStyle=trail
+    ctx.fill()
+
+    // 2. Double-helix sinusoidal Anemo wind ribbons with deep-teal backing for contrast.
+    for(let h=0;h<2;h++){
+      const sign=h?1:-1
+      const phase=clock*22+h*Math.PI
+      const buildHelix=()=>{
+        ctx.beginPath()
+        for(let i=0;i<=18;i++){
+          const p=i/18
+          const hx=-114+118*p
+          const env=Math.sin(p*Math.PI)
+          const hy=sign*Math.sin(p*7.5-phase)*(15*env+2)
+          if(i===0)ctx.moveTo(hx,hy);else ctx.lineTo(hx,hy)
+        }
+      }
+      buildHelix();stroke('rgba(5,66,72,.44)',9.5)
+      buildHelix();stroke('rgba(20,208,172,.60)',6.2)
+      buildHelix();stroke(h?'#6efbe0':'#28e5be',3.2)
+      buildHelix();stroke('#f4fffb',1.3)
+    }
+
+    // 3. Sonic wind slip-rings drifting backward along the arrow shaft.
+    for(let i=0;i<2;i++){
+      const p=((clock*3.4+i*.5)%1)
+      const rxOff=-16-p*62
+      const scale=1+p*.46
+      ctx.save()
+      ctx.globalAlpha=Math.sin(p*Math.PI)*.88
+      ctx.translate(rxOff,0)
+      ctx.rotate(-.16)
+      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(6,84,88,.48)',3.4)
+      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(86,247,210,.62)',2.0)
+      arc(0,0,7*scale,16.5*scale,-1.1,2.2,'#ebfff9',1.25)
+      ctx.restore()
+    }
+
+    // 4. Sleek wind-lance arrowhead + compressed miniature Stormeye singularity orb.
+    glow(2,0,30,'#17c9a8')
+    polygon([27,0,2,-10.5,9,0,2,10.5],'#a8ffe9','#ffffff',1.4)
+    polygon([26,0,7,-4.6,11,0],'#ffffff')
+    const orb=ctx.createRadialGradient(2,0,0,2,0,12)
+    orb.addColorStop(0,'#ffffff')
+    orb.addColorStop(.26,'#7cffdf')
+    orb.addColorStop(.58,'#064950')
+    orb.addColorStop(.82,'#032a30')
+    orb.addColorStop(1,'rgba(4,42,48,0)')
+    oval(2,0,12,12,orb)
+    arc(2,0,10.5,10.5,clock*14,2.3,'#56ffd8',1.8,-.35)
+    arc(2,0,12.5,6.8,-clock*12+1.2,2.5,'#ffffff',1.15,.28)
+    star(2,0,7,'#ffffff')
+
+    // 5. Spiraling Anemo leaves and dandelion sparks in the wake.
+    for(let i=0;i<3;i++){
+      const p=((clock*2.2+i/3)%1)
+      const lx=-14-p*92
+      const ly=Math.sin(clock*13+i*2.1)*(12+p*10)
+      leaf(lx,ly,-clock*5+i,6.2*(1-p*.32),i%2?'#b6ffea':'#4ef2cc')
+    }
+    for(let i=0;i<4;i++){
+      const p=((clock*2.8+i*.25)%1)
+      const sx=-10-p*100
+      const sy=Math.cos(clock*15+i*1.9)*(11+p*11)
+      star(sx,sy,3.8*(1-p*.4),i%3?'#e8fff8':'#fff1b2')
+    }
+    ctx.restore()
+  }
+
+  function ground(v,clock){
+    const {age,open,fade,pullBoost,pulseFrac,pulseFlash}=state(v,clock)
+    const alpha=clamp(fade*(.25+.75*open))
+    if(alpha<=.01)return
+    const cx=X(v.x),cy=Y(v.row)
+    const rx=cw*(v.h.width||1.5)/2
+    const ry=ch*1.5
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
+    ctx.clip()
+    ctx.translate(cx,cy)
+    ctx.globalAlpha*=alpha
+
+    // 1. Deeper pressure-well elliptical shadow for strong contrast on bright grass.
+    const well=ctx.createRadialGradient(0,0,rx*.06,0,0,rx)
+    well.addColorStop(0,'rgba(2,28,35,.58)')
+    well.addColorStop(.42,'rgba(6,82,86,.38)')
+    well.addColorStop(.76,'rgba(18,186,158,.20)')
+    well.addColorStop(1,'rgba(26,216,178,0)')
+    ctx.save()
+    ctx.scale(1,ry/rx)
+    oval(0,0,rx*1.02,rx*1.02,well)
+    ctx.restore()
+
+    // 2. Outer perimeter wind-sheer rim marking exact 1.5 x 3 pull boundary.
+    arc(0,0,rx,ry,0,tau,'rgba(6,84,88,'+(.34+pulseFlash*.14)+')',5.0)
+    arc(0,0,rx,ry,0,tau,'rgba(34,224,184,'+(.40+pulseFlash*.18)+')',2.6)
+    for(let i=0;i<4;i++){
+      const a=age*1.8+i*Math.PI/2
+      arc(0,0,rx*.99,ry*.99,a,.74,'rgba(210,255,244,.88)',2.0)
+    }
+
+    // 3. Barbatos 4-point wind-compass astrolabe rotating counter-clockwise.
+    ctx.save()
+    ctx.scale(1,ry/rx)
+    windCompass(rx*.70,-age*1.35,.88+.12*pulseFlash,pulseFlash)
+    ctx.restore()
+
+    // 4. Eight inward logarithmic suction streams telegraphing 3-row pull.
+    const streamSpeed=1.65+pullBoost*1.4
+    for(let i=0;i<8;i++){
+      const p=((age*streamSpeed+i*.125)%1)
+      const r0=.99-p*.70
+      const r1=Math.max(.18,r0-.26)
+      const baseA=i*tau/8+age*1.6+(1-r0)*1.45
+      const env=Math.sin(p*Math.PI)
+      const drawStream=()=>{
+        ctx.beginPath()
+        for(let s=0;s<=7;s++){
+          const q=s/7
+          const rr=r0+(r1-r0)*q
+          const ang=baseA+q*.64
+          const px=Math.cos(ang)*rx*rr,py=Math.sin(ang)*ry*rr
+          if(s===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+        }
+      }
+      drawStream();stroke('rgba(5,68,74,'+(env*(.30+pullBoost*.22))+')',4.2+env*2.0)
+      drawStream();stroke('rgba(124,255,222,'+(env*(.58+pullBoost*.32))+')',1.8+env*1.8)
+      const tx=Math.cos(baseA+.64)*rx*r1,ty=Math.sin(baseA+.64)*ry*r1
+      star(tx,ty,2.8*env,'#f4fffc')
+    }
+
+    // 5. Implosion ripple contracting inward on every 0.4s damage pulse.
+    const ripScale=.94-pulseFrac*.72
+    const ripAlpha=Math.sin(pulseFrac*Math.PI)*.80
+    arc(0,0,rx*ripScale,ry*ripScale,0,tau,'rgba(215,255,246,'+ripAlpha+')',1.8+pulseFlash*1.6)
+
+    ctx.restore()
+  }
+
+  function behind(g){
+    for(const v of g.vortices){
+      const {age,t,open,fade,pulseFlash}=state(v,g.time)
+      const alpha=clamp(fade*(.25+.75*open))
+      if(alpha<=.01)continue
+      const diss=t>.80?(t-.80)/.20:0
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.10)
+      ctx.save()
+      ctx.translate(X(v.x),Y(v.row)-14)
+      ctx.scale(s,s)
+      ctx.globalAlpha*=alpha
+
+      // 1. Atmospheric hourglass updraft funnel column with dark-teal depth core.
+      const colGrad=ctx.createLinearGradient(0,56,0,-104)
+      colGrad.addColorStop(0,'rgba(4,42,48,.42)')
+      colGrad.addColorStop(.38,'rgba(7,86,90,.34)')
+      colGrad.addColorStop(.72,'rgba(22,188,162,.24)')
+      colGrad.addColorStop(1,'rgba(154,255,234,0)')
+      ctx.beginPath()
+      ctx.moveTo(-58,56)
+      ctx.bezierCurveTo(-36,8,-62,-44,-114,-104)
+      ctx.lineTo(114,-104)
+      ctx.bezierCurveTo(62,-44,36,8,58,56)
+      ctx.closePath()
+      ctx.fillStyle=colGrad
+      ctx.fill()
+
+      // 2. Soft dark-teal painterly cyclone wisps behind luminous ribbons (value contrast!).
+      for(let i=0;i<TIERS.length;i++){
+        const [rx,ry,yOff,tilt,spd,w,ph]=TIERS[i]
+        const start=age*spd+ph
+        orbitRibbon(rx*1.04,ry*1.04,tilt,start-.2,4.1,w*1.45,
+          'rgba(4,44,50,.48)',
+          'rgba(8,98,96,.38)',
+          null,yOff+3,'back')
+        orbitRibbon(rx,ry,tilt,start,3.9,w,
+          i%2?'rgba(20,184,156,.68)':'rgba(10,126,120,.72)',
+          'rgba(86,247,210,.62)',
+          'rgba(216,255,246,.76)',
+          yOff,'back')
+        orbitRibbon(rx*.86,ry*.86,tilt*.8,start+2.6,2.3,w*.70,
+          'rgba(5,56,64,.52)',
+          'rgba(34,224,184,.50)',
+          null,yOff+4,'back')
+      }
+
+      // 3. Elevated Celestial Stormeye singularity orb hovering just above the crowd
+      // so enemies' faces, HP bars, and aura badges stay completely unobstructed.
+      const eyeY=-56
+      const eyeGlow=ctx.createRadialGradient(0,eyeY,4,0,eyeY,62+pulseFlash*12)
+      eyeGlow.addColorStop(0,'rgba(110,255,222,.56)')
+      eyeGlow.addColorStop(.45,'rgba(14,160,144,.28)')
+      eyeGlow.addColorStop(.78,'rgba(6,64,72,.12)')
+      eyeGlow.addColorStop(1,'rgba(6,73,82,0)')
+      oval(0,eyeY,62+pulseFlash*12,48+pulseFlash*9,eyeGlow)
+
+      const coreR=26+pulseFlash*4
+      const core=ctx.createRadialGradient(0,eyeY,1,0,eyeY,coreR)
+      core.addColorStop(0,'rgba(255,255,255,.98)')
+      core.addColorStop(.20,'rgba(184,255,240,.92)')
+      core.addColorStop(.38,'rgba(44,218,186,.82)')
+      core.addColorStop(.64,'rgba(6,92,94,.82)')
+      core.addColorStop(.86,'rgba(3,40,46,.68)')
+      core.addColorStop(1,'rgba(3,40,46,0)')
+      oval(0,eyeY,coreR,coreR*.86,core)
+
+      arc(0,eyeY,28+pulseFlash*3,16+pulseFlash*2,age*9.5,2.4,'#b8fff2',2.2,-.20)
+      arc(0,eyeY,36+pulseFlash*4,18+pulseFlash*2,-age*8.0+2.1,2.0,'#ffffff',1.45,.18)
+      arc(0,eyeY,46+pulseFlash*3,16+pulseFlash*2,age*6.2+4.2,1.6,'rgba(92,250,212,.72)',1.3,-.10)
+
+      ctx.save()
+      ctx.translate(0,eyeY)
+      ctx.rotate(age*3.0)
+      const sr=11+5*pulseFlash
+      polygon([0,-sr,sr*.22,-sr*.22,sr,0,sr*.22,sr*.22,0,sr,-sr*.22,sr*.22,-sr,0,-sr*.22,-sr*.22],'#ffffff')
+      ctx.restore()
+
+      ctx.restore()
+    }
+  }
+
+  function front(g){
+    for(const v of g.vortices){
+      const {age,t,open,fade,pulseFlash}=state(v,g.time)
+      const alpha=clamp(fade*(.25+.75*open))
+      if(alpha<=.01)continue
+      const diss=t>.80?(t-.80)/.20:0
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.14)
+      ctx.save()
+      ctx.translate(X(v.x),Y(v.row)-14)
+      ctx.scale(s,s)
+      ctx.globalAlpha*=alpha
+
+      // 1. Airy front-hemisphere sweeping gale ribbons wrapping around enemies.
+      // Lower tiers stay gossamer so enemy silhouettes and HP bars read clearly.
+      for(let i=0;i<TIERS.length;i++){
+        const [rx,ry,yOff,tilt,spd,w,ph]=TIERS[i]
+        const start=age*spd+ph
+        const tiltVar=tilt+(i%2?-.07:.05)*Math.sin(age*3+i)
+        const thin=1-diss*.35
+        const isLower=i<=2
+        const oa=isLower?.26:.46
+        const ma=isLower?.48:.72
+        const ea=isLower?.68:.90
+        orbitRibbon(rx,ry,tiltVar,start,3.8,w*thin,
+          'rgba(10,148,136,'+oa+')',
+          'rgba(148,255,232,'+ma+')',
+          'rgba(255,255,255,'+ea+')',
+          yOff,'front')
+        if(i>=2){
+          // Rich crown cross-currents framing the elevated Stormeye above the crowd.
+          orbitRibbon(rx*.94,ry*1.06,-tiltVar*1.2,start+3.1,2.4,w*.56*thin,
+            'rgba(6,84,88,.34)',
+            'rgba(92,250,212,.58)',
+            'rgba(235,255,249,.78)',
+            yOff-4,'front')
+        }
+      }
+
+      // 2. Three rising corkscrew updraft wisps climbing from base to wide crown.
+      for(let k=0;k<3;k++){
+        const phase=age*7.2+k*tau/3
+        const pts=[]
+        for(let i=0;i<=18;i++){
+          const p=i/18
+          const wy=50-146*p
+          const wr=48+68*p+Math.sin(p*Math.PI*2)*8
+          const wa=phase+p*4.9
+          pts.push([Math.cos(wa)*wr,wy,Math.sin(wa)])
+        }
+        ctx.beginPath()
+        let drawing=false
+        for(let i=0;i<pts.length;i++){
+          const [wx,wy,wz]=pts[i]
+          if(wz>=-.05){
+            if(!drawing){ctx.moveTo(wx,wy);drawing=true}
+            else ctx.lineTo(wx,wy)
+          }else drawing=false
+        }
+        stroke('rgba(6,86,90,'+(.28*(1-diss*.4))+')',3.2)
+        stroke('rgba(196,255,244,'+(.56*(1-diss*.4))+')',1.5+pulseFlash*.7)
+      }
+
+      // 3. Eight orbiting emerald Mondstadt wind-leaves riding wide 3D ellipses.
+      for(let i=0;i<8;i++){
+        const a=age*(4.8+(i%3)*.82)+i*tau/8
+        const lr=70+(i%4)*18+diss*22
+        const ly=-14+(i%4-1.5)*28-diss*22
+        const lz=Math.sin(a)
+        const lx=Math.cos(a)*lr
+        const lyProj=ly+lz*14
+        ctx.save()
+        ctx.globalAlpha*=.50+.50*(lz*.5+.5)
+        leaf(lx,lyProj,a+1.05,(7.6+(i%3)*1.6)*(.80+.22*lz),i%3===0?'#e0fff4':i%2?'#8cffdc':'#3debc2')
+        ctx.restore()
+      }
+
+      // 4. Nine dandelion tufts & subtle warm-gold Mondstadt bard wind-motes.
+      for(let i=0;i<9;i++){
+        const a=age*(3.1+(i%4)*.50)+i*2.399
+        const dr=56+(i%4)*22+diss*(26+i*4)
+        const lift=((age*1.0+i*.16)%1)
+        const dx=Math.cos(a)*dr
+        const dy=40-lift*144-diss*34+Math.sin(a)*10
+        const da=Math.sin(lift*Math.PI)
+        if(i===1||i===5||i===8){
+          ctx.save()
+          ctx.globalAlpha*=da*(.88+.12*pulseFlash)
+          star(dx,dy,5.2+pulseFlash*1.6,'#fff1a8')
+          ctx.restore()
+        }else{
+          dandelion(dx,dy,6.6+(i%3)*1.3,age*1.7+i,da*.96)
+        }
+      }
+
+      // 5. Crisp formation snap-bloom impact burst on arrow detonation (age < 0.26s).
+      if(age<.26){
+        const bp=clamp(age/.26)
+        const br=ease(bp)*118
+        const ba=1-bp
+        ctx.save()
+        ctx.globalAlpha*=ba
+        glow(0,-30,84*ba,'#8affdf')
+        arc(0,-30,br,br*.62,0,tau,'#ebfff9',6*ba)
+        arc(0,-30,br*.82,br*.52,0,tau,'#22e0b8',3*ba)
+        for(let i=0;i<8;i++){
+          const ra=i*tau/8+.25
+          ray(Math.cos(ra)*16,-30+Math.sin(ra)*11,ra,br*.96,3.8*ba,i%2?'#ffffff':'#9effe7')
+        }
+        ctx.restore()
+      }
+
+      ctx.restore()
+    }
+  }
+
+  function preview(x,y,radius,phase){
+    ctx.save()
+    ctx.translate(x,y)
+    const s=radius/86
+    ctx.scale(s,s)
+    for(let i=0;i<4;i++){
+      const [rx,ry,yOff,tilt,spd,w,ph]=TIERS[i]
+      orbitRibbon(rx,ry,tilt,phase*spd*.5+ph,3.8,w,'rgba(20,184,156,.58)','rgba(148,255,232,.72)','#ffffff',yOff,'back')
+      orbitRibbon(rx,ry,tilt,phase*spd*.5+ph,3.8,w,'rgba(26,212,176,.50)','rgba(148,255,232,.72)','#ffffff',yOff,'front')
+    }
+    ctx.restore()
+  }
+
+  return {state,arrow,ground,behind,front,preview}
+})()
+
+function cyclone(x,y,radius,phase){
+  VentiVortex.preview(x,y,radius,phase)
 }
 function drawBolt(dx,dy,t){
   const length=Math.hypot(dx,dy)
@@ -419,7 +903,7 @@ function projectile(a,clock){
   const [handX,handY]=blend?castPoint(a.kind,motionOf(a.source).action||'普攻'):[0,0]
   const x=X(a.x)+13+(handX-13)*blend,y=Y(a.row)-9+(handY+2)*blend
   if(a.kind==='venti'){
-    cyclone(x,y,30,clock)
+    VentiVortex.arrow(x,y,clock,travelled)
     return
   }
   ctx.save()
@@ -522,29 +1006,475 @@ function explosion(t,radius){
   burst(t,radius*1.19,'#ff480e',24)
 }
 
-function meteor(t){
-  const fall=clamp(t/.2)
-  if(t<.37){
+const ZhongliMeteor=(()=>{
+  function vortexOffset(cx,cy){
+    const ox=cx>1180?-118:118
+    const targetVy=Math.max(158,cy-196)
+    return [ox,targetVy-cy]
+  }
+
+  // Dark-core gold-rimmed obsidian flakes seen orbiting Zhongli's splash meteor.
+  function drawObsidianFlake(x,y,size,angle,alpha=1){
+    if(alpha<=.01||size<=.5)return
     ctx.save()
-    ctx.translate(80*(1-fall),-231*(1-fall*fall))
-    ctx.rotate(-.28+fall*.65)
-    glow(0,0,97,'#ff9e1f')
-    for(let i=-1;i<=1;i++)ray(i*30,0,-1.53,130,19,'#ffb20a80')
-    for(let i=0;i<3;i++){
-      ctx.rotate(tau/3)
-      polygon([0,0,0,-49,44,-25,44,25],['#79442c','#b35713','#4b2b2b'][i],'#ffe678',3)
-      polygon([10,0,10,-34,34,-21,34,13],'#ffb117','#fff589')
-      ray(22,-25,tau/4,25,5,'#fff9a3')
+    ctx.globalAlpha*=clamp(alpha)
+    ctx.translate(x,y)
+    ctx.rotate(angle)
+    const s=size,h=size*.76
+    ctx.beginPath()
+    ctx.moveTo(-s*.85,-h*.45)
+    ctx.lineTo(s*.75,-h*.95)
+    ctx.lineTo(s*.95,h*.55)
+    ctx.lineTo(-s*.65,h*.85)
+    ctx.closePath()
+    ctx.fillStyle='#241108'
+    ctx.fill()
+    ctx.strokeStyle='#ffb932'
+    ctx.lineWidth=Math.max(1.2,size*.22)
+    ctx.stroke()
+    ctx.strokeStyle='#fff4b8'
+    ctx.lineWidth=Math.max(.6,size*.08)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // Soft painterly swept cloud arc replacing hard oval blobs.
+  function cloudRibbon(r,start,span,thickness,color,lobeSeed){
+    const steps=16
+    ctx.beginPath()
+    for(let i=0;i<=steps;i++){
+      const p=i/steps
+      const env=Math.sin(p*Math.PI)
+      const billow=1+.34*Math.sin(p*9.5+lobeSeed)+.18*Math.cos(p*17-lobeSeed*2)
+      const rr=r+thickness*env*billow
+      const a=start+span*p
+      const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.93
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+    }
+    for(let i=steps;i>=0;i--){
+      const p=i/steps
+      const env=Math.sin(p*Math.PI)
+      const rr=r-thickness*.38*env*(.75+.25*Math.sin(p*11+lobeSeed))
+      const a=start+span*p
+      ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.93)
+    }
+    ctx.closePath()
+    ctx.fillStyle=color
+    ctx.fill()
+  }
+
+  // Swirling painterly golden-umber cloud nebula framing the meteor.
+  function drawVortex(x,y,scale,spin,alpha,flash=0){
+    if(alpha<=.01||scale<=.02)return
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(scale,scale)
+    ctx.globalAlpha*=clamp(alpha)
+
+    // 1. Wide atmospheric warm glow anchoring the vortex in the sky.
+    const haze=ctx.createRadialGradient(0,0,10,0,0,162)
+    haze.addColorStop(0,'rgba(255,250,210,'+(.95+flash*.05)+')')
+    haze.addColorStop(.26,'rgba(255,206,82,.76)')
+    haze.addColorStop(.52,'rgba(196,108,22,.44)')
+    haze.addColorStop(.78,'rgba(88,38,12,.22)')
+    haze.addColorStop(1,'rgba(36,15,6,0)')
+    oval(0,0,162,152,haze)
+
+    // 2. Outer dramatic swept dark-umber dust plumes (painterly ribbons, not donuts).
+    ctx.save()
+    ctx.rotate(spin*.42)
+    const outerDefs=[
+      [104,-.3,1.55,34,'#34180b'],
+      [108,1.2,1.65,30,'#4b2310'],
+      [100,2.7,1.48,36,'#2f1509'],
+      [106,4.2,1.60,32,'#552811'],
+      [112,5.3,1.10,24,'#3d1c0d']
+    ]
+    for(let i=0;i<outerDefs.length;i++){
+      const [r,st,sp,th,col]=outerDefs[i]
+      cloudRibbon(r,st,sp,th,col,i*2.3+spin*.6)
+      // Golden sunlit inner belly rim-lit by the meteor core.
+      cloudRibbon(r-4,st+.12,sp*.78,th*.36,'rgba(232,140,26,.68)',i*2.3+spin*.6)
+    }
+    ctx.restore()
+
+    // 3. Soft feathered mid-ring billowing dark smoke puffs blended into the ribbons.
+    ctx.save()
+    ctx.rotate(-spin*.58)
+    for(let i=0;i<10;i++){
+      const a=i*tau/10+.22
+      const d=92+Math.sin(i*3.1+spin)*10
+      const pr=34+(i%3)*10
+      const px=Math.cos(a)*d,py=Math.sin(a)*d*.92
+      const puff=ctx.createRadialGradient(px,py,4,px,py,pr)
+      puff.addColorStop(0,'rgba(78,36,14,.74)')
+      puff.addColorStop(.55,'rgba(128,62,18,.42)')
+      puff.addColorStop(1,'rgba(78,36,14,0)')
+      oval(px,py,pr,pr*.86,puff)
+    }
+    ctx.restore()
+
+    // 4. Sweeping incandescent amber-gold inner vortex ribbons.
+    ctx.save()
+    ctx.rotate(spin*.95)
+    for(let i=0;i<7;i++){
+      const a=i*tau/7
+      const r=72+(i%3)*10
+      cloudRibbon(r,a,1.22,12+(i%2)*5,'rgba(255,196,52,.78)',i*1.9)
+      cloudRibbon(r-3,a+.14,.78,5,'rgba(255,248,196,.90)',i*1.9)
+    }
+    ctx.restore()
+
+    // 5. Outer jagged ink-gold wisps echoing the splash art's torn cloud edges.
+    ctx.save()
+    ctx.rotate(spin*.28)
+    for(let i=0;i<6;i++){
+      const a=i*tau/6-.35
+      cloudRibbon(124,a,.62,10,'rgba(52,24,10,.65)',i*3.7)
+      arc(0,0,128,119,a+.05,.42,'rgba(218,132,28,.62)',2.2)
+    }
+    ctx.restore()
+
+    // 6. Blinding white-cream-gold center core behind the meteor monolith.
+    const coreR=80+flash*32
+    const core=ctx.createRadialGradient(0,0,4,0,0,coreR)
+    core.addColorStop(0,'rgba(255,255,246,'+(.98+flash*.02)+')')
+    core.addColorStop(.36,'rgba(255,234,146,.88)')
+    core.addColorStop(.70,'rgba(246,162,36,.40)')
+    core.addColorStop(1,'rgba(235,122,18,0)')
+    oval(0,0,coreR,coreR,core)
+
+    // Sharp radial spear streaks shooting outward through the cloud ring.
+    for(let i=0;i<10;i++){
+      const a=i*tau/10+spin*.38+Math.sin(i*4.3)*.22
+      const start=54+(i%3)*16
+      const len=32+(i%4)*15+flash*20
+      ray(Math.cos(a)*start,Math.sin(a)*start,a,len,2.4+(i%2)*1.1,i%3?'#ffe68a':'#ffffff')
+    }
+
+    // Orbiting obsidian-gold flakes suspended in the vortex.
+    for(let i=0;i<7;i++){
+      const a=i*tau/7+spin*1.05
+      const d=86+(i%3)*18
+      drawObsidianFlake(Math.cos(a)*d,Math.sin(a)*d*.91,6+(i%3)*2.4,a*1.7+spin,0.92)
     }
     ctx.restore()
   }
-  if(t<.2)return
-  const impact=(t-.2)/.8
-  const r=180*ease(impact*1.6)
-  arc(0,10,r,r*.67,0,tau,'#ffb022be',12*(1-impact))
-  arc(0,10,r,r*.67,0,tau,'#fff7b1',3*(1-impact))
-  shards(impact,167,'#cc711c',18)
-  burst(impact,145,'#ffd034')
+
+  // Pure 2D cel-shaded Luban-lock meteor sprite (zero 3D projection).
+  function drawMeteorSprite(x,y,size,angle=0,heat=0,alpha=1,spin=0){
+    if(size<=2||alpha<=.01)return
+    const r=size*.5
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.globalAlpha*=clamp(alpha)
+
+    // Warm 2D amber-gold aura separating the dark charcoal beams from any backdrop.
+    const haloR=r*(1.45+heat*.42)
+    const halo=ctx.createRadialGradient(0,0,r*.18,0,0,haloR)
+    halo.addColorStop(0,'rgba(255,254,232,'+(.90+heat*.10)+')')
+    halo.addColorStop(.36,'rgba(255,212,72,'+(.72+heat*.18)+')')
+    halo.addColorStop(.70,'rgba(235,128,18,'+(.28+heat*.20)+')')
+    halo.addColorStop(1,'rgba(180,68,8,0)')
+    oval(0,0,haloR,haloR,halo)
+
+    ctx.save()
+    ctx.rotate(angle)
+    if(typeof meteorArt!=='undefined'&&meteorArt.naturalWidth){
+      ctx.drawImage(meteorArt,-r,-r,size,size)
+    }else{
+      // Minimal 2D fallback before texture decode completes.
+      polygon([-r*.6,-r*.2,r*.6,-r*.2,r*.6,r*.2,-r*.6,r*.2],'#2d221c','#ffd452',2)
+      polygon([-r*.2,-r*.6,r*.2,-r*.6,r*.2,r*.6,-r*.2,r*.6],'#3b2b22','#ffd452',2)
+    }
+    ctx.restore()
+
+    // Subtle additive golden pulse on peak dive/impact heat without blurring crisp ink lines.
+    if(heat>.08){
+      ctx.save()
+      ctx.globalCompositeOperation='lighter'
+      ctx.globalAlpha*=clamp(heat*.45)
+      const pulse=ctx.createRadialGradient(0,0,r*.05,0,0,r*1.08)
+      pulse.addColorStop(0,'#fff8d6')
+      pulse.addColorStop(.52,'rgba(255,186,42,.55)')
+      pulse.addColorStop(1,'rgba(255,128,0,0)')
+      oval(0,0,r*1.08,r*1.08,pulse)
+      ctx.restore()
+    }
+
+    // Small orbiting 2D obsidian-gold flakes.
+    for(let i=0;i<5;i++){
+      const a=i*tau/5+spin*1.35
+      const d=r*(1.02+.12*Math.sin(i*3.1+spin*2))
+      drawObsidianFlake(Math.cos(a)*d,Math.sin(a)*d*.82,size*(.055+(i%2)*.018),a*1.4,.9)
+    }
+    ctx.restore()
+  }
+
+  // Fiery plasma cone, umber dust wake and speed streaks during the dive.
+  function drawTrail(x0,y0,x1,y1,dive,spin){
+    if(dive<=.02)return
+    const dx=x1-x0,dy=y1-y0,dist=Math.hypot(dx,dy)
+    if(dist<8)return
+    const ang=Math.atan2(dy,dx)
+    const wakeLen=Math.min(dist,230)*(.35+.65*dive)
+    ctx.save()
+    ctx.translate(x1,y1)
+    ctx.rotate(ang)
+
+    // Sweeping dark-umber smoke plume trailing behind.
+    const smoke=ctx.createLinearGradient(-wakeLen,0,18,0)
+    smoke.addColorStop(0,'rgba(36,16,7,0)')
+    smoke.addColorStop(.45,'rgba(78,34,12,.68)')
+    smoke.addColorStop(.82,'rgba(196,102,18,.82)')
+    smoke.addColorStop(1,'rgba(255,198,64,.90)')
+    ctx.beginPath()
+    ctx.moveTo(16,-56)
+    ctx.lineTo(-wakeLen,-88*dive-18)
+    ctx.lineTo(-wakeLen*.72,0)
+    ctx.lineTo(-wakeLen,88*dive+18)
+    ctx.lineTo(16,56)
+    ctx.closePath()
+    ctx.fillStyle=smoke;ctx.fill()
+
+    // Intense incandescent plasma spear cone hugging the meteor body.
+    const flame=ctx.createLinearGradient(-wakeLen*.95,0,26,0)
+    flame.addColorStop(0,'rgba(255,148,18,0)')
+    flame.addColorStop(.38,'rgba(255,194,46,.82)')
+    flame.addColorStop(.78,'rgba(255,248,188,.96)')
+    flame.addColorStop(1,'rgba(255,255,248,1)')
+    ctx.beginPath()
+    ctx.moveTo(28,-24)
+    ctx.lineTo(-wakeLen*.96,-58*dive-12)
+    ctx.lineTo(-wakeLen*.96,58*dive+12)
+    ctx.lineTo(28,24)
+    ctx.closePath()
+    ctx.fillStyle=flame;ctx.fill()
+
+    // Supersonic entry shock rings compressed tightly behind the monolith.
+    for(let i=0;i<2;i++){
+      const rx=-28-i*44*dive
+      arc(rx,0,12+i*6,58+i*14,-1.25,2.5,'rgba(255,246,192,'+(.72-i*.28)*dive+')',3.2-i)
+    }
+
+    // Dynamic oblique golden speed needles.
+    for(let i=-3;i<=3;i++){
+      const sy=i*18+Math.sin(spin*6+i*2)*5
+      const sx=-18-((i*i*9+Math.floor(spin*40))%42)
+      ray(sx,sy,Math.PI,58+Math.abs(i)*14+dive*52,i===0?4.6:2.6,Math.abs(i)<=1?'#ffffff':'#ffd24e')
+    }
+
+    // Trailing dark-core gold-rimmed obsidian fragments ripped off by entry heat.
+    for(let i=0;i<7;i++){
+      const p=((i/7+dive*1.35)%1)
+      const fx=-38-p*wakeLen*.85
+      const fy=Math.sin(i*4.7+spin*3)*(18+p*38)
+      drawObsidianFlake(fx,fy,(7+(i%3)*3)*(1-p*.55),i*2.1+spin*4,1-p)
+    }
+    ctx.restore()
+  }
+
+  // Ground telegraph during the 1.0s g.delayed phase: clean 3x3 footprint + shadow.
+  function groundTelegraph(g,u,t){
+    const r=ch*1.48
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,cw*g.stage.cols,ch*g.stage.rows)
+    ctx.clip()
+    ctx.translate(X(u.x),Y(u.row))
+    // Crisp 3x3 tile highlights matching actual hit footprint.
+    for(let row=-1;row<=1;row++)for(let col=-1;col<=1;col++){
+      const alpha=.10+t*.12
+      box((col-.5)*cw+3,(row-.5)*ch+3,cw-6,ch-6,8,'rgba(255,148,18,'+alpha+')','rgba(255,222,120,'+(.42+t*.32)+')',2)
+    }
+    // Outer soft golden radial wash + dual Liyue geo octagram seals.
+    oval(0,0,r,r,'rgba(255,146,16,'+(.14+t*.14)+')')
+    seal(0,0,r-2,'#ffdf82',t*1.2,1)
+    ctx.save()
+    ctx.rotate(-t*.8+Math.PI/8)
+    const sq=r*.68
+    ctx.strokeStyle='rgba(255,232,148,'+(.55+t*.35)+')'
+    ctx.lineWidth=2.2
+    ctx.strokeRect(-sq,-sq,sq*2,sq*2)
+    ctx.rotate(Math.PI/4)
+    ctx.strokeRect(-sq,-sq,sq*2,sq*2)
+    ctx.restore()
+    // Clockwise white-gold countdown arc.
+    arc(0,0,r-8,r-8,-Math.PI/2,tau*t,'#fff9bf',5.5)
+    // Inner converging seal.
+    seal(0,0,(1-t)*76+20,'#fff09c',-t*2.6,1)
+    for(let i=0;i<4;i++){
+      ctx.rotate(Math.PI/2)
+      diamond(r-20,0,9,'#ffdb61')
+      diamond(r-20,0,4.5,'#fff')
+    }
+    // Shrinking darkening elliptical meteor shadow conveying height & weight.
+    const dive=t<.45?0:((t-.45)/.55)**2.3
+    const sr=cw*(.96-.42*dive)
+    const sAlpha=.14+.46*dive
+    oval(0,12,sr,sr*.46,'rgba(24,10,4,'+sAlpha+')')
+    oval(0,12,sr*.72,sr*.31,'rgba(255,180,46,'+(.10+.22*dive)+')')
+    ctx.restore()
+  }
+
+  // Ground impact fissures inside the 3x3 zone after the meteor hits.
+  function groundImpact(f){
+    const {y,t,data}=f
+    const cx=X(data.x),cy=y+14
+    const fade=clamp((1-t)*1.8)
+    ctx.save()
+    ctx.globalAlpha*=fade
+    ctx.translate(cx,cy)
+    // Scorched dark crater wash beneath the golden glow.
+    const crater=ctx.createRadialGradient(0,0,10,0,0,cw*1.45)
+    crater.addColorStop(0,'rgba(255,214,96,.55)')
+    crater.addColorStop(.36,'rgba(120,52,14,.42)')
+    crater.addColorStop(.75,'rgba(44,20,9,.22)')
+    crater.addColorStop(1,'rgba(32,14,6,0)')
+    oval(0,0,cw*1.45,ch*1.45,crater)
+    // Organic jagged branching molten fissures spreading across the 3x3 crater.
+    const reach=ease(t*3.2)
+    ctx.lineJoin='round';ctx.lineCap='round'
+    const crackAngles=[.08,.58,1.18,1.72,2.45,3.02,3.58,4.24,4.96,5.62]
+    crackAngles.forEach((a,i)=>{
+      const baseLen=cw*(i%2===0?1.18:.76)*(0.86+.18*Math.sin(i*5.3))*reach
+      const pts=[[0,0]]
+      for(let s=1;s<=5;s++){
+        const p=s/5
+        const jitter=Math.sin(i*9.7+s*13.1)*18*p
+        pts.push([
+          Math.cos(a)*baseLen*p-Math.sin(a)*jitter,
+          (Math.sin(a)*baseLen*p+Math.cos(a)*jitter)*.67
+        ])
+      }
+      const trace=(arr)=>{
+        ctx.beginPath();ctx.moveTo(arr[0][0],arr[0][1])
+        for(let k=1;k<arr.length;k++)ctx.lineTo(arr[k][0],arr[k][1])
+      }
+      const lw=1-t*.42
+      trace(pts);ctx.strokeStyle='#241007c4';ctx.lineWidth=6.2*lw;ctx.stroke()
+      trace(pts);ctx.strokeStyle='#ffaa22';ctx.lineWidth=2.8*lw;ctx.stroke()
+      trace(pts);ctx.strokeStyle='#fff6b8';ctx.lineWidth=1.1*lw;ctx.stroke()
+      // Secondary fork branching off the main fissure
+      if(i%2===0&&reach>.4){
+        const bp=pts[2],ba=a+(i%4===0?.46:-.48),bl=baseLen*.38
+        const fork=[bp,[bp[0]+Math.cos(ba)*bl*.55,bp[1]+Math.sin(ba)*bl*.38],[bp[0]+Math.cos(ba)*bl,bp[1]+Math.sin(ba)*bl*.65]]
+        trace(fork);ctx.strokeStyle='#241007a0';ctx.lineWidth=3.6*lw;ctx.stroke()
+        trace(fork);ctx.strokeStyle='#ffb933';ctx.lineWidth=1.5*lw;ctx.stroke()
+      }
+    })
+    seal(0,0,cw*1.38,'#ffdc72',.52*t,.7)
+    ctx.restore()
+  }
+
+  // Full 1.0s sky vortex spawn + 2D meteor materialization + gravity dive.
+  function skyDescent(g,p,t){
+    const cx=X(p.x),cy=Y(p.row)
+    const [ox,oy]=vortexOffset(cx,cy)
+    const vx=cx+ox,vy=cy+oy
+    const appear=ease(t/.36)
+    const rowScale=cy<310?.84:1
+    const vortexScale=appear*rowScale*(1+.06*Math.sin(t*14))
+    const vortexFade=t<.86?1:1-(t-.86)/.14*.18
+    const dive=t<.45?0:((t-.45)/.55)**2.3
+    const mx=vx+(cx-vx)*dive
+    const my=vy+(cy-20-vy)*dive
+    const mScale=ease(t/.38)
+    const size=154*rowScale*mScale*(1+.06*dive)
+    // Gentle, continuous 2D rotation (~40° total) matching the fall direction.
+    const rotDir=ox>0?-1:1
+    const angle=rotDir*(-.14+t*.34+dive*.36)
+    const heat=clamp(dive*1.05+(t<.45?.18*(1-t/.45):0))
+
+    drawVortex(vx,vy,vortexScale,t*2.2,vortexFade,t<.36?(1-t/.36)*.55:dive*.32)
+    if(dive>.02)drawTrail(vx,vy,mx,my,dive,t*2.2)
+    drawMeteorSprite(mx,my,size,angle,heat,clamp(t/.14),t*2.1)
+  }
+
+  // Impact phase (fx type === 'meteor', f.t in [0, 1]).
+  // Note: paintEffects() already translated to (x, y - 7) before calling this.
+  function impact(f){
+    const {x,y,t,data}=f
+    const dx=X(data.x)-x
+    ctx.save()
+    ctx.translate(dx,7) // Align origin back to exact (X(data.x), Y(data.row)).
+
+    // 1. Seamlessly dissipate the high-altitude vortex over the first 40% of impact.
+    if(t<.40){
+      const [ox,oy]=vortexOffset(X(data.x),y)
+      const rowScale=y<310?.84:1
+      const vt=t/.40
+      drawVortex(ox,oy,(1+.14*vt)*rowScale,2.2+vt*1.4,(1-vt)*(1-vt)*.80,0)
+    }
+
+    // 2. Impact shockwaves: dark-umber dust ring + blinding white-gold ring + octagonal seal.
+    const r=196*ease(t*1.65)
+    const waveAlpha=clamp(1-t)
+    arc(0,8,r*1.08,r*.72,0,tau,'rgba(68,32,14,'+(.55*waveAlpha)+')',24*waveAlpha)
+    arc(0,8,r,r*.67,0,tau,'rgba(255,174,34,'+(.88*waveAlpha)+')',13*waveAlpha)
+    arc(0,8,r*.94,r*.63,0,tau,'rgba(255,248,185,'+waveAlpha+')',4*waveAlpha)
+    if(t<.58){
+      const st=t/.58
+      ctx.save()
+      ctx.globalAlpha*=(1-st)
+      ctx.translate(0,8)
+      ctx.scale(1,.67)
+      ctx.rotate(st*.9)
+      const sq=118*ease(st*1.5)
+      ctx.strokeStyle='#ffe286';ctx.lineWidth=3.5*(1-st)
+      ctx.strokeRect(-sq,-sq,sq*2,sq*2)
+      ctx.rotate(Math.PI/4)
+      ctx.strokeRect(-sq,-sq,sq*2,sq*2)
+      ctx.restore()
+    }
+
+    // 3. Initial blinding white-gold flash at ground zero.
+    if(t<.30){
+      const ft=1-t/.30
+      glow(0,-6,178*(1-ft*.35),'#ffaa22')
+      oval(0,-6,98*ft,74*ft,'rgba(255,255,240,'+(ft*.95)+')')
+      star(0,-6,120*ft,'#fffbe4')
+    }
+
+    // 4. The 2D Luban-lock meteor slams down, swells with golden overload, and bursts cleanly.
+    if(t<.24){
+      const st=t/.24
+      const rowScale=y<310?.84:1
+      const rotDir=X(data.x)>1180?1:-1
+      const impactAngle=rotDir*(.56+.10*ease(st))
+      drawMeteorSprite(0,-18+24*ease(st),162*rowScale*(1+.22*ease(st)),impactAngle,1,clamp(1-st*st),2.2+st*1.5)
+    }
+
+    // 5. Bursting 2D dark-core gold-rimmed obsidian shards & golden sparks.
+    for(let i=0;i<16;i++){
+      const a=i*2.399+.35
+      const travel=(18+174*ease(t))*(.72+.28*Math.cos(i*4.1))
+      const fx=Math.cos(a)*travel
+      const fy=Math.sin(a)*travel*.62+58*t*t-26*t
+      drawObsidianFlake(fx,fy,(10+(i%3)*4.5)*(1-t*.72),a+t*5.5,1-t*.88)
+    }
+    shards(t,176,'#cc711c',16)
+    burst(t,162,'#ffd034',18)
+    ctx.restore()
+  }
+
+  return {vortexOffset,drawVortex,drawMeteorSprite,drawTrail,groundTelegraph,groundImpact,skyDescent,impact}
+})()
+
+function meteor(t){
+  if(t<.2){
+    const p=clamp(t/.2)
+    ZhongliMeteor.drawVortex(80,-195,ease(p*1.5),p*2,1,0)
+    ZhongliMeteor.drawMeteorSprite(80*(1-p),-195*(1-p*p),140,.12*p,p,1,p*2)
+    return
+  }
+  const st=(t-.2)/.8
+  if(st<.25)ZhongliMeteor.drawMeteorSprite(0,-12,150*(1+.2*st),.1,1,1-st/.25,2+st)
+  const r=180*ease(st*1.6)
+  arc(0,10,r,r*.67,0,tau,'#ffb022be',12*(1-st))
+  arc(0,10,r,r*.67,0,tau,'#fff7b1',3*(1-st))
+  shards(st,167,'#cc711c',18)
+  burst(st,145,'#ffd034')
 }
 
 function craneFlight(c,clock){
@@ -888,34 +1818,9 @@ function paintGroundEffects(g){
   for(const {meteor:u,next} of g.delayed){
     if(!u)continue
     const t=clamp(1-(next-g.time)/heroes.zhongli.impactDelay)
-    const r=ch*1.5
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(left,topY,cw*g.stage.cols,ch*g.stage.rows)
-    ctx.clip()
-    ctx.translate(X(u.x),Y(u.row))
-    // Trace the actual three-by-three footprint beneath the circular countdown.
-    for(let row=-1;row<=1;row++)for(let col=-1;col<=1;col++){
-      box((col-.5)*cw+3,(row-.5)*ch+3,cw-6,ch-6,9,'#ff9e161d','#ffe3889c',2)
-    }
-    oval(0,0,r,r,'#ff980035')
-    seal(0,0,r-3,'#ffe288',t*1.6,1)
-    arc(0,0,r-9,r-9,-Math.PI/2,tau*t,'#fff9bf',6)
-    seal(0,0,(1-t)*86+18,'#fff09c',-t*3,1)
-    for(let i=0;i<4;i++){
-      ctx.rotate(Math.PI/2)
-      diamond(r-22,0,10,'#ffdb61')
-      diamond(r-22,0,5,'#fff')
-    }
-    ctx.restore()
+    ZhongliMeteor.groundTelegraph(g,u,t)
   }
-  for(const v of g.vortices){
-    const t=(g.time-v.start)/v.h.duration
-    ctx.save()
-    ctx.globalAlpha=.65*clamp((1-t)*4)
-    seal(X(v.x),Y(v.row),cw*v.h.width/2,'#aeffdb',t*8,3*ch/(cw*v.h.width))
-    ctx.restore()
-  }
+  for(const v of g.vortices)VentiVortex.ground(v,g.time)
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
     ctx.save()
@@ -923,7 +1828,7 @@ function paintGroundEffects(g){
     if(type==='ripple'){
       jellyArea(data,t)
     }else if(type==='meteor'){
-      seal(X(data.x),y+14,cw*1.45,'#ffdc72',.52*t,.7)
+      ZhongliMeteor.groundImpact(f)
     }else if(type==='blast'){
       oval(x,y+12,cw*1.45,ch*1.45,'#ff55072b')
     }else if(type==='deploy'||type==='removed'){
@@ -1138,11 +2043,15 @@ function paintEffects(){
   for(const f of fx){
     const {type,x,y,t,kind,data}=f
     const pending=f.age<0||(cut&&cut.age<Musou.hitAt(cut)&&f.age===0)
-    if(type==='solar'||type==='musou'||type==='balemoon'||(pending&&type!=='death'))continue
+    if(type==='starfall'||type==='solar'||type==='musou'||type==='balemoon'||(pending&&type!=='death'))continue
     ctx.save()
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
     switch(type){
+      case 'fontaineAttack':
+        // The camera flash consumes Charlotte in the same simulation step.
+        if(kind==='charlotte')lastPose(f,f.action,1-t)
+        break
       case 'natlanStrike':NatlanFX.enemyStrike(f);break
       case 'natlan':NatlanFX.paint(f);break
       case 'flame':case 'plant':case 'impact':{
@@ -1297,8 +2206,8 @@ function paintEffects(){
         lastPose(f,BattlePoses.special(type,t),1-t*1.25)
         break
       case 'meteor':
+        ZhongliMeteor.impact(f)
         ctx.translate(X(data.x)-x,0)
-        meteor(.2+.8*t)
         lastPose(f,BattlePoses.special(type,t))
         break
       case 'phoenix':
@@ -1356,7 +2265,8 @@ function paintEffects(){
     }
     ctx.restore()
   }
-  if(cut?.type==='solar')NatlanFX.solar(cut)
+  if(cut?.type==='starfall')NatlanFX.starfall(cut)
+  else if(cut?.type==='solar')NatlanFX.solar(cut)
   else if(cut)Musou.paint(cut)
 }
 
@@ -1364,6 +2274,8 @@ function paintLabels(){
   for(const f of fx){
     const {type,x,y,t,data,kind}=f
     if(f.grouped||f.age<0)continue
+    if(type==='wardHit'&&data.starHit!=null&&data.starHit>0)continue
+    if(type==='hit'&&Musou.active()?.type==='starfall'&&data.starHit==null)continue
     ctx.save()
     ctx.globalAlpha=clamp((1-t)*3.6)
     if(type==='hit'){

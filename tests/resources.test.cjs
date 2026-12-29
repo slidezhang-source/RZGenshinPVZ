@@ -89,16 +89,28 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  for(const f of trackedSet){const k=norm(f).toLowerCase();if(keys.has(k)&&keys.get(k)!==f)throw Error(`路径碰撞：${keys.get(k)} / ${f}`);keys.set(k,f)}
  assert.equal(keys.size,trackedSet.size)
  const expected=new Set(migrated.map(r=>r.final_path).filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p)))
+ expected.add('assets/runtime/units/portraits.webp')
+ expected.add('docs/media/screenshots/portrait-comparison.webp')
  expected.add('assets/runtime/natlan/enemies.webp')
+ expected.add('assets/runtime/natlan/abyss.png')
+ expected.add('assets/runtime/effects/zhongli-meteor.png')
+ for(const p of [
+   'assets/source/poses/丝柯克/丝柯克_待机.png',
+   'assets/source/poses/丝柯克/丝柯克_霜斩.png',
+   'assets/source/poses/丝柯克/丝柯克_汲取.png',
+   'assets/source/poses/丝柯克/丝柯克_寂灭.png',
+   'assets/runtime/natlan/skirk.png',
+   'assets/combat/skirk.webp',
+ ])expected.add(p)
  const actual=tracked().filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p))
  assert.deepEqual([...new Set(actual)].sort(),[...expected].sort(),'新增未登记图片或登记项缺文件')
  const seen=new Map()
  for(const f of actual){const h=sha(fs.readFileSync(P(f)));assert.ok(!seen.has(h),`意外重复图片：${seen.get(h)} / ${f}`);seen.set(h,f)}
- assert.equal(actual.length,480)
+ assert.equal(actual.length,490)
 })
 
-test('动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{
- assert.equal(manifest.roster.length,55);assert.equal(frameCount,292)
+test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{
+ assert.equal(manifest.roster.length,56);assert.equal(frameCount,296)
  assert.equal(manifest.width,768);assert.equal(manifest.height,512);assert.deepEqual(manifest.pivot,[384,467])
  assert.deepEqual(manifest.roster.map(r=>r.id),baseline.roster.map(r=>r.id))
  const byId=new Map(manifest.roster.map(r=>[r.id,r])),used=new Set()
@@ -107,7 +119,7 @@ test('动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与�
   assert.deepEqual(r.frames.map(f=>f.action),snap.actions,`缺帧或动作顺序变化：${snap.id}`)
   assert.equal(r.status,first?'current':'archived')
   assert.equal(r.code,first?first.code:'留档')
-  assert.equal(r.regionKey,first?first.region:'sumeru')
+  assert.equal(r.regionKey,first?first.region:D.ARCHIVED[r.id].region)
   for(const f of r.frames){
    assert.ok(f.file.startsWith('source/poses/'),`清单文件不在唯一原画源：${snap.id}/${f.action} -> ${f.file}`)
    assert.ok(fs.existsSync(P('assets/'+f.file)),`清单缺图：${r.id}/${f.action} -> ${f.file}`)
@@ -116,6 +128,20 @@ test('动作清单：55 个 ID、292 帧，按基线顺序不缺帧，路径与�
  }
  for(const h of [...book.items,...book.archived])assert.ok(byId.has(h.id),'规则角色未进动作清单：'+h.id)
  function heroesFirst(id){return book.items.find(h=>h.id===id)||null}
+})
+
+test('角色立绘与现行名单一致，裁切框与眼睛定位均在画布内',()=>{
+ const {src,frames}=atlasObject().portraits
+ assert.equal(src,'assets/runtime/units/portraits.webp')
+ assert.deepEqual(Object.keys(frames),book.items.map(h=>h.id))
+ for(const [id,[sx,sy,sw,sh,ex,ey]] of Object.entries(frames)){
+   const f=book.manifestById.get(id).frames.find(f=>f.action==='待机'||f.action==='驻守')
+   const [x,y,w,h]=f.bounds
+   assert.ok(x>=0&&y>=0&&x+w<=manifest.width&&y+h<=manifest.height,id)
+   assert.ok(sx>=0&&sy>=0&&ex>0&&ey>0&&ex<sw&&ey<sh,id)
+   assert.equal(ex,Math.round((f.eyes[0]-x)*sw/w),id)
+   assert.equal(ey,Math.round((f.eyes[1]-y)*sh/h),id)
+ }
 })
 
 test('图集与清单一一对应，所有图集文件存在且帧映射一致',()=>{
@@ -131,36 +157,38 @@ test('图集与清单一一对应，所有图集文件存在且帧映射一致',
   files.add(fn);want.add(fn)
  }
  assert.deepEqual(fs.readdirSync(P('assets/combat')).sort(),[...want].sort(),'combat 目录含未登记/多余图集')
- assert.equal(files.size,55)
+ assert.equal(files.size,56)
 })
 
-test('汇总和预览内嵌数据与 rules.js / 动作清单同步，72 定义无遗漏或重复',()=>{
+test('汇总和预览内嵌数据与 rules.js / 动作清单同步，74 定义无遗漏或重复',()=>{
  const preview=read('docs/catalog/角色动作预览.html'),m=preview.match(/const roster=\/\* roster:start \*\/[\s\S]*?\/\* roster:end \*\//)
  assert.ok(m,'预览缺少 roster 标记');const embedded=JSON.parse(m[0].replace(/^const roster=\/\* roster:start \*\/|\/\* roster:end \*\/$/g,''))
  assert.deepEqual(embedded,pages.previewRoster(),'预览 roster 过期：重新运行 sync-catalog-pages.cjs')
- assert.equal(embedded.length,55);assert.equal(embedded.reduce((n,r)=>n+r.frames.length,0),292)
- assert.deepEqual(embedded.filter(r=>r.status==='archived').map(r=>r.id),['candace'])
+ assert.equal(embedded.length,56);assert.equal(embedded.reduce((n,r)=>n+r.frames.length,0),296)
+ assert.deepEqual(embedded.filter(r=>r.status==='archived').map(r=>r.id).sort(),['candace','kachina'])
  const summary=read('docs/catalog/风起地-角色汇总.html'),g=summary.match(/<script id="catalog-generated-data" type="application\/json">([\s\S]*?)<\/script>/)
  assert.ok(g,'汇总缺少生成数据');const generated=JSON.parse(g[1])
  const plain=x=>JSON.parse(JSON.stringify(x))
  assert.deepEqual(generated.natlanHeroes,plain(pages.natlanHeroes()),'纳塔生成数据过期')
+ assert.deepEqual(generated.otherHeroes,plain(pages.otherHeroes()),'其他阵营生成数据过期')
  assert.deepEqual(generated.fontaineMonsters,plain(pages.fontaineMonsters()),'枫丹怪物生成数据过期')
- assert.equal(generated.natlanHeroes.length,9);assert.equal(generated.fontaineMonsters.length,15)
+ assert.equal(generated.natlanHeroes.length,9);assert.equal(generated.otherHeroes.length,1);assert.equal(generated.fontaineMonsters.length,15)
  assert.deepEqual(generated.guardNames,book.items.filter(h=>h.kind==='守护').map(h=>h.name))
  let baseStart=summary.indexOf('const monsters=[');let [baseEnd,base]=parseArrayAt(summary,summary.indexOf('[',baseStart))
  let moreStart=summary.indexOf('monsters.push(...[',baseEnd);let [moreEnd,more]=parseArrayAt(summary,summary.indexOf('[',moreStart))
  assert.ok([...base,...more,...generated.fontaineMonsters].every(m=>!m.chapters.includes('6')))
  assert.equal(base.length,24);assert.equal(more.length,16)
  assert.deepEqual(generated.natlanMonsters,plain(pages.natlanMonsters()))
- assert.equal(generated.natlanMonsters.length,17)
+ assert.equal(generated.natlanMonsters.length,19)
  const ids=[...base,...more,...generated.fontaineMonsters,...generated.natlanMonsters].map(m=>m.id)
- assert.equal(ids.length,72);assert.equal(new Set(ids).size,72)
+ assert.equal(ids.length,74);assert.equal(new Set(ids).size,74)
  assert.deepEqual([...ids].sort(),monsters.map(m=>m.id).sort())
- assert.match(summary,/<section id="natlan"/);assert.equal((summary.match(/<tr id="hero-(?:kinich|kachina|mualani|xilonen|mavuika|ororon|citlali|iansan|chasca)"/g)||[]).length,9)
+ assert.match(summary,/<section id="natlan"/);assert.match(summary,/<section id="other"/)
+ assert.equal((summary.match(/<tr id="hero-(?:kinich|kachina|mualani|xilonen|mavuika|ororon|citlali|iansan|chasca|skirk)"/g)||[]).length,10)
  assert.ok(!summary.includes('五章可用 45 名')&&!summary.includes('四章共 40 种')&&!summary.includes('怪物汇总<small>40</small>'),'汇总仍有过期统计')
  const catalog=read('docs/README.md')
- assert.match(catalog,/\| 现行解锁角色 \| 54 \|/);assert.match(catalog,/\| 怪物定义 \| 72 \|/)
- assert.match(catalog,/动作清单 \| 55 ID \/ 292 帧/)
+ assert.match(catalog,/\| 现行解锁角色 \| 54 \|/);assert.match(catalog,/\| 怪物定义 \| 74 \|/)
+ assert.match(catalog,/动作清单 \| 56 ID \/ 296 帧/)
 })
 
 test('本地 Markdown/HTML 链接与锚点全部可解析',()=>{
@@ -185,6 +213,13 @@ test('离线包（构建后）不残留本地 assets 外链',t=>{
  const s=read('风起地.html'),local=/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp|jpg)/g
  const left=s.match(local)||[];assert.deepEqual(left.slice(0,10),[],'离线包残留本地图片路径')
  assert.equal(s.match(/<img[^>]+src="(?!data:image\/|#)/g),null,'离线包有外链图片')
- assert.ok((s.match(/data:image\//g)||[]).length>=100,'离线包内嵌图片数异常')
+ const assets=new Set()
+ for(const [,js] of read('index.html').matchAll(/<script src="([\w.]+)"><\/script>/g)){
+   for(const [file] of read(js).matchAll(/assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|webp)/g))assets.add(file)
+ }
+ // Compare the actual embedded bytes, so replacing many legacy sheets with one
+ // shared atlas cannot hide an omitted or stale image.
+ const embedded=new Set([...s.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)/g)].map(m=>sha(m[1])))
+ for(const path of assets)assert.ok(embedded.has(sha(fs.readFileSync(P(path),'base64'))),'离线包缺图或未更新 '+path)
  assert.ok(!s.includes('assets/source/'),'离线包不应引用原画归档目录')
 })

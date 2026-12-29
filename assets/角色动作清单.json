@@ -22,21 +22,25 @@
             512
           ],
           "bounds": [
-            190,
-            52,
-            328,
-            416
+            180,
+            53,
+            340,
+            414
           ],
           "sourceRect": [
-            61,
-            14,
-            298,
-            378
+            42,
+            10,
+            330,
+            402
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            399,
+            222
+          ]
         },
         {
           "order": 2,
@@ -281,21 +285,25 @@
             512
           ],
           "bounds": [
-            228,
-            51,
-            243,
-            417
+            213,
+            53,
+            270,
+            414
           ],
           "sourceRect": [
-            121,
-            16,
-            273,
-            469
+            482,
+            14,
+            260,
+            398
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            413,
+            194
+          ]
         },
         {
           "order": 2,
@@ -456,21 +464,25 @@
             512
           ],
           "bounds": [
-            209,
+            184,
             53,
-            336,
-            415
+            368,
+            414
           ],
           "sourceRect": [
-            72,
-            10,
-            380,
-            469
+            862,
+            11,
+            356,
+            400
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            397,
+            205
+          ]
         },
         {
           "order": 2,
@@ -631,21 +643,25 @@
             512
           ],
           "bounds": [
-            229,
-            47,
-            293,
-            421
+            215,
+            53,
+            328,
+            414
           ],
           "sourceRect": [
-            105,
-            5,
-            330,
-            474
+            58,
+            423,
+            310,
+            391
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            424,
+            209
+          ]
         },
         {
           "order": 2,
@@ -806,21 +822,25 @@
             512
           ],
           "bounds": [
-            230,
-            52,
-            291,
-            416
+            207,
+            53,
+            320,
+            414
           ],
           "sourceRect": [
-            106,
-            10,
-            327,
-            467
+            468,
+            426,
+            300,
+            388
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            428,
+            213
+          ]
         },
         {
           "order": 2,
@@ -985,21 +1005,25 @@
             512
           ],
           "bounds": [
-            251,
-            48,
-            246,
-            437
+            219,
+            53,
+            281,
+            414
           ],
           "sourceRect": [
-            99,
-            16,
-            268,
-            476
+            904,
+            419,
+            271,
+            399
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            412,
+            172
+          ]
         },
         {
           "order": 2,
@@ -1160,21 +1184,25 @@
             512
           ],
           "bounds": [
-            261,
-            54,
-            250,
-            416
+            241,
+            53,
+            284,
+            414
           ],
           "sourceRect": [
-            116,
-            12,
-            291,
-            484
+            79,
+            824,
+            276,
+            402
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            429,
+            201
+          ]
         },
         {
           "order": 2,
@@ -1338,21 +1366,25 @@
             512
           ],
           "bounds": [
-            219,
-            52,
-            271,
-            416
+            172,
+            53,
+            315,
+            414
           ],
           "sourceRect": [
-            70,
-            14,
-            238,
-            366
+            460,
+            825,
+            304,
+            400
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            411,
+            200
+          ]
         },
         {
           "order": 2,
@@ -1598,21 +1630,25 @@
             512
           ],
           "bounds": [
-            242,
-            48,
-            338,
-            420
+            227,
+            53,
+            349,
+            414
           ],
           "sourceRect": [
-            79,
-            27,
-            295,
-            367
+            873,
+            819,
+            346,
+            410
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            396,
+            210
+          ]
         },
         {
           "order": 2,
@@ -1857,21 +1893,25 @@
             512
           ],
           "bounds": [
-            228,
-            52,
-            236,
-            416
+            199,
+            53,
+            287,
+            414
           ],
           "sourceRect": [
-            133,
-            13,
-            269,
-            473
+            72,
+            12,
+            281,
+            405
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            411,
+            201
+          ]
         },
         {
           "order": 2,
@@ -2032,21 +2072,25 @@
             512
           ],
           "bounds": [
-            270,
+            256,
             53,
-            286,
-            415
+            315,
+            414
           ],
           "sourceRect": [
-            138,
-            11,
-            314,
-            455
+            494,
+            20,
+            303,
+            398
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            424,
+            185
+          ]
         },
         {
           "order": 2,
@@ -2207,21 +2251,25 @@
             512
           ],
           "bounds": [
-            216,
-            51,
-            323,
-            417
+            189,
+            53,
+            346,
+            414
           ],
           "sourceRect": [
-            68,
-            9,
-            301,
-            389
+            871,
+            10,
+            340,
+            407
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            408,
+            199
+          ]
         },
         {
           "order": 2,
@@ -2469,21 +2517,25 @@
             512
           ],
           "bounds": [
-            248,
-            52,
-            271,
-            416
+            219,
+            53,
+            331,
+            414
           ],
           "sourceRect": [
-            123,
-            21,
-            301,
-            461
+            55,
+            427,
+            318,
+            398
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            440,
+            183
+          ]
         },
         {
           "order": 2,
@@ -2644,21 +2696,25 @@
             512
           ],
           "bounds": [
-            197,
-            60,
-            311,
-            408
+            166,
+            53,
+            360,
+            414
           ],
           "sourceRect": [
-            64,
-            13,
-            285,
-            374
+            439,
+            429,
+            344,
+            396
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            432,
+            203
+          ]
         },
         {
           "order": 2,
@@ -2906,21 +2962,25 @@
             512
           ],
           "bounds": [
-            196,
-            46,
-            319,
-            422
+            187,
+            53,
+            352,
+            414
           ],
           "sourceRect": [
-            82,
-            25,
-            341,
-            451
+            880,
+            429,
+            336,
+            395
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            422,
+            189
+          ]
         },
         {
           "order": 2,
@@ -3082,21 +3142,25 @@
             512
           ],
           "bounds": [
-            224,
-            34,
-            280,
-            434
+            206,
+            53,
+            303,
+            414
           ],
           "sourceRect": [
-            85,
-            3,
-            257,
-            399
+            62,
+            833,
+            293,
+            400
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            408,
+            207
+          ]
         },
         {
           "order": 2,
@@ -3338,21 +3402,25 @@
             512
           ],
           "bounds": [
-            226,
-            52,
-            268,
-            416
+            171,
+            53,
+            330,
+            414
           ],
           "sourceRect": [
-            85,
-            5,
-            250,
-            388
+            456,
+            837,
+            316,
+            396
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            403,
+            190
+          ]
         },
         {
           "order": 2,
@@ -3597,21 +3665,25 @@
             512
           ],
           "bounds": [
-            231,
-            51,
-            259,
-            417
+            178,
+            53,
+            314,
+            414
           ],
           "sourceRect": [
-            113,
-            14,
-            291,
-            468
+            882,
+            836,
+            301,
+            397
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            405,
+            189
+          ]
         },
         {
           "order": 2,
@@ -3775,21 +3847,25 @@
             512
           ],
           "bounds": [
-            218,
-            40,
-            267,
-            428
+            209,
+            53,
+            281,
+            414
           ],
           "sourceRect": [
-            94,
-            16,
-            290,
-            465
+            76,
+            18,
+            262,
+            386
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            417,
+            200
+          ]
         },
         {
           "order": 2,
@@ -3950,21 +4026,25 @@
             512
           ],
           "bounds": [
-            265,
-            55,
-            248,
-            413
+            255,
+            53,
+            284,
+            414
           ],
           "sourceRect": [
-            96,
-            2,
-            241,
-            402
+            492,
+            14,
+            268,
+            391
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            428,
+            216
+          ]
         },
         {
           "order": 2,
@@ -4212,21 +4292,25 @@
             512
           ],
           "bounds": [
-            243,
-            52,
-            251,
-            416
+            216,
+            53,
+            285,
+            414
           ],
           "sourceRect": [
-            106,
-            9,
-            300,
-            496
+            905,
+            17,
+            267,
+            388
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            412,
+            201
+          ]
         },
         {
           "order": 2,
@@ -4388,20 +4472,24 @@
           ],
           "bounds": [
             178,
-            52,
-            299,
-            416
+            53,
+            315,
+            414
           ],
           "sourceRect": [
-            43,
-            20,
-            268,
-            373
+            54,
+            429,
+            299,
+            393
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            402,
+            177
+          ]
         },
         {
           "order": 2,
@@ -4649,21 +4737,25 @@
             512
           ],
           "bounds": [
-            196,
-            52,
-            294,
-            416
+            171,
+            53,
+            322,
+            414
           ],
           "sourceRect": [
-            82,
-            4,
-            340,
-            480
+            460,
+            425,
+            308,
+            396
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            404,
+            204
+          ]
         },
         {
           "order": 2,
@@ -4824,21 +4916,25 @@
             512
           ],
           "bounds": [
-            240,
+            215,
             53,
-            293,
-            415
+            324,
+            414
           ],
           "sourceRect": [
-            74,
-            15,
-            275,
-            390
+            895,
+            428,
+            308,
+            393
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            397,
+            193
+          ]
         },
         {
           "order": 2,
@@ -5083,21 +5179,25 @@
             512
           ],
           "bounds": [
-            267,
-            46,
-            249,
-            422
+            238,
+            53,
+            301,
+            414
           ],
           "sourceRect": [
-            159,
-            8,
-            273,
-            463
+            66,
+            845,
+            283,
+            389
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            411,
+            199
+          ]
         },
         {
           "order": 2,
@@ -5261,21 +5361,25 @@
             512
           ],
           "bounds": [
-            210,
-            52,
-            290,
-            416
+            174,
+            53,
+            330,
+            414
           ],
           "sourceRect": [
-            80,
-            12,
-            267,
-            383
+            464,
+            848,
+            310,
+            389
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            399,
+            184
+          ]
         },
         {
           "order": 2,
@@ -5550,21 +5654,25 @@
             512
           ],
           "bounds": [
-            185,
-            43,
-            323,
-            425
+            184,
+            53,
+            333,
+            414
           ],
           "sourceRect": [
-            50,
-            9,
-            303,
-            399
+            885,
+            843,
+            317,
+            394
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            406,
+            184
+          ]
         },
         {
           "order": 2,
@@ -5812,21 +5920,25 @@
             512
           ],
           "bounds": [
-            156,
-            43,
-            434,
-            434
+            234,
+            53,
+            298,
+            414
           ],
           "sourceRect": [
-            156,
-            43,
-            434,
-            434
+            77,
+            11,
+            287,
+            399
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            416,
+            238
+          ]
         },
         {
           "order": 2,
@@ -5906,21 +6018,25 @@
             512
           ],
           "bounds": [
-            146,
-            42,
-            449,
-            433
+            204,
+            53,
+            318,
+            414
           ],
           "sourceRect": [
-            146,
-            42,
-            449,
-            433
+            463,
+            15,
+            304,
+            396
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            421,
+            201
+          ]
         },
         {
           "order": 2,
@@ -6000,21 +6116,25 @@
             512
           ],
           "bounds": [
-            163,
-            56,
-            434,
-            416
+            213,
+            53,
+            307,
+            414
           ],
           "sourceRect": [
-            163,
-            56,
-            434,
-            416
+            896,
+            15,
+            294,
+            396
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            410,
+            194
+          ]
         },
         {
           "order": 2,
@@ -6091,21 +6211,25 @@
             512
           ],
           "bounds": [
-            170,
-            50,
-            431,
-            431
+            201,
+            53,
+            316,
+            414
           ],
           "sourceRect": [
-            170,
-            50,
-            431,
-            431
+            73,
+            418,
+            298,
+            390
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            406,
+            213
+          ]
         },
         {
           "order": 2,
@@ -6185,21 +6309,25 @@
             512
           ],
           "bounds": [
-            170,
-            48,
-            449,
-            440
+            190,
+            53,
+            324,
+            414
           ],
           "sourceRect": [
-            170,
-            48,
-            449,
-            440
+            461,
+            425,
+            299,
+            382
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            409,
+            248
+          ]
         },
         {
           "order": 2,
@@ -6276,21 +6404,25 @@
             512
           ],
           "bounds": [
-            146,
-            30,
-            482,
-            442
+            163,
+            53,
+            351,
+            414
           ],
           "sourceRect": [
-            146,
-            30,
-            482,
-            442
+            870,
+            426,
+            323,
+            381
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            413,
+            195
+          ]
         },
         {
           "order": 2,
@@ -6370,21 +6502,25 @@
             512
           ],
           "bounds": [
-            166,
-            56,
-            342,
-            424
+            221,
+            53,
+            268,
+            414
           ],
           "sourceRect": [
-            166,
-            56,
-            342,
-            424
+            68,
+            817,
+            267,
+            412
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            429,
+            186
+          ]
         },
         {
           "order": 2,
@@ -6461,21 +6597,25 @@
             512
           ],
           "bounds": [
-            280,
-            49,
-            529,
-            459
+            229,
+            53,
+            315,
+            414
           ],
           "sourceRect": [
-            280,
-            49,
-            529,
-            459
+            464,
+            820,
+            311,
+            409
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            405,
+            201
+          ]
         },
         {
           "order": 2,
@@ -6652,21 +6792,25 @@
             512
           ],
           "bounds": [
-            135,
-            48,
-            472,
-            441
+            187,
+            53,
+            325,
+            414
           ],
           "sourceRect": [
-            135,
-            48,
-            472,
-            441
+            870,
+            819,
+            322,
+            410
           ],
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 3
+          "holdSeconds": 3,
+          "eyes": [
+            421,
+            192
+          ]
         },
         {
           "order": 2,
@@ -6746,7 +6890,23 @@
           "order": 1,
           "footOffset": 45,
           "file": "source/poses/林尼/林尼_待机.png",
-          "release": null
+          "release": null,
+          "bounds": [
+            226,
+            53,
+            297,
+            414
+          ],
+          "sourceRect": [
+            475,
+            19,
+            283,
+            395
+          ],
+          "eyes": [
+            419,
+            229
+          ]
         },
         {
           "file": "source/poses/林尼/林尼_起手.png",
@@ -6761,15 +6921,27 @@
           "holdSeconds": 0.26,
           "footOffset": 45,
           "order": 2,
-          "action": "起手"
+          "action": "起手",
+          "bounds": [
+            249,
+            53,
+            351,
+            414
+          ],
+          "sourceRect": [
+            458,
+            20,
+            330,
+            389
+          ]
         },
         {
           "holdSeconds": 0.26,
           "pivot": 0.5,
           "order": 3,
           "release": [
-            530,
-            260
+            512,
+            218
           ],
           "action": "普攻",
           "file": "source/poses/林尼/林尼_普攻.png",
@@ -6779,7 +6951,19 @@
             768,
             512
           ],
-          "footOffset": 45
+          "footOffset": 45,
+          "bounds": [
+            232,
+            53,
+            320,
+            414
+          ],
+          "sourceRect": [
+            456,
+            12,
+            306,
+            396
+          ]
         }
       ],
       "region": "枫丹",
@@ -6803,7 +6987,23 @@
             768,
             512
           ],
-          "footOffset": 45
+          "footOffset": 45,
+          "bounds": [
+            240,
+            53,
+            259,
+            414
+          ],
+          "sourceRect": [
+            490,
+            818,
+            255,
+            407
+          ],
+          "eyes": [
+            392,
+            219
+          ]
         },
         {
           "release": null,
@@ -6818,13 +7018,25 @@
             0,
             768,
             512
+          ],
+          "bounds": [
+            247,
+            53,
+            331,
+            414
+          ],
+          "sourceRect": [
+            458,
+            820,
+            318,
+            398
           ]
         },
         {
           "footOffset": 45,
           "release": [
-            530,
-            265
+            521,
+            238
           ],
           "action": "普攻",
           "holdSeconds": 0.26,
@@ -6836,7 +7048,19 @@
             512
           ],
           "pivot": 0.5,
-          "order": 3
+          "order": 3,
+          "bounds": [
+            236,
+            53,
+            340,
+            414
+          ],
+          "sourceRect": [
+            469,
+            839,
+            306,
+            373
+          ]
         }
       ],
       "name": "希格雯",
@@ -6861,7 +7085,23 @@
           ],
           "action": "待机",
           "order": 1,
-          "pivot": 0.5
+          "pivot": 0.5,
+          "bounds": [
+            200,
+            53,
+            349,
+            414
+          ],
+          "sourceRect": [
+            90,
+            46,
+            517,
+            614
+          ],
+          "eyes": [
+            395,
+            211
+          ]
         },
         {
           "file": "source/poses/夏沃蕾/夏沃蕾_起手.png",
@@ -6876,14 +7116,26 @@
             768,
             512
           ],
-          "release": null
+          "release": null,
+          "bounds": [
+            217,
+            83,
+            378,
+            384
+          ],
+          "sourceRect": [
+            754,
+            50,
+            589,
+            599
+          ]
         },
         {
           "footOffset": 45,
           "pivot": 0.5,
           "release": [
-            530,
-            260
+            569,
+            241
           ],
           "order": 3,
           "holdSeconds": 0.26,
@@ -6894,6 +7146,18 @@
             0,
             768,
             512
+          ],
+          "bounds": [
+            231,
+            53,
+            395,
+            414
+          ],
+          "sourceRect": [
+            1500,
+            48,
+            587,
+            616
           ]
         }
       ],
@@ -6920,7 +7184,23 @@
             768,
             512
           ],
-          "pivot": 0.5
+          "pivot": 0.5,
+          "bounds": [
+            194,
+            53,
+            346,
+            414
+          ],
+          "sourceRect": [
+            62,
+            433,
+            314,
+            376
+          ],
+          "eyes": [
+            450,
+            226
+          ]
         },
         {
           "pivot": 0.5,
@@ -6935,7 +7215,19 @@
           "order": 2,
           "release": null,
           "holdSeconds": 0.26,
-          "footOffset": 45
+          "footOffset": 45,
+          "bounds": [
+            205,
+            53,
+            397,
+            414
+          ],
+          "sourceRect": [
+            34,
+            431,
+            351,
+            366
+          ]
         },
         {
           "holdSeconds": 0.26,
@@ -6950,6 +7242,18 @@
             0,
             768,
             512
+          ],
+          "bounds": [
+            214,
+            53,
+            386,
+            414
+          ],
+          "sourceRect": [
+            35,
+            434,
+            351,
+            376
           ]
         }
       ],
@@ -6979,7 +7283,23 @@
           "footOffset": 45,
           "release": null,
           "action": "待机",
-          "pivot": 0.5
+          "pivot": 0.5,
+          "bounds": [
+            262,
+            53,
+            228,
+            414
+          ],
+          "sourceRect": [
+            106,
+            13,
+            220,
+            400
+          ],
+          "eyes": [
+            407,
+            225
+          ]
         },
         {
           "action": "起手",
@@ -6994,7 +7314,19 @@
           "footOffset": 45,
           "pivot": 0.5,
           "holdSeconds": 0.26,
-          "file": "source/poses/夏洛蒂/夏洛蒂_起手.png"
+          "file": "source/poses/夏洛蒂/夏洛蒂_起手.png",
+          "bounds": [
+            268,
+            53,
+            304,
+            414
+          ],
+          "sourceRect": [
+            79,
+            23,
+            283,
+            386
+          ]
         },
         {
           "footOffset": 45,
@@ -7009,7 +7341,19 @@
           "holdSeconds": 0.26,
           "release": null,
           "action": "闪拍",
-          "file": "source/poses/夏洛蒂/夏洛蒂_闪拍.png"
+          "file": "source/poses/夏洛蒂/夏洛蒂_闪拍.png",
+          "bounds": [
+            281,
+            54,
+            253,
+            391
+          ],
+          "sourceRect": [
+            93,
+            10,
+            254,
+            393
+          ]
         }
       ],
       "region": "枫丹",
@@ -7033,7 +7377,23 @@
             768,
             512
           ],
-          "file": "source/poses/芙宁娜/芙宁娜_待机.png"
+          "file": "source/poses/芙宁娜/芙宁娜_待机.png",
+          "bounds": [
+            216,
+            53,
+            316,
+            414
+          ],
+          "sourceRect": [
+            892,
+            12,
+            307,
+            402
+          ],
+          "eyes": [
+            377,
+            235
+          ]
         },
         {
           "release": null,
@@ -7048,7 +7408,19 @@
           "file": "source/poses/芙宁娜/芙宁娜_起手.png",
           "pivot": 0.5,
           "footOffset": 45,
-          "holdSeconds": 0.26
+          "holdSeconds": 0.26,
+          "bounds": [
+            225,
+            53,
+            307,
+            414
+          ],
+          "sourceRect": [
+            895,
+            22,
+            287,
+            387
+          ]
         },
         {
           "file": "source/poses/芙宁娜/芙宁娜_狂欢.png",
@@ -7063,7 +7435,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "action": "狂欢"
+          "action": "狂欢",
+          "bounds": [
+            223,
+            53,
+            308,
+            414
+          ],
+          "sourceRect": [
+            885,
+            14,
+            295,
+            397
+          ]
         }
       ],
       "name": "芙宁娜",
@@ -7091,6 +7475,22 @@
             0,
             768,
             512
+          ],
+          "bounds": [
+            223,
+            53,
+            321,
+            414
+          ],
+          "sourceRect": [
+            63,
+            813,
+            319,
+            412
+          ],
+          "eyes": [
+            418,
+            231
           ]
         },
         {
@@ -7106,7 +7506,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "order": 2,
-          "action": "举铳"
+          "action": "举铳",
+          "bounds": [
+            184,
+            53,
+            432,
+            414
+          ],
+          "sourceRect": [
+            15,
+            817,
+            417,
+            400
+          ]
         },
         {
           "action": "贯刺",
@@ -7121,7 +7533,19 @@
           ],
           "footOffset": 45,
           "release": null,
-          "order": 3
+          "order": 3,
+          "bounds": [
+            256,
+            87,
+            398,
+            380
+          ],
+          "sourceRect": [
+            20,
+            838,
+            389,
+            371
+          ]
         }
       ],
       "region": "枫丹",
@@ -7145,7 +7569,23 @@
           "release": null,
           "order": 1,
           "holdSeconds": 3,
-          "footOffset": 45
+          "footOffset": 45,
+          "bounds": [
+            158,
+            53,
+            398,
+            414
+          ],
+          "sourceRect": [
+            857,
+            431,
+            362,
+            377
+          ],
+          "eyes": [
+            404,
+            203
+          ]
         },
         {
           "holdSeconds": 0.26,
@@ -7160,7 +7600,19 @@
           "release": null,
           "order": 2,
           "action": "赤镰",
-          "file": "source/poses/阿蕾奇诺/阿蕾奇诺_赤镰.png"
+          "file": "source/poses/阿蕾奇诺/阿蕾奇诺_赤镰.png",
+          "bounds": [
+            214,
+            76,
+            429,
+            391
+          ],
+          "sourceRect": [
+            844,
+            437,
+            398,
+            363
+          ]
         },
         {
           "pivot": 0.5,
@@ -7175,7 +7627,19 @@
           ],
           "holdSeconds": 0.26,
           "release": null,
-          "file": "source/poses/阿蕾奇诺/阿蕾奇诺_厄月.png"
+          "file": "source/poses/阿蕾奇诺/阿蕾奇诺_厄月.png",
+          "bounds": [
+            154,
+            53,
+            397,
+            414
+          ],
+          "sourceRect": [
+            862,
+            437,
+            359,
+            374
+          ]
         },
         {
           "order": 4,
@@ -7190,7 +7654,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "holdSeconds": 0.26,
-          "release": null
+          "release": null,
+          "bounds": [
+            196,
+            53,
+            351,
+            414
+          ],
+          "sourceRect": [
+            59,
+            19,
+            392,
+            463
+          ]
         },
         {
           "order": 5,
@@ -7205,7 +7681,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "holdSeconds": 0.26,
-          "release": null
+          "release": null,
+          "bounds": [
+            159,
+            52,
+            358,
+            415
+          ],
+          "sourceRect": [
+            540,
+            22,
+            398,
+            462
+          ]
         },
         {
           "order": 6,
@@ -7220,7 +7708,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "holdSeconds": 0.26,
-          "release": null
+          "release": null,
+          "bounds": [
+            151,
+            47,
+            399,
+            420
+          ],
+          "sourceRect": [
+            1043,
+            17,
+            445,
+            468
+          ]
         }
       ],
       "ext": "png",
@@ -7245,7 +7745,23 @@
             768,
             512
           ],
-          "pivot": 0.5
+          "pivot": 0.5,
+          "bounds": [
+            268,
+            53,
+            277,
+            414
+          ],
+          "sourceRect": [
+            908,
+            819,
+            272,
+            406
+          ],
+          "eyes": [
+            375,
+            193
+          ]
         },
         {
           "order": 2,
@@ -7260,7 +7776,19 @@
           "file": "source/poses/那维莱特/那维莱特_起手.png",
           "release": null,
           "footOffset": 45,
-          "holdSeconds": 0.26
+          "holdSeconds": 0.26,
+          "bounds": [
+            224,
+            53,
+            312,
+            414
+          ],
+          "sourceRect": [
+            866,
+            824,
+            297,
+            394
+          ]
         },
         {
           "order": 3,
@@ -7275,7 +7803,19 @@
           "file": "source/poses/那维莱特/那维莱特_推裁.png",
           "footOffset": 45,
           "pivot": 0.5,
-          "holdSeconds": 0.26
+          "holdSeconds": 0.26,
+          "bounds": [
+            220,
+            53,
+            366,
+            414
+          ],
+          "sourceRect": [
+            873,
+            838,
+            331,
+            374
+          ]
         },
         {
           "order": 4,
@@ -7290,7 +7830,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 0.22
+          "holdSeconds": 0.22,
+          "bounds": [
+            270,
+            53,
+            226,
+            414
+          ],
+          "sourceRect": [
+            124,
+            512,
+            264,
+            483
+          ]
         },
         {
           "order": 5,
@@ -7305,7 +7857,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 0.23
+          "holdSeconds": 0.23,
+          "bounds": [
+            238,
+            53,
+            288,
+            414
+          ],
+          "sourceRect": [
+            586,
+            512,
+            336,
+            483
+          ]
         },
         {
           "order": 6,
@@ -7320,7 +7884,19 @@
           "pivot": 0.5,
           "footOffset": 45,
           "release": null,
-          "holdSeconds": 0.85
+          "holdSeconds": 0.85,
+          "bounds": [
+            148,
+            53,
+            463,
+            414
+          ],
+          "sourceRect": [
+            1011,
+            527,
+            520,
+            465
+          ]
         }
       ],
       "name": "那维莱特",
@@ -7346,9 +7922,9 @@
             512
           ],
           "bounds": [
-            245,
+            198,
             53,
-            278,
+            313,
             414
           ],
           "pivot": [
@@ -7358,6 +7934,16 @@
           "release": [
             511,
             264
+          ],
+          "sourceRect": [
+            69,
+            20,
+            294,
+            389
+          ],
+          "eyes": [
+            428,
+            212
           ]
         },
         {
@@ -7418,7 +8004,7 @@
     {
       "id": "kachina",
       "name": "卡齐娜",
-      "code": "6-2",
+      "code": "留档",
       "frames": [
         {
           "order": 1,
@@ -7498,12 +8084,12 @@
       ],
       "region": "纳塔",
       "regionKey": "natlan",
-      "status": "current"
+      "status": "archived"
     },
     {
       "id": "mualani",
       "name": "玛拉妮",
-      "code": "6-3",
+      "code": "6-2",
       "frames": [
         {
           "order": 1,
@@ -7516,9 +8102,9 @@
             512
           ],
           "bounds": [
-            247,
+            178,
             53,
-            275,
+            315,
             414
           ],
           "pivot": [
@@ -7528,6 +8114,16 @@
           "release": [
             510,
             264
+          ],
+          "sourceRect": [
+            480,
+            19,
+            297,
+            390
+          ],
+          "eyes": [
+            418,
+            211
           ]
         },
         {
@@ -7588,7 +8184,7 @@
     {
       "id": "xilonen",
       "name": "希诺宁",
-      "code": "6-4",
+      "code": "6-7",
       "frames": [
         {
           "order": 1,
@@ -7601,9 +8197,9 @@
             512
           ],
           "bounds": [
-            219,
+            208,
             53,
-            331,
+            354,
             414
           ],
           "pivot": [
@@ -7613,6 +8209,16 @@
           "release": [
             538,
             264
+          ],
+          "sourceRect": [
+            56,
+            834,
+            343,
+            401
+          ],
+          "eyes": [
+            435,
+            188
           ]
         },
         {
@@ -7686,9 +8292,9 @@
             512
           ],
           "bounds": [
-            243,
+            140,
             53,
-            282,
+            341,
             414
           ],
           "pivot": [
@@ -7698,6 +8304,16 @@
           "release": [
             513,
             264
+          ],
+          "sourceRect": [
+            470,
+            427,
+            317,
+            385
+          ],
+          "eyes": [
+            385,
+            196
           ]
         },
         {
@@ -7736,18 +8352,18 @@
             512
           ],
           "bounds": [
-            210,
-            131,
-            483,
-            336
+            68,
+            129,
+            496,
+            341
           ],
           "pivot": [
             384,
             467
           ],
           "release": [
-            688,
-            186
+            142,
+            458
           ]
         },
         {
@@ -7833,7 +8449,7 @@
     {
       "id": "ororon",
       "name": "欧洛伦",
-      "code": "6-6",
+      "code": "6-3",
       "frames": [
         {
           "order": 1,
@@ -7846,9 +8462,9 @@
             512
           ],
           "bounds": [
-            237,
+            171,
             53,
-            294,
+            331,
             414
           ],
           "pivot": [
@@ -7858,6 +8474,16 @@
           "release": [
             519,
             264
+          ],
+          "sourceRect": [
+            877,
+            21,
+            310,
+            388
+          ],
+          "eyes": [
+            410,
+            195
           ]
         },
         {
@@ -7918,7 +8544,7 @@
     {
       "id": "citlali",
       "name": "茜特菈莉",
-      "code": "6-7",
+      "code": "6-6",
       "frames": [
         {
           "order": 1,
@@ -7931,9 +8557,9 @@
             512
           ],
           "bounds": [
-            243,
+            162,
             53,
-            283,
+            334,
             414
           ],
           "pivot": [
@@ -7943,6 +8569,16 @@
           "release": [
             514,
             264
+          ],
+          "sourceRect": [
+            876,
+            428,
+            310,
+            384
+          ],
+          "eyes": [
+            415,
+            195
           ]
         },
         {
@@ -8016,9 +8652,9 @@
             512
           ],
           "bounds": [
-            232,
+            139,
             53,
-            305,
+            342,
             414
           ],
           "pivot": [
@@ -8028,6 +8664,16 @@
           "release": [
             525,
             264
+          ],
+          "sourceRect": [
+            462,
+            836,
+            330,
+            399
+          ],
+          "eyes": [
+            403,
+            213
           ]
         },
         {
@@ -8088,7 +8734,7 @@
     {
       "id": "chasca",
       "name": "恰斯卡",
-      "code": "6-9",
+      "code": "6-4",
       "frames": [
         {
           "order": 1,
@@ -8101,9 +8747,9 @@
             512
           ],
           "bounds": [
-            243,
+            131,
             53,
-            283,
+            343,
             414
           ],
           "pivot": [
@@ -8113,6 +8759,16 @@
           "release": [
             514,
             264
+          ],
+          "sourceRect": [
+            54,
+            427,
+            319,
+            385
+          ],
+          "eyes": [
+            400,
+            209
           ]
         },
         {
@@ -8168,6 +8824,122 @@
       ],
       "region": "纳塔",
       "regionKey": "natlan",
+      "status": "current"
+    },
+    {
+      "id": "skirk",
+      "name": "丝柯克",
+      "code": "6-9",
+      "frames": [
+        {
+          "order": 1,
+          "action": "待机",
+          "file": "source/poses/丝柯克/丝柯克_待机.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            135,
+            53,
+            350,
+            414
+          ],
+          "pivot": [
+            384,
+            467
+          ],
+          "sourceRect": [
+            870,
+            842,
+            330,
+            390
+          ],
+          "eyes": [
+            406,
+            188
+          ]
+        },
+        {
+          "order": 2,
+          "action": "霜斩",
+          "file": "source/poses/丝柯克/丝柯克_霜斩.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            154,
+            107,
+            552,
+            360
+          ],
+          "pivot": [
+            384,
+            467
+          ],
+          "release": [
+            694,
+            295
+          ]
+        },
+        {
+          "order": 3,
+          "action": "汲取",
+          "file": "source/poses/丝柯克/丝柯克_汲取.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            178,
+            23,
+            345,
+            444
+          ],
+          "pivot": [
+            384,
+            467
+          ],
+          "release": [
+            510,
+            198
+          ]
+        },
+        {
+          "order": 4,
+          "action": "寂灭",
+          "file": "source/poses/丝柯克/丝柯克_寂灭.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            148,
+            23,
+            507,
+            444
+          ],
+          "pivot": [
+            384,
+            467
+          ],
+          "release": [
+            638,
+            34
+          ]
+        }
+      ],
+      "region": "其他",
+      "regionKey": "other",
       "status": "current"
     }
   ]

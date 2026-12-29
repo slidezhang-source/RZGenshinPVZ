@@ -7,10 +7,10 @@ function codexEntry(key){
     if(e.natlan){
       const el=elements[e.immuneElement]
       const trait=el?'免疫'+el.name+'伤和'+el.name+'附着。':e.air?'飞越地面拦截。':''
-      const timing='蓄力 '+e.cast+' 秒，最多 '+e.uses+' 次。'+(e.armor?'破甲可打断。':'')
+      const timing=e.ward?'破盾当击免伤。':'蓄力 '+e.cast+' 秒，最多 '+e.uses+' 次。'+(e.armor?'破甲可打断。':'')
       return {name:e.name,art:key,enemy:true,compact:true,color:el?.color,
         source:'首登 '+first.code+' · 第 '+(1+first.waves.findIndex(w=>w.some(s=>s[2]===key)))+' 波　'+e.skill,
-        stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',冷却:e.cd?e.cd+' 秒':'仅一次'},
+        stats:{本体生命:e.hp,实体护甲:e.armor,接触秒伤:e.dps,移动:e.secondsPerCell[0]+' 秒/格',类型:e.air?'飞行':'地面',...(e.ward?{深渊护盾:e.ward.amount+' 点'}:{冷却:e.cd?e.cd+' 秒':'仅一次'})},
         text:trait+e.description+timing+' <b>'+e.counter+'</b>'}
     }
     if(e.island||e.sumeru||e.fontaine){
@@ -52,7 +52,10 @@ function codexEntry(key){
   }
   if(key==='chasca')Object.assign(stats,{伤害:'每发至少 '+h.damage,元素:'染色 / 风 · 奇数弹附 1'})
   if(key==='mualani')stats.伤害=h.damage+' 起，按人数均分'
-  if(key==='mavuika')Object.assign(stats,{伤害:'天火 '+h.damage+' / 碰撞 '+h.bikeDamage,元素:'火 · 终结技可对空'})
+  if(key==='mavuika'){
+    delete stats['首击 / 间隔']
+    Object.assign(stats,{伤害:'天火 '+h.damage+' / 碰撞 '+h.bikeDamage,元素:'火 · 终结技可对空','天火 / 驰轮车':h.period+' 秒/次 · '+h.turn+' 秒/圈'})
+  }
   const descriptions={
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',
@@ -82,7 +85,8 @@ function codexEntry(key){
 }
 
 function showCodex(container,rules){
-  const groups=Rules.chapters.map(({name,unlocks})=>[name,unlocks])
+  const unlocked=Rules.chapters.flatMap(c=>c.unlocks)
+  const groups=Rules.factions.map(({name,region})=>[name,unlocked.filter(id=>Rules.unitRegion(id)===region)]).filter(([,list])=>list.length)
   const ids=Object.keys(enemies)
   groups.push(['常见敌人',ids.filter(id=>!enemies[id].island&&!enemies[id].sumeru&&!enemies[id].fontaine&&!enemies[id].natlan)],
     ['稻妻地面',ids.filter(id=>enemies[id].island&&!enemies[id].air)],
@@ -90,7 +94,7 @@ function showCodex(container,rules){
     ...['蕈兽','镀金旅团','圣骸兽'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]),
     ['枫丹生灵',ids.filter(id=>enemies[id].fontaine&&!enemies[id].mechanical)],
     ['枫丹机关',ids.filter(id=>enemies[id].mechanical)],
-    ...['大灵显化身','部族勇士','纳塔龙类'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]))
+    ...['大灵显化身','部族勇士','纳塔龙类','深渊魔物'].map(name=>[name,ids.filter(id=>enemies[id].family===name)]))
   container.innerHTML='<div class="tabs"></div><div class="pages"><div class="entries"></div><article></article></div>'
   const tabs=container.querySelector('.tabs'),list=container.querySelector('.entries'),detail=container.querySelector('article')
   function drawPortrait(canvas,item){
@@ -100,7 +104,7 @@ function showCodex(container,rules){
       else if(fatuiFrames[item.art])fatuiPose(c,item.art,0,canvas.width/2,canvas.height/2,canvas.height-8,true)
       else sprite(c,item.art,canvas.width/2,canvas.height-4,canvas.height-8,item.enemy)
     }
-    if([atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,xiaoArt,fatuiAtlas,...Object.values(islandSheets)].every(sheet=>sheet.complete))draw()
+    if(preloadImages.every(sheet=>sheet.complete))draw()
     else window.addEventListener('load',draw,{once:true})
   }
   function select(item,button){

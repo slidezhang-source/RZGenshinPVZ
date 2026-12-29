@@ -1,6 +1,37 @@
 # 内置 imagegen 生成记录
 
-> **归档标注**：原文、旧数字和生成来源按交接稿保留；文中人数、帧数或关卡统计为设计当时口径，不是现行验收计数。现行 54 人、55 个怪物定义及 55 ID / 292 帧见[资源总目录](../README.md)。
+> **归档标注**：原文、旧数字和生成来源按交接稿保留；文中人数、帧数或关卡统计为设计当时口径，不是现行验收计数。现行 54 人、74 个怪物定义及 56 ID / 296 帧见[资源总目录](../README.md)。
+
+<a id="portraits"></a>
+
+## 六章角色立绘统一
+
+基准为 `c0bc770` 的 [角色动作清单](../../assets/角色动作清单.json) 与 [透明原画](../../assets/source/poses/)。按解锁顺序将每章九张「待机」或「驻守」排成三列三行，每张保留原角色的配色、装备和动作。以内置 imagegen 编辑，先用蒙德原图指导第二至六章，再以完成的璃月组回校蒙德。枫丹的起手、释放各一组，阿蕾奇诺与那维莱特的终结技各三帧合成另一组，夏沃蕾另校正三帧眼罩。其余章节沿用原有战斗动作。两名留档角色保持原样。
+
+- 现行原画拆分为 768 × 512 透明 PNG，按脚底中心对齐 [384, 467]，保留腾空位移。`sourceRect` 记录生成图中的裁切框，`bounds` 和 `eyes` 使用单帧 PNG 坐标。对照基准可用 `git show c0bc770:assets/角色动作清单.json` 查旧图路径。
+- 运行 `node build.cjs` 由 [打图脚本](../../packposes.cjs) 生成 [战斗图集](../../assets/combat/) 和 [现行立绘图集](../../assets/runtime/units/portraits.webp)。每行依次为同章九名角色，末格为归属「其他」的丝柯克。每格 360 × 360，四边至少留 8 像素。图鉴绘制全身，卡面按眼睛中点定位。旧静态素材保留作参考，含怪物和投射物的混合图集仍供战斗使用。
+- [卡面验收对照](../media/screenshots/portrait-comparison.webp) 由 Chromium 调用离线版 `portrait` 绘制，按解锁顺序排列，上方为基准，下方为本次结果。对照图仅供文档使用。
+
+### 立绘编辑提示词
+
+Use case: style-transfer. Image 1 is the EDIT TARGET. Image 2 is the STYLE GUIDE ONLY. Restyle the nine existing full-body transparent chibi illustrations of Image 1 to look hand inked by exactly the artist of Image 2. Preserve Image 1's 3x3 order, all nine distinct identities, detailed original costumes, specific props and weapons, eye colors, hairstyles, skin tones, expressions, stance, body orientation and gender. No elements or characters from Image 2. Match Image 2's proportions, slightly bigger rounded heads, short stout bodies, tiny boots, glossy sparkling and expressive anime eyes, warm blush, confident dark warm brown clean ink contour of even thickness, colorful rich luminous cel shading, crisp glossy highlights, graphic readable shadow shapes, and contrast, with warm light from top left. Every figure including the headwear about 2.1 heads tall. Each character must stay wholly inside its own equal square cell with a clear transparent gutter on ALL four sides including the bottom row feet. Each figure fills 86% of its cell height, centered. Square canvas. True transparent alpha background, NO grid or borders, NO lettering, NO sticker outline, NO casts or floor shadows, NO scenery, NO background glow. High detail at maximum resolution.
+
+- 第 1 章　Keep the exact red bow, white coat, eyepatch, witch hat, lantern, stuffed toy, dark sword, maid headdress, fine turquoise sword and the lyre. Maintain gaze to the right. Match the style guide's rich colors, glossy highlights and face sizes closely.
+- 第 2 章　Preserve the two pairs of glasses, neck snake, hair ornaments, mask, weapons and crossed arms. Keep faces turned to the right.
+- 第 3 章　Maintain the precise fan, wand, red horns, bow, purple braid and other accessories as shown. Preserve original faces turned to the right.
+- 第 4 章　Preserve dark skin of central and bottom right figures, tall ears, elaborate headgear, turquoise halo, staffs, bows, magical lamp, glasses, and weapons. Faces turned to the right.
+- 第 5 章　Retain the camera, top hat and bow, little crown and sword, parasol, long gun, red scythe, rapier and pistol, syringe and folded gloved hands respectively. Especially shorten the long legs to match the style guide.
+- 第 6 章　Match Image 1 skin tones exactly especially bottom center, top center and bottom left. Keep sunglasses, fancy tall headwear, earphones, mixing deck, feather, skull hair ornament and ponytail. Keep faces turned to the right.
+
+### 枫丹动作与眼罩校正
+
+Use case: style-transfer. Redraw the transparent sprite sheet in Image 1 in the EXACT illustrated style and character proportions of Image 2. Image 1 is the action drawing to edit. Preserve its poses, gestures, expressions, facing, clothing and weapon directions exactly, in the same cells. Image 2 is ONLY a model sheet for anatomy, costume and drawing style. Match Image 2's compact short chibi legs and bodies, extra large glossy expressive heads HALF as tall as the whole character, warm blush, dark warm clean strong ink outlines and bright rich saturated cel shading. No printed text, borders, white sticker edges, scenery, ground shadows, background or extraneous elements. True transparent background. Keep ALL figures including feet, hats, small effects and weapons INSIDE individual evenly spaced invisible square cells with generous transparent padding between rows and columns.
+
+- Square 3x3. Aim camera, draw bow firing to the right, prepare bubbles, aim closed parasol gun, kneel aiming long rifle, swing red scythe, fire flintlock gun while holding rapier, aim pink bubble gun, hold cane with bubbles. Keep open spaces inside bow transparent.
+- Square 3x3. Jump with camera flash, conjure black kitten in tiny top hat, raise sword, salute with parasol gun firing, standing firing long rifle, point red star and hold red scythe, lunge right with long electrified rapier, shoot blue bunny bubble, outstretched palm with blue water ring. Preserve exact poses and effects.
+- Landscape 3x2 grid. EXACTLY SIX sprites! Same woman three times in top row with same single red wing. First index finger vertically to lips, second side pose turned to the right, third wing fully extended. Same man three times in bottom row, frontal with hands on cane, first eyes firmly closed, second glowing cyan eyes and raised hands on cane, third long blue coat fully flared, eyes glowing. Use ONLY the two corresponding white-haired characters from Image 2. Preserve the same height and head size in all six.
+
+Precise object edit on transparent illustration. Make the character's black eye patch with a gold four pointed star identical on all three figures: copy the eyepatch on viewer's RIGHT in the third pose onto the same eye in the first and second pose, covering that eye fully. Always keep the purple eye on viewer's left visible. Three matching full-body chibis, 3 equal columns in one horizontal row, separated by empty space. Preserve all other details including exact poses standing at rest, kneeling and aiming, standing firing with muzzle flash, hat, colors, proportions and size. No cropping. Keep the background fully transparent with no ground and no shadow.
 
 ## cast.png
 参考图片依次为用户提供的丘丘人、阿贝多、凯亚、安柏。下排敌人在渲染时水平翻转，图集按实际边界切分。
@@ -287,6 +318,18 @@ Make ONE square 2 by 2 transparent PNG sprite sheet. Use the supplied red-haired
 
 Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE cutouts of the SAME chibi red-haired motorcycle rider, each on her own red motorcycle and brandishing a HUGE golden-edged BLACK AND RED BROADSWORD in one hand. Image 1 is the exact motorcycle, character and chibi style to preserve. Image 2 supplies the weapon ONLY and actions, do not draw any dismounted characters. MOST IMPORTANT: IN EVERY QUADRANT INCLUDE BOTH THE COMPLETE RED MOTORCYCLE AND THE SWORD HELD BY THE RIDER. Rider in black biker suit, long red flame hair, bright orange eyes, compact red sportbike two fiery wheels. All face RIGHT. Oversized sword with spiky solar crossguard and bright gold edge. Bold readable silhouette, crisp dark outline, detailed cel shading. TOP LEFT: rider sitting on level bike facing RIGHT holding the sword diagonally forward, ready. TOP RIGHT: blazing rider still astride bike doing a wheelie, front wheel up launching upward to RIGHT and rider holding sword upward. BOTTOM LEFT: midair on airborne motorcycle with shining gold hair raising sword overhead ready to strike, both wheels visible. BOTTOM RIGHT: still seated on red motorcycle diving down toward RIGHT, sword plunging DOWN in front of bike, tip below front wheel, hair flowing upward. Use 4 equal cells with generous empty margins, isolate each centered at 25% and 75% across and down. No text or lines. No grid, no cropping, no shadows, no ground, no large vfx, no particles. Transparent alpha background.
 
+### 玛薇卡驰轮拖剑修订
+
+用户指出驰轮帧应是拖着剑而不是举起剑。以仓库内已有驰轮帧为底图做编辑，只改持剑姿态：剑臂后伸下压，宽刃斜指地面后方，剑尖与车轮落在同一地线，在车后刮出扇形金橙火星；剑身沿用坠日帧的黑刃红纹金边与八角金护手。保留红色摩托、朝右构图、Q 版比例、深色轮廓与透明背景，无地面与投影。生成后按背景抠图流程补透明通道，等比缩放到 768×512，按车身与地线对齐原帧（整体右移 5 像素、上移 3 像素），清单中 bounds 记为 [68,129,496,341]，出手点记为剑尖 [142,458]。
+
+拖剑修订提示词
+
+Picture 1 is the base art to edit. Picture 2 shows the same greatsword she carries.
+
+Change only how she holds the sword in Picture 1: instead of raising the greatsword forward and up, she now DRAGS it along the ground. Her sword arm reaches back and down behind her, the broad blade angled down toward the ground behind the motorcycle, the tip scraping the ground on the same ground line as the wheels, at the lower-left of the frame, throwing a small fan of orange-gold sparks and embers off the tip. Build the sword with exactly the weapon design from Picture 2: broad black blade with a red center stripe, bright glowing gold edges, spiky eight-pointed gold solar crossguard.
+
+Keep the rest of Picture 1 unchanged: the same red motorcycle facing right with its two fiery wheels, the same rider and outfit, the same camera angle, the same scale, and the same placement of rider and bike inside the frame, the same polished chibi anime proportions, crisp dark contour lines, layered cel shading and a fully transparent background with no floor and no cast shadow. The sword may extend into the empty lower-left area of the frame; rider, bike, sword, hair and sparks all stay inside the frame.
+
 ### 纳塔怪物 · 6-1 至 6-9
 
 沿用本地 Starwatch/assets/natlan/enemies.webp，现行路径为 `assets/runtime/natlan/enemies.webp`，SHA-256 为 `d16671757b9c31e2d74aa71fe49646e78e0e5d011bbd3e39cc66c56882cf9296`。以下为原制作记录。
@@ -295,3 +338,15 @@ Create one SQUARE 2x2 RGBA transparent GAME SPRITE SHEET. Exactly FOUR SEPARATE 
 按用户提供的 17 张「纳塔/怪物」同名立绘，用内置 imagegen 分六批转为透明双列 Q 版动作图。每行同一对象，左列向左行进，右列向左突击、挥武器或展翼。保留大灵的浮空冠饰、翼刃与各自的元素色，勇士的头饰和特色武器，龙的角、翼、背甲和尾部轮廓。统一深色外轮廓、分层明暗、完整武器，不带星空、地面、倒影、文字或格线。
 
 按独立轮廓裁切并缩放到 296×244 以内，打包为 `runtime/natlan/enemies.webp`，1800×1488，每格 300×248。从左到右、从上到下，每两个格一组，依次为焚燃、溯流、窟岩、雳震、凛冽、摔跤客、荡风斥候、削羽人、控念师、碎晶打者、穿浪之梭、突角龙、绒翼龙、鳍游龙、匿叶龙、暝视龙、嵴锋龙。末两格留空。卡片、情报和图鉴共用第一帧。攻击范围、元素免疫、冲刺路线和蓄力读秒由战场绘制。
+
+### 钟离天星 2D 陨石贴图
+
+`assets/runtime/effects/zhongli-meteor.png`（512×512 透明 PNG）。参考用户提供的鲁班锁造型「天星」实物图，去除金属挂链、文字徽章、倒影与背景后，由内置 imagegen 转为纯 2D 赛璐璐游戏道具原画，再经边缘泛洪绿幕抠图与去色溢处理居中打包。忠实保留三轴正交穿插的黑曜石厚方梁、L/Z 形阶梯状白金缝光、矩形琥珀金晶窗及璃月几何回纹刻槽；由 `scene.js` 预加载，`effects.js` 的 `ZhongliMeteor` 模块以纯 2D 缩放与轻倾角绘制出场旋涡、坠落尾焰与撞击裂解。
+
+### 丝柯克 · 6-9
+
+内置 imagegen 以用户提供的「丝柯克_立绘.png」为造型参考，参考茜特菈莉待机的 Q 版比例。透明 2×2 图按左上、右上、左下、右下依次为右向待机、前冲霜斩、闭眼汲取、腾空举剑寂灭。保留银白长发、晶蝶发饰、玫红眼、蓝白衣裙及靛蓝晶剑。按独立轮廓切片，统一至 768×512，脚底锚点 [384,467]。卡片与图鉴用 assets/runtime/natlan/skirk.png，战斗用 assets/combat/skirk.webp。参考用户提供的「群星寂灭.mov」中彗星、交错斩线和裂面崩解的动作，在棋盘上以程序绘制星轨、五道裂痕和飞散晶片。
+
+
+### 纳塔深渊魔物
+`assets/runtime/natlan/abyss.png` 按用户提供的《深邃摹结株》《深邃拟覆叶》立绘，用 imagegen 生成透明双行战斗图。上排保留四枚蓝眼与尖叶，下排保留羽翼和青色球芯。左列悬浮行进，右列向左突刺，切片与锚点见 rules.js。

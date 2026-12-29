@@ -20,6 +20,23 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     const canvas=document.createElement('canvas')
     canvas.width=width;canvas.height=height
     const c=canvas.getContext('2d',{willReadFrequently:true})
+    await portraitSheet.decode()
+    if(!portraitSheet.src.startsWith('data:image/webp;base64,'))throw Error('立绘图集未内嵌')
+    const card=document.createElement('canvas')
+    card.width=270;card.height=200
+    const cardCtx=card.getContext('2d',{willReadFrequently:true})
+    const cards=new Set()
+    for(const id of Rules.chapters.flatMap(ch=>ch.unlocks)){
+      const [x,y,w,h]=poseAtlas.portraits.frames[id]
+      if(x+w>portraitSheet.naturalWidth||y+h>portraitSheet.naturalHeight)throw Error('立绘越界 '+id)
+      portrait(card,id)
+      const pixels=cardCtx.getImageData(0,0,270,200).data
+      if(pixels[(130*270+145)*4+3]<200||pixels.slice(0,270*4).some((v,i)=>i%4===3&&v>100))
+        throw Error('卡面中心为空或头顶被截 '+id)
+      const url=card.toDataURL()
+      if(cards.has(url))throw Error('重复卡面 '+id)
+      cards.add(url)
+    }
     const result={}
     for(const [id,sheet] of Object.entries(sheets)){
       if(!sheet.src.startsWith('data:image/'+formats[id]+';base64,'))throw Error('未内嵌动作图集 '+id)
@@ -103,11 +120,17 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   }
   async function choose(ids){
     if(await page.locator('#confirmTeam').isVisible()){
-      if(ids){
-        const selected=await page.locator('[data-pick][aria-pressed=true]').evaluateAll(picks=>picks.map(p=>p.dataset.pick))
-        for(const id of selected)await page.locator('[data-pick='+id+']').click()
-        for(const id of ids)await page.locator('[data-pick='+id+']').click()
-      }else await page.getByText('推荐阵容',{exact:true}).click()
+      await page.click('#clearTeam')
+      const picks=ids||await page.evaluate(()=>{
+        const limit=Math.min(stage.teamSize,game.pool.length)
+        const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
+        return [...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,limit)
+      })
+      for(const id of picks)await page.locator('[data-pick='+id+']').click()
+      if(!ids&&await page.evaluate(()=>!!stage.recommended&&stage.guardians.length)){
+        const g=await page.evaluate(()=>stage.guardians.at(-1))
+        if((await page.locator('[data-guard='+g+']').getAttribute('aria-pressed'))!=='true')await page.locator('[data-guard='+g+']').click()
+      }
       await page.click('#confirmTeam')
     }
     assert.equal(await page.locator('.card').count(),await page.evaluate(()=>Math.min(game.stage.teamSize,game.pool.length)))
@@ -154,9 +177,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   async function checkTeamGrid(){
     assert.equal(await page.locator('#regionFilter').count(),0)
     const report=await page.evaluate(()=>{
-      const unitReg=Object.fromEntries(Rules.chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
-      const expectedRegions=Rules.chapters.filter(c=>
-        game.pool.some(id=>(unitReg[id]||'mond')===c.region)||stage.guardians.some(id=>(unitReg[id]||'mond')===c.region)
+      const expectedRegions=Rules.factions.filter(c=>
+        game.pool.some(id=>Rules.unitRegion(id)===c.region)||stage.guardians.some(id=>Rules.unitRegion(id)===c.region)
       ).map(c=>c.region)
       const groups=[...document.querySelectorAll('#pool .regionGroup')]
       const actualRegions=groups.map(g=>g.dataset.region)
@@ -166,24 +188,24 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
         const r=g.dataset.region
         const grid=g.querySelector('.regionGrid')
         const cols=getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length
-        if(cols!==8)layoutIssues.push(r+' cols='+cols)
+        if(cols!==9)layoutIssues.push(r+' cols='+cols)
         const cards=[...grid.children]
-        const wantHeroes=game.pool.filter(id=>(unitReg[id]||'mond')===r)
-        const wantGuards=stage.guardians.filter(id=>(unitReg[id]||'mond')===r)
+        const wantHeroes=game.pool.filter(id=>Rules.unitRegion(id)===r)
+        const wantGuards=stage.guardians.filter(id=>Rules.unitRegion(id)===r)
         const gotIds=cards.map(el=>el.dataset.pick||('guard:'+el.dataset.guard))
         const wantIds=[...wantHeroes,...wantGuards.map(id=>'guard:'+id)]
         if(JSON.stringify(gotIds)!==JSON.stringify(wantIds))orderIssues.push(r+' order mismatch')
         const visible=cards.filter(el=>!el.hidden)
-        if(visible.length>=9){
+        if(visible.length>=10){
           const rects=visible.map(el=>el.getBoundingClientRect())
-          for(let i=1;i<8;i++)if(Math.abs(rects[i].top-rects[0].top)>1)layoutIssues.push(r+' card '+i+' not on row 1')
-          if(rects[8].top<=rects[0].top+1)layoutIssues.push(r+' card 9 did not wrap')
-          if(Math.abs(rects[8].left-rects[0].left)>1)layoutIssues.push(r+' card 9 not aligned to col 1')
+          for(let i=1;i<9;i++)if(Math.abs(rects[i].top-rects[0].top)>1)layoutIssues.push(r+' card '+i+' not on row 1')
+          if(rects[9].top<=rects[0].top+1)layoutIssues.push(r+' card 10 did not wrap')
+          if(Math.abs(rects[9].left-rects[0].left)>1)layoutIssues.push(r+' card 10 not aligned to col 1')
         }
       }
-      const content=document.querySelector('#content')
+      const deck=document.querySelector('#teamDeck')
       const pool=document.querySelector('#pool')
-      if(content.scrollWidth>content.clientWidth+1)layoutIssues.push('content overflow')
+      if(deck.scrollWidth>deck.clientWidth+1)layoutIssues.push('deck overflow')
       if(pool.scrollWidth>pool.clientWidth+1)layoutIssues.push('pool overflow')
       return {expectedRegions,actualRegions,orderIssues,layoutIssues}
     })
@@ -200,12 +222,13 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     await page.waitForFunction(()=>Math.abs($('game').getBoundingClientRect().width-Math.min(innerWidth,innerHeight*16/9))<1)
     await checkTeamGrid()
   }
-  await page.getByText('推荐阵容',{exact:true}).click()
+  for(const id of levels[20].recommended)await page.locator('[data-pick='+id+']').click()
   await snapshot('inazuma-team')
   await page.getByText('波次情报',{exact:true}).click()
   assert.equal(await page.textContent('.tactic'),'点击敌人查看对策')
   assert.ok(await page.locator('.scoutTip').isVisible())
-  assert.equal(await page.locator('.routes .air').count(),4)
+  const airborne=await page.evaluate(()=>stage.waves[0].filter(([,,id])=>enemies[id].air).map(([,,id])=>enemies[id].name))
+  assert.deepEqual((await page.locator('.routes .air').evaluateAll(nodes=>nodes.map(b=>b.title))).sort(),airborne.sort())
   await page.locator('.routes .air').first().click()
   assert.match(await page.textContent('.tactic'),/飘浮灵/)
   await page.getByText('返回选人',{exact:true}).click()
@@ -346,13 +369,13 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
   await page.reload()
   await choose()
   await page.click('#codex')
-  for(const [i,count] of [9,9,9,9,9,9,9,8,7,7,4,5,8,7].entries()){
+  for(const [i,count] of [9,9,9,9,9,8,1,9,8,7,7,4,5,8,7,5,6,6,2].entries()){
     await page.locator('.tabs button').nth(i).click()
     const entries=page.locator('.entries button')
     assert.equal(await entries.count(),count)
     for(const entry of await entries.all()){
       await entry.click()
-      assert.equal(await page.locator('article strong').textContent(),await entry.textContent())
+      assert.equal(await page.locator('article strong').textContent(),await entry.getAttribute('title'))
       assert.ok(await page.locator('article p').textContent())
       assert.doesNotMatch(await page.locator('article').textContent(),/undefined|NaN/)
       assert.ok(await page.evaluate(()=>content.scrollHeight<=content.clientHeight),await entry.textContent())
@@ -398,9 +421,9 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       await page.click('#guardian')
     }
     if(i===8){
-      await page.getByText('推荐阵容',{exact:true}).click()
+      for(const id of ['ember','gold','ningguang','ganyu','noelle','klee'])await page.locator('[data-pick='+id+']').click()
       await snapshot('full-team')
-      await page.locator('[data-pick][aria-pressed=true]').evaluateAll(all=>all.forEach(b=>b.click()))
+      await page.click('#clearTeam')
     }
     await checkLayout()
     if(level.recommended){
@@ -923,7 +946,8 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     const picks=await page.locator('[data-pick]').evaluateAll(all=>all.map(b=>b.dataset.pick))
     assert.deepEqual(picks,levels[i].roster,levels[i].code)
     assert.equal(await page.locator('#guardianCyno').count(),i>=31?1:0)
-    await page.getByText('推荐阵容',{exact:true}).click()
+    for(const id of levels[i].recommended)await page.locator('[data-pick='+id+']').click()
+    if(i>=31)await page.locator('#guardianCyno').click()
     await checkLayout()
     if(i===35){
       assert.equal(await page.locator('[data-pick]').count(),32)
@@ -936,18 +960,15 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
         await checkTeamGrid()
       }
       await page.setViewportSize({width:844,height:390})
-      // Test element & air filters hide empty nation groups and restore cleanly.
+      // Test element filter hides empty nation groups and restores cleanly.
       await page.locator('.teamFilter button[data-filter=grass]').click()
       assert.equal(await page.locator('.regionGroup[data-region=mond]').isHidden(),true)
       assert.equal(await page.locator('.regionGroup[data-region=inazuma]').isHidden(),true)
       assert.equal(await page.locator('.regionGroup[data-region=sumeru]').isVisible(),true)
-      await page.locator('.teamFilter button[data-filter=air]').click()
-      assert.equal(await page.locator('.regionGroup:visible').count(),1)
       await page.locator('.teamFilter button[data-filter=grass]').click()
-      await page.locator('.teamFilter button[data-filter=air]').click()
       assert.equal(await page.locator('.regionGroup:visible').count(),4)
       // Confirming without a primogem producer then returning clears active filters without errors.
-      await page.locator('[data-pick][aria-pressed=true]').evaluateAll(all=>all.forEach(b=>b.click()))
+      await page.locator('#clearTeam').click()
       const nonPrimo=await page.locator('[data-pick]').evaluateAll(all=>all.filter(b=>!b.querySelector('.primoFlag')).slice(0,8).map(b=>b.dataset.pick))
       for(const id of nonPrimo)await page.locator('[data-pick='+id+']').click()
       await page.locator('.teamFilter button[data-filter=fire]').click()
@@ -955,9 +976,11 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
       await page.click('#confirmTeam')
       await page.waitForSelector('#teamWarn')
       await page.click('#teamWarn .warnBack')
-      assert.equal(await page.locator('.teamFilter button[aria-pressed=true]').count(),0)
+      assert.equal(await page.locator('.teamFilter button[data-filter=all]').getAttribute('aria-pressed'),'true')
       assert.equal(await page.locator('.regionGroup:visible').count(),4)
-      await page.getByText('推荐阵容',{exact:true}).click()
+      await page.locator('#clearTeam').click()
+      for(const id of levels[i].recommended)await page.locator('[data-pick='+id+']').click()
+      await page.locator('#guardianCyno').click()
     }
     await snapshot('sumeru-team-'+i)
     await page.getByText('波次情报',{exact:true}).click()

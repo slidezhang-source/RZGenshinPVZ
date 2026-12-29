@@ -10,22 +10,14 @@ const extraAtlas=new Image()
 extraAtlas.src='assets/runtime/units/reinforcements.png'
 const guardianAtlas=new Image()
 guardianAtlas.src='assets/runtime/units/guardians.png'
-const liyueAtlas=new Image()
-liyueAtlas.src='assets/runtime/units/liyue.png'
-const ningguangArt=new Image()
-ningguangArt.src='assets/runtime/units/ningguang.png'
-const keqingArt=new Image()
-keqingArt.src='assets/runtime/units/keqing.png'
-const hutaoArt=new Image()
-hutaoArt.src='assets/runtime/units/hutao.png'
-const xianyunArt=new Image()
-xianyunArt.src='assets/runtime/units/xianyun.png'
+const portraitSheet=new Image()
+portraitSheet.src=poseAtlas.portraits.src
 const craneArt=new Image()
 craneArt.src='assets/runtime/summons/crane.png'
 const sakuraArt=new Image()
 sakuraArt.src='assets/runtime/summons/sakura.png'
-const xiaoArt=new Image()
-xiaoArt.src='assets/runtime/units/xiao.png'
+const meteorArt=new Image()
+meteorArt.src='assets/runtime/effects/zhongli-meteor.png'
 const fatuiAtlas=new Image()
 fatuiAtlas.src='assets/runtime/units/fatui.png'
 // These enemies already face left. Each row uses its own ground anchor.
@@ -45,36 +37,23 @@ function fatuiPose(c,key,frame,x,y,size,portrait=false){
   const w=sw*ratio,h=sh*ratio
   c.drawImage(fatuiAtlas,sx,sy,sw,sh,x-w*(portrait ? .5 : pivot),y-(flying||portrait?h/2:h),w,h)
 }
-const liyueArt={ganyu:[16,4,610,618],xingqiu:[638,25,610,597],zhongli:[36,625,586,621],baizhu:[632,625,617,624]}
 const guardianArt={
-  noelle:[20,0,463,510],diluc:[520,6,497,504],phoenix:[1027,4,506,505],
+  phoenix:[1027,4,506,505],
   brute:[32,514,458,503],rage:[512,515,500,502],swing:[1025,519,511,499]
 }
 const newArt={
-  lisa:[12,2,492,510],klee:[553,8,409,503],jean:[1034,5,484,507],
-  venti:[33,516,437,506],rock:[505,516,506,505],bomb:[1129,591,286,340]
+  rock:[505,516,506,505],bomb:[1129,591,286,340]
 }
 const art={
-  ember:[7,0,490,522],gold:[524,7,468,515],frost:[1032,0,497,522],
   scout:[49,527,371,492],guard:[503,527,447,492],step:[1106,527,328,492]
 }
 const islandSheets={}
 for(const [key,path] of Object.entries({
-  dori:'assets/runtime/sumeru/dori.webp',
-  sumeruUnits:'assets/runtime/sumeru/heroes.webp',sumeruMobs:'assets/runtime/sumeru/enemies.webp',
+  sumeruMobs:'assets/runtime/sumeru/enemies.webp',
+  abyssMobs:'assets/runtime/natlan/abyss.png',
   natlanMobs:'assets/runtime/natlan/enemies.webp',
-  natlanUnits:'assets/runtime/natlan/heroes.png',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
-  fontaineUnits:'assets/runtime/fontaine/heroes.png',salon:'assets/runtime/fontaine/salon-members.png',
-  'thoma':'assets/runtime/units/thoma.png',
-  'yoimiya':'assets/runtime/units/yoimiya.png',
-  'ayaka':'assets/runtime/units/ayaka.png',
-  'ayato':'assets/runtime/units/ayato.png',
-  'yae':'assets/runtime/units/yae.png',
-  'itto':'assets/runtime/units/itto.png',
-  'sara':'assets/runtime/units/sara.png',
-  'raiden':'assets/runtime/units/raiden.png',
-  'kokomi':'assets/runtime/units/kokomi.png',
+  salon:'assets/runtime/fontaine/salon-members.png',
   'nobushi':'assets/runtime/inazuma-enemies/nobushi.png',
   'kairagi':'assets/runtime/inazuma-enemies/kairagi.png',
   'sentinels':'assets/runtime/inazuma-enemies/sentinels.png',
@@ -86,34 +65,6 @@ for(const [key,path] of Object.entries({
 }
 const islandArt={
   ...Rules.natlanArt,
-  kinich:{"sheet":"natlanUnits","frames":[[53,5,195,290]],"pivot":[0.5,0.5]},
-  kachina:{"sheet":"natlanUnits","frames":[[361,5,178,290]],"pivot":[0.5,0.5]},
-  mualani:{"sheet":"natlanUnits","frames":[[654,5,193,290]],"pivot":[0.5,0.5]},
-  xilonen:{"sheet":"natlanUnits","frames":[[34,305,232,290]],"pivot":[0.5,0.5]},
-  mavuika:{"sheet":"natlanUnits","frames":[[351,305,198,290]],"pivot":[0.5,0.5]},
-  ororon:{"sheet":"natlanUnits","frames":[[647,305,206,290]],"pivot":[0.5,0.5]},
-  citlali:{"sheet":"natlanUnits","frames":[[51,605,198,290]],"pivot":[0.5,0.5]},
-  iansan:{"sheet":"natlanUnits","frames":[[343,605,214,290]],"pivot":[0.5,0.5]},
-  chasca:{"sheet":"natlanUnits","frames":[[651,605,198,290]],"pivot":[0.5,0.5]},
-  tighnari:{sheet:'sumeruUnits',frames:[[0,0,188,294]],pivot:[.5,.5]},
-  nilou:{sheet:'sumeruUnits',frames:[[340,0,179,294]],pivot:[.5,.5]},
-  dori:{sheet:'dori',frames:[[0,0,200,294]],pivot:[.5,.5]},
-  candace:{sheet:'sumeruUnits',frames:[[680,0,225,294]],pivot:[.5,.5]},
-  wanderer:{sheet:'sumeruUnits',frames:[[0,300,194,294]],pivot:[.5,.5]},
-  faruzan:{sheet:'sumeruUnits',frames:[[340,300,224,294]],pivot:[.5,.5]},
-  cyno:{sheet:'sumeruUnits',frames:[[680,300,194,294]],pivot:[.5,.5]},
-  dehya:{sheet:'sumeruUnits',frames:[[0,600,215,294]],pivot:[.5,.5]},
-  alhaitham:{sheet:'sumeruUnits',frames:[[340,600,172,294]],pivot:[.5,.5]},
-  nahida:{sheet:'sumeruUnits',frames:[[680,600,191,294]],pivot:[.5,.5]},
-  lyney:{sheet:'fontaineUnits',frames:[[80,3,180,294]],pivot:[.5,.5]},
-  sigewinne:{sheet:'fontaineUnits',frames:[[447,3,126,294]],pivot:[.5,.5]},
-  chevreuse:{sheet:'fontaineUnits',frames:[[748,3,204,294]],pivot:[.5,.5]},
-  navia:{sheet:'fontaineUnits',frames:[[81,303,178,294]],pivot:[.5,.5]},
-  charlotte:{sheet:'fontaineUnits',frames:[[450,303,120,294]],pivot:[.5,.5]},
-  furina:{sheet:'fontaineUnits',frames:[[760,303,181,294]],pivot:[.5,.5]},
-  clorinde:{sheet:'fontaineUnits',frames:[[67,603,206,294]],pivot:[.5,.5]},
-  arlecchino:{sheet:'fontaineUnits',frames:[[388,603,244,294]],pivot:[.5,.5]},
-  neuvillette:{sheet:'fontaineUnits',frames:[[782,603,135,294]],pivot:[.5,.5]},
   bubbleFoal:{sheet:'fontaineMobs',frames:[[0,0,205,294],[340,0,329,294]],pivot:[.5,0.55]},
   shellCrab:{sheet:'fontaineMobs',frames:[[680,0,330,294],[1020,0,334,248]],pivot:[.5,0.58]},
   ballOctopus:{sheet:'fontaineMobs',frames:[[0,300,230,294],[340,300,334,243]],pivot:[.5,0.62]},
@@ -145,15 +96,6 @@ const islandArt={
   stretchFlare:{sheet:'sumeruMobs',frames:[[680,1800,230,294],[1020,1800,334,266]],pivot:[.5,.5]},
   stretchVolt:{sheet:'sumeruMobs',frames:[[0,2100,244,294],[340,2100,334,284]],pivot:[.5,.5]},
   stretchStone:{sheet:'sumeruMobs',frames:[[680,2100,239,294],[1020,2100,334,291]],pivot:[.5,.5]},
-  thoma:{sheet:'thoma',frames:[[68,52,458,682],[613,68,704,663]],pivot:[.5,.4]},
-  yoimiya:{sheet:'yoimiya',frames:[[140,40,415,690],[751,50,529,679]],pivot:[.5,.4]},
-  ayaka:{sheet:'ayaka',frames:[[121,49,433,685],[709,49,569,681]],pivot:[.5,.4]},
-  ayato:{sheet:'ayato',frames:[[44,85,523,650],[612,115,677,620]],pivot:[.5,.4]},
-  yae:{sheet:'yae',frames:[[65,33,472,702],[696,37,607,697]],pivot:[.5,.4]},
-  itto:{sheet:'itto',frames:[[135,60,502,677],[643,86,667,638]],pivot:[.5,.4]},
-  sara:{sheet:'sara',frames:[[124,43,484,690],[684,60,609,672]],pivot:[.5,.4]},
-  raiden:{sheet:'raiden',frames:[[140,74,450,660],[696,73,572,661]],pivot:[.5,.4]},
-  kokomi:{sheet:'kokomi',frames:[[20,20,303,399],[520,20,439,382]],pivot:[.62,.42]},
   'jintou':{sheet:'nobushi',frames:[[103,5,382,565],[4,575,561,445]],pivot:[0.53,0.62],mask:new Path2D('M4 575 H565 V672 H521 V835 H565 V1020 H4Z')},
   'hitsuke':{sheet:'nobushi',frames:[[628,51,321,519],[524,592,510,429]],pivot:[0.47,0.68],mask:new Path2D('M524 592 H1034 V1021 H583 V868 H524Z')},
   'kikou':{sheet:'nobushi',frames:[[1132,83,301,490],[1035,622,477,399]],pivot:[0.46,0.68]},
@@ -190,44 +132,39 @@ const X=x=>left+x*cw, Y=row=>topY+(row+.5)*ch
 const unitScale=Math.min(1,ch/116)
 const tau=2*Math.PI
 function sprite(c,key,x,y,h,flip=false){
+  const frame=poseAtlas.portraits.frames[key]
+  if(frame){
+    if(!portraitSheet.naturalWidth)return
+    const [sx,sy,sw,sh]=frame,w=h*sw/sh
+    c.drawImage(portraitSheet,sx,sy,sw,sh,x-w/2,y-h,w,h)
+    return
+  }
   if(islandArt[key])return islandPose(c,key,false,x,y,h)
   if(fatuiFrames[key])return fatuiPose(c,key,0,x,y,h)
   let sheet=atlas
-  if(key==='ningguang')sheet=ningguangArt
-  else if(key==='keqing')sheet=keqingArt
-  else if(key==='hutao')sheet=hutaoArt
-  else if(key==='xianyun')sheet=xianyunArt
-  else if(key==='crane')sheet=craneArt
+  if(key==='crane')sheet=craneArt
   else if(key==='sakura')sheet=sakuraArt
-  else if(key==='xiao')sheet=xiaoArt
-  else if(liyueArt[key])sheet=liyueAtlas
   else if(guardianArt[key])sheet=guardianAtlas
   else if(newArt[key])sheet=extraAtlas
   if(!sheet.naturalWidth)return
-  const box=sheet===ningguangArt?[100,6,700,878]
-    : sheet===hutaoArt?[5,5,615,875]
-    : sheet===xianyunArt?[112,29,457,703]
-    : sheet===xiaoArt?[64,44,549,689]
-    : sheet===keqingArt||sheet===craneArt||sheet===sakuraArt?[0,0,sheet.naturalWidth,sheet.naturalHeight]
-    : liyueArt[key]||guardianArt[key]||newArt[key]||art[key]
+  const box=sheet===craneArt||sheet===sakuraArt?[0,0,sheet.naturalWidth,sheet.naturalHeight]
+    : guardianArt[key]||newArt[key]||art[key]
   const w=h*box[2]/box[3]
-  const pivot=key==='xianyun'?.56:key==='xiao'?.55:.5
   c.save();c.translate(x,y)
   if(flip)c.scale(-1,1)
-  c.drawImage(sheet,...box,-w*pivot,-h,w,h)
+  c.drawImage(sheet,...box,-w/2,-h,w,h)
   c.restore()
 }
 function portrait(canvas,key){
   const c=canvas.getContext('2d')
-  c.setTransform(2,0,0,2,0,0)
-  c.clearRect(0,0,135,100)
-  if(islandArt[key])islandPose(c,key,false,67,168,166,155,true)
-  else if(key==='keqing')sprite(c,key,55,134,136)
-  else if(key==='hutao')sprite(c,key,54,146,154)
-  else if(key==='ember')sprite(c,key,56,156,154)
-  else if(key==='xianyun')sprite(c,key,63,164,164)
-  else if(key==='xiao')sprite(c,key,63,169,168)
-  else sprite(c,key,61,161,163)
+  const zoom=canvas.height/100, width=canvas.width/zoom
+  c.setTransform(zoom,0,0,zoom,0,0)
+  c.clearRect(0,0,width,100)
+  if(!portraitSheet.naturalWidth)return
+  // Frame the eyes, leaving room above tall hats and ears.
+  const [sx,sy,w,h,ex,ey]=poseAtlas.portraits.frames[key]
+  const scale=Math.min(174/h,70/ey)
+  c.drawImage(portraitSheet,sx,sy,w,h,width/2+5-ex*scale,Math.max(2,63-ey*scale),w*scale,h*scale)
 }
 function oval(x,y,w,h,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,tau);ctx.fill()
@@ -316,7 +253,7 @@ function board(g,selected,hover){
     const hero=heroes[selected]
     const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlan?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
+    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
@@ -342,9 +279,8 @@ function board(g,selected,hover){
     if(!caster&&hover&&selected==='neuvillette'&&Math.abs(r-hover.row)<=2&&Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,7,'#3898ff28','#8ad4ffaa',2)
     if(g.state==='running'&&removing?.kind==='zhongli'&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,8,'#ffac204d','#ffe388',2)
-    if(g.state==='running'&&removing?.kind==='mavuika'&&FontaineBattle.inDiamond13(removing,{row:r,x:c+.5}))
-      box(x+2,y+2,cw-4,ch-4,8,'#ff651751','#ffcd76',2)
-    if(removing?.kind==='arlecchino'&&Math.abs(r-hover.row)+Math.abs(offset)<=2)box(x+2,y+2,cw-4,ch-4,8,'#ff38504d','#ff9ea8',2)
+    if(g.state==='running'&&removing?.kind==='skirk'&&NatlanBattle.inStarfall(removing,{row:r,x:c+.5}))
+      box(x+2,y+2,cw-4,ch-4,8,'#705dff66','#a6faff',2)
     if(hover&&hero?.jelly&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#72ffce18','#82f7dc62',1)
     if(upgrade&&upgrade.col===c&&upgrade.row===r){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
@@ -360,6 +296,21 @@ function board(g,selected,hover){
     if(burst&&removing.wishes===heroes.raiden.capacity&&offset>=1&&offset<=heroes.raiden.columns)box(x+2,y+2,cw-4,ch-4,8,'#ad65ff73','#e7cbff',2)
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
+  }
+  if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
+    const isMav=removing.kind==='mavuika'
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.beginPath()
+    ctx.ellipse(X(removing.x),Y(removing.row),2*cw,2*ch,0,0,tau)
+    ctx.fillStyle=isMav?'#ff651742':'#ff385042'
+    ctx.fill()
+    ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
   }
   if(typeof inspectedUnit!=='undefined'&&inspectedUnit&&!inspectedUnit.dead&&g.units.includes(inspectedUnit)){
     const ix=X(inspectedUnit.x),iy=Y(inspectedUnit.row)
@@ -417,7 +368,10 @@ function preparePoses(team,guard){
 const poseHeight=207 // 414 px standing height in the source art at half resolution
 function battlePose(kind,action,height=116,x=0,y=0){
   const image=battleImage(kind)
-  if(!image.naturalWidth)return sprite(ctx,kind,x,y,height)
+  if(!image.naturalWidth){
+    if(poseAtlas.portraits.frames[kind])sprite(ctx,kind,x,y,height)
+    return
+  }
   const {width,height:frameHeight,pivot,sheets}=poseAtlas
   const frames=sheets[kind].frames
   const [sx,sy]=frames[action]||frames.普攻||frames.待机||frames.驻守||Object.values(frames)[0]
@@ -431,7 +385,7 @@ function releaseOffset(kind,action,height=116){
 }
 const strikeSheet=new Image()
 strikeSheet.src='assets/runtime/units/strikes.png'
-const preloadImages=[atlas,extraAtlas,guardianAtlas,liyueAtlas,ningguangArt,keqingArt,hutaoArt,xianyunArt,craneArt,sakuraArt,xiaoArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
+const preloadImages=[atlas,extraAtlas,guardianAtlas,portraitSheet,craneArt,sakuraArt,meteorArt,fatuiAtlas,strikeSheet,...Object.values(islandSheets)]
 const strikes={
   scout:[86,20,229,320,.5], guard:[375,22,312,318,.55],
   rock:[776,24,292,317,.51], brute:[1107,9,335,335,.51],
@@ -713,7 +667,13 @@ function drawEnemy(m,g){
   if(m.rootUntil>g.time)seal(0,35,43,'#90dfff',phase,.25)
   if(m.armorBonus)conductArmor(phase)
   if(m.shocks?.length)electricArc(phase)
-  if(m.ward){
+  if(m.ward&&e.ward.element==='abyss'){
+    const color=elements.abyss.color
+    arc(0,-8,44,48,0,Math.PI*2,'#7050c88a',3)
+    arc(0,-8,44,48,-Math.PI/2,Math.PI*2*m.ward/e.ward.amount,color,3)
+    box(-29,-64,58,23,11,'#241443ee',color,1.5)
+    label('盾 '+m.ward,0,-47,16,'#f1eaff')
+  }else if(m.ward){
     const above=unit=>unit.row===m.row-1&&Math.abs(unit.x-m.x)<.55
     wardShell(m,e.ward,phase,g.mobs.some(above)||g.units.some(above))
   }
@@ -851,24 +811,25 @@ function draw(g,selected,hover,dt,idle){
   FontaineFX.tideBehind(g)
   islandField(g)
   const cut=Musou.active()
+  if(cut?.type==='starfall')NatlanFX.starGround(cut)
   if(cut?.type==='solar')NatlanFX.solarGround(cut)
   if(cut?.type==='balemoon')FontaineFX.balemoonGround(cut)
   for(const u of g.units)if(u.kind==='alhaitham'&&g.state==='running')SumeruFX.casting(u,g.time)
+  VentiVortex.behind(g)
   actors(g)
+  NatlanFX.field(g)
   for(const u of g.units)if(u.jelly)drawJelly(u.jelly,g.time)
-  for(const v of g.vortices)cyclone(X(v.x),Y(v.row),69,g.time-v.start)
+  VentiVortex.front(g)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
-  // Finish the fall on the simulation frame that starts the impact effect.
+  // Draw the swirling sky vortex, 3D monolith materialization and dive over the full delay.
   for(const {meteor:p,next} of g.delayed){
-    if(!p||next-g.time>.35)continue
-    ctx.save()
-    ctx.translate(X(p.x),Y(p.row)-7)
-    meteor(.2*clamp(1-(next-g.time)/.35))
-    ctx.restore()
+    if(!p)continue
+    const t=clamp(1-(next-g.time)/heroes.zhongli.impactDelay)
+    ZhongliMeteor.skyDescent(g,p,t)
   }
   if(selected==='remove'&&hover&&g.state==='running'&&g.at(hover.row,hover.col)?.kind==='nahida'){
-    const targets=g.mobs.filter(m=>!m.dead&&g.entered(m))
+    const targets=g.mobs.filter(m=>!m.dead)
     for(const m of targets)if(['water','fire','electro'].includes(m.aura))seal(X(m.x),Y(m.row),37,elements[m.aura].color,g.time*2,.85)
     label('所闻遍计 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }

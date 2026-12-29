@@ -1,15 +1,15 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {heroes,levels,unlockCondition}=require('../rules')
+const {heroes,levels,unlockCondition,unitRegion}=require('../rules')
 const {Game}=require('../engine')
 const {round}=require('./round.cjs')
 const stages=levels.filter(l=>l.region==='natlan')
 const ids=stages.map(l=>l.unlock)
 const level=stages.at(-1)
-function setup(rng=()=>.5){
+function setup(rng=()=>.5,team=ids){
   const events=[]
   const g=new Game((type,u,data)=>events.push({type,u,data}),rng,{...level,firstWaveDelay:999})
-  assert.equal(g.chooseTeam(ids),undefined)
+  assert.equal(g.chooseTeam(team),undefined)
   g.start()
   const hit=g.hit.bind(g)
   g.hits=[]
@@ -24,17 +24,34 @@ function add(g,kind,row=2,col=2){g.add(kind,row,col);return g.units.at(-1)}
 function enemy(g,x=5,row=2){return Object.assign(g.spawn(row,'scout'),{x,speed:0,hp:9999})}
 
 test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算',()=>{
-  assert.deepEqual(ids,['kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca'])
-  const totals=[54,64,64,84,94,104,134,164,204]
+  assert.deepEqual(ids,['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk'])
+  const totals=[54,64,66,100,98,108,140,170,234]
   for(const [i,l] of stages.entries()){
     assert.equal(l.teamSize,9)
     assert.equal(new Set(l.recommended).size,9)
     assert.ok(l.recommended.includes(l.unlock))
-    assert.deepEqual(l.roster.filter(k=>heroes[k].natlan),ids.slice(0,i+1))
+    assert.ok(!l.roster.includes('kachina'),l.code)
+    assert.ok(!l.recommended.includes('kachina'),l.code)
+    assert.deepEqual(l.roster.filter(k=>heroes[k].natlan),ids.slice(0,Math.min(i+1,8)))
     assert.equal(unlockCondition(l.unlock),'从 '+l.code+' 起可用')
-    assert.equal(l.waves.flat().length,totals[i])
+    assert.deepEqual(l.unlocks,[ids[i]])
+    if(i===stages.length-1){
+      assert.equal(heroes.skirk.natlan,false)
+      assert.equal(heroes.skirk.region,'other')
+      assert.equal(unitRegion('skirk'),'other')
+    }
+    assert.equal(l.waves.flat().length,totals[i],l.code)
     for(const wave of l.waves.slice(2)){
-      for(let j=0;j<wave.length;j+=5)assert.equal(new Set(wave.slice(j,j+5).map(e=>e[1])).size,5)
+      const groups=new Map()
+      for(const entry of wave){
+        if(!groups.has(entry[3]))groups.set(entry[3],[])
+        groups.get(entry[3]).push(entry)
+      }
+      for(const entries of groups.values()){
+        const primary=entries.filter(e=>e[2]!=='abyssLeaf')
+        assert.equal(primary.length,5,l.code)
+        assert.equal(new Set(primary.map(e=>e[1])).size,5,l.code)
+      }
     }
     const g=new Game(undefined,()=>.5,l)
     assert.equal(g.chooseTeam(l.recommended),undefined)
@@ -45,14 +62,14 @@ test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算'
     // Isolate the spawn and completion logic from the strength of a particular lineup.
     for(let step=0;step<60*900&&g.state==='running';step++){
       g.tick(1/60)
-      for(const m of g.mobs)if(!m.dead&&g.entered(m))g.hit(m,{damage:5000,antiAir:true})
+      for(const m of g.mobs)if(!m.dead&&g.entered(m))g.hit(m,{damage:5000,element:m.ward?"fire":undefined,antiAir:true})
     }
     assert.deepEqual(seen,l.waves.flat().map(([,row,kind])=>[row,kind]),l.code)
     assert.equal(g.state,'won',l.code)
     assert.equal(round(()=>.5,[],false,l)[0],'lost',l.code)
   }
   assert.deepEqual(ids.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
-    [200,300,8],[100,1200,8],[200,750,30],[100,300,8],[350,750,50],[150,300,8],[250,300,30],[100,750,30],[200,300,8]])
+    [200,300,8],[200,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[100,300,8],[100,750,30],[300,750,50]])
 })
 test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
   const g=setup(),u=add(g,'kinich')
@@ -139,8 +156,18 @@ test('玛薇卡 · 驰轮追击与半径，撞击不逐帧叠伤，牺牲仍砸�
   assert.equal(u.bike.target,m)
   assert.ok(Math.abs(Math.hypot(u.bike.x-m.x,u.bike.row-m.row)-1)<1e-6)
   assert.equal(m.hp,9969)
-  m.x-=.25;advance(g,2/3);assert.equal(m.hp,9939)
-  const back=enemy(g,2.1),outside=enemy(g,7.1)
+  const angle=u.bike.angle
+  m.x-=.25
+  const side=enemy(g,m.x-1,m.row)
+  advance(g,.5)
+  assert.ok(Math.abs(u.bike.angle-angle-Math.PI)<1e-6)
+  assert.deepEqual([m.hp,side.hp],[9969,9969])
+  advance(g,.5)
+  assert.ok(Math.abs(u.bike.angle-angle-2*Math.PI)<1e-6)
+  assert.deepEqual([m.hp,side.hp],[9939,9969])
+  const contacts=g.hits.filter(h=>h.m===m||h.m===side)
+  assert.deepEqual(contacts.map(h=>[h.element,h.amount]),Array(3).fill(['fire',.5]))
+  const back=enemy(g,2.5),outside=enemy(g,2.49)
   const killer=enemy(g,5.1)
   u.hp=.1;advance(g,1/60)
   assert.equal(killer.hp,9099)
@@ -208,23 +235,22 @@ test('玛拉妮 · 目标数量提高总伤害，范围外目标不参与均分'
     assert.equal(out.hp,9999);assert.equal(other.hp,9999)
   }
 })
-test('玛薇卡 · 13 格各命中一次，十字延伸与边界一致，只有终结技对空',()=>{
+test('玛薇卡 · 横纵半径各 2 格椭圆范围各命中一次，边界精确且只有终结技对空',()=>{
   const g=setup(),u=add(g,'mavuika',2,3)
   const air=Object.assign(g.spawn(2,'sporeLeaf'),{x:5,hp:9999,speed:0})
   advance(g,2)
   assert.equal(air.hp,9999)
   const cells=[]
   for(let dr=-2;dr<=2;dr++)for(let dx=-2;dx<=2;dx++){
-    cells.push([enemy(g,u.x+dx,u.row+dr),Math.abs(dx)+Math.abs(dr)<=2])
+    cells.push([enemy(g,u.x+dx,u.row+dr),dx*dx+dr*dr<=4])
   }
-  const edges=[enemy(g,6),enemy(g,5,1),enemy(g,4,0)]
-  const beyond=[enemy(g,6.01),enemy(g,5.01,1),enemy(g,4.01,0)]
+  const edges=[enemy(g,u.x+2,2),enemy(g,u.x+1.73,1),enemy(g,u.x,0)]
+  const beyond=[enemy(g,u.x+2.01,2),enemy(g,u.x+1.74,1),enemy(g,u.x+.01,0)]
   g.place('remove',2,3)
   for(const [m,inside] of cells){
     assert.equal(m.hp,inside?9099:9999)
     assert.equal(m.stacks,inside?2:0)
   }
-  assert.equal(cells.filter(([m])=>m.hp<9999).length,13)
   assert.ok(edges.every(m=>m.hp===9099)&&beyond.every(m=>m.hp===9999))
   assert.deepEqual([air.hp,air.aura,air.stacks],[9099,'fire',2])
 })
@@ -236,5 +262,151 @@ test('恰斯卡 · 一到两人保底 10，三人染色 15，最后两发恒为 
     enemy(g);advance(g,5.2)
     const damage=Math.max(n*5,10)
     assert.deepEqual(g.hits.filter(h=>!h.indirect).map(h=>h.damage),[damage,damage,damage,damage,10,10])
+  }
+})
+test('丝柯克 · 2 秒前方群斩，冻结、超导和本人挂冰被扩散各生成一枚裂隙',()=>{
+  const g=setup(()=>.5,[...ids.slice(0,8),'skirk']),u=add(g,'skirk')
+  const [a,b,c,rear,far,adjacent]=[enemy(g,3.5),enemy(g,4),enemy(g,4.5),enemy(g,2.49),enemy(g,4.51),enemy(g,4,1)]
+  Object.assign(a,{aura:'water',stacks:1})
+  Object.assign(b,{aura:'electro',stacks:1})
+  advance(g,2-1/60)
+  assert.equal(a.hp,9999)
+  advance(g,1/60)
+  assert.deepEqual([a,b,c,rear,far,adjacent].map(t=>t.hp),[9959,9959,9959,9999,9999,9999])
+  assert.deepEqual([c.aura,c.stacks,u.rifts.length],['ice',.5,2])
+  const apply=(m,element)=>g.hit(m,{damage:0,element,amount:1})
+  const other=enemy(g,8,0)
+  apply(other,'ice');apply(other,'wind')
+  assert.equal(u.rifts.length,2)
+  apply(c,'wind')
+  assert.equal(u.rifts.length,3)
+  Object.assign(enemy(g,3.6),{aura:'water',stacks:2})
+  advance(g,2)
+  assert.equal(u.rifts.length,3)
+  advance(g,8)
+  assert.deepEqual([u.rifts.length,u.iceBonus],[0,.75])
+  assert.equal(g.hits.at(-1).damage,70)
+  advance(g,12)
+  assert.equal(g.hits.at(-1).damage,40)
+})
+test('丝柯克 · 群星寂灭按后 1 前 2 覆盖 12 格，立即吸收，全体五段可对空',()=>{
+  const g=setup(()=>.5,[...ids.slice(0,8),'skirk']),u=add(g,'skirk',2,3)
+  const cells=[]
+  for(let r=0;r<5;r++)for(let c=0;c<9;c++)cells.push([enemy(g,c+.5,r),r>=1&&r<=3&&c>=2&&c<=5])
+  const air=Object.assign(g.spawn(1,'sporeLeaf'),{x:5.5,hp:9999,speed:0})
+  u.rifts.push({x:4,row:2},{x:5,row:2},{x:6,row:2})
+  g.place('remove',2,3)
+  assert.equal(u.rifts.length,0)
+  assert.equal(g.hits.length,13*5)
+  assert.ok(g.hits.every(h=>h.element==='ice'&&h.amount===0&&h.damage===262.5))
+  for(const [m,inside] of cells)assert.equal(9999-m.hp,inside?1312.5:0)
+  assert.equal(9999-air.hp,1312.5)
+})
+test('丝柯克 · 备战移除、唯一与再部署，牺牲时保留有效冰伤并吸收新裂隙',()=>{
+  const skirkTeam=[...ids.slice(0,8),'skirk']
+  const g=new Game(()=>{},()=>.5,{...level,firstWaveDelay:999})
+  g.chooseTeam(skirkTeam)
+  g.place('skirk',2,2)
+  const m=enemy(g,4)
+  g.place('remove',2,2)
+  assert.equal(m.hp,9999)
+  const b=setup(()=>.5,skirkTeam)
+  assert.equal(b.place('skirk',2,2),undefined)
+  assert.equal(b.place('skirk',1,1),'部署冷却中')
+  advance(b,50)
+  const t=enemy(b,4,1)
+  assert.equal(b.place('skirk',1,2),undefined)
+  const u=b.at(1,2)
+  assert.equal(b.units.length,1)
+  assert.equal(t.hp,9999)
+  Object.assign(t,{aura:'water',stacks:1})
+  advance(b,12)
+  assert.equal(u.iceBonus,.25)
+  Object.assign(t,{aura:'electro',stacks:1})
+  advance(b,2)
+  const hp=t.hp
+  b.damageHero(u,750)
+  assert.equal(hp-t.hp,5*150*1.5)
+  assert.equal(b.events.filter(e=>e.type==='starfall').length,1)
+})
+test('卡齐娜留档不可选队，丝柯克非纳塔户口对深渊盾仅削 1 点且不重复增伤',()=>{
+  assert.equal(heroes.kachina.name,'卡齐娜')
+  for(const l of levels){
+    assert.equal(l.roster.includes('kachina'),false,l.code)
+    assert.equal(l.recommended?.includes('kachina')||false,false,l.code)
+  }
+  const check=new Game(()=>{},()=>.5,level)
+  assert.ok(check.chooseTeam([...ids.slice(0,8),'kachina']))
+  const g=setup(),u=add(g,'skirk',2,2)
+  const abyss=Object.assign(g.spawn(2,'abyssPlant'),{x:4,speed:0,ward:40})
+  advance(g,2)
+  assert.equal(abyss.ward,39)
+  add(g,'iansan',2,1)
+  advance(g,1/60)
+  g.hits.length=0
+  advance(g,2)
+  assert.equal(g.hits.at(-1).damage,60)
+  g.place('remove',2,2)
+  assert.equal(abyss.ward,33)
+})
+test('深渊魔物自 6-3 起每关登场，6-4 与 6-9 大量出现',()=>{
+  const counts=stages.map(l=>{
+    const all=l.waves.flat()
+    const plants=all.filter(e=>e[2]==='abyssPlant').length
+    const leaves=all.filter(e=>e[2]==='abyssLeaf').length
+    assert.equal(plants,leaves,l.code)
+    return plants+leaves
+  })
+  assert.deepEqual(counts.slice(0,2),[0,0])
+  for(const [i,n] of counts.entries())if(i>=2)assert.ok(n>=2,stages[i].code)
+  assert.equal(counts[3],32)
+  assert.equal(counts[8],60)
+  assert.ok(counts[3]>counts[2]&&counts[3]>counts[4]&&counts[3]>counts[5]&&counts[3]>counts[6]&&counts[3]>counts[7])
+  assert.ok(counts[8]>counts[3])
+})
+
+test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内，不改实际 4×3 范围',()=>{
+  const fs=require('node:fs')
+  const path=require('node:path')
+  const vm=require('node:vm')
+  const cw=128,ch=92.8,tau=2*Math.PI
+  const rx=2*cw,ry=1.5*ch
+  const calls={ellipses:[],boxes:0,stars:[],polygons:[]}
+  const ctx={
+    save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
+    beginPath(){},closePath(){},fill(){},stroke(){},fillRect(){},
+    ellipse(x,y,a,b){calls.ellipses.push([x,y,a,b])},
+    createRadialGradient(){return {addColorStop(){}}}
+  }
+  const sandbox={
+    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,unitScale:1,
+    X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    box(){calls.boxes++},
+    oval(){},
+    star(x,y){calls.stars.push([x,y])},
+    polygon(pts){calls.polygons.push(pts)},
+    ray(){},glow(){},diamond(){},label(){},burst(){},gemShard(){},battlePose(){}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../natlanfx.js'),'utf8')
+  const NatlanFX=vm.runInNewContext(source+'\nNatlanFX',sandbox)
+  const h=heroes.skirk
+  NatlanFX.starGround({age:0.5,t:0.3,x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[]}})
+  assert.equal(calls.boxes,0)
+  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
+  assert.equal(calls.stars.length,110)
+  for(const [x,y] of calls.stars){
+    const d=(x/rx)**2+(y/ry)**2
+    assert.ok(d<=1+1e-6,'star outside ellipse: '+d)
+  }
+  const angles=[-.44,.46,-.94,.12,.99]
+  NatlanFX.starfall({age:h.impactDelay+(h.hits-1)*h.hitGap+0.01,t:0.6,x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[]}})
+  const slashTips=calls.polygons.filter(pts=>pts.length===14).map(pts=>pts[6])
+  assert.equal(slashTips.length,angles.length*2)
+  for(let i=0;i<angles.length;i++){
+    const expected=1/Math.hypot(Math.cos(angles[i])/rx,Math.sin(angles[i])/ry)
+    assert.ok(Math.abs(slashTips[i*2]-expected)<1e-6,`slash ${i} tip mismatch: ${slashTips[i*2]} vs ${expected}`)
+    assert.ok(Math.abs(slashTips[i*2+1]-expected)<1e-6,`slash ${i} mirror tip mismatch: ${slashTips[i*2+1]} vs ${expected}`)
   }
 })

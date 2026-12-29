@@ -103,8 +103,8 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
     for(const ready of [true,false]){
       const frames=[]
       const g=new Game((event,u,data)=>{
-        if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
-      },()=>.5,kind==='candace'?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
+        if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射','霜斩'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
+      },()=>.5,['candace','kachina'].includes(kind)?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
       const deployed=g.time
@@ -456,14 +456,16 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     'ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli',
     'thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi',
     'tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya',
-    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich','kachina','mualani','xilonen','mavuika','ororon','citlali','iansan','chasca']
+    'charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette','kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']
   const roster=[],guards=[]
   for(const [i,level] of levels.entries()){
     const id=order[i]
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
+    assert.deepEqual(level.unlocks,[id])
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
+    else assert.equal(level.reward,undefined)
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')
     const g=new Game(undefined,undefined,level)
     assert.deepEqual(g.pool,roster,level.code)
