@@ -94,7 +94,7 @@
       ellipse:ellipseBox(2,2,1.5,1.5)
     }
     if(id==='skirk')return {
-      title:'普攻前方 2 格 · 终结技 4×3',sub:'后 1 前 2 共 12 格 / 2×1.5 椭圆绘制',
+      title:'普攻前方 2 格 · 终结技 4×3',sub:'裂隙斩击三路前 2 格 · 终结技后 1 前 2（2×1.5 椭圆）',
       self:[2,1],
       hit:(dr,dc)=>dr===0&&dc>=0&&dc<=2,
       subHit:(dr,dc)=>Math.abs(dr)<=1&&dc>=-1&&dc<=2,

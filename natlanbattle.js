@@ -178,17 +178,30 @@
     }
     return rifts
   }
+  const inRiftSlash=(u,p,h=heroes.skirk)=>Math.abs(p.row-u.row)<=1&&p.x>=u.x&&p.x<=u.x+h.range+eps
   function skirk(g,u,h,targets){
     if(g.time+eps>=u.absorbAt){
       u.absorbAt+=h.absorbPeriod
       const rifts=absorb(g,u,h)
-      if(rifts.length)show(g,u,'汲取',u,{rifts})
+      if(rifts.length){
+        const riftSlash=i=>{
+          if(i>0&&!live(g,u))return
+          show(g,u,'汲取',u,{rifts:i===0?rifts:[],slashIndex:i,slashTotal:rifts.length})
+          const inside=p=>inRiftSlash(u,p,h)
+          g.touchCores(h.element,inside)
+          for(const m of g.mobs)if(valid(g,m,h)&&inside(m))
+            strike(g,u,m,h.riftSlashDamage,0,h.element,{areaHit:true})
+        }
+        riftSlash(0)
+        for(let i=1;i<rifts.length;i++)later(g,h.riftSlashGap*i,()=>riftSlash(i))
+      }
     }
-    if(!targets.length||g.time+eps<u.next)return
+    const liveTargets=targets.filter(m=>!m.dead)
+    if(!liveTargets.length||g.time+eps<u.next)return
     u.next=g.time+h.period
     show(g,u,'霜斩')
     g.touchCores(h.element,p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
-    for(const m of targets)strike(g,u,m,h.damage,h.amount,h.element,{areaHit:true,skirkId:u.id})
+    for(const m of liveTargets)strike(g,u,m,h.damage,h.amount,h.element,{areaHit:true,skirkId:u.id})
   }
   // Cell boundaries, relative to the second column of the 4 × 3 footprint.
   const inStarfall=(u,p)=>Math.abs(p.row-u.row)<=1&&p.x>=u.x-1.5&&p.x<u.x+2.5
@@ -339,7 +352,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca,skirk},pulse,exit,rift,starfall,inStarfall}
+  const api={advanceEnemy,actions:{kinich,kachina,mualani,xilonen,mavuika,ororon,citlali,iansan,chasca,skirk},pulse,exit,rift,starfall,inStarfall,inRiftSlash}
   if(node)module.exports=api
   else root.NatlanBattle=api
 })(globalThis)

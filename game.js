@@ -102,6 +102,7 @@ function onBattleEvent(type,u,data){
   if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
   if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
+  if(type==='natlan'&&data.action==='汲取'){const shift=(data.slashIndex||0)*140;tone(980+shift,.16,260+shift*.3,.06);tone(1480+shift,.12,720+shift*.4,.04)}
   if(type==='natlanStrike')tone(data.heal?570:320,.16,data.heal?980:85,.035)
   if(type==='alert')tone(480,.22,760,.035)
   if(type==='cancel')tone(1320,.21,720,.055)

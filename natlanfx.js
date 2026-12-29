@@ -110,6 +110,18 @@ const NatlanFX=(()=>{
   function starfall(f){
     const h=heroes.skirk,a=f.age,dt=a-h.impactDelay
     const end=dt-(h.hits-1)*h.hitGap
+    const retreatEnd=.42,dashStart=.56,dashEnd=h.impactDelay
+    const smooth=v=>{const k=clamp(v);return k*k*(3-2*k)}
+    function motionAt(at){
+      let offsetX
+      if(at<retreatEnd)offsetX=-cw*smooth(at/retreatEnd)
+      else if(at<dashStart)offsetX=-cw
+      else if(at<dashEnd)offsetX=-cw+cw*1.5*ease((at-dashStart)/(dashEnd-dashStart))
+      else offsetX=cw*.5+22*Math.sin(Math.PI*clamp((at-dashEnd)/.72))
+      const lift=46*Math.sin(Math.PI*clamp((at-dashStart)/(dashEnd-dashStart+.24)))
+      return {offsetX,lift}
+    }
+    const {offsetX,lift}=motionAt(a)
     ctx.save()
     ctx.globalAlpha=clamp(a*5)*clamp((1-f.t)*4)
     const count=Math.min(h.hits,Math.floor(dt/h.hitGap)+1)
@@ -121,20 +133,44 @@ const NatlanFX=(()=>{
     label(h.title,768,titleY,26,'#edfaff')
     for(let i=0;i<h.hits;i++)diamond(768+(i-2)*18,titleY+16,5,i<count?'#c0ffff':'#605490')
     ctx.translate(f.x,f.y)
-    if(a<.55)drawIn(f.data.rifts,f.x,f.y,a/.55)
-    const lift=55*Math.sin(Math.PI*clamp((a-.36)/.83))
-    const pose=a<.46?'汲取':dt<0?'寂灭':end<.06?'霜斩':'待机'
-    const dash=dt<0?0:34*Math.sin(Math.PI*clamp(dt/.83))
     ctx.translate(cw/2,0)
-    // A comet curves out of the blade before the five crossing fractures.
-    if(dt<0){
-      const q=clamp(a/h.impactDelay)
-      for(let i=1;i<=40;i++){
-        const t=q-i*.009
+    if(a<.46){
+      ctx.save()
+      ctx.translate(offsetX-cw/2,0)
+      drawIn(f.data.rifts,f.x+offsetX,f.y,a/.46)
+      ctx.restore()
+    }
+    const pose=a<retreatEnd?'汲取':dt<0?'寂灭':end<.06?'霜斩':'待机'
+    // Frost-void slip streaks mark the one-cell retreat before charging back in.
+    if(a<retreatEnd){
+      const slide=clamp(a/retreatEnd),len=Math.max(12,-offsetX)
+      for(let i=-1;i<=1;i++){
+        ray(-cw/2,26+i*14,Math.PI,len*(.72+.18*Math.abs(i)),(i?2.6:4.2)*(1-slide*.4),i?'#9ebeff':'#e4ffff')
+      }
+      glow(-cw/2,18,28*(1-slide*.5),'#7c72ff')
+    }
+    // Afterimages and speed rays accentuate the forward surge into the starfall center.
+    if(a>=dashStart&&dt<0){
+      const q=clamp((a-dashStart)/(dashEnd-dashStart))
+      for(let g=3;g>=1;g--){
+        const gt=a-g*.048
+        if(gt<retreatEnd)continue
+        const gp=motionAt(gt)
+        ctx.save()
+        ctx.globalAlpha*=.34*(1-g/4)
+        battlePose('skirk','寂灭',116*unitScale,gp.offsetX-cw/2,41*unitScale-gp.lift)
+        ctx.restore()
+      }
+      for(let i=-1;i<=1;i++){
+        ray(offsetX-cw/2-18,-lift+i*22,Math.PI,48+88*q,i?3:6,i?'#8a7aff':'#e6ffff')
+      }
+      // A comet curves out of the surging blade toward the starfall center.
+      for(let i=1;i<=32;i++){
+        const t=q-i*.012
         if(t<0)break
-        const x=-cw*.48+cw*1.95*t,y=-35-78*Math.sin(t*2.65)
-        star(x,y,10*(1-i/41),i%3?'#877aff':'#dbfaff')
-        if(i===1){glow(x,y,35,'#8583ff');star(x,y,24,'#ffffff')}
+        const x=-cw*1.15+cw*1.15*t,y=-30-56*Math.sin(t*Math.PI)
+        star(x,y,9*(1-i/33),i%3?'#877aff':'#dbfaff')
+        if(i===1){glow(x,y,32,'#8583ff');star(x,y,22,'#ffffff')}
       }
     }
     const rx=2*cw,ry=1.5*ch
@@ -159,10 +195,10 @@ const NatlanFX=(()=>{
       }
       ctx.restore()
     }
-    if(dt<0){
+    if(a>=retreatEnd&&dt<0){
       for(let i=0;i<13;i++){
         const angle=a*5+i*.24
-        gemShard(-cw/2+106*Math.cos(angle),-lift+40*Math.sin(angle)-25*Math.cos(angle),5+(i%4)*2,angle,'#8eafff')
+        gemShard(offsetX-cw/2+94*Math.cos(angle),-lift+38*Math.sin(angle)-22*Math.cos(angle),5+(i%4)*2,angle,'#8eafff')
       }
     }
     if(dt>=0){
@@ -179,7 +215,7 @@ const NatlanFX=(()=>{
       }
       burst(t,205,'#b0dfff',25)
     }
-    battlePose('skirk',pose,116*unitScale,dash-cw/2,41*unitScale-lift)
+    battlePose('skirk',pose,116*unitScale,offsetX-cw/2,41*unitScale-lift)
     ctx.restore()
   }
   function status(u,g){
@@ -203,14 +239,179 @@ const NatlanFX=(()=>{
       label('蓄力',0,22,13,'#92ffe3')
     }
   }
+  function needleFlare(x,y,rx,ry,rot,color,core='#ffffff'){
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(rot)
+    const spike=(a,b,fill)=>{
+      ctx.beginPath()
+      ctx.moveTo(-a,0);ctx.lineTo(-b*.42,-b*.42);ctx.lineTo(0,-b);ctx.lineTo(b*.42,-b*.42)
+      ctx.lineTo(a,0);ctx.lineTo(b*.42,b*.42);ctx.lineTo(0,b);ctx.lineTo(-b*.42,b*.42)
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill()
+    }
+    spike(rx,ry*.28,color)
+    spike(ry,rx*.22,color)
+    spike(rx*.72,ry*.16,core)
+    spike(ry*.68,rx*.13,core)
+    ctx.restore()
+  }
+  function razorCrescent(cx,cy,rx,ry,startAng,sweepAng,maxThickness,fillStyle,edgeColor,edgeWidth){
+    const n=28
+    ctx.save()
+    ctx.beginPath()
+    for(let i=0;i<=n;i++){
+      const u=i/n,a=startAng+sweepAng*u
+      const x=cx+rx*Math.cos(a),y=cy+ry*Math.sin(a)
+      if(i===0)ctx.moveTo(x,y)
+      else ctx.lineTo(x,y)
+    }
+    for(let i=n;i>=0;i--){
+      const u=i/n,a=startAng+sweepAng*u
+      const p=Math.sin(Math.pow(u,.78)*Math.PI)**1.45
+      const t=maxThickness*p
+      ctx.lineTo(cx+(rx-t)*Math.cos(a),cy+(ry-t)*Math.sin(a))
+    }
+    ctx.closePath()
+    ctx.fillStyle=fillStyle
+    ctx.fill()
+    if(edgeColor&&edgeWidth>0){
+      ctx.beginPath()
+      for(let i=0;i<=n;i++){
+        const u=i/n,a=startAng+sweepAng*u
+        const x=cx+rx*Math.cos(a),y=cy+ry*Math.sin(a)
+        if(i===0)ctx.moveTo(x,y)
+        else ctx.lineTo(x,y)
+      }
+      ctx.lineCap='butt'
+      ctx.lineJoin='miter'
+      ctx.strokeStyle=edgeColor
+      ctx.lineWidth=edgeWidth
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+  function voidCut(cx,cy,len,angle,openWidth,progress,alpha,hasStars){
+    if(alpha<=.01)return
+    const half=len*.5*ease(clamp(progress*2.4))
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    ctx.translate(cx,cy)
+    ctx.rotate(angle)
+    ctx.lineCap='butt'
+    ctx.lineJoin='miter'
+    // Over-extended blinding razor hairlines ahead of and behind the tear.
+    ctx.beginPath();ctx.moveTo(-half*1.16,0);ctx.lineTo(half*1.16,0)
+    ctx.strokeStyle='#8eeeff';ctx.lineWidth=Math.max(1.2,openWidth*.32);ctx.stroke()
+    ctx.beginPath();ctx.moveTo(-half*1.16,0);ctx.lineTo(half*1.16,0)
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=1.3;ctx.stroke()
+    // Needle-tipped jagged dark-void spatial crack.
+    const w=Math.max(.6,openWidth)
+    ctx.beginPath()
+    ctx.moveTo(-half,0)
+    ctx.lineTo(-half*.52,-w*.62)
+    ctx.lineTo(-half*.18,-w*.34)
+    ctx.lineTo(half*.14,-w*.95)
+    ctx.lineTo(half*.56,-w*.46)
+    ctx.lineTo(half,0)
+    ctx.lineTo(half*.50,w*.58)
+    ctx.lineTo(half*.12,w*.42)
+    ctx.lineTo(-half*.22,w*.88)
+    ctx.lineTo(-half*.58,w*.32)
+    ctx.closePath()
+    ctx.fillStyle='#070324';ctx.fill()
+    ctx.strokeStyle='#a8e8ff';ctx.lineWidth=1.2;ctx.stroke()
+    if(hasStars&&openWidth>2.5){
+      for(let i=0;i<4;i++){
+        const sx=-half*.44+i*half*.29
+        const sy=Math.sin(i*2.3)*w*.22
+        star(sx,sy,1.5+(i%2)*.4,'#e8ffff')
+      }
+    }
+    ctx.restore()
+  }
   function paint(f){
     const {kind,t,data,x,y}=f,{action}=data
     const dx=X(data.x)-x,dy=Y(data.row)-y
     const color=elements[data.el]?.color||heroes[kind].color
     const p=ease(t),fade=1-t
     if(action==='汲取'){
-      drawIn(data.rifts,x,y,t)
-      seal(0,26,50*fade,'#93bcff',t*6,.54)
+      const index=data.slashIndex||0
+      const total=Math.max(1,data.slashTotal||data.rifts?.length||1)
+      const count=Math.max(1,total)
+      const d=cw*heroes.skirk.range
+      const first=index===0
+      if(first&&t<.28){
+        drawIn(data.rifts,x,y,clamp(t/.24))
+        seal(0,10,44*(1-t/.28),'#9ed4ff',t*11,.52)
+      }
+      if(first&&t>=.12&&t<.34){
+        const glint=Math.sin(clamp((t-.12)/.22)*Math.PI)
+        needleFlare(26,-6,58*glint,18*glint,-.12,'#82e6ff')
+      }
+      ctx.save()
+      if(index%2)ctx.scale(1,-1)
+      const sw=first?clamp((t-.18)/.54):clamp(t/.54)
+      const showSweep=first?t>=.18&&t<.72:t<.54
+      if(showSweep){
+        const swp=ease(sw),swf=1-sw
+        const cx=d*(.24+.24*swp),rx=d*(.48+.26*swp),ry=ch*(1.08+.18*swp)
+        const sweep=2.68*ease(clamp(sw*2.1)),start=-1.34
+        ctx.save()
+        ctx.globalAlpha*=clamp(sw*6)*clamp((1-sw)*2.2)
+        razorCrescent(cx-8*swp,0,rx-4,ry-2,start,sweep,(22+count*2)*swf+2,'#090529e6','#7b68ff',1.3)
+        const bladeGrad=ctx.createLinearGradient(cx-rx*.4,-ry,cx+rx,ry)
+        bladeGrad.addColorStop(0,'#5d49ff')
+        bladeGrad.addColorStop(.55,'#758dff')
+        bladeGrad.addColorStop(1,'#89f2ff')
+        razorCrescent(cx,0,rx,ry,start+.04,sweep*.96,(11+count*1.5)*swf+1.5,bladeGrad,'#bff8ff',1.2)
+        razorCrescent(cx+3,0,rx+3,ry+2,start+.08,sweep*.92,4.2*swf+.8,'#f6ffff','#ffffff',1.0)
+        razorCrescent(cx-4*swp,0,rx*.84,ry*.88,start+.18,sweep*.72,2.4*swf+.4,'#a8f4ff',null,0)
+        ctx.restore()
+      }
+      const showCuts=first?t>=.22:true
+      if(showCuts){
+        const s=first?clamp((t-.22)/.78):clamp(t/.82)
+        const cuts=[
+          [d*.56,-ch*.84,d*.90,-.24,.00,5.2,false],
+          [d*.58,0,d*1.04,-.07,.02,7.2,true],
+          [d*.56,ch*.84,d*.90,.21,.04,5.2,false]
+        ]
+        if(total>=2&&index===total-1){
+          cuts.push([d*.62,-ch*.26,d*.88,.44,.06,5.4,false])
+        }
+        for(const [cx,cy,len,ang,delay,maxW,hasStars] of cuts){
+          if(s<=delay)continue
+          const u=clamp((s-delay)/(1-delay))
+          const open=maxW*(Math.sin(u*Math.PI)**.75)*(1-u*.3)
+          const alpha=clamp(u*9)*clamp((1-u)*2.5)
+          voidCut(cx,cy,len,ang,open,u,alpha,hasStars)
+        }
+        if(s<.48){
+          const fScale=Math.sin((s/.48)*Math.PI)
+          needleFlare(d*.78,-ch*.82,42*fScale,14*fScale,-.24,'#8eeeff')
+          needleFlare(d*.88,0,64*fScale,20*fScale,-.07,'#a4b8ff')
+          needleFlare(d*.78,ch*.82,42*fScale,14*fScale,.21,'#8eeeff')
+        }
+        const slivers=8+total*3
+        for(let i=0;i<slivers;i++){
+          const lane=(i%3)-1
+          const ang=lane*.28+Math.sin(i*4.1+index*2.3)*.22
+          const dist=d*(.18+.92*ease(s)*(.45+.55*((i*7)%11)/10))
+          const px=dist*Math.cos(ang),py=lane*ch*.72+dist*Math.sin(ang)*.48
+          const len=(10+(i%4)*2)*(1-s)+2
+          const hw=1.6*(1-s)+.3
+          ctx.save()
+          ctx.globalAlpha*=clamp((1-s)*2.4)
+          ctx.translate(px,py)
+          ctx.rotate(ang)
+          ctx.beginPath()
+          ctx.moveTo(-len,0);ctx.lineTo(0,-hw);ctx.lineTo(len,0);ctx.lineTo(0,hw);ctx.closePath()
+          ctx.fillStyle=i%3===0?'#f2ffff':i%3===1?'#9cf2ff':'#9788ff'
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      ctx.restore()
       return
     }
     if(action==='霜斩'){
