@@ -1130,3 +1130,54 @@ test('稻妻、须弥各增加一个出战位，回到之前的关卡恢复对�
     assert.equal(g.team.length,size)
   }
 })
+
+test('可莉爆炸特效绘制在 1.5×1.5 椭圆内，不改实际 3×3 范围',()=>{
+  const fs=require('node:fs')
+  const path=require('node:path')
+  const vm=require('node:vm')
+  const cw=128,ch=92.8,tau=2*Math.PI
+  const rx=1.5*cw,ry=1.5*ch
+  const left=192,topY=218
+  const X=x=>left+x*cw,Y=row=>topY+(row+.5)*ch
+  const calls={ovals:[],ellipses:[],translates:[],stars:[],rays:[]}
+  let depth=0
+  const ctx={
+    fillStyle:'',strokeStyle:'',lineWidth:1,lineJoin:'',lineCap:'',globalAlpha:1,
+    save(){depth++},restore(){depth--},
+    translate(x,y){if(depth===1)calls.translates.push([x,y])},
+    rotate(){},scale(){},rect(){},clip(){},
+    beginPath(){},closePath(){},fill(){},stroke(){},moveTo(){},lineTo(){},quadraticCurveTo(){},
+    ellipse(x,y,a,b){calls.ellipses.push([x,y,a,b])},
+    createRadialGradient(){return {addColorStop(){}}}
+  }
+  const sandbox={
+    ctx,cw,ch,tau,left,topY,X,Y,
+    stage:{cols:9,rows:5},heroes,elements:{},
+    Musou:{duration:1.56,balemoonDuration:2.2},
+    unitScale:1,animationTime:0,
+    oval:(x,y,a,b)=>calls.ovals.push([x,y,a,b,depth]),
+    glow(){},diamond(){},label(){},box(){}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const api=vm.runInNewContext(
+    source+'\n;const __star=star,__ray=ray;star=(x,y,r,c)=>{__onStar(x,y);__star(x,y,r,c)};ray=(x,y,a,l,w,c)=>{__onRay(x,y);__ray(x,y,a,l,w,c)};({fx,paintGroundEffects,explosion,ease})',
+    {...sandbox,__onStar:(x,y)=>calls.stars.push([x,y]),__onRay:(x,y)=>calls.rays.push([x,y])}
+  )
+  const cx=X(3.5),cy=Y(2)
+  api.fx.push({type:'blast',x:cx,y:cy,t:0.3,kind:'klee',data:{}})
+  api.paintGroundEffects({vortices:[],snow:[],fires:[],units:[],delayed:[]})
+  assert.ok(calls.ovals.some(([x,y,a,b])=>x===cx&&y===cy&&a===rx&&b===ry))
+  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===cx&&y===cy&&a===rx&&b===ry))
+  calls.ovals.length=0;calls.ellipses.length=0;calls.translates.length=0;calls.stars.length=0;calls.rays.length=0
+  depth=0
+  api.explosion(0.5,rx,ry)
+  const ex=api.ease(0.5*1.6)*rx,ey=api.ease(0.5*1.6)*ry
+  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&Math.abs(a-ex)<1e-6&&Math.abs(b-ey)<1e-6))
+  for(const [label,list] of [['oval',calls.ovals.filter(([,,,,d])=>d===0)],['translate',calls.translates],['star',calls.stars],['ray',calls.rays]]){
+    assert.ok(list.length>0,label)
+    for(const [x,y] of list){
+      const d=(x/rx)**2+(y/ry)**2
+      assert.ok(d<=1+1e-6,`${label} outside ellipse: (${x}, ${y}) d=${d}`)
+    }
+  }
+})

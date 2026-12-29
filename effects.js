@@ -495,22 +495,25 @@ function iceFlower(t,r){
   shards(t,r*1.15,'#67deff',12)
 }
 
-function explosion(t,radius){
-  const r=ease(t*1.6)*radius
-  glow(0,0,r,'#ff671d')
+function explosion(t,rx,ry=rx){
+  const p=ease(t*1.6),ex=p*rx,ey=p*ry
+  ctx.save()
+  ctx.scale(1,ry/rx)
+  glow(0,0,ex,'#ff671d')
+  ctx.restore()
   for(let i=0;i<9;i++){
     const a=i*2.4
-    const size=(.23+.08*Math.sin(i))*(1-t)*radius
-    const x=Math.cos(a)*r*.58,y=Math.sin(a)*r*.46-t*30
-    oval(x,y,size,size,'#f550248e')
-    oval(x,y-size*.2,size*.72,size*.72,'#ffb632d9')
-    star(x,y,size*.8,'#fff5a0')
+    const size=(.21+.07*Math.sin(i))*(1-t)
+    const cx=Math.cos(a)*ex*.58,cy=Math.sin(a)*ey*.58-t*16
+    oval(cx,cy,size*rx,size*ry,'#f550248e')
+    oval(cx,cy-size*ry*.18,size*rx*.72,size*ry*.72,'#ffb632d9')
+    star(cx,cy,size*ry*.85,'#fff5a0')
   }
   // The four-leaf sparks echo the clover on Klee's hat.
   for(let i=0;i<6;i++){
     const angle=i*tau/6+.38*t
     ctx.save()
-    ctx.translate(r*Math.cos(angle)*.8,r*Math.sin(angle)*.61)
+    ctx.translate(ex*Math.cos(angle)*.8,ey*Math.sin(angle)*.8)
     ctx.rotate(angle+t*1.6)
     const size=6*(1-t)
     for(let j=0;j<4;j++){
@@ -521,8 +524,16 @@ function explosion(t,radius){
     diamond(0,0,size,'#fff')
     ctx.restore()
   }
-  arc(0,15,r,r*.7,0,tau,'#fffca8',5*(1-t))
-  burst(t,radius*1.19,'#ff480e',24)
+  arc(0,0,ex,ey,0,tau,'#ff8c3a99',8*(1-t))
+  arc(0,0,ex,ey,0,tau,'#fffca8',4*(1-t))
+  const travel=1-(1-t)**2
+  for(let i=0;i<24;i++){
+    const a=i*2.4+.4
+    const frac=(.18+.8*travel)*(.8+.2*Math.sin(i*6.9))
+    const sx=Math.cos(a)*rx*frac,sy=Math.sin(a)*ry*frac
+    if(i%3===0)star(sx,sy,11*(1-t),'#fffef3')
+    else ray(sx,sy,Math.atan2(-sy,-sx),(1-t)*Math.hypot(sx,sy)*.34,3*(1-t),i%2?'#ff480e':'#fff8db')
+  }
 }
 
 const ZhongliMeteor=(()=>{
@@ -1355,7 +1366,12 @@ function paintGroundEffects(g){
     }else if(type==='meteor'){
       ZhongliMeteor.groundImpact(f)
     }else if(type==='blast'){
-      oval(x,y+12,cw*1.45,ch*1.45,'#ff55072b')
+      const rx=cw*1.5,ry=ch*1.5
+      ctx.beginPath()
+      ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
+      ctx.clip()
+      oval(x,y,rx,ry,'#ff55073d')
+      arc(x,y,rx,ry,0,tau,'#ffb85cb8',2.4)
     }else if(type==='deploy'||type==='removed'){
       seal(x,y+30,26+ease(t)*38,heroes[kind].color,t*1.6)
     }else if(type==='jade'||type==='refresh'||type==='heal'||type==='income'){
@@ -1727,7 +1743,12 @@ function paintEffects(){
         lightningCuts(t,data)
         break
       case 'blast':
-        explosion(t,cw*1.5)
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(left-x,topY-y,cw*stage.cols,ch*stage.rows)
+        ctx.clip()
+        explosion(t,cw*1.5,ch*1.5)
+        ctx.restore()
         lastPose(f,BattlePoses.special(type,t),1-t*1.25)
         break
       case 'meteor':
