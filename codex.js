@@ -59,11 +59,11 @@ function codexEntry(key){
   const descriptions={
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',
-    ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击命中点 1×1 区域内的敌人，即同路前后各 0.5 格。',
+    ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击命中点 1.5×1 区域内的敌人，即同路前后各 '+h.splash+' 格。',
     baizhu:()=> '每 '+h.period+' 秒治疗一次。优先回复同路生命比例最低者（比例相同选最前排）；本行生命全满时，改为为本行最前排添加 '+h.barrier+' 点普通护盾（上限 '+h.barrierCap+' 点）；若生命与前排护盾均满则不触发治疗。',
     keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
     hutao:()=> '挥动护魔长枪，向前冲刺并返回原位。攻击同路前方 '+h.range+' 格内所有敌人，每个目标受到 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。',
-    xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时全部发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点。',
+    xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时以 '+h.releaseGap+' 秒间隔依次发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点，随后化为鹤形仙气消散。',
     ember:()=>`蓄力 ${h.windup} 秒射出火箭，命中前方同路的首名敌人。箭速每秒 ${h.speed} 格。`,
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。在蒙德每次独立判定双倍产出。`,
     frost:()=>`挥剑攻击同路前方 ${h.range} 格内的所有敌人。对附着火元素的目标可触发融化。`,
@@ -77,6 +77,7 @@ function codexEntry(key){
   }
   if(h.heal)Object.assign(stats,{治疗:h.heal,...(h.barrier?{普通护盾:h.barrier+' / 上限 '+h.barrierCap}:{}),...(h.period?{治疗间隔:h.period+' 秒'}:{})})
   if(h.shield)Object.assign(stats,{普通护盾:h.shield,刷新间隔:key==='candace'?'不刷新':h.period+' 秒'})
+  if(h.jade)Object.assign(stats,{玉璋护盾:h.jade,...(h.jadePeriod?{护盾刷新:h.jadePeriod+' 秒'}:{})})
   if(h.yield)Object.assign(stats,{每次产出:(h.payouts?.join(' / ')??h.yield)+' 原石'})
   if(h.doubleChance)stats.双倍概率=h.doubleChance*100+'%（仅蒙德）'
   if(h.rearRate)stats.后排间隔=Number((h.period/h.rearRate).toFixed(2))+' 秒（仅璃月）'

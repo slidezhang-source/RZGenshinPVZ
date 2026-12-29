@@ -91,8 +91,10 @@
         u.strikes=index+1
         u.next=g.time+h.period
       }
-      g.emit('slash',u,{range:h.range,element:h.element,step,strike:index+1,final:last})
-      for(const m of last?targets:targets.sort(leftmost).slice(0,1))
+      const ordered=targets.slice().sort(leftmost)
+      const lead=ordered[0]
+      g.emit('slash',u,{range:h.range,element:h.element,step,strike:index+1,final:last,targetX:lead?lead.x-u.x:h.range*.65})
+      for(const m of last?targets:ordered.slice(0,1))
         g.hit(m,{...h,amount})
     },
     shrine(g,u,h){

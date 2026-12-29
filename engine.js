@@ -183,7 +183,7 @@
     },
     meteor(g,u,h){
       if(g.time+epsilon<u.next)return
-      u.next=Infinity
+      u.next=h.jadePeriod?g.time+h.jadePeriod:Infinity
       for(let row=0;row<g.stage.rows;row++){
         const front=g.units.filter(a=>a.row===row&&a.hp>0)
           .sort((a,b)=>b.col-a.col)[0]
@@ -247,8 +247,9 @@
       }
       const double=windBlade&&u.step===3
       const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
+      const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
       const scale=u.kind==='lyney'?ft.lyneyShot(g,u,h):(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX:aim.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
@@ -284,18 +285,28 @@
         u.stored++
         u.next+=h.period
       }
-      if(!u.stored||!targets.length)return
-      const volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set()}
-      const picked=[]
-      for(let i=0;i<u.stored;i++){
-        const m=craneTarget(targets,u,volley)
-        picked.push(m)
-        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
+      if(!targets.length||!u.stored){u.volley=null;return}
+      const gap=h.releaseGap||0
+      let volley=u.volley
+      if(volley){
+        if(g.time+epsilon<volley.nextAt)return
+      }else{
+        if(g.time+epsilon<(u.releaseAt||0))return
+        // A full bank pauses generation until launch begins. Partial banks keep their current progress.
+        if(u.stored===h.capacity)u.next=g.time+h.period
+        volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set(),left:u.stored,nextSlot:0,nextAt:g.time}
       }
-      // A full bank pauses generation. Partial banks keep their current progress.
-      if(u.stored===h.capacity)u.next=g.time+h.period
-      u.stored=0
-      g.emit('crane',u,picked)
+      const slot=volley.nextSlot++
+      const m=craneTarget(targets,u,volley)
+      u.stored--
+      volley.left--
+      u.releaseAt=g.time+gap
+      g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot,vx:m.x-u.x,vy:m.row-u.row})
+      if(volley.left>0&&u.stored>0){
+        volley.nextAt=g.time+gap
+        u.volley=volley
+      }else u.volley=null
+      g.emit('crane',u,[m])
     },
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
@@ -345,7 +356,7 @@
       const firstAt=this.time+h.first
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
       if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
-      if(h.type==='crane')unit.stored=0
+      if(h.type==='crane')Object.assign(unit,{stored:0,volley:null,releaseAt:0})
       this.units.push(unit)
       sm.buffs(this)
       ft.onAdd(this,unit)
@@ -818,7 +829,7 @@
         if(dist<=step+.12){
           const damage=volley.hits.has(m)?h.damage/2:h.damage
           volley.hits.add(m)
-          this.emit('windDrop',m,{x:m.x,row:m.row})
+          this.emit('windDrop',m,{x:m.x,row:m.row,vx:c.vx,vy:c.vy,slot:c.slot})
           this.hit(m,{...h,damage:damage*(c.scale||1),amount:c.slot===0?h.amount:0})
           return false
         }

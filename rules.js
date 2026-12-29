@@ -27,14 +27,14 @@
   const liyue={
     ningguang:{name:'凝光',price:50,type:'mint',tags:['原石'],hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
     xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',icd:3,color:'#54bcff'},
-    ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.5,color:'#99eaff'},
-    zhongli:{name:'钟离',tags:['终结技'],limit:1,price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:6,jade:750,first:.6,impactDelay:1,range:3,color:'#ffc65d',
-      title:'天动万象',description:'全场限 1 名。登场 0.6 秒后，为每行最前排角色（含自己）提供 750 点玉璋护盾。战斗中牺牲或移除时召唤天星，1 秒后落在原位。天星覆盖周围 3×3，落地瞬间击破普通护盾和岩盾，同时直接对本体造成 200 点岩伤并石化 6 秒。可对空，元素盾量不变。'},
+    ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.75,color:'#99eaff'},
+    zhongli:{name:'钟离',tags:['终结技'],limit:1,price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:8,jade:750,jadePeriod:50,first:.6,impactDelay:1,range:3,color:'#ffc65d',
+      title:'天动万象',description:'全场限 1 名。登场 0.6 秒后，为每行最前排角色（含自己）提供 750 点玉璋护盾，此后每 50 秒刷新一次。战斗中牺牲或移除时召唤天星，1 秒后落在原位。天星覆盖周围 3×3，落地瞬间击破普通护盾和岩盾，同时直接对本体造成 200 点岩伤并石化 8 秒。可对空，元素盾量不变。'},
     baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
     keqing:{name:'刻晴',price:150,type:'combo',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,period:2,range:2,damage:20,element:'electro',amount:.5,every:4,bonus:60,color:'#d09aff'},
     hutao:{name:'胡桃',price:175,type:'cleave',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,
       period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b'},
-    xianyun:{name:'闲云',price:300,type:'crane',hp:heroes.ember.hp,cooldown:30,period:3.3,capacity:4,rowRange:1,speed:7,damage:30,element:'wind',amount:.5,range:Infinity,color:'#5be9c8'}
+    xianyun:{name:'闲云',price:300,type:'crane',hp:heroes.ember.hp,cooldown:30,period:2.2,releaseGap:.2,capacity:3,rowRange:1,speed:7,damage:20,element:'wind',amount:.5,range:Infinity,color:'#5be9c8'}
   }
   Object.assign(heroes,liyue)
   const {sara,...islanders}={

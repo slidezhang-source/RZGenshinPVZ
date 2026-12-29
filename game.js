@@ -262,7 +262,7 @@ function select(k){
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
   if(h===heroes.hutao)return '每 '+h.period+' 秒持枪冲刺，攻击同路前方 '+h.range+' 格内所有敌人，造成 '+h.damage+' 火伤并返回原位'
-  if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌齐射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
+  if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌间隔 '+h.releaseGap+' 秒依次发射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
   if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
   if(h.splash)return '每次歇 '+Number((h.period-h.windup).toFixed(1))+' 秒、蓄力 '+h.windup+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'

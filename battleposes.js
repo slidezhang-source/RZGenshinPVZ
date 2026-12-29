@@ -55,7 +55,7 @@
     switch(h.type){
       case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
       case 'snow':return left>.54?'起手':'蓄力'
-      case 'meteor':return left===Infinity?'待机':left>.3?'起手':'蓄力'
+      case 'meteor':return left>.6?'待机':left>.3?'起手':'蓄力'
       case 'mint':
         if(left<.32)return '聚晶'
         return left<.67?'准备':'待机'

@@ -80,7 +80,7 @@ test('天星可对空伤害并石化，命中范围内未入场目标并保留�
   const out=mob(g,'hydro',9.01),side=mob(g,'hydro',7,0)
   advance(g,1.1)
   assert.equal(air.hp,100)
-  assert.ok(Math.abs(air.stoneUntil-7)<1e-6)
+  assert.ok(Math.abs(air.stoneUntil-9)<1e-6)
   for(const m of [out,side])assert.deepEqual([m.hp,m.stoneUntil],[120,undefined])
   // At col=8, 3x3 covers x <= 10.0 so an unentered flyer at 9.3 IS hit and petrified.
   const g2=battle()
@@ -89,7 +89,7 @@ test('天星可对空伤害并石化，命中范围内未入场目标并保留�
   const unenteredAir=Object.assign(mob(g2,'hydro',9.3,1),{hp:300})
   advance(g2,1.1)
   assert.equal(unenteredAir.hp,100)
-  assert.ok(Math.abs(unenteredAir.stoneUntil-7)<1e-6)
+  assert.ok(Math.abs(unenteredAir.stoneUntil-9)<1e-6)
 })
 test('温迪能以飘浮灵为目标并牵引相邻行飞行目标，旋风命中五次',()=>{
   const g=battle()
@@ -726,6 +726,109 @@ test('雷腾格挡弱击且不附着，40 点破势。结对死亡给另一只 4
   advance(f,.04)
   assert.equal(q.hp,640)
   assert.ok(q.enraged)
+})
+test('八重神子樱花大小落雷与心海水母椭圆示意绘制正常',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  const calls={bezier:0,fills:0,strokes:0,boxes:0,ellipses:[]}
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,rect:noop,clip:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
+    bezierCurveTo(){calls.bezier++},
+    ellipse(x,y,rx,ry){calls.ellipses.push([x,y,rx,ry])},
+    fill(){calls.fills++},stroke(){calls.strokes++},
+    createRadialGradient:grad,createLinearGradient:grad
+  }
+  const cw=128,ch=92.8
+  const sandbox={
+    ctx,cw,ch,left:192,topY:218,stage:{cols:9,rows:5},tau:Math.PI*2,
+    X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    box(){calls.boxes++},stroke:()=>{calls.strokes++},
+    glow:noop,arc:noop,oval:noop,star:noop,burst:noop
+  }
+  const src=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const yaeCode=src.slice(src.indexOf('function drawSakuraPetal('),src.indexOf('function fireworkExplosion('))
+  const jellyCode=src.slice(src.indexOf('function jellyArea('),src.indexOf('function drawJelly('))
+  const {drawYaeBolt,jellyArea}=vm.runInNewContext(yaeCode+'\n'+jellyCode+'\n({drawYaeBolt,jellyArea})',sandbox)
+  let smallDraws=0,majorDraws=0
+  for(const t of [.05,.25,.55,.85]){
+    calls.fills=0;calls.bezier=0
+    drawYaeBolt(0,-20,260,40,t,false)
+    smallDraws+=calls.fills+calls.bezier
+    calls.fills=0;calls.bezier=0
+    drawYaeBolt(0,-20,260,40,t,true)
+    majorDraws+=calls.fills+calls.bezier
+  }
+  assert.ok(smallDraws>40,'small sakura bolt renders petals and blossom')
+  assert.ok(majorDraws>smallDraws*1.5,'major Tenko sakura bolt is significantly richer')
+  for(const t of [0,.4]){
+    calls.boxes=0;calls.ellipses.length=0
+    jellyArea({x:5.5,row:2},t)
+    assert.equal(calls.boxes,0)
+    assert.ok(calls.ellipses.some(([, ,rx,ry])=>Math.abs(rx-1.5*cw)<1e-6&&Math.abs(ry-1.5*ch)<1e-6))
+  }
+  // Smoke-test Yoimiya's parabolic short slim arrow & compact mini-firework.
+  const arrowY=[]
+  const yCtx={
+    save:noop,restore:noop,rotate:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+    translate(_x,y){arrowY.push(y)},stroke:noop,fill:noop
+  }
+  const yEnv={
+    ctx:yCtx,cw,tau:Math.PI*2,X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    glow:noop,polygon:noop,star:noop,ray:noop,arc:noop
+  }
+  const yCode=src.slice(src.indexOf('function yoimiyaArrow('),src.indexOf('function projectile('))
+  const fwCode=src.slice(src.indexOf('function fireworkExplosion('),src.indexOf('function frostFlake('))
+  const {yoimiyaArrow,fireworkExplosion}=vm.runInNewContext(yCode+'\n'+fwCode+'\n({yoimiyaArrow,fireworkExplosion})',yEnv)
+  const baseY=218+2.5*ch-9
+  yoimiyaArrow({origin:1.5,aimX:5.5,x:1.5,row:2},192+1.5*cw+13,baseY,.2)
+  const yStart=arrowY.at(-1)
+  yoimiyaArrow({origin:1.5,aimX:5.5,x:3.5,row:2},192+3.5*cw+13,baseY,.4)
+  const yMid=arrowY.at(-1)
+  yoimiyaArrow({origin:1.5,aimX:5.5,x:5.5,row:2},192+5.5*cw+13,baseY,.6)
+  const yEnd=arrowY.at(-1)
+  assert.ok(yMid<yStart&&Math.abs(yStart-baseY)<1e-6&&Math.abs(yEnd-baseY)<1e-6,'arrow arcs upward along parabola')
+  for(const t of [.05,.3,.7])fireworkExplosion(t)
+  // Smoke-test Ayato's water-illusion clone slash & emitted targetX.
+  const slashEvents=[]
+  const ag=battle([],null,(type,_u,data)=>{if(type==='slash')slashEvents.push(data)})
+  unit(ag,'ayato')
+  mob(ag,'rock',4.2)
+  advance(ag,1.25)
+  assert.ok(slashEvents.length>=1&&Math.abs(slashEvents[0].targetX-0.7)<.1,'torrent emits targetX relative to Ayato')
+  const poseXs=[]
+  const aCalls={fills:0,strokes:0,beziers:0,ellipses:0}
+  const aCtx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,
+    bezierCurveTo(){aCalls.beziers++},
+    ellipse(){aCalls.ellipses++},
+    fill(){aCalls.fills++},stroke(){aCalls.strokes++},
+    createRadialGradient:grad,createLinearGradient:grad,globalAlpha:1
+  }
+  const aEnv={
+    ctx:aCtx,cw,ch,unitScale:92.8/116,tau:Math.PI*2,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    arc:noop,oval:noop,polygon:noop,star:noop,glow:noop,stroke:()=>{aCalls.strokes++},
+    crescent:noop,
+    battlePose(_kind,_action,_h,x){poseXs.push(x)}
+  }
+  const ayatoCode=src.slice(src.indexOf('let _ayatoCloneCanvas='),src.indexOf('function swordSweep('))
+  const {ayatoWaterSlash}=vm.runInNewContext(ayatoCode+'\n({ayatoWaterSlash})',aEnv)
+  for(const [step,final] of [[1,false],[2,false],[3,true]]){
+    for(const t of [.05,.22,.48,.82]){
+      aCalls.fills=0;aCalls.beziers=0;aCalls.ellipses=0;poseXs.length=0
+      ayatoWaterSlash(t,{range:2,step,final,targetX:1.7})
+      assert.ok(aCalls.fills+aCalls.beziers+aCalls.ellipses>0,'draws water-illusion VFX')
+      if(t>=.22&&t<=.5){
+        assert.ok(poseXs.length>=1&&poseXs.every(x=>x>0)&&poseXs.at(-1)>cw*.5,'water clone dashes forward ahead of origin')
+      }
+    }
+  }
 })
 test('九关推荐阵容在不同随机序列下使用合法部署通关',()=>{
   for(const level of levels.slice(18,27))for(let seed of [1,7,42]){
