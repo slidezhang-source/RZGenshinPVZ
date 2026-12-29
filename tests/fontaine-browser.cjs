@@ -23,7 +23,7 @@ module.exports=async function checkFontaine(page){
   assert.doesNotMatch(await page.textContent('.tactic'),/undefined|NaN/)
   assert.ok(await page.evaluate(()=>$('content').scrollWidth<=$('content').clientWidth+1))
   await page.getByText('返回选人',{exact:true}).click()
-  await page.getByText('推荐阵容',{exact:true}).click()
+  for(const id of await page.evaluate(()=>stage.recommended))await page.locator('[data-pick="'+id+'"]').click()
   await page.click('#confirmTeam')
   await page.click('#codex')
   for(const name of ['枫丹生灵','枫丹机关']){
@@ -87,7 +87,7 @@ async function runChapter(){
     for(const [i,l] of levels.entries()){
       if(l.region!=='fontaine')continue
       await page.evaluate(index=>reset(index),i)
-      await page.getByText('推荐阵容',{exact:true}).click()
+      for(const id of l.recommended)await page.locator('[data-pick="'+id+'"]').click()
       await page.click('#confirmTeam')
       const result=await page.evaluate(async plan=>{
         sound=false

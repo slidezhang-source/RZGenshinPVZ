@@ -133,7 +133,8 @@ async function checkNatlan(page){
     assert.match(await page.textContent('.tactic'),/40 点深渊护盾/)
   }
   await page.evaluate(()=>reset(45))
-  await page.getByText('推荐阵容',{exact:true}).click()
+  for(const id of levels[45].recommended)await page.locator('[data-pick="'+id+'"]').click()
+  if(levels[45].guardians.length)await page.locator('[data-guard="'+levels[45].guardians.at(-1)+'"]').click()
   await page.click('#confirmTeam')
   await page.addScriptTag({content:play.toString()})
   assert.deepEqual(await page.evaluate(plan=>{
@@ -152,7 +153,9 @@ async function checkNatlan(page){
   for(const l of levels.slice(46)){
     await page.getByText('进入下一关',{exact:true}).click()
     assert.equal(await page.evaluate(()=>stage.code),l.code)
-    await page.getByText('推荐阵容',{exact:true}).click()
+    await page.click('#clearTeam')
+    for(const id of l.recommended)await page.locator('[data-pick="'+id+'"]').click()
+    if(l.guardians.length&&(await page.locator('[data-guard="'+l.guardians.at(-1)+'"]').getAttribute('aria-pressed'))!=='true')await page.locator('[data-guard="'+l.guardians.at(-1)+'"]').click()
     await page.click('#confirmTeam')
     assert.deepEqual(await page.evaluate(()=>game.team),l.recommended)
     const kills=await page.evaluate(()=>{

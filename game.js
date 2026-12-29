@@ -25,7 +25,11 @@ function heroElement(id){return (heroes[id]||Rules.guardians[id])?.element||VISU
 function unitRegion(id){return Rules.unitRegion(id)}
 const airIcon='<svg viewBox="0 0 24 24"><use href="#ic-air"/></svg>'
 const shieldIcon='<svg viewBox="0 0 24 24"><use href="#ic-shield"/></svg>'
-const ELEMENT_FILTERS=[['wind','风'],['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['geo','岩'],['grass','草']]
+const finisherIcon='<svg viewBox="0 0 24 24"><use href="#ic-finisher"/></svg>'
+const onceIcon='<svg viewBox="0 0 24 24"><use href="#ic-once"/></svg>'
+const teamIcons={gem,air:airIcon,shield:shieldIcon,finisher:finisherIcon,once:onceIcon}
+const ELEMENT_FILTERS=[['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['wind','风'],['geo','岩'],['grass','草']]
+let focusedTeamId=null,teamDragSlot=null,refreshTeamSpotlight=()=>{},refreshTeamDock=()=>{}
 
 let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
@@ -211,7 +215,9 @@ function reset(index=levelIndex){
   selected=modal=hover=pendingRemove=null;lastLives=game.lives;until=acc=0;speed=1;fx.length=0
   hideTip();hideInspector()
   $('dragGhost').hidden=true
-  document.body.classList.remove('musou','balemoon')
+  document.body.classList.remove('musou','balemoon','team-select')
+  $('teamDeck').hidden=true
+  hideTeamWarn()
   $('game').classList.remove('hurt','removing')
   $('overlay').hidden=true
   $('speed').querySelector('span').textContent='1×'
@@ -361,6 +367,12 @@ function bindCardInteractions(b,k){
     select(k)
   })
 }
+function buildCardIconTags(k){
+  const list=[]
+  if(hasFinisherTag(k))list.push({cls:'fin',title:'终结技',svg:finisherIcon})
+  if(TeamSelect.isOnce(k))list.push({cls:'once',title:'一次性角色',svg:onceIcon})
+  return list.map((t,ti)=>'<b class="cardIconTag '+t.cls+(ti?' second':'')+'" title="'+t.title+'" aria-label="'+t.title+'">'+t.svg+'</b>').join('')
+}
 function buildCards(){
   cardAbort?.abort()
   cardAbort=new AbortController()
@@ -376,15 +388,15 @@ function buildCards(){
     b.dataset.element=heroElement(k)
     const summary=(h.element?elements[h.element].name+' · ':'')+cardRole(h)
     const role=keys.length<=3?'<i>'+summary+'</i>':''
-    const tag=h.recast?'<b class="cardTag" hidden>归来</b>':h.tags?.includes('终结技')?'<b class="cardTag">终结技</b>':''
-    b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small>'+tag+'<em></em>'
+    const tag=(h.recast||h.tags?.includes('终结技'))?'<b class="cardTag" hidden></b>':''
+    b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label>'+role+'<small>'+(i+1)+'</small>'+buildCardIconTags(k)+tag+'<em></em>'
     b.title=h.name+' · '+summary+' · '+h.cooldown+' 秒冷却'
     bindCardInteractions(b,k)
     $('cards').append(b)
   }
   paintCards()
 }
-function paintCards(){for(const k of keys)portrait(cards[k].firstChild,k)}
+function paintCards(){for(const k of keys)if(cards[k])portrait(cards[k].firstChild,k)}
 portraitSheet.onload=paintCards
 window.addEventListener('load',()=>{
   if(modal==='team')paintTeam()
@@ -470,6 +482,8 @@ function closeModal(){
   if(editingTeam||!game.team)return openModal('team')
   modal=null
   $('overlay').hidden=true
+  $('teamDeck').hidden=true
+  document.body.classList.remove('team-select')
 }
 function invaders(level){
   const kinds=new Set(level.waves.flat().map(e=>e[2]))
@@ -586,13 +600,21 @@ function showTeamWarn(onProceed,onAdjust){
   wrap.querySelector('.warnBack').onclick=()=>{hideTeamWarn();onAdjust?.()}
   wrap.querySelector('.warnGo').onclick=()=>{hideTeamWarn();onProceed()}
   wrap.onclick=e=>{if(e.target===wrap){hideTeamWarn();onAdjust?.()}}
-  $('modal').append(wrap)
+  $('teamDeck').append(wrap)
   wrap.querySelector('.warnBack').focus()
 }
 function openModal(mode){
   hideTip();hideInspector();hideTeamWarn()
+  if(mode==='team'){
+    modal='team'
+    $('overlay').hidden=true
+    $('teamDeck').hidden=false
+    document.body.classList.add('team-select')
+    showTeam()
+    return
+  }
   $('modal').dataset.mode=mode
-  $('modal').classList.toggle('teamPanel',mode==='team')
+  $('modal').classList.toggle('teamPanel',false)
   $('modal').classList.toggle('catalog',mode==='codex')
   modal=mode
   const end=mode==='won'||mode==='lost'
@@ -646,22 +668,48 @@ function openModal(mode){
 function paintTeam(){
   for(const b of document.querySelectorAll('[data-pick]'))portrait(b.firstChild,b.dataset.pick)
   for(const b of document.querySelectorAll('[data-guard]'))portrait(b.firstChild,b.dataset.guard)
+  refreshTeamDock()
+  refreshTeamSpotlight()
 }
-function showTeam(button){
+function showTeam(){
   editingTeam=true
   const size=Math.min(stage.teamSize,game.pool.length)
-  const kinds=[...new Set(stage.waves.flat().map(e=>e[2]))]
-  const air=kinds.some(k=>enemies[k].air)
-  $('modalTitle').textContent='出战阵容'
-  const filterHtml='<div class="teamFilter" role="toolbar" aria-label="筛选角色">'+
-    ELEMENT_FILTERS.map(([k,n])=>'<button type="button" data-filter="'+k+'" data-element="'+k+'" aria-pressed="false"><i class="filterDot"></i>'+n+'</button>').join('')+
-    (air?'<button type="button" data-filter="air" aria-pressed="false">'+airIcon+'仅对空</button>':'')+
-    '<span class="filterTail">'+
-    (air?'<span class="legend">'+airIcon+'对空</span>':'')+
-    (stage.guardians.length?'<span class="legend guardLegend">'+shieldIcon+'守护(可选)</span>':'')+
-    '<b id="teamCount"></b></span></div>'
-  $('content').innerHTML=filterHtml+'<div id="pool"></div>'
+  if(!focusedTeamId||(!game.pool.includes(focusedTeamId)&&!stage.guardians.includes(focusedTeamId))){
+    focusedTeamId=draft[0]||stage.recommended?.[0]||game.pool.at(-1)||stage.guardians[0]||null
+  }
+  const filterEl=$('teamFilter')
+  let elSel=null
+  function buildFilterBar(){
+    const mk=(label,el)=>{
+      const b=document.createElement('button')
+      b.type='button'
+      b.dataset.filter=el||'all'
+      if(el){
+        b.dataset.element=el
+        b.innerHTML='<i class="filterDot"></i>'+label
+      }else b.textContent=label
+      b.setAttribute('aria-pressed',String(el?elSel===el:elSel===null))
+      b.onclick=()=>{
+        elSel=el?(elSel===el?null:el):null
+        buildFilterBar()
+        applyFilters()
+      }
+      return b
+    }
+    filterEl.replaceChildren(mk('全部',null),...ELEMENT_FILTERS.map(([k,n])=>mk(n,k)))
+  }
+  const navEl=$('deckNav')
+  navEl.replaceChildren()
+  const addNav=(text,fn)=>{
+    const b=document.createElement('button')
+    b.type='button';b.textContent=text;b.onclick=fn;navEl.append(b)
+  }
+  addNav('选择关卡',()=>openModal('levels'))
+  addNav('冒险图鉴',()=>openModal('codex'))
+  if(stage.tip||stage.region==='fontaine')addNav('波次情报',()=>openModal('intel'))
+
   const poolEl=$('pool')
+  poolEl.replaceChildren()
   const allPoolButtons=[]
   const guardBtns=[]
   const regionGroups=[]
@@ -674,29 +722,42 @@ function showTeam(button){
     section.dataset.region=chapter.region
     const header=document.createElement('div')
     header.className='regionHeader'
-    header.innerHTML='<h3>'+chapter.name+'</h3><span class="regionLine" aria-hidden="true"></span><span class="regionCount"></span>'
-    const countEl=header.querySelector('.regionCount')
+    header.innerHTML='<h3>'+chapter.name+'</h3><span class="regionLine" aria-hidden="true"></span>'
     const grid=document.createElement('div')
     grid.className='regionGrid'
     const groupButtons=[]
     for(const id of chapterHeroes){
       const h=heroes[id],pick=document.createElement('button')
+      pick.type='button'
       const canAir=IslandBattle.canHitAir(h)
       pick.dataset.pick=id
       pick.dataset.element=heroElement(id)
       pick.dataset.region=chapter.region
       pick.dataset.air=String(canAir)
-      pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><span>'+h.name+'<small>'+gem+h.price+'</small></span>'
-      if(hasPrimoTag(id))pick.insertAdjacentHTML('beforeend','<b class="primoFlag" title="可生产原石" aria-label="原石">'+gem+'原石</b>')
-      if(hasFinisherTag(id))pick.insertAdjacentHTML('beforeend','<b class="finisherFlag'+(air&&canAir?' belowAir':'')+'" title="'+(id==='mavuika'?'原格再部署强化，战斗离场触发终结技':'终结技：在场时花费相同原石可再次部署，静默移位并刷新状态')+'" aria-label="终结技">终结技</b>')
-      if(air&&canAir)pick.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+      let badges=''
+      if(canAir)badges+='<b class="airFlag" title="可攻击飞行敌人" aria-label="可攻击飞行敌人">'+airIcon+'</b>'
+      if(hasPrimoTag(id))badges+='<b class="primoFlag" title="产原石" aria-label="产原石">'+gem+'</b>'
+      if(hasFinisherTag(id))badges+='<b class="finisherFlag" title="终结技" aria-label="终结技">'+finisherIcon+'</b>'
+      if(TeamSelect.isOnce(id))badges+='<b class="onceFlag" title="一次性角色" aria-label="一次性角色">'+onceIcon+'</b>'
+      pick.innerHTML='<canvas width="270" height="200"></canvas><i></i><div class="poolBadges">'+badges+'</div><span><b>'+h.name+'</b><small>'+gem+h.price+'</small></span>'
       pick.title=h.name+' · '+h.cooldown+' 秒冷却 · '+(fieldHints[id]||h.tip||skill(h))
+      pick.onpointerenter=()=>{focusedTeamId=id;refreshTeamSpotlight();syncFocus()}
       pick.onclick=()=>{
+        focusedTeamId=id
         const i=draft.indexOf(id)
-        if(i>=0)draft.splice(i,1)
-        else if(draft.length<size)draft.push(id)
-        else return say('阵容已满')
-        refresh()
+        if(i>=0){
+          draft.splice(i,1)
+          refresh()
+          return
+        }
+        if(draft.length>=size)return say('阵容已满')
+        const slotIndex=draft.length
+        const targetSlot=$('cards').children[slotIndex]
+        draft.push(id)
+        syncPoolStates()
+        refreshTeamSpotlight()
+        refreshSynergy()
+        TeamSelect.flyToSlot(pick,targetSlot,id,heroElement(id),portrait,()=>refreshDock(slotIndex))
       }
       allPoolButtons.push(pick)
       groupButtons.push(pick)
@@ -704,6 +765,7 @@ function showTeam(button){
     }
     for(const id of chapterGuards){
       const g=Rules.guardians[id],b=document.createElement('button')
+      b.type='button'
       b.id=id==='diluc'?'guardian':'guardian'+id[0].toUpperCase()+id.slice(1)
       b.dataset.guard=id
       b.dataset.element=heroElement(id)
@@ -714,10 +776,18 @@ function showTeam(button){
         :id==='cyno'?'三爪各 '+g.damage+' 雷伤 · 冷却 6 秒'
         :id==='xiao'?g.damage+' 风伤 · 击退 '+g.push+' 格'
         :'本路 '+g.damage+' / 邻路 '+g.adjacent+' 雷伤'
-      b.innerHTML='<canvas width="270" height="200"></canvas><em class="guardTag">'+shieldIcon+'守护</em><span>'+g.name+'<small class="guardMark">×'+(Number.isFinite(g.uses)?g.uses:'∞')+'</small></span>'
-      if(air)b.insertAdjacentHTML('beforeend','<b class="airFlag" title="可对空" aria-label="可对空">'+airIcon+'</b>')
+      b.innerHTML='<canvas width="270" height="200"></canvas><em class="pGuardIcon" title="守护 · 不占出战位" aria-label="守护">'+shieldIcon+'</em><div class="poolBadges"><b class="airFlag" title="可攻击飞行敌人" aria-label="可攻击飞行敌人">'+airIcon+'</b></div><span><b>'+g.name+'</b><small class="guardMark">×'+(Number.isFinite(g.uses)?g.uses:'∞')+'</small></span>'
       b.title=g.name+'（守护 · 不占出战位） · '+Rules.unlockCondition(id)+(Number.isFinite(g.uses)?' · 每路 '+g.uses+' 次':'')+' · '+effect
-      b.onclick=()=>{guardChoice=guardChoice===id?null:id;refresh()}
+      b.onpointerenter=()=>{focusedTeamId=id;refreshTeamSpotlight();syncFocus()}
+      b.onclick=()=>{
+        focusedTeamId=id
+        if(guardChoice===id){guardChoice=null;refresh();return}
+        guardChoice=id
+        syncPoolStates()
+        refreshTeamSpotlight()
+        refreshSynergy()
+        TeamSelect.flyToSlot(b,$('guardSlot'),id,heroElement(id),portrait,()=>renderGuardSlot())
+      }
       guardBtns.push(b)
       allPoolButtons.push(b)
       groupButtons.push(b)
@@ -725,57 +795,157 @@ function showTeam(button){
     }
     section.append(header,grid)
     poolEl.append(section)
-    regionGroups.push({section,countEl,buttons:groupButtons})
+    regionGroups.push({section,buttons:groupButtons})
   }
   const emptyEl=document.createElement('div')
   emptyEl.className='poolEmpty'
   emptyEl.hidden=true
   emptyEl.textContent='当前筛选条件下暂无角色'
   poolEl.append(emptyEl)
-  let elSel=null,airOnly=false
-  const elBtns=[...$('content').querySelectorAll('.teamFilter button[data-filter]')]
+
   function applyFilters(){
-    for(const btn of allPoolButtons){
-      const okEl=!elSel||btn.dataset.element===elSel
-      const okAir=!airOnly||btn.dataset.air==='true'
-      btn.hidden=!(okEl&&okAir)
-    }
+    for(const btn of allPoolButtons)btn.hidden=!(!elSel||btn.dataset.element===elSel)
     let anyVisible=false
-    for(const {section,countEl,buttons} of regionGroups){
+    for(const {section,buttons} of regionGroups){
       const visible=buttons.filter(b=>!b.hidden).length
       section.hidden=visible===0
-      countEl.textContent=visible+' 名'
       if(visible>0)anyVisible=true
     }
     emptyEl.hidden=anyVisible
   }
-  applyFilters()
-  for(const fb of elBtns){
-    fb.onclick=()=>{
-      const f=fb.dataset.filter
-      if(f==='air'){
-        airOnly=!airOnly
-        fb.setAttribute('aria-pressed',airOnly)
-      }else{
-        elSel=elSel===f?null:f
-        for(const other of elBtns)if(other.dataset.filter!=='air')other.setAttribute('aria-pressed',other.dataset.filter===elSel)
-      }
-      applyFilters()
+  function syncFocus(){
+    for(const btn of allPoolButtons){
+      const id=btn.dataset.pick||btn.dataset.guard
+      btn.classList.toggle('is-focused',id===focusedTeamId)
     }
   }
-  const footer=document.querySelector('footer')
-  const fNav=document.createElement('div');fNav.className='footerNav'
-  const fAct=document.createElement('div');fAct.className='footerAct'
-  footer.append(fNav,fAct)
-  button('选择关卡',()=>openModal('levels'),'secondary',fNav)
-  button('冒险图鉴',()=>openModal('codex'),'secondary',fNav)
-  if(stage.tip||stage.region==='fontaine')button('波次情报',()=>openModal('intel'),'secondary',fNav)
-  button('推荐阵容',()=>{
-    if(stage.recommended)guardChoice=stage.guardians.at(-1)
-    const order=stage.recommended||['ember','gold','ningguang','ganyu','noelle','klee','lisa','xingqiu',...game.pool]
-    draft=[...new Set(order)].filter(k=>game.pool.includes(k)).slice(0,size)
-    refresh()
-  },'secondary',fAct)
+  function pulsePrimos(){
+    let firstPrimo=null
+    for(const b of poolEl.querySelectorAll('[data-pick]')){
+      if(!hasPrimoTag(b.dataset.pick))continue
+      if(!firstPrimo)firstPrimo=b
+      b.classList.remove('primoPulse')
+      void b.offsetWidth
+      b.classList.add('primoPulse')
+      setTimeout(()=>b.classList.remove('primoPulse'),1500)
+    }
+    firstPrimo?.scrollIntoView({block:'nearest'})
+  }
+  function pulseGuards(){
+    let firstGuard=null
+    for(const b of guardBtns){
+      if(!firstGuard)firstGuard=b
+      b.classList.remove('guardPulse')
+      void b.offsetWidth
+      b.classList.add('guardPulse')
+      setTimeout(()=>b.classList.remove('guardPulse'),1500)
+    }
+    firstGuard?.scrollIntoView({block:'nearest'})
+  }
+  function renderGuardSlot(){
+    const slot=$('guardSlot')
+    const wMap={9:98,8:112,7:124}
+    $('dock').style.setProperty('--guard-w',(wMap[size]||136)+'px')
+    $('dock').classList.toggle('is-6',size<=6)
+    if(guardChoice&&Rules.guardians[guardChoice]){
+      const g=Rules.guardians[guardChoice]
+      const uses=Number.isFinite(g.uses)?'×'+g.uses:'×∞'
+      const btn=document.createElement('button')
+      btn.type='button'
+      btn.className='guardCard'
+      btn.dataset.element=heroElement(guardChoice)
+      btn.title=g.name+'（守护）· 点击卸下'
+      btn.innerHTML='<canvas width="270" height="200"></canvas><em class="pGuardIcon" title="守护 · 不占出战位" aria-label="守护">'+shieldIcon+'</em><label>'+g.name+'<b>'+uses+'</b></label><span class="cardRemoveHint">点击卸下</span>'
+      portrait(btn.querySelector('canvas'),guardChoice)
+      btn.onpointerenter=()=>{focusedTeamId=guardChoice;refreshTeamSpotlight();syncFocus()}
+      btn.onclick=()=>{guardChoice=null;refresh()}
+      slot.replaceChildren(btn)
+    }else if(stage.guardians.length){
+      const empty=document.createElement('button')
+      empty.type='button'
+      empty.className='guardCard is-empty'
+      empty.title='点击高亮可选守护'
+      empty.setAttribute('aria-label','选择守护')
+      empty.innerHTML=shieldIcon
+      empty.onclick=()=>{elSel=null;buildFilterBar();applyFilters();pulseGuards()}
+      slot.replaceChildren(empty)
+    }else{
+      slot.replaceChildren()
+    }
+  }
+  function refreshDock(landedIndex=-1){
+    const wrap=$('cards')
+    wrap.replaceChildren()
+    $('dock').classList.toggle('compact',size>3)
+    for(let i=0;i<size;i++){
+      const id=draft[i]
+      if(!id){
+        const empty=document.createElement('div')
+        empty.className='card slot-empty'+(i===draft.length?' next-slot':'')
+        empty.dataset.slot=i
+        empty.innerHTML='<span class="slotIdx">'+(i+1)+'</span><span class="slotHint">'+(i===draft.length?'点击加入':'空位')+'</span>'
+        wrap.append(empty)
+        continue
+      }
+      const h=heroes[id]
+      const b=document.createElement('button')
+      b.type='button'
+      b.className='card'+(i===landedIndex?' just-landed':'')
+      b.dataset.kind=id
+      b.dataset.slot=i
+      b.dataset.element=heroElement(id)
+      b.draggable=true
+      b.innerHTML='<canvas width="270" height="200"></canvas><label>'+h.name+'<span>'+gem+h.price+'</span></label><small>'+(i+1)+'</small>'+buildCardIconTags(id)+'<span class="cardRemoveHint">点击卸下</span><em></em>'
+      portrait(b.querySelector('canvas'),id)
+      b.onpointerenter=()=>{focusedTeamId=id;refreshTeamSpotlight();syncFocus()}
+      b.onclick=()=>{draft.splice(i,1);refresh()}
+      b.ondragstart=e=>{teamDragSlot=i;b.classList.add('is-dragging');e.dataTransfer.effectAllowed='move'}
+      b.ondragend=()=>{teamDragSlot=null;b.classList.remove('is-dragging');wrap.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'))}
+      b.ondragover=e=>{if(teamDragSlot==null||teamDragSlot===i)return;e.preventDefault();b.classList.add('drag-over')}
+      b.ondragleave=()=>b.classList.remove('drag-over')
+      b.ondrop=e=>{
+        if(teamDragSlot==null||teamDragSlot===i)return
+        e.preventDefault()
+        const [moved]=draft.splice(teamDragSlot,1)
+        draft.splice(i,0,moved)
+        teamDragSlot=null
+        refreshDock(i)
+        syncPoolStates()
+      }
+      wrap.append(b)
+    }
+    renderGuardSlot()
+    const ready=draft.length===size
+    const confirm=$('confirmTeam')
+    confirm.disabled=!ready
+    confirm.classList.toggle('incomplete',!ready)
+    $('confirmLabel').innerHTML=ready?'确认出战':'待选满<span class="subBadge">'+draft.length+' / '+size+'</span>'
+  }
+  function syncPoolStates(){
+    for(const b of poolEl.querySelectorAll('[data-pick]')){
+      const index=draft.indexOf(b.dataset.pick)
+      b.setAttribute('aria-pressed',index>=0)
+      b.querySelector('i').textContent=index>=0?index+1:''
+    }
+    for(const b of guardBtns)b.setAttribute('aria-pressed',guardChoice===b.dataset.guard)
+    syncFocus()
+  }
+  function refreshSynergy(){
+    TeamSelect.renderSynergy($('synergyCard'),{draft,guardChoice,size,pool:game.pool},{
+      heroElement,
+      hasPrimo:hasPrimoTag,
+      onPrimoClick:()=>{elSel=null;buildFilterBar();applyFilters();pulsePrimos()}
+    })
+  }
+  refreshTeamDock=()=>{if(modal==='team')refreshDock()}
+  refreshTeamSpotlight=()=>{if(modal==='team'&&focusedTeamId)TeamSelect.renderSpotlight($('spotlight'),focusedTeamId,{heroElement,hasPrimo:hasPrimoTag,hasFinisher:hasFinisherTag,portrait,icons:teamIcons})}
+  function refresh(){
+    syncPoolStates()
+    refreshDock()
+    refreshSynergy()
+    refreshTeamSpotlight()
+  }
+  $('clearTeam').onclick=()=>{draft=[];refresh()}
   const commitTeam=()=>{
     const err=game.chooseTeam(draft,guardChoice)
     if(err)return say(err)
@@ -785,40 +955,22 @@ function showTeam(button){
     closeModal()
     update()
   }
-  const confirm=button('确认出战',()=>{
+  $('confirmTeam').onclick=()=>{
     const poolHasPrimo=game.pool.some(hasPrimoTag)
     const draftHasPrimo=draft.some(hasPrimoTag)
     if(poolHasPrimo&&!draftHasPrimo){
       showTeamWarn(commitTeam,()=>{
-        elSel=null;airOnly=false
-        for(const fb of elBtns)fb.setAttribute('aria-pressed','false')
+        elSel=null
+        buildFilterBar()
         applyFilters()
-        let firstPrimo=null
-        for(const b of $('pool').querySelectorAll('[data-pick]')){
-          if(!hasPrimoTag(b.dataset.pick))continue
-          if(!firstPrimo)firstPrimo=b
-          b.classList.remove('primoPulse')
-          void b.offsetWidth
-          b.classList.add('primoPulse')
-          setTimeout(()=>b.classList.remove('primoPulse'),1500)
-        }
-        firstPrimo?.scrollIntoView({block:'nearest'})
+        pulsePrimos()
       })
       return
     }
     commitTeam()
-  },'',fAct)
-  confirm.id='confirmTeam'
-  function refresh(){
-    write('teamCount','已选 '+draft.length+' / '+size)
-    for(const b of $('pool').querySelectorAll('[data-pick]')){
-      const index=draft.indexOf(b.dataset.pick)
-      b.setAttribute('aria-pressed',index>=0)
-      b.querySelector('i').textContent=index>=0?index+1:''
-    }
-    confirm.disabled=draft.length!==size
-    for(const b of guardBtns)b.setAttribute('aria-pressed',guardChoice===b.dataset.guard)
   }
+  buildFilterBar()
+  applyFilters()
   paintTeam()
   refresh()
 }
@@ -949,7 +1101,9 @@ function update(){
   $('fill').style.width=progress+'%'
   for(const i of $('track').children)if(i.tagName==='I')i.classList.toggle('done',progress>=parseFloat(i.style.left)-.01)
   for(const k of keys){
-    const b=cards[k],remain=Math.max(0,(game.cool[k]||0)-game.time)
+    const b=cards[k]
+    if(!b)continue
+    const remain=Math.max(0,(game.cool[k]||0)-game.time)
     b.classList.toggle('dim',!!game.available(k))
     b.classList.toggle('selected',k===selected)
     if(b.getAttribute('aria-pressed')!==String(k===selected))b.setAttribute('aria-pressed',k===selected)
@@ -961,12 +1115,11 @@ function update(){
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
     if(tagEl){
-      if(recast&&tagEl.hidden===onField){
-        tagEl.hidden=!onField
-        b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
-      }
-      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast?'归来':redeployReady?'移位':'终结技'
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast&&onField?'归来':redeployReady?'移位':''
+      tagEl.hidden=!label
+      tagEl.classList.toggle('forceShow',!!label)
       if(tagEl.textContent!==label)tagEl.textContent=label
+      if(recast)b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''
