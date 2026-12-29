@@ -264,15 +264,15 @@ test('恰斯卡 · 一到两人保底 10，三人染色 15，最后两发恒为 
     assert.deepEqual(g.hits.filter(h=>!h.indirect).map(h=>h.damage),[damage,damage,damage,damage,10,10])
   }
 })
-test('丝柯克 · 2 秒前方群斩，冻结、超导和本人挂冰被扩散各生成一枚裂隙',()=>{
+test('丝柯克 · 0.8 秒前方群斩（16 冰伤），吸裂隙触发三路前 2 格裂隙斩击',()=>{
   const g=setup(()=>.5,[...ids.slice(0,8),'skirk']),u=add(g,'skirk')
   const [a,b,c,rear,far,adjacent]=[enemy(g,3.5),enemy(g,4),enemy(g,4.5),enemy(g,2.49),enemy(g,4.51),enemy(g,4,1)]
   Object.assign(a,{aura:'water',stacks:1})
   Object.assign(b,{aura:'electro',stacks:1})
-  advance(g,2-1/60)
+  advance(g,.8-1/60)
   assert.equal(a.hp,9999)
   advance(g,1/60)
-  assert.deepEqual([a,b,c,rear,far,adjacent].map(t=>t.hp),[9959,9959,9959,9999,9999,9999])
+  assert.deepEqual([a,b,c,rear,far,adjacent].map(t=>t.hp),[9983,9983,9983,9999,9999,9999])
   assert.deepEqual([c.aura,c.stacks,u.rifts.length],['ice',.5,2])
   const apply=(m,element)=>g.hit(m,{damage:0,element,amount:1})
   const other=enemy(g,8,0)
@@ -281,13 +281,43 @@ test('丝柯克 · 2 秒前方群斩，冻结、超导和本人挂冰被扩散�
   apply(c,'wind')
   assert.equal(u.rifts.length,3)
   Object.assign(enemy(g,3.6),{aura:'water',stacks:2})
-  advance(g,2)
+  advance(g,.8)
   assert.equal(u.rifts.length,3)
-  advance(g,8)
+  // Place fresh targets right before the 12s absorption tick to verify the 3-lane × 2-cell multi-hit rift slash.
+  advance(g,9.6)
+  const [up,down,same,upRear,downFar,twoUp]=[
+    enemy(g,4.5,1),enemy(g,2.5,3),enemy(g,4,2),enemy(g,2.49,1),enemy(g,4.51,3),enemy(g,3.5,0)
+  ]
+  const air=Object.assign(g.spawn(1,'sporeLeaf'),{x:3.5,hp:9999,speed:0})
+  g.hits.length=0
+  advance(g,.8)
   assert.deepEqual([u.rifts.length,u.iceBonus],[0,.75])
-  assert.equal(g.hits.at(-1).damage,70)
-  advance(g,12)
-  assert.equal(g.hits.at(-1).damage,40)
+  assert.equal(9999-up.hp,70)
+  assert.equal(9999-down.hp,70)
+  assert.equal(9999-same.hp,70+28)
+  advance(g,heroes.skirk.riftSlashGap*2)
+  assert.equal(9999-up.hp,210)
+  assert.equal(9999-down.hp,210)
+  assert.equal(9999-same.hp,210+28)
+  assert.deepEqual([upRear,downFar,twoUp,air].map(t=>t.hp),[9999,9999,9999,9999])
+  assert.equal(g.hits.filter(h=>h.damage===70&&h.element==='ice'&&h.amount===0).length,8*3)
+  assert.ok(g.hits.some(h=>h.damage===28&&h.element==='ice'&&h.amount===.5))
+  const absorbs=g.events.filter(e=>e.type==='natlan'&&e.data?.action==='汲取').length
+  // Verify 1 rift yields 1 slash (40 × 1.25 = 50) and 2 rifts yield 2 slashes (2 × 40 × 1.5 = 120).
+  for(const [rifts,expectedPer,expectedTotal] of [[1,50,50],[2,60,120]]){
+    const s=setup(()=>.5,[...ids.slice(0,8),'skirk']),su=add(s,'skirk')
+    const target=enemy(s,4.2,1)
+    su.rifts.push(...Array.from({length:rifts},(_,i)=>({x:4+i*.2,row:2})))
+    su.absorbAt=s.time
+    s.hits.length=0
+    advance(s,heroes.skirk.riftSlashGap*rifts+.05)
+    assert.equal(9999-target.hp,expectedTotal)
+    assert.equal(s.hits.filter(h=>h.damage===expectedPer&&h.element==='ice'&&h.amount===0).length,rifts)
+  }
+  g.hits.length=0
+  advance(g,12-heroes.skirk.riftSlashGap*2)
+  assert.equal(g.events.filter(e=>e.type==='natlan'&&e.data?.action==='汲取').length,absorbs)
+  assert.equal(g.hits.at(-1).damage,16)
 })
 test('丝柯克 · 群星寂灭按后 1 前 2 覆盖 12 格，立即吸收，全体五段可对空',()=>{
   const g=setup(()=>.5,[...ids.slice(0,8),'skirk']),u=add(g,'skirk',2,3)
@@ -321,12 +351,12 @@ test('丝柯克 · 备战移除、唯一与再部署，牺牲时保留有效冰�
   assert.equal(t.hp,9999)
   Object.assign(t,{aura:'water',stacks:1})
   advance(b,12)
-  assert.equal(u.iceBonus,.25)
+  assert.equal(u.iceBonus,.5)
   Object.assign(t,{aura:'electro',stacks:1})
   advance(b,2)
   const hp=t.hp
   b.damageHero(u,750)
-  assert.equal(hp-t.hp,5*150*1.5)
+  assert.equal(hp-t.hp,5*150*2)
   assert.equal(b.events.filter(e=>e.type==='starfall').length,1)
 })
 test('卡齐娜留档不可选队，丝柯克非纳塔户口对深渊盾仅削 1 点且不重复增伤',()=>{
@@ -339,13 +369,13 @@ test('卡齐娜留档不可选队，丝柯克非纳塔户口对深渊盾仅削 1
   assert.ok(check.chooseTeam([...ids.slice(0,8),'kachina']))
   const g=setup(),u=add(g,'skirk',2,2)
   const abyss=Object.assign(g.spawn(2,'abyssPlant'),{x:4,speed:0,ward:40})
-  advance(g,2)
+  advance(g,.8)
   assert.equal(abyss.ward,39)
   add(g,'iansan',2,1)
   advance(g,1/60)
   g.hits.length=0
-  advance(g,2)
-  assert.equal(g.hits.at(-1).damage,60)
+  advance(g,.8)
+  assert.equal(g.hits.at(-1).damage,24)
   g.place('remove',2,2)
   assert.equal(abyss.ward,33)
 })
@@ -365,29 +395,34 @@ test('深渊魔物自 6-3 起每关登场，6-4 与 6-9 大量出现',()=>{
   assert.ok(counts[8]>counts[3])
 })
 
-test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内，不改实际 4×3 范围',()=>{
+test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内、后退一格前冲释放并绘制裂隙斩击',()=>{
   const fs=require('node:fs')
   const path=require('node:path')
   const vm=require('node:vm')
   const cw=128,ch=92.8,tau=2*Math.PI
   const rx=2*cw,ry=1.5*ch
-  const calls={ellipses:[],boxes:0,stars:[],polygons:[]}
+  const calls={ellipses:[],boxes:0,stars:[],polygons:[],poses:[],arcs:0,seals:0,shards:0,fills:0,strokes:0}
   const ctx={
     save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
-    beginPath(){},closePath(){},fill(){},stroke(){},fillRect(){},
+    beginPath(){},closePath(){},moveTo(){},lineTo(){},fill(){calls.fills++},stroke(){calls.strokes++},fillRect(){},
     ellipse(x,y,a,b){calls.ellipses.push([x,y,a,b])},
-    createRadialGradient(){return {addColorStop(){}}}
+    createRadialGradient(){return {addColorStop(){}}},
+    createLinearGradient(){return {addColorStop(){}}}
   }
   const sandbox={
-    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,unitScale:1,
+    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,unitScale:1,elements:{ice:{color:'#99eaff'}},
     X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
     clamp:v=>Math.max(0,Math.min(1,v)),
     ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
     box(){calls.boxes++},
     oval(){},
+    arc(){calls.arcs++},
+    seal(){calls.seals++},
     star(x,y){calls.stars.push([x,y])},
     polygon(pts){calls.polygons.push(pts)},
-    ray(){},glow(){},diamond(){},label(){},burst(){},gemShard(){},battlePose(){}
+    ray(){},glow(){},diamond(){},label(){},burst(){},
+    gemShard(){calls.shards++},
+    battlePose(id,action,size,x,y){calls.poses.push([id,action,size,x,y])}
   }
   const source=fs.readFileSync(path.join(__dirname,'../natlanfx.js'),'utf8')
   const NatlanFX=vm.runInNewContext(source+'\nNatlanFX',sandbox)
@@ -400,8 +435,20 @@ test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内，不改实际 4×3 
     const d=(x/rx)**2+(y/ry)**2
     assert.ok(d<=1+1e-6,'star outside ellipse: '+d)
   }
+  const baseF={x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[{x:4,row:2}]}}
+  calls.poses.length=0
+  NatlanFX.starfall({...baseF,age:0,t:0})
+  assert.ok(Math.abs(calls.poses.at(-1)[3]-(-cw/2))<1e-6,'start at deployment cell')
+  calls.poses.length=0
+  NatlanFX.starfall({...baseF,age:.42,t:.42/2.48})
+  assert.ok(Math.abs(calls.poses.at(-1)[3]-(-1.5*cw))<1e-6,'retreat one full cell')
+  assert.equal(calls.poses.at(-1)[1],'寂灭')
+  calls.poses.length=0
+  NatlanFX.starfall({...baseF,age:h.impactDelay,t:h.impactDelay/2.48})
+  assert.ok(Math.abs(calls.poses.at(-1)[3])<1e-6,'dash forward to starfall center')
   const angles=[-.44,.46,-.94,.12,.99]
-  NatlanFX.starfall({age:h.impactDelay+(h.hits-1)*h.hitGap+0.01,t:0.6,x:192+3.5*cw,y:218+2.5*ch,data:{row:2,x:3.5,rifts:[]}})
+  calls.polygons.length=0
+  NatlanFX.starfall({...baseF,age:h.impactDelay+(h.hits-1)*h.hitGap+0.01,t:0.73})
   const slashTips=calls.polygons.filter(pts=>pts.length===14).map(pts=>pts[6])
   assert.equal(slashTips.length,angles.length*2)
   for(let i=0;i<angles.length;i++){
@@ -409,4 +456,22 @@ test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内，不改实际 4×3 
     assert.ok(Math.abs(slashTips[i*2]-expected)<1e-6,`slash ${i} tip mismatch: ${slashTips[i*2]} vs ${expected}`)
     assert.ok(Math.abs(slashTips[i*2+1]-expected)<1e-6,`slash ${i} mirror tip mismatch: ${slashTips[i*2+1]} vs ${expected}`)
   }
+  const paintFirst={kind:'skirk',x:192+2.5*cw,y:218+2.5*ch,data:{action:'汲取',x:2.5,row:2,rifts:[{x:3.5,row:2},{x:4,row:1},{x:4.5,row:3}],slashIndex:0,slashTotal:3}}
+  const paintFollow={kind:'skirk',x:192+2.5*cw,y:218+2.5*ch,data:{action:'汲取',x:2.5,row:2,rifts:[],slashIndex:1,slashTotal:3}}
+  const paintFinal={kind:'skirk',x:192+2.5*cw,y:218+2.5*ch,data:{action:'汲取',x:2.5,row:2,rifts:[],slashIndex:2,slashTotal:3}}
+  calls.seals=0;calls.fills=0;calls.strokes=0
+  NatlanFX.paint({...paintFirst,t:.10})
+  assert.ok(calls.seals>0,'gather seal drawn during rift pull')
+  calls.fills=0;calls.strokes=0
+  NatlanFX.paint({...paintFirst,t:.38})
+  assert.ok(calls.fills>=8&&calls.strokes>=6,'first razor crescent and spatial tears drawn')
+  calls.fills=0;calls.strokes=0;calls.seals=0
+  NatlanFX.paint({...paintFollow,t:.25})
+  const followFills=calls.fills
+  assert.equal(calls.seals,0,'follow-up slash skips gather seal')
+  assert.ok(followFills>=8&&calls.strokes>=6,'follow-up alternating slash drawn immediately')
+  calls.fills=0;calls.strokes=0
+  NatlanFX.paint({...paintFinal,t:.25})
+  assert.ok(calls.fills>followFills,'final slash adds extra diagonal cross-tear')
+  NatlanFX.paint({...paintFinal,t:.78})
 })

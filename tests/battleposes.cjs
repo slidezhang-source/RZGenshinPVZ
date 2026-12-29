@@ -122,7 +122,7 @@ module.exports=function checkBattlePoses(only){
       if(g.units.length){
         g.damageHero(u,1e5);advance(g);sumeruEffects(g);paintEffects()
         if(id==='skirk'){
-          for(const age of [.35,.68,1.05,1.75]){
+          for(const age of [.30,.78,1.25,1.98]){
             advanceEffects(age-Musou.active().age)
             paintEffects()
           }

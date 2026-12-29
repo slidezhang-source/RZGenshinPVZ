@@ -6,7 +6,7 @@ const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
 const fx=[]
 const durations={
-  natlanStrike:.48,  natlan:.62,starfall:2.2,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
+  natlanStrike:.48,  natlan:.62,starfall:2.48,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
@@ -41,8 +41,10 @@ function effect(type,u,data){
   const action=BattlePoses.release(type,u,data)
   if(action){
     const caster=type==='heal'?motionOf(data.source):state
-    caster.cast=animationTime
-    caster.action=action
+    if(!(type==='natlan'&&u.kind==='skirk'&&action==='霜斩'&&caster.action==='汲取'&&animationTime-caster.cast<.35)){
+      caster.cast=animationTime
+      caster.action=action
+    }
     if(type==='combo'){
       caster.combo=data.burst
       caster.destination=data
