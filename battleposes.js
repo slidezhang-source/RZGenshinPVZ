@@ -25,12 +25,29 @@
     }
     return null
   }
+  // Relative cell coordinates. At an edge, fold the route into the playable lanes.
+  const dashStep=.14
+  function keqingPath(u,focus,stage){
+    const far=Math.min(heroes.keqing.range,stage.cols-u.x-.07)
+    const top=u.row>0?-1:0,bottom=u.row+1<stage.rows?1:0
+    const near=far*.08
+    const first=focus.row>u.row?bottom:top,last=first===top?bottom:top
+    return [[0,0],[far,first],[near,last],[far,last],[near,first],
+      [far,(first+last)*.5],[0,0]]
+  }
+  function keqingDash(path,elapsed){
+    if(elapsed<0||elapsed>=(path.length-1)*dashStep)return null
+    const i=Math.floor(elapsed/dashStep),t=elapsed/dashStep-i
+    const [x,y]=path[i],[tx,ty]=path[i+1]
+    const p=1-(1-Math.min(1,t*1.16))**2
+    return {i,p,x:x+(tx-x)*p,y:y+(ty-y)*p,facing:tx>x?1:-1}
+  }
   function recovering(kind,action,elapsed){
+    if(kind==='keqing'&&action==='技能释放')return elapsed<5*dashStep?'技能释放':elapsed<7*dashStep?'技能收势':null
     if(!action||elapsed>=.75)return null
     if(kind==='hutao')return elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null
     if(kind==='ayato'&&action!=='三段斩')return elapsed<.2?action:null
     if(elapsed<.18)return action
-    if(kind==='keqing'&&action==='技能释放')return elapsed<.44?'技能收势':null
     if(kind==='venti'&&elapsed>=.36)return '演奏'
     return elapsed<.4?'收势':null
   }
@@ -188,7 +205,7 @@
       case 'balemoon':return t<.14?'嘘声':t<.55?'张翼':t<.70?'厄月':'如月'
     }
   }
-  const api={release,hero,guard,special,exit,clorindeState}
+  const api={release,hero,guard,special,exit,clorindeState,keqingPath,keqingDash,dashStep}
   if(node)module.exports=api
   else root.BattlePoses=api
 })(globalThis)

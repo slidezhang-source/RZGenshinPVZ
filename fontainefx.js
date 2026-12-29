@@ -606,56 +606,57 @@ const FontaineFX=(()=>{
     }
     ctx.restore()
   }
-  // Project the eclipse onto the tiles. Its centre stays on the cast cell.
-  function eclipse(age,open){
-    const r=cw*(.42+1.58*open)
+  function risingMoon(age,y){
+    const rise=smooth(phase(age,0,Musou.balemoonHitAt))
+    // Leave space below the battle notice when the caster is in the first lane.
+    const room=y-148
+    const r=Math.min(86,room*.41)
     ctx.save()
-    ctx.scale(1,ch/cw)
-    const disk=ctx.createRadialGradient(0,0,0,0,0,r*1.22)
-    for(const [at,c] of [[0,'#b10a0866'],[.42,'#18000ab8'],[.72,'#40030bc4'],[.8,'#c91e13cc'],[.82,'#ff5416'],[.86,'#eb1c0cb0'],[1,'#99001200']])disk.addColorStop(at,c)
-    oval(0,0,r*1.22,r*1.22,disk)
-    arc(0,0,r,r,0,tau,'#ff631e',6)
-    arc(0,0,r,r,0,tau,'#fff2bc',2)
-    for(let i=0;i<4;i++){
-      const a=age*1.6+i*Math.PI/2
-      arc(0,0,r*1.055,r*1.055,a,1.17,'#ffac65',1.4)
-      arc(0,0,r*.93,r*.93,-a,.58,'#ff6643',2)
-      const x=r*Math.cos(a),y=r*Math.sin(a)
-      glow(x,y,22,'#ff4016')
-      star(x,y,14,'#ffeaa0')
-    }
-    for(let i=0;i<120;i++){
-      const a=i*2.4-age*.17,d=r*(.35+(i*7%43)*.017)
-      oval(Math.sin(a)*d,Math.cos(a)*d,1.2,1.2,i%5?'#ff884972':'#ffede9')
-    }
-    // The cracks spread across the disk from the caster's feet.
-    for(let i=0;i<12;i++){
-      const a=i*tau/12
+    ctx.translate(0,18-(18+Math.min(143,room-r))*rise)
+    ctx.globalAlpha*=ease(age/.55)*(1-phase(age,Musou.balemoonHitAt,Musou.balemoonDuration))
+    haze(0,0,r*2.2,r*2.2,'#ff1a05f5')
+    const disk=ctx.createRadialGradient(r*.26,-r*.36,0,0,0,r)
+    for(const [at,c] of [[0,'#53001d'],[.5,'#ae001a'],[.82,'#fa2217'],[.97,'#ff682c'],[1,'#ffe297']])disk.addColorStop(at,c)
+    oval(0,0,r,r,disk)
+    ctx.save()
+    ctx.clip()
+    // Overlapping patches of lunar basalt and a hot crescent along the limb.
+    for(let i=0;i<66;i++){
+      const a=i*2.4,d=r*Math.sqrt(i/66)
+      const x=Math.cos(a)*d,y=Math.sin(a)*d,b=r*(.035+.13*Math.sin(i*11)**2)
       ctx.beginPath()
-      ctx.moveTo(0,0)
-      for(let j=1;j<=5;j++){
-        const b=a+.17*Math.sin(i*8+j*21),d=r*j*.19
-        ctx.lineTo(d*Math.cos(b),d*Math.sin(b))
+      for(let j=0;j<16;j++){
+        const t=j*tau/16,q=b*(1+.52*Math.sin(i+21*j)+.32*Math.cos(i*6+j*9))
+        ctx.lineTo(x+q*Math.cos(t),y+q*Math.sin(t))
       }
-      stroke('#36041496',5)
-      stroke(i%3?'#ff401749':'#ff5d2bd9',i%3?1:2.5)
+      ctx.fillStyle=i%4?'#40001726':'#ff715521'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    ctx.arc(0,0,r,.05,Math.PI*1.37)
+    ctx.bezierCurveTo(-r*1.3,-r*.28,-r*.18,r*1.42,r,0)
+    ctx.fillStyle='#ff732d76';ctx.fill()
+    ctx.restore()
+    arc(0,0,r,r,0,tau,'#ffba63',1.7)
+    for(let i=0;i<3;i++){
+      const angle=i*tau/3+age*.35
+      arc(0,0,r+5,r+5,angle,1.61,'#ff6045',1)
+      star(Math.cos(angle)*(r+5),Math.sin(angle)*(r+5),6,'#ffebac')
+    }
+    for(let i=0;i<5;i++){
+      const x=r*(i%2?1:-1)+r*.24*Math.sin(age+i*4)
+      const y=r*(.19*i+.05)
+      polygon([x-r*.82,y,x,y-4,x+r*.94,y-7,x+r*.19,y+4],'#3f00186e')
     }
     ctx.restore()
   }
   function balemoonGround({age,x,y}){
     const hit=Musou.balemoonHitAt
-    const open=ease((age-.14)/.56)
     const impact=phase(age,hit,Musou.balemoonDuration)
     ctx.save()
     ctx.translate(x,y)
     ctx.globalAlpha=ease(age/.24)*(1-impact)
     haze(0,0,620,400,'#24000bd9')
-    if(open&&impact<.5){
-      ctx.save()
-      ctx.globalAlpha*=open*(1-impact*2)
-      eclipse(age,open)
-      ctx.restore()
-    }
     ctx.save()
     ctx.beginPath()
     ctx.rect(left-x,topY-y,cw*stage.cols,ch*stage.rows)
@@ -669,6 +670,7 @@ const FontaineFX=(()=>{
     ctx.lineWidth=2.5
     ctx.stroke()
     ctx.restore()
+    risingMoon(age,y)
     if(age<.52)curtain(age)
     if(age<Musou.balemoonSnapAt)closingBlades(age)
     else if(age<hit)crossCut(phase(age,Musou.balemoonSnapAt,hit))
@@ -895,23 +897,100 @@ const FontaineFX=(()=>{
     star(0,0,26*fade,'#fff8d6')
     burst(t,47,color,8)
   }
+  function teaTreat(kind){
+    const gold='#f3b451',ink='#47365e'
+    oval(0,15,25,6,'#effcff');stroke(ink,1.8)
+    arc(0,14,22,4,0,Math.PI,gold,2)
+    if(kind==='cake'){
+      for(const [y,w] of [[-4,21],[-18,14]]){
+        box(-w,y,w*2,17,4,'#ffcc99',ink,2)
+        box(-w,y+7,w*2,4,1,'#da405a')
+        oval(0,y,w,5,'#fff6dc');stroke('#c5756e',1.3)
+        for(let i=-2;i<=2;i++)oval(i*w*.4,y+2,w*.21,4+(i%2===0?2:0),'#fffbea')
+        oval(w*.57,y-3,3.8,4.6,'#ff3955')
+      }
+      oval(-4,-24,6,7,'#ef294a');stroke(ink,1.2)
+      oval(-6,-26,1.7,2,'#ffc5b3')
+      polygon([-5,-30,-11,-35,-4,-33,2,-36,0,-30],'#57bd7a')
+    }else if(kind==='tea'){
+      arc(17,0,8,7,0,tau,ink,6)
+      arc(17,0,8,7,0,tau,gold,3)
+      box(-9,10,18,4,2,gold,ink,1)
+      ctx.beginPath();ctx.moveTo(-18,-8);ctx.bezierCurveTo(-18,20,18,20,18,-8)
+      ctx.closePath();ctx.fillStyle='#fffaf2';ctx.fill();stroke(ink,2)
+      oval(0,-8,18,5,'#bc5734');stroke(gold,2.5)
+      diamond(0,2,5,'#4183db')
+      for(const x of [-5,5]){
+        ctx.beginPath();ctx.moveTo(x,-17);ctx.bezierCurveTo(x+8,-24,x-8,-23,x,-31)
+        stroke('#fffee8',2.6)
+      }
+    }else{
+      for(const [y,color] of [[5,'#ff92b8'],[-10,'#82e5cd']]){
+        box(-16,y-7,32,15,7,color,ink,2)
+        box(-17,y-2,34,5,2,'#fff3cd','#9b6683',1)
+        oval(-5,y-5,5,1.4,'#fffaf6')
+      }
+    }
+  }
+  function revelryField(x,y,clock,age,fade){
+    const rx=1.5*cw,ry=1.5*ch
+    ctx.save()
+    ctx.beginPath();ctx.rect(left,topY,cw*stage.cols,ch*stage.rows);ctx.clip()
+    ctx.translate(x,y)
+    ctx.globalAlpha*=fade
+    const wash=ctx.createRadialGradient(0,0,0,0,0,rx)
+    wash.addColorStop(0,'#4080fc18');wash.addColorStop(1,'#2588f588')
+    oval(0,0,rx,ry,wash)
+    stroke('#316ed2',6);stroke('#fff1bf',2.6)
+    arc(0,0,rx-9,ry-9,0,tau,'#b1ffff',1.8)
+    for(let i=0;i<48;i++){
+      const a=i*tau/48+clock*.14
+      const px=(rx-5)*Math.cos(a),py=(ry-5)*Math.sin(a)
+      if(i%4===0)star(px,py,7,'#ffed98')
+      else oval(px,py,2,2,'#eeffff')
+    }
+    if(age!=null){
+      for(let i=0;i<20;i++){
+        const a=i*2.4+clock*.11,p=(i*.618+clock*.46)%1
+        const bx=Math.cos(a)*rx*.79,by=Math.sin(a)*ry*.71-24*p
+        const size=(3+i%6)*Math.sin(p*Math.PI)
+        oval(bx,by,size,size,'#9feeff42');stroke('#d7ffffb5',1)
+        star(bx-size*.43,by-size*.53,size*.64,'#fff')
+      }
+      const open=ease(age/.56)
+      const side=y-ry<topY?1:-1
+      const tray=y+ry>topY+ch*stage.rows?-1:1
+      for(const [kind,dx,dy] of [['cake',0,side],['tea',-.86,tray*.44],['macaron',.86,tray*.44]]){
+        const sx=dx*rx*open,sy=dy*(ry-21)*open+4*Math.sin(clock*3+dx*4)
+        if(x+sx<left+22||x+sx>X(stage.cols)-22)continue
+        ctx.save()
+        ctx.translate(sx,sy)
+        const scale=open*((dx===0?1.1:.86)+.35*(1-phase(age,.6,1.3)))
+        ctx.scale(scale,scale)
+        oval(0,-3,36,36,'#4896e3c2');stroke('#e8fffa',1.7)
+        arc(0,-3,31,31,3.67,.86,'#ffffff',3)
+        teaTreat(kind)
+        star(24,-23,7+3*Math.sin(clock*4),'#fff3b2')
+        ctx.restore()
+      }
+    }
+    ctx.restore()
+  }
+  function revelryBehind(g){
+    for(const u of g.units)if(u.kind==='furina'&&u.revelryUntil>g.time){
+      const remaining=u.revelryUntil-g.time
+      revelryField(X(u.x),Y(u.row),g.time,heroes.furina.revelryDuration-remaining,clamp(remaining/.45))
+    }
+  }
   function draw(g){
     const clock=g.time
-    // Ground auras for active Chevreuse (overload +30%) and Furina Revelry (+75%)
+    // Overload and charge indicators.
     for(const u of g.units){
       if(u.kind==='chevreuse'&&u.overloadUntil>clock){
         const x=X(u.x),y=Y(u.row)
         ctx.save()
         ctx.beginPath();ctx.rect(left,topY,cw*g.stage.cols,ch*g.stage.rows);ctx.clip()
         box(x-1.5*cw+3,y-1.5*ch+3,3*cw-6,3*ch-6,14,'#ff6a3a18','#ffb06299',2)
-        ctx.restore()
-      }
-      if(u.kind==='furina'&&u.revelryUntil>clock){
-        const x=X(u.x),y=Y(u.row)
-        ctx.save()
-        ctx.beginPath();ctx.rect(left,topY,cw*g.stage.cols,ch*g.stage.rows);ctx.clip()
-        box(x-1.5*cw+3,y-1.5*ch+3,3*cw-6,3*ch-6,16,'#3d9dff20','#9ce6ffcc',2.6)
-        seal(x,y,1.4*cw,'#9de2ff',clock*1.5,ch/cw)
         ctx.restore()
       }
       if(u.kind==='furina'&&u.revelryAt!=null){
@@ -1036,9 +1115,14 @@ const FontaineFX=(()=>{
         }
         case 'revelry':
           ctx.beginPath();ctx.rect(left-x,topY-y,cw*g.stage.cols,ch*g.stage.rows);ctx.clip()
-          seal(0,0,cw*1.55*r,'#9de2ff',t*3,ch/cw)
-          burst(t,120,'#ffd875',14)
-          label('万众狂欢 +75%',0,-42-t*22,22,'#fff0a8')
+          arc(0,0,cw*1.5*r,ch*1.5*r,0,tau,'#efffff',5*(1-t))
+          for(let i=0;i<32;i++){
+            const a=i*2.4,d=r*(.58+.36*Math.sin(i*3.9)**2)
+            const px=Math.cos(a)*d*1.5*cw,py=Math.sin(a)*d*1.5*ch
+            if(i%3)gemShard(px,py,8*(1-t),i+t*5,i%2?'#ff9baa':'#67defc')
+            else star(px,py,12*(1-t),'#fff7a8')
+          }
+          label('万众狂欢 +75%',0,f.row===stage.rows-1?-49:63+t*9,22,'#fff0a8')
           break
         case 'bubbleBurst':
           arc(0,0,cw*.55*r,ch*.55*r,0,tau,'#9beeff',5*(1-t))
@@ -1103,5 +1187,5 @@ const FontaineFX=(()=>{
     }
     for(const d of g.droplets)drawDroplet(d,clock)
   }
-  return {draw,tideBehind,enemyIntent,balemoonGround,paintBalemoon}
+  return {draw,revelryBehind,revelryField,tideBehind,enemyIntent,balemoonGround,paintBalemoon}
 })()

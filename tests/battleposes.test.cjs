@@ -93,3 +93,24 @@ test('魈只在本路备战，折返后的冷却与再次触发各自独立',()=
   assert.equal(poses.guard(g,2),'驻守')
   assert.equal(g.guardRows[2].remaining,2)
 })
+
+test('刻晴强化斩在前方两格和相邻路线内折返，贴边时收窄，收招回部署格',()=>{
+  const {stage,heroes}=require('../rules')
+  for(const row of [0,2,stage.rows-1])for(const col of [0,stage.cols-2,stage.cols-1]){
+    const u={row,x:col+.5}
+    const path=poses.keqingPath(u,{row},stage)
+    assert.deepEqual(path[0],[0,0])
+    assert.deepEqual(path.at(-1),[0,0])
+    const lanes=new Set()
+    for(let i=0;i<path.length-1;i++){
+      const time=(i+.95)*poses.dashStep
+      const {x,y,facing}=poses.keqingDash(path,time)
+      assert.ok(x>=0&&x<=heroes.keqing.range&&u.x+x<stage.cols)
+      assert.ok(Math.abs(y)<=1&&row+y>=0&&row+y<stage.rows)
+      assert.equal(facing,i%2?-1:1)
+      lanes.add(row+y)
+    }
+    for(const r of [row-1,row,row+1])if(r>=0&&r<stage.rows)assert.ok(lanes.has(r))
+    assert.equal(poses.keqingDash(path,(path.length-1)*poses.dashStep),null)
+  }
+})

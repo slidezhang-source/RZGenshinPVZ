@@ -253,11 +253,11 @@ function board(g,selected,hover){
     const hero=heroes[selected]
     const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
     const offset=hover?c-hover.col:0
-    const range=!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
+    const range=selected!=='furina'&&!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
-      : ['bomb','meteor','mirrors','snapshot','salon'].includes(hero.type)
+      : ['bomb','meteor','mirrors','snapshot'].includes(hero.type)
       ? Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1
       : hero.type==='heal'?hover.row===r
       : Math.abs(r-hover.row)<=(hero.type==='combo'?1:0)&&
@@ -271,7 +271,7 @@ function board(g,selected,hover){
       box(x+cw*start+1,y+1,cw*(end-start)-2,ch-2,8,hero.color+'56')
     }
     if(hero?.rearRate&&c<2&&(!hero.bonusRegion||g.stage.region===hero.bonusRegion))box(x+2,y+2,cw-4,ch-4,8,'#ffc44134','#ffedac',2)
-    if(hover&&['faruzan','dehya','nilou','candace','chevreuse','furina'].includes(selected)&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
+    if(hover&&['faruzan','dehya','nilou','candace','chevreuse'].includes(selected)&&Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1)
       box(x+2,y+2,cw-4,ch-4,7,hero.color+'26',hero.color+'a8',2)
     if(hover&&selected==='sigewinne'&&Math.abs(r-hover.row)<=1)box(x+2,y+2,cw-4,ch-4,7,'#7bc8ff18','#96dcff66',1)
     if(caster&&Math.abs(r-caster.row)<=1&&Math.abs(c-caster.col)<=1)
@@ -297,6 +297,7 @@ function board(g,selected,hover){
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
   }
+  if(hover&&selected==='furina')FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
   if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
     const isMav=removing.kind==='mavuika'
     ctx.save()
@@ -457,17 +458,16 @@ function drawHero(u,g,poseTime){
   heroCircle(h,poseTime,charge,follow)
   ctx.save()
   if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
-  if(h.type==='combo'&&motion.destination&&follow>0){
+  const dash=motion.path&&BattlePoses.keqingDash(motion.path,elapsed)
+  if(dash){
+    spaceCuts(motion.path,elapsed,dash)
+    ctx.translate(dash.x*cw/unitScale,dash.y*ch/unitScale)
+    ctx.scale(dash.facing,1)
+  }else if(h.type==='combo'&&motion.destination&&follow>0){
     // The sprite travels, but the board anchor, health and shield stay at home.
     const target=motion.destination
     const dx=((target.x-u.x)*cw-52)/unitScale,dy=(target.row-u.row)*ch/unitScale
     const progress=ease(Math.min(elapsed/.085,(.43-elapsed)/.19))
-    if(motion.combo)for(const f of [.3,.65]){
-      ctx.save()
-      ctx.globalAlpha=.24*progress
-      battlePose(u.kind,action,116,dx*progress*f,dy*progress*f+41-lift)
-      ctx.restore()
-    }
     ctx.translate(dx*progress,dy*progress)
   }
   ctx.translate(lunge-hurt*5,41-lift)
@@ -809,6 +809,7 @@ function draw(g,selected,hover,dt,idle){
   advanceEffects(dt)
   paintGroundEffects(g)
   FontaineFX.tideBehind(g)
+  FontaineFX.revelryBehind(g)
   islandField(g)
   const cut=Musou.active()
   if(cut?.type==='starfall')NatlanFX.starGround(cut)
@@ -820,6 +821,7 @@ function draw(g,selected,hover,dt,idle){
   NatlanFX.field(g)
   for(const u of g.units)if(u.jelly)drawJelly(u.jelly,g.time)
   VentiVortex.front(g)
+  for(const s of g.snow)snowstorm(s,g.time,true)
   for(const a of g.arrows)projectile(a,g.time)
   for(const c of g.cranes)craneFlight(c,g.time)
   // Draw the swirling sky vortex, 3D monolith materialization and dive over the full delay.
