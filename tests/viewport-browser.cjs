@@ -204,7 +204,7 @@ async function checkViewport(page, shotDir) {
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.waitForFunction(() => document.body.dataset.orientation === 'landscape' && $('rotateMask').hidden)
 
-  // 7. Team selection modal retains fixed 8-column nation groups & zero overflow across landscape ratios.
+  // 7. Team selection deck retains fixed 9-column nation groups & zero overflow across landscape ratios.
   await page.evaluate(() => reset(45))
   const poolTouch = await page.evaluate(() => getComputedStyle($('pool')).touchAction)
   assert.equal(poolTouch, 'pan-y')
@@ -212,21 +212,22 @@ async function checkViewport(page, shotDir) {
     await waitForStage(page, width, height)
     const modalInfo = await page.evaluate(() => {
       const groups = [...document.querySelectorAll('#pool .regionGroup')]
-      const badCols = groups.filter(g => getComputedStyle(g.querySelector('.regionGrid')).gridTemplateColumns.trim().split(/\s+/).length !== 8).length
-      const content = $('content')
+      const badCols = groups.filter(g => getComputedStyle(g.querySelector('.regionGrid')).gridTemplateColumns.trim().split(/\s+/).length !== 9).length
+      const deck = $('teamDeck')
       const pool = $('pool')
-      const modalRect = $('modal').getBoundingClientRect()
+      const deckRect = deck.getBoundingClientRect()
+      const dockRect = $('dock').getBoundingClientRect()
       return {
         groupCount: groups.length,
         badCols,
-        overflow: content.scrollWidth > content.clientWidth + 1 || pool.scrollWidth > pool.clientWidth + 1,
-        clipped: modalRect.left < -0.5 || modalRect.right > innerWidth + 0.5 || modalRect.top < -0.5 || modalRect.bottom > innerHeight + 0.5,
+        overflow: deck.scrollWidth > deck.clientWidth + 1 || pool.scrollWidth > pool.clientWidth + 1,
+        clipped: deckRect.left < -0.5 || deckRect.right > innerWidth + 0.5 || deckRect.top < -0.5 || dockRect.bottom > innerHeight + 0.5,
       }
     })
     assert.equal(modalInfo.groupCount, 6)
     assert.equal(modalInfo.badCols, 0)
-    assert.equal(modalInfo.overflow, false, `${width}x${height} modal overflow`)
-    assert.equal(modalInfo.clipped, false, `${width}x${height} modal clipped`)
+    assert.equal(modalInfo.overflow, false, `${width}x${height} deck overflow`)
+    assert.equal(modalInfo.clipped, false, `${width}x${height} deck/dock clipped`)
     if (shotDir && width === 844 && height === 390) {
       await page.waitForTimeout(120)
       await page.screenshot({ path: path.join(shotDir, 'viewport-team-iphone-landscape.png') })

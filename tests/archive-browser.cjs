@@ -23,12 +23,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await page.getByText('第'+(meta.chapter+1)+'章 · '+meta.name,{exact:true}).click()
    await page.locator('.choice').filter({hasText:code}).click()
    if(await page.locator('#confirmTeam').isVisible()){
-    const hasRec=await page.evaluate(()=>!!stage.recommended)
-    if(recommend&&hasRec)await page.getByText('推荐阵容',{exact:true}).click()
-    else{
-     const ids=await page.evaluate(()=>game.pool.slice(0,Math.min(stage.teamSize,game.pool.length)))
-     for(const id of ids){const b=page.locator('[data-pick="'+id+'"]');if((await b.getAttribute('aria-pressed'))!=='true')await b.click()}
-    }
+    const ids=await page.evaluate(rec=>{
+     const limit=Math.min(stage.teamSize,game.pool.length)
+     return (rec&&stage.recommended?stage.recommended:game.pool).slice(0,limit)
+    },recommend)
+    for(const id of ids){const b=page.locator('[data-pick="'+id+'"]');if((await b.getAttribute('aria-pressed'))!=='true')await b.click()}
     if(guard){const gb=page.locator('[data-guard="'+guard+'"]');if(await gb.count()&&(await gb.getAttribute('aria-pressed'))!=='true')await gb.click()}
     await page.click('#confirmTeam')
    }
