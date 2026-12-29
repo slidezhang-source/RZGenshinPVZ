@@ -198,6 +198,72 @@
     <button id="confirmTeam" type="button"><svg><use href="#ic-battle"/></svg><span id="confirmLabel">确认出战</span></button>
   </div>
 </div>
+<section id="titleScreen" hidden aria-label="开始菜单">
+  <div class="titleBackdrop" aria-hidden="true"></div>
+  <canvas id="titleFx" width="1536" height="864" aria-hidden="true"></canvas>
+  <div class="titleTopBar">
+    <button id="titleProgress" type="button" title="查看关卡进度">
+      <svg class="tpIcon"><use href="#compass"/></svg>
+      <span id="titleProgressText">通关 0 / 54</span>
+      <i><b id="titleProgressFill"></b></i>
+    </button>
+    <button id="titleSound" type="button" title="音效" aria-label="音效">
+      <svg viewBox="0 0 24 24"><use href="#ic-sound"/><path id="titleMute" d="M3 3L21 21" stroke="#ff9d80" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="titleHero">
+    <div class="titleEyebrow">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8 14.6 9.4 22.2 12 14.6 14.6 12 22.2 9.4 14.6 1.8 12 9.4 9.4Z"/></svg>
+      <span>TEYVAT · 六国元素守卫</span>
+    </div>
+    <div class="titleCrest">
+      <svg class="titleAstrolabe" viewBox="0 0 260 260" aria-hidden="true">
+        <g class="taOuter">
+          <circle cx="130" cy="130" r="118" fill="none" stroke="rgba(248,223,171,.42)" stroke-width="1.3"/>
+          <circle cx="130" cy="130" r="108" fill="none" stroke="rgba(248,223,171,.3)" stroke-width="1.1" stroke-dasharray="2 8"/>
+          <circle cx="130" cy="12" r="3.2" fill="#f8dfab"/>
+          <circle cx="248" cy="130" r="2.8" fill="#7be8d0"/>
+          <circle cx="130" cy="248" r="3.2" fill="#f8dfab"/>
+          <circle cx="12" cy="130" r="2.8" fill="#7be8d0"/>
+        </g>
+        <g class="taInner">
+          <circle cx="130" cy="130" r="88" fill="none" stroke="rgba(123,232,208,.34)" stroke-width="1.2" stroke-dasharray="6 9"/>
+          <path d="M68 68 130 96 192 68 164 130 192 192 130 164 68 192 96 130Z" fill="none" stroke="rgba(248,223,171,.32)" stroke-width="1.2"/>
+        </g>
+      </svg>
+      <h2 class="titleMain">风起地</h2>
+      <div class="titleSubRow">
+        <svg aria-hidden="true"><use href="#flourish"/></svg>
+        <p class="titleSub">元素守卫战</p>
+        <svg aria-hidden="true"><use href="#flourish"/></svg>
+      </div>
+      <p class="titleTagline">聚七元素之力 · 守望六国疆域</p>
+    </div>
+    <div class="titleMenu">
+      <button id="titleStart" type="button">
+        <svg aria-hidden="true"><use href="#ic-battle"/></svg>
+        <span id="titleStartLabel">开始游戏</span>
+        <small id="titleStartBadge">1-1</small>
+      </button>
+      <div class="titleSecondaryRow">
+        <button id="titleLevels" type="button"><svg aria-hidden="true"><use href="#compass"/></svg><span>选择关卡</span></button>
+        <button id="titleCodex" type="button"><svg aria-hidden="true"><use href="#atlas-icon"/></svg><span>冒险图鉴</span></button>
+      </div>
+    </div>
+    <p class="titleHint">按 Enter 或 空格 快速进入</p>
+  </div>
+  <div class="titleFooter">
+    <div class="titleNations" id="titleNations" aria-label="六国篇章"></div>
+    <button id="titleStageCard" type="button" class="titleStageCard" title="进入当前目标关卡">
+      <div class="tscArt"><canvas id="titleHeroCanvas" width="270" height="200"></canvas></div>
+      <div class="tscMeta">
+        <small id="titleStageChapter">第一章 · 蒙德</small>
+        <strong id="titleStageName">1-1 初临风起地</strong>
+        <span id="titleStageUnits">已解锁 1 / 54 名角色</span>
+      </div>
+    </button>
+  </div>
+</section>
 <section id="overlay" hidden><div id="modal" role="dialog" aria-labelledby="modalTitle">
   <div class="heading"><svg><use href="#flourish"/></svg><h2 id="modalTitle"></h2><svg><use href="#flourish"/></svg></div>
   <div id="content"></div><footer></footer>
@@ -216,5 +282,5 @@
 </div>
 <script src="rules.js"></script><script src="islandbattle.js"></script><script src="sumerubattle.js"></script><script src="fontainebattle.js"></script><script src="natlanbattle.js"></script><script src="engine.js"></script>
 <script src="poseatlas.js"></script><script src="battleposes.js"></script>
-<script src="scene.js"></script><script src="musou.js"></script><script src="sumerufx.js"></script><script src="fontainefx.js"></script><script src="natlanfx.js"></script><script src="effects.js"></script><script src="codex.js"></script><script src="teamselect.js"></script><script src="game.js"></script>
+<script src="scene.js"></script><script src="musou.js"></script><script src="sumerufx.js"></script><script src="fontainefx.js"></script><script src="natlanfx.js"></script><script src="effects.js"></script><script src="codex.js"></script><script src="teamselect.js"></script><script src="titlemenu.js"></script><script src="game.js"></script>
 </body></html>

@@ -20,7 +20,7 @@
   --shadow-card:0 6px 16px rgba(3,14,24,.44),inset 0 1px 0 rgba(255,250,232,.22);
   --shadow-selected:0 0 0 2px #f8dfab,0 0 22px rgba(248,223,171,.48);
   --shadow-modal:0 24px 86px rgba(4,14,26,.7),0 0 0 3px rgba(18,46,62,.58);
-  --z-canvas:1;--z-hud:10;--z-inspector:15;--z-toast:20;--z-drag:25;--z-deck:30;--z-dock-active:35;--z-modal:45;--z-cutin:55;
+  --z-canvas:1;--z-hud:10;--z-inspector:15;--z-toast:20;--z-drag:25;--z-deck:30;--z-dock-active:35;--z-title:40;--z-modal:45;--z-cutin:55;
   --el-color:#f8dfab;--el-dark:#253d52;--el-border:rgba(248,223,171,.62);
   font:500 20px/1.35 var(--sans);
   color:var(--text-light);font-variant-numeric:tabular-nums
@@ -730,4 +730,206 @@ body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:
   0%,22%{transform:rotate(0deg)}
   58%,80%{transform:rotate(-90deg)}
   100%{transform:rotate(0deg)}
+}
+
+/* ==========================================================================
+   Start Menu — 「风起提瓦特 · 星盘启卷」
+   ========================================================================== */
+body.title-screen:before{background-image:url(assets/runtime/scenes/title.webp);filter:blur(34px) brightness(.38) saturate(.82)}
+body.title-screen header,
+body.title-screen #dock,
+body.title-screen #notice,
+body.title-screen #cardTip,
+body.title-screen #unitInspector,
+body.title-screen #cancelFab{opacity:0;pointer-events:none}
+body:not(.title-screen) #titleScreen{display:none!important}
+
+#titleScreen{
+  position:absolute;inset:0;z-index:var(--z-title);overflow:hidden;
+  background:#0c2231;color:var(--text-light)
+}
+.titleBackdrop{
+  position:absolute;inset:-2%;background:center/cover no-repeat url(assets/runtime/scenes/title.webp);
+  transform-origin:70% 42%;animation:titleBreathe 26s ease-in-out infinite alternate;pointer-events:none
+}
+@keyframes titleBreathe{
+  from{transform:scale(1) translate3d(0,0,0)}
+  to{transform:scale(1.04) translate3d(-.8%,-.5%,0)}
+}
+#titleScreen:before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(96deg,rgba(7,21,34,.84) 0%,rgba(9,27,42,.68) 26%,rgba(11,33,48,.34) 48%,rgba(10,30,44,.04) 72%,rgba(8,22,34,.14) 100%),
+    linear-gradient(180deg,rgba(7,20,33,.36) 0%,transparent 18%,transparent 76%,rgba(6,18,30,.72) 100%)
+}
+#titleFx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+
+.titleTopBar{
+  position:absolute;top:24px;right:32px;z-index:4;
+  display:flex;align-items:center;gap:12px
+}
+#titleProgress{
+  height:48px;padding:0 16px 0 11px;gap:10px;border-radius:999px;
+  background:rgba(10,28,42,.74);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(248,223,171,.36);box-shadow:0 10px 26px rgba(4,14,24,.44);
+  font-size:15px;letter-spacing:.8px;color:var(--text-warm)
+}
+#titleProgress:hover{background:rgba(18,46,66,.88);border-color:var(--hud-border-strong);color:#fff}
+#titleProgress .tpIcon{width:28px;height:28px;color:var(--gold)}
+#titleProgress i{display:block;width:72px;height:5px;border-radius:5px;background:rgba(6,18,28,.85);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(248,223,171,.24)}
+#titleProgress b{display:block;height:100%;width:0%;border-radius:5px;background:linear-gradient(90deg,#4eb8c6,#7be8d0 55%,#ffe8af);transition:width .35s ease}
+#titleSound{
+  width:48px;height:48px;border-radius:50%;
+  background:rgba(10,28,42,.74);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(248,223,171,.36);box-shadow:0 10px 26px rgba(4,14,24,.44);color:var(--gold)
+}
+#titleSound:hover{background:rgba(18,46,66,.88);border-color:var(--hud-border-strong);color:#fff}
+#titleSound svg{width:24px;height:24px}
+
+.titleHero{
+  position:absolute;left:76px;top:98px;bottom:136px;width:540px;z-index:4;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start
+}
+.titleEyebrow{
+  display:inline-flex;align-items:center;gap:9px;margin:0 0 16px;padding:6px 14px;
+  border-radius:999px;border:1px solid rgba(248,223,171,.34);
+  background:rgba(10,28,42,.56);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font:600 13px/1 var(--sans);letter-spacing:2.4px;color:#f3deb0
+}
+.titleEyebrow svg{width:13px;height:13px;color:var(--mint);filter:drop-shadow(0 0 6px rgba(123,232,208,.7))}
+
+.titleCrest{position:relative;margin-bottom:44px;padding:6px 0}
+.titleAstrolabe{
+  position:absolute;left:-46px;top:-78px;width:316px;height:316px;
+  pointer-events:none;z-index:-1;opacity:.92;filter:drop-shadow(0 0 22px rgba(248,223,171,.28))
+}
+.taOuter{transform-origin:130px 130px;animation:ldSpin 48s linear infinite}
+.taInner{transform-origin:130px 130px;animation:ldSpin 34s linear infinite reverse}
+
+.titleMain{
+  margin:0;font:700 108px/1.02 var(--serif);letter-spacing:16px;
+  background:linear-gradient(180deg,#fffdf4 0%,#fce9b6 48%,#d9a452 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 24px rgba(3,12,22,.72)) drop-shadow(0 0 26px rgba(248,223,171,.22))
+}
+.titleSubRow{display:flex;align-items:center;gap:14px;margin:14px 0 14px}
+.titleSubRow svg{width:92px;height:16px;color:#e8c783;opacity:.92}
+.titleSubRow svg:last-child{transform:scaleX(-1)}
+.titleSub{margin:0;font:700 32px/1.1 var(--serif);letter-spacing:10px;color:#fff6de;text-shadow:0 3px 16px rgba(4,16,28,.82)}
+.titleTagline{margin:0;font:500 17px/1.3 var(--sans);letter-spacing:3.2px;color:rgba(235,244,242,.86);text-shadow:0 2px 10px rgba(4,16,28,.82)}
+
+.titleMenu{width:412px;display:flex;flex-direction:column;gap:14px}
+#titleStart{
+  position:relative;overflow:hidden;height:74px;width:100%;padding:0 24px 0 28px;
+  justify-content:space-between;border-radius:10px 26px 10px 26px;
+  color:#2b1e0e;border:1.5px solid #fff6d9;
+  background:linear-gradient(125deg,#fff8de 0%,#f3cf86 54%,#dda852 100%);
+  box-shadow:inset 0 0 0 3px rgba(255,244,210,.72),inset 0 0 0 4px rgba(176,131,58,.7),0 16px 38px rgba(4,14,24,.58),0 0 28px rgba(248,212,130,.24)
+}
+#titleStart:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.55) 48%,transparent 76%);
+  transform:translateX(-120%);transition:transform .62s ease
+}
+#titleStart:hover:after{transform:translateX(120%)}
+#titleStart:hover{filter:brightness(1.06);transform:translateY(-2px);box-shadow:inset 0 0 0 3px rgba(255,246,218,.86),inset 0 0 0 4px rgba(176,131,58,.78),0 20px 44px rgba(4,14,24,.64),0 0 36px rgba(248,212,130,.36)}
+#titleStart svg{width:26px;height:26px;color:#5a3b18;margin-right:10px}
+#titleStartLabel{flex:1;text-align:left;font:700 26px/1 var(--serif);letter-spacing:5px}
+#titleStartBadge{
+  padding:5px 12px;border-radius:999px;font:600 17px/1 var(--figures);letter-spacing:.6px;
+  color:#fff3d0;background:rgba(46,32,14,.84);border:1px solid rgba(255,232,174,.5)
+}
+
+.titleSecondaryRow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.titleSecondaryRow button{
+  height:54px;gap:10px;border-radius:8px 20px 8px 20px;
+  color:#fff5dd;font:600 19px/1 var(--sans);letter-spacing:2.4px;
+  background:rgba(11,29,43,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(248,223,171,.42);
+  box-shadow:0 12px 28px rgba(4,14,24,.46),inset 0 1px 0 rgba(255,248,224,.16)
+}
+.titleSecondaryRow button:hover{
+  background:rgba(20,50,70,.9);border-color:var(--gold);color:#fff;transform:translateY(-2px);
+  box-shadow:0 16px 32px rgba(4,14,24,.54),0 0 18px rgba(248,223,171,.2)
+}
+.titleSecondaryRow svg{width:23px;height:23px;color:var(--gold)}
+
+.titleHint{margin:18px 0 0 4px;font-size:13.5px;letter-spacing:1.6px;color:rgba(232,226,208,.72);text-shadow:0 2px 6px rgba(4,12,20,.75)}
+
+.titleFooter{
+  position:absolute;left:76px;right:32px;bottom:28px;z-index:4;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:24px
+}
+.titleNations{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.titleNation{
+  display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;
+  background:rgba(9,26,39,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(248,223,171,.24);color:rgba(220,232,236,.78);
+  font:500 14.5px/1 var(--sans);letter-spacing:1.2px;white-space:nowrap
+}
+.titleNation i{width:7px;height:7px;border-radius:50%;background:rgba(248,223,171,.36);transition:background-color .2s,box-shadow .2s}
+.titleNation small{font:600 13px/1 var(--figures);color:rgba(220,232,236,.6)}
+.titleNation:hover{border-color:rgba(248,223,171,.64);color:#fff;background:rgba(16,44,64,.88);transform:translateY(-2px)}
+.titleNation.active{
+  border-color:rgba(123,232,208,.72);color:#fffaf0;background:rgba(14,44,58,.86);
+  box-shadow:0 0 18px rgba(82,229,190,.24)
+}
+.titleNation.active i{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.titleNation.complete{
+  border-color:rgba(248,223,171,.62);color:#fff3cc;
+  background:rgba(44,36,18,.76);box-shadow:0 0 14px rgba(232,185,103,.16)
+}
+.titleNation.complete i{background:var(--gold);box-shadow:0 0 8px rgba(248,223,171,.7)}
+.titleNation.complete small{color:var(--gold)}
+
+.titleStageCard{
+  display:flex;align-items:center;gap:14px;padding:8px 20px 8px 8px;flex-shrink:0;
+  border-radius:12px 24px 12px 24px;text-align:left;
+  background:rgba(10,28,42,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--el-border);
+  box-shadow:0 14px 34px rgba(3,12,22,.56),inset 0 1px 0 rgba(255,248,224,.16)
+}
+.titleStageCard:hover{transform:translateY(-3px);border-color:#fff2c8;box-shadow:0 18px 40px rgba(3,12,22,.64),0 0 22px color-mix(in srgb,var(--el-color) 28%,transparent)}
+.tscArt{
+  position:relative;width:96px;height:74px;border-radius:9px 16px 9px 14px;overflow:hidden;flex-shrink:0;
+  border:1.5px solid var(--el-border);
+  background:radial-gradient(ellipse at 52% 80%,color-mix(in srgb,var(--el-color) 46%,transparent),transparent 74%),linear-gradient(155deg,#18364e,var(--el-dark))
+}
+.tscArt canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.tscMeta{display:flex;flex-direction:column;gap:4px;min-width:176px}
+.tscMeta small{font:600 13px/1 var(--sans);letter-spacing:1.2px;color:var(--el-color)}
+.tscMeta strong{font:700 20px/1.15 var(--serif);letter-spacing:1px;color:#fff8e4;white-space:nowrap}
+.tscMeta span{font:500 13px/1 var(--sans);color:#c2d6dc;letter-spacing:.4px}
+
+/* Narrow (phone landscape) start menu */
+:where(body[data-hud=narrow]) .titleTopBar{top:18px;right:22px}
+:where(body[data-hud=narrow]) #titleProgress{height:58px;font-size:18px;padding:0 18px 0 12px}
+:where(body[data-hud=narrow]) #titleProgress i{width:84px;height:6px}
+:where(body[data-hud=narrow]) #titleSound{width:58px;height:58px}
+:where(body[data-hud=narrow]) #titleSound svg{width:28px;height:28px}
+:where(body[data-hud=narrow]) .titleHero{left:54px;top:62px;bottom:148px;width:590px}
+:where(body[data-hud=narrow]) .titleEyebrow{font-size:15px;padding:8px 16px;margin-bottom:14px}
+:where(body[data-hud=narrow]) .titleCrest{margin-bottom:32px}
+:where(body[data-hud=narrow]) .titleMain{font-size:112px;letter-spacing:14px}
+:where(body[data-hud=narrow]) .titleSub{font-size:35px}
+:where(body[data-hud=narrow]) .titleTagline{font-size:20px}
+:where(body[data-hud=narrow]) .titleMenu{width:468px;gap:16px}
+:where(body[data-hud=narrow]) #titleStart{height:88px}
+:where(body[data-hud=narrow]) #titleStartLabel{font-size:30px}
+:where(body[data-hud=narrow]) #titleStartBadge{font-size:20px;padding:7px 14px}
+:where(body[data-hud=narrow]) .titleSecondaryRow button{height:68px;font-size:22px}
+:where(body[data-hud=narrow]) .titleSecondaryRow svg{width:27px;height:27px}
+:where(body[data-hud=narrow]) .titleHint{display:none}
+:where(body[data-hud=narrow]) .titleFooter{left:54px;right:22px;bottom:22px}
+:where(body[data-hud=narrow]) .titleNation{height:50px;padding:0 15px;font-size:17px}
+:where(body[data-hud=narrow]) .titleNation small{font-size:15px}
+:where(body[data-hud=narrow]) .titleStageCard{padding:8px 22px 8px 8px}
+:where(body[data-hud=narrow]) .tscArt{width:108px;height:84px}
+:where(body[data-hud=narrow]) .tscMeta small{font-size:15px}
+:where(body[data-hud=narrow]) .tscMeta strong{font-size:23px}
+:where(body[data-hud=narrow]) .tscMeta span{font-size:15px}
+
+@media (prefers-reduced-motion: reduce){
+  .titleBackdrop,.taOuter,.taInner{animation:none!important}
+  #titleStart:after{display:none}
 }

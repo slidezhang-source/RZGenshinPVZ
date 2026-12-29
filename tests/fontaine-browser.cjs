@@ -6,7 +6,7 @@ module.exports=async function checkFontaine(page){
   await page.reload()
   await page.waitForSelector('#loader',{state:'hidden'})
   assert.equal(await page.evaluate(()=>stage.code),'5-1')
-  await page.getByText('选择关卡',{exact:true}).click()
+  await page.click('#titleLevels')
   assert.equal(await page.locator('.choice').count(),9)
   const order=['夏洛蒂','林尼','芙宁娜','娜维娅','夏沃蕾','阿蕾奇诺','克洛琳德','希格雯','那维莱特']
   const labels=await page.locator('.choice small').allTextContents()
