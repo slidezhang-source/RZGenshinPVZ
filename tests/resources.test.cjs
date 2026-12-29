@@ -94,6 +94,7 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  expected.add('assets/runtime/natlan/enemies.webp')
  expected.add('assets/runtime/natlan/abyss.png')
  expected.add('assets/runtime/effects/zhongli-meteor.png')
+ expected.add('assets/runtime/scenes/title.webp')
  for(const p of [
    'assets/source/poses/丝柯克/丝柯克_待机.png',
    'assets/source/poses/丝柯克/丝柯克_霜斩.png',
@@ -106,7 +107,7 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  assert.deepEqual([...new Set(actual)].sort(),[...expected].sort(),'新增未登记图片或登记项缺文件')
  const seen=new Map()
  for(const f of actual){const h=sha(fs.readFileSync(P(f)));assert.ok(!seen.has(h),`意外重复图片：${seen.get(h)} / ${f}`);seen.set(h,f)}
- assert.equal(actual.length,490)
+ assert.equal(actual.length,491)
 })
 
 test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{

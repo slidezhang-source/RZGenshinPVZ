@@ -10,8 +10,8 @@ async function checkNatlan(page){
   await page.reload()
   await page.waitForSelector('#loader',{state:'hidden'})
   assert.equal(await page.evaluate(()=>stage.code),'6-1')
-  await page.getByText('选择关卡',{exact:true}).click()
-  await page.getByText('第6章 · 纳塔',{exact:true}).click()
+  await page.click('#titleLevels')
+  await page.locator('#overlay').getByText('第6章 · 纳塔',{exact:true}).click()
   assert.equal(await page.locator('.choice').count(),9)
   assert.ok(await page.locator('.choice canvas').evaluateAll(cs=>cs.every(c=>c.toDataURL().length>3000)))
   await page.locator('.choice').last().click()
@@ -49,7 +49,7 @@ async function checkNatlan(page){
       assert.ok(await page.locator('article canvas').evaluate(c=>c.toDataURL().length>3000))
     }
   }
-  await page.getByText('纳塔',{exact:true}).click()
+  await page.locator('#overlay').getByText('纳塔',{exact:true}).click()
   const entries=page.locator('.entries button')
   assert.equal(await entries.count(),8)
   for(const entry of await entries.all()){
@@ -57,7 +57,7 @@ async function checkNatlan(page){
     assert.doesNotMatch(await page.textContent('article'),/undefined|NaN/)
     assert.ok(await page.evaluate(()=>$('content').scrollHeight<=$('content').clientHeight+1&&$('content').scrollWidth<=$('content').clientWidth+1),await entry.textContent())
   }
-  await page.getByText('其他',{exact:true}).click()
+  await page.locator('#overlay').getByText('其他',{exact:true}).click()
   assert.equal(await page.locator('.entries button').count(),1)
   await page.locator('.entries button').first().click()
   assert.match(await page.textContent('article'),/丝柯克/)

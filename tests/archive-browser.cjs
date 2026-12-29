@@ -16,13 +16,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>document.getElementById('loader')?.hidden===true)
   assert.equal(await page.title(),'风起地 · 元素守卫战')
   assert.equal(await page.locator('#rotateMask').isVisible(),false)
+  assert.equal(await page.locator('#titleScreen').isVisible(),true)
+  await page.screenshot({path:path.join(shots,'title-desktop.png')})
+  await page.click('#titleStart')
+  await page.waitForFunction(()=>!modal&&!document.body.classList.contains('title-screen'))
   async function selectStage(code,{guard=null,recommend=true}={}){
    await page.evaluate(()=>{if(!document.getElementById('overlay').hidden)document.querySelector('#overlay footer button:last-child').click()})
    const meta=await page.evaluate(c=>{const i=Rules.levels.findIndex(l=>l.code===c),l=Rules.levels[i];return {i,chapter:l.chapter,name:Rules.chapters[l.chapter].name}},code)
    await page.click('#level')
-   await page.getByText('第'+(meta.chapter+1)+'章 · '+meta.name,{exact:true}).click()
+   await page.locator('#overlay').getByText('第'+(meta.chapter+1)+'章 · '+meta.name,{exact:true}).click()
    await page.locator('.choice').filter({hasText:code}).click()
-   if(await page.locator('#confirmTeam').isVisible()){
+   if(await page.evaluate(()=>document.body.classList.contains('team-select'))){
     const ids=await page.evaluate(rec=>{
      const limit=Math.min(stage.teamSize,game.pool.length)
      return (rec&&stage.recommended?stage.recommended:game.pool).slice(0,limit)
@@ -90,6 +94,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await mobile.waitForFunction(()=>typeof game!=='undefined'&&document.body.dataset.hud==='narrow')
   await mobile.waitForFunction(()=>document.getElementById('loader')?.hidden===true)
   assert.equal(await mobile.locator('#rotateMask').isVisible(),false)
+  assert.equal(await mobile.locator('#titleScreen').isVisible(),true)
+  await mobile.screenshot({path:path.join(shots,'title-mobile-landscape.png')})
+  await mobile.click('#titleStart')
+  await mobile.waitForFunction(()=>!modal&&!document.body.classList.contains('title-screen'))
   await mobile.screenshot({path:path.join(shots,'mobile-landscape.png')})
   await mobile.close()
   assert.deepEqual(remote,[],'断网模式仍有网络请求：'+remote.join(','))

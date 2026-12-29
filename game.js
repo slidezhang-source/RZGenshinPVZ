@@ -31,7 +31,7 @@ const teamIcons={gem,air:airIcon,shield:shieldIcon,finisher:finisherIcon,once:on
 const ELEMENT_FILTERS=[['fire','火'],['water','水'],['electro','雷'],['ice','冰'],['wind','风'],['geo','岩'],['grass','草']]
 let focusedTeamId=null,teamDragSlot=null,refreshTeamSpotlight=()=>{},refreshTeamDock=()=>{}
 
-let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0
+let game,selected,hover,modal,speed=1,audio,sound=true,toast='',until=0,idle=0,acc=0,lastTime=0,inTitle=false,titleTime=0
 let inspectedUnit=null,lastLives=null,pendingRemove=null,dragState=null,tipTimer=null,lastPointerType='mouse',cardAbort=null
 let isPortrait=false,orientationTimer=null
 function resize(){
@@ -198,7 +198,7 @@ function showInspector(u){
   portrait(ins.querySelector('canvas'),u.kind)
   ins.hidden=false
 }
-function reset(index=levelIndex){
+function reset(index=levelIndex,options={}){
   levelIndex=index
   stage=Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
@@ -226,6 +226,13 @@ function reset(index=levelIndex){
   $('bonus').getAnimations().forEach(a=>a.cancel())
   setStartLabel(false)
   update()
+  if(options.stayOnTitle){
+    openTitle()
+    return
+  }
+  inTitle=false
+  document.body.classList.remove('title-screen')
+  $('titleScreen').hidden=true
   if(!game.team)openModal('team')
 }
 function start(){
@@ -398,10 +405,16 @@ function buildCards(){
   paintCards()
 }
 function paintCards(){for(const k of keys)if(cards[k])portrait(cards[k].firstChild,k)}
-portraitSheet.onload=paintCards
+function paintTitle(){
+  if(!inTitle)return
+  const state=TitleMenu.describeState(cleared,Rules.levels,Rules.chapters,heroes,Rules.guardians)
+  if(state.featuredId&&$('titleHeroCanvas'))portrait($('titleHeroCanvas'),state.featuredId)
+}
+portraitSheet.onload=()=>{paintCards();paintTitle()}
 window.addEventListener('load',()=>{
   if(modal==='team')paintTeam()
   paintCards()
+  paintTitle()
   if(modal==='levels')for(const canvas of document.querySelectorAll('.choice canvas'))portrait(canvas,canvas.dataset.art)
 })
 $('remove').onclick=()=>select('remove')
@@ -415,14 +428,25 @@ $('speed').onclick=()=>{
   sp.animate([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:200})
   tone(450*speed)
 }
-$('sound').onclick=()=>{
-  sound=!sound;$('mute').style.display=sound?'none':''
+function toggleSound(){
+  sound=!sound
+  const d=sound?'none':''
+  $('mute').style.display=d
+  if($('titleMute'))$('titleMute').style.display=d
   unlock();tone(660)
 }
+$('sound').onclick=toggleSound
+$('titleSound').onclick=toggleSound
 $('mute').style.display='none'
+$('titleMute').style.display='none'
 $('pause').onclick=()=>openModal('pause')
 $('codex').onclick=()=>openModal('codex')
 $('level').onclick=()=>openModal('levels')
+$('titleStart').onclick=()=>enterGame()
+$('titleStageCard').onclick=()=>enterGame()
+$('titleLevels').onclick=()=>openModal('levels')
+$('titleProgress').onclick=()=>openModal('levels')
+$('titleCodex').onclick=()=>openModal('codex')
 function reactionTable(){
   const keys=Object.keys(Rules.reactions)
   const columns=keys.map(k=>'<th scope="col">'+elements[k].name+'</th>').join('')
@@ -479,7 +503,73 @@ function rulePages(){
     '<p><b>风与岩</b>　1 单位风或岩削去 0.5 单位雷盾或冰盾。零附着、同元素和不发生反应的攻击无效。削盾本身不追加反应伤害。</p>'
   return {元素反应:reactions,怪物护盾:shields,关卡规则:basics}
 }
+function renderTitle(){
+  const state=TitleMenu.describeState(cleared,Rules.levels,Rules.chapters,heroes,Rules.guardians)
+  $('titleStartLabel').textContent=state.ctaLabel
+  $('titleStartBadge').textContent=state.ctaBadge
+  $('titleProgressText').textContent='通关 '+state.clearedCount+' / '+state.totalLevels
+  $('titleProgressFill').style.width=state.progressPct+'%'
+  const card=$('titleStageCard')
+  if(state.featuredId)card.dataset.element=heroElement(state.featuredId)
+  $('titleStageChapter').textContent='第'+(state.stage.chapter+1)+'章 · '+state.chapter.name
+  $('titleStageName').textContent=state.stage.code+' '+state.stage.name
+  $('titleStageUnits').textContent='已解锁 '+state.unlockedCount+' / '+state.totalUnits+' 名角色'
+  const nationsEl=$('titleNations')
+  nationsEl.replaceChildren()
+  for(const n of state.nations){
+    const b=document.createElement('button')
+    b.type='button'
+    b.className='titleNation'+(n.active?' active':'')+(n.complete?' complete':'')
+    b.dataset.chapter=String(n.index)
+    b.innerHTML='<i></i><span>'+n.name+'</span><small>'+n.cleared+'/'+n.total+'</small>'
+    b.title='第'+(n.index+1)+'章 · '+n.name+'（'+n.cleared+'/'+n.total+'）'
+    b.onclick=()=>openModal('levels',n.index)
+    nationsEl.append(b)
+  }
+  paintTitle()
+}
+function openTitle(){
+  const next=Rules.levels.findIndex(l=>!cleared.has(l.code))
+  levelIndex=next<0?Rules.levels.length-1:next
+  inTitle=true
+  modal='title'
+  editingTeam=false
+  selected=hover=pendingRemove=null
+  hideTip();hideInspector();hideTeamWarn()
+  $('dragGhost').hidden=true
+  $('overlay').hidden=true
+  $('teamDeck').hidden=true
+  document.body.classList.remove('team-select','musou','balemoon')
+  $('game').classList.remove('hurt','removing')
+  document.body.classList.add('title-screen')
+  $('titleScreen').hidden=false
+  renderTitle()
+}
+function enterGame(){
+  if(!inTitle)return
+  const state=TitleMenu.describeState(cleared,Rules.levels,Rules.chapters,heroes,Rules.guardians)
+  if(levelIndex!==state.nextIndex||stage!==state.stage){
+    reset(state.nextIndex)
+    return
+  }
+  inTitle=false
+  document.body.classList.remove('title-screen')
+  $('titleScreen').hidden=true
+  if(!game.team){
+    openModal('team')
+    return
+  }
+  modal=null
+  update()
+  draw(game,selected,hover,0,idle)
+}
 function closeModal(){
+  if(inTitle){
+    $('overlay').hidden=true
+    modal='title'
+    renderTitle()
+    return
+  }
   if(editingTeam||!game.team)return openModal('team')
   modal=null
   $('overlay').hidden=true
@@ -492,7 +582,7 @@ function invaders(level){
   if(level.tip)return [level.tip,...[...kinds].map(k=>enemies[k].name)]
   return [...kinds].map(k=>enemies[k].name).filter(n=>n.startsWith('愚人众')).map(n=>n.slice(3))
 }
-function chapterMenu(){
+function chapterMenu(initialChapter=stage.chapter){
   $('content').innerHTML='<div class="tabs"></div><div class="choices"></div>'
   const [tabs,choices]=$('content').children
   for(const [chapter,map] of Rules.chapters.entries()){
@@ -514,14 +604,14 @@ function chapterMenu(){
         entry.innerHTML='<strong><b>'+level.code+'</b>'+level.name+'</strong><span>'+status+(level.scene?(level.scene==="forest"?"雨林 · ":"沙漠 · "):"")+level.waves.length+' 波</span><small>'+hint+'</small><canvas width="270" height="200"></canvas>'
         entry.lastChild.dataset.art=level.unlock
         portrait(entry.lastChild,level.unlock)
-        entry.onclick=()=>i===levelIndex&&!['won','lost'].includes(game.state)?closeModal():reset(i)
+        entry.onclick=()=>inTitle?reset(i):(i===levelIndex&&!['won','lost'].includes(game.state)?closeModal():reset(i))
         choices.append(entry)
       }
     }
     tabs.append(tab)
   }
-  tabs.children[stage.chapter].click()
-  if(game.time||game.units.length)$('content').insertAdjacentHTML('beforeend','<p class="switchAlert">切换关卡会重置本局进度</p>')
+  tabs.children[Math.max(0,Math.min(Rules.chapters.length-1,initialChapter))].click()
+  if(!inTitle&&(game.time||game.units.length))$('content').insertAdjacentHTML('beforeend','<p class="switchAlert">切换关卡会重置本局进度</p>')
 }
 function showIntel(){
   $('modalTitle').textContent=stage.code+' · '+stage.name
@@ -604,9 +694,12 @@ function showTeamWarn(onProceed,onAdjust){
   $('teamDeck').append(wrap)
   wrap.querySelector('.warnBack').focus()
 }
-function openModal(mode){
+function openModal(mode,arg){
   hideTip();hideInspector();hideTeamWarn()
   if(mode==='team'){
+    inTitle=false
+    document.body.classList.remove('title-screen')
+    $('titleScreen').hidden=true
     modal='team'
     $('overlay').hidden=true
     $('teamDeck').hidden=false
@@ -653,7 +746,7 @@ function openModal(mode){
     return
   }
   if(mode==='levels'){
-    chapterMenu()
+    chapterMenu(typeof arg==='number'?arg:stage.chapter)
     button('返回',closeModal)
     return
   }
@@ -663,6 +756,7 @@ function openModal(mode){
   if(!end&&game.state==='ready'&&!game.units.length&&(stage.guardians.length||game.pool.length>stage.teamSize)){
     button('调整阵容',()=>{draft=keys.slice();guardChoice=game.guardian;openModal('team')},'secondary')
   }
+  button('返回主菜单',()=>openTitle(),'secondary')
   if(!end)button(game.state==='ready'?'继续布阵':'继续战斗',closeModal)
   if(end)mode==='won'?tone(523,.9,1568,.1):tone(330,1,82,.1)
 }
@@ -705,6 +799,7 @@ function showTeam(){
     const b=document.createElement('button')
     b.type='button';b.textContent=text;b.onclick=fn;navEl.append(b)
   }
+  addNav('主菜单',()=>openTitle())
   addNav('选择关卡',()=>openModal('levels'))
   addNav('冒险图鉴',()=>openModal('codex'))
   if(stage.tip||stage.region==='fontaine')addNav('波次情报',()=>openModal('intel'))
@@ -1025,6 +1120,13 @@ document.addEventListener('keydown',e=>{
   if(isPortrait)return
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   unlock()
+  if(modal==='title'){
+    if((e.code==='Enter'||e.code==='Space')&&!e.target.closest('#titleLevels,#titleCodex,#titleSound,#titleProgress,.titleNations button')){
+      e.preventDefault()
+      enterGame()
+    }
+    return
+  }
   if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
   if(e.code==='Space'||e.key==='Escape'){
@@ -1135,6 +1237,10 @@ function update(){
 }
 function frame(now){
   const dt=Math.min(.1,(now-lastTime)/1000);lastTime=now
+  if(inTitle&&!isPortrait){
+    titleTime+=dt
+    TitleMenu.drawAtmosphere($('titleFx'),dt,titleTime)
+  }
   if(!modal&&!isPortrait){
     if(!Musou.frozen()){
       idle+=dt
@@ -1177,7 +1283,9 @@ function trackLoading(){
   if(!loader)return
   const bg=new Image()
   bg.src=stageBackgroundUrl(stage)
-  const items=[...new Set([...preloadImages,...battleImages.values(),bg])]
+  const titleBg=new Image()
+  titleBg.src='assets/runtime/scenes/title.webp'
+  const items=[...new Set([...preloadImages,...battleImages.values(),bg,titleBg])]
   const totalCount=items.length
   let done=0,finished=false
   const render=pct=>{
@@ -1190,6 +1298,7 @@ function trackLoading(){
     clearTimeout(guard)
     render(100)
     paintCards()
+    paintTitle()
     if(modal==='team')paintTeam()
     draw(game,selected,hover,0,idle)
     loader.classList.add('done')
@@ -1210,4 +1319,4 @@ function trackLoading(){
     }
   }
 }
-reset();trackLoading();requestAnimationFrame(frame)
+reset(levelIndex,{stayOnTitle:true});trackLoading();requestAnimationFrame(frame)
