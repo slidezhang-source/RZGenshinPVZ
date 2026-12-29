@@ -558,28 +558,75 @@ const NatlanFX=(()=>{
     burst(t,52,'#ffb529',7)
     ctx.restore()
   }
-  // Follow the plunge through the sword tip, leaving a dark hot-edged cut.
-  function solarScar(t){
-    const spread=ease(t/.18),heat=1-clamp((t-.12)/.68)
+  // Sweep through the planted tip. The tangents turn from a dive to an upswing.
+  function solarScar(t,y){
+    const head=ease(t/.23),tail=clamp((t-.36)/.66)**2
+    const heat=1-clamp((t-.14)/.76)
+    if(head<=tail)return
+    const rise=Math.min(1,(y-132)/220)
+    function point(p){
+      const u=p*2-1
+      const x=u*(255+30*u-33*u*u),y=rise*u*(76-144*u)
+      const dx=255+60*u-99*u*u,dy=rise*(76-288*u)
+      const len=Math.hypot(dx,dy)
+      return {x,y,nx:-dy/len,ny:dx/len}
+    }
+    // All strands share the same spine. The hotter cutting edge faces out.
+    function strand(start,end,offset,width,color){
+      const lo=Math.max(start,tail),hi=Math.min(end,head)
+      if(hi<=lo)return
+      ctx.beginPath()
+      for(const side of [1,-1])for(let i=0;i<=44;i++){
+        const k=side>0?i/44:1-i/44
+        const p=lo+(hi-lo)*k
+        const {x,y,nx,ny}=point(p)
+        const taper=Math.sin(Math.PI*k)
+        const d=offset*Math.sin(Math.PI*p)+side*width*taper*(.35+.65*heat)
+        ctx.lineTo(x+nx*d,y+ny*d)
+      }
+      ctx.closePath()
+      ctx.fillStyle=color
+      ctx.fill()
+    }
     ctx.save()
-    ctx.rotate(.71)
-    const leftTip=-246*spread,rightTip=212*spread
-    for(const [width,color] of [[43,'#ff440450'],[27,'#fa3408'],[19,'#ffc32b'],[14,'#fff9ba'],[10,'#551120']]){
-      const b=width*(.5+.5*heat)
-      polygon([leftTip,0,-44,-b,73,-b*.7,rightTip,0,29,b,-72,b*.61],color)
+    ctx.globalAlpha*=ease(t/.065)
+    strand(0,1,-5,52,'#ff31052b')
+    strand(0,1,-5,34,'#ff470559')
+    strand(0,1,-4,24,'#ec280b')
+    strand(.03,1,-9,16,'#8f1021')
+    strand(.02,.97,-5,14,'#ff5908')
+    strand(.01,1,4,10,'#ffca24')
+    strand(0,1,5,5,'#fffccd')
+    strand(.07,.92,-10,2,'#ffb11e')
+    strand(.09,.78,24+12*t,2.6,'#ffda56')
+    strand(.36,.98,20+16*t,1.4,'#fff7c0')
+    strand(.16,.96,-35-19*t,3.2,'#ff670c')
+    // Flame tongues peel off the inner lip and trail the moving blade.
+    for(let i=0;i<21;i++){
+      const p=.09+i*.042
+      if(p>head||p<tail)continue
+      const {x,y,nx,ny}=point(p)
+      const size=(12+31*Math.sin(i*5.4+t*6)**2)*Math.sin(Math.PI*p)*heat
+      ctx.save()
+      ctx.globalAlpha*=clamp(Math.min(head-p,p-tail)*18)*heat
+      ctx.translate(x,y)
+      ctx.rotate(Math.atan2(-nx,ny))
+      ctx.beginPath()
+      ctx.moveTo(12,-4)
+      ctx.quadraticCurveTo(0,-size*.74,-size*1.56,-size*1.24)
+      ctx.quadraticCurveTo(-size*.7,-size*.65,-size,-size*.58)
+      ctx.quadraticCurveTo(-size*.34,-size*.55,-27,-4)
+      ctx.fillStyle=i%3?'#ff4a06cb':'#ef2714d9'
+      ctx.fill()
+      ray(-6,-8,-2.67,size*1.13,3*heat,'#ffb219')
+      ctx.restore()
+      const lift=(i%3?-1:1)*(size+16+92*t)
+      ray(x+nx*lift,y+ny*lift,Math.atan2(nx,-ny),size*.82,2.4*heat,i%2?'#fff6a5':'#ff5808')
     }
-    for(let i=0;i<14;i++){
-      const side=i%2?1:-1
-      const x=(i-6.7)*26*spread,y=side*(10-Math.abs(x)*.043)
-      const d=(18+25*Math.sin(3.8*i)**2)*side*spread
-      polygon([x-11,y,x+3,y+d*.65,x+5,y+d*.45,x+21,y+d,x+2,y+d*.22,x-4,y+d*.34,x+8,y],'#ff4c0b','#ffbf3a',1.2)
-      const lift=d*(1+3*t)
-      ray(x+18*t,lift,side*Math.PI/2,31*heat,3*heat,'#fff6ad')
-    }
-    ctx.globalAlpha*=heat
-    polygon([leftTip,0,0,-6*heat,rightTip,0,0,6*heat],'#fffdd9')
-    star(rightTip,0,34*heat,'#fffede')
-    star(leftTip,0,23*heat,'#fffede')
+    const tip=point(head)
+    ctx.globalAlpha*=1-clamp((t-.14)/.22)
+    glow(tip.x,tip.y,55,'#ff8100')
+    star(tip.x,tip.y,33,'#fffde5')
     ctx.restore()
   }
   function solar(f){
@@ -642,14 +689,15 @@ const NatlanFX=(()=>{
       const t=clamp((a-hit)/.86),p=ease(t)
       ctx.translate(x,y)
       ctx.globalAlpha=clamp((1-t)*2)
-      ctx.save();ctx.scale(1,.42);sun(42+114*p,t*2);ctx.restore()
       ctx.save()
+      ctx.globalAlpha*=.58*(1-p)
+      ctx.save();ctx.scale(1,.42);sun(42+114*p,t*2);ctx.restore()
       ctx.rotate(-.13)
-      for(let i=0;i<3;i++)fireArc(45+211*p,t*8+i*tau/3,t,40*(1-t))
+      for(let i=0;i<3;i++)fireArc(45+211*p,t*8+i*tau/3,t,27*(1-t))
       ctx.restore()
       glow(0,-12,110*(1-t),'#ff910d')
       burst(t,180,'#ff932c',30)
-      solarScar(t)
+      solarScar(t,y)
       battlePose('mavuika','坠日',116*unitScale)
     }
     ctx.restore()
