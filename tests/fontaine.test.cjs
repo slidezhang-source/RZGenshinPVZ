@@ -618,6 +618,84 @@ test('那维莱特：切换目标时水柱以 0.3 秒/一圈角速度平滑旋�
   assert.ok(left.hp<5000,'should damage left target once rotated onto it')
 })
 
+test('那维莱特不会攻击水免疫敌人（含浊水幻灵与溯流大灵），也不会为其蓄力',()=>{
+  const g=makeGame(['neuvillette'])
+  const hitLog=[]
+  g.emit=(type,m,data)=>{if(type==='hit')hitLog.push(m.kind)}
+  g.place('neuvillette',2,2) // 5x5 covers x in [0,5]
+  const u=g.at(2,2)
+  const spout=Object.assign(mob(g,3.2,2,'taintedSpout'),{hp:20})
+  const crusher=Object.assign(mob(g,3.6,2,'taintedCrusher'),{hp:30})
+  const spirit=Object.assign(mob(g,3.9,2,'tideSpirit'),{hp:10})
+  tick(g,30)
+  assert.equal(u.chargeState,'idle','must not charge when only water-immune enemies are in 5x5')
+  // Add a normal enemy directly behind the water-immune line
+  const normal=Object.assign(mob(g,4.8,2,'scout'),{hp:5000})
+  tick(g,2)
+  assert.equal(u.chargeState,'charge')
+  u.chargeLeft=0.01
+  tick(g,5)
+  assert.equal(u.chargeState,'beam')
+  assert.equal(g.beams[0].target,normal)
+  assert.ok(normal.hp<5000,'normal enemy behind immune line takes beam damage')
+  assert.deepEqual([spout.hp,crusher.hp,spirit.hp],[20,30,10])
+  assert.ok(!hitLog.some(k=>k!=='scout'),'water-immune enemies must not receive hit events from beam')
+  // Recast returningTide also skips water-immune enemies
+  hitLog.length=0
+  g.time=50
+  g.money=300
+  assert.equal(g.place('neuvillette',2,2),undefined)
+  assert.deepEqual([spout.hp,crusher.hp,spirit.hp],[20,30,10])
+  assert.ok(!hitLog.some(k=>k!=='scout'),'water-immune enemies must not receive hit events from recast')
+})
+
+test('那维莱特：处于万众狂欢时，高压水柱期间持续吸收源水之滴，每滴延长 1 秒喷射时长',()=>{
+  // 1) Without Revelry: beam does NOT absorb droplets and ends at 3.2s
+  const g1=makeGame(['neuvillette'])
+  g1.place('neuvillette',2,2)
+  const u1=g1.at(2,2)
+  mob(g1,4.2,2)
+  u1.chargeState='charge';u1.chargeLeft=.01;u1.absorbed=0
+  tick(g1,2)
+  assert.equal(u1.chargeState,'beam')
+  ft.spawnDroplet(g1,4,2)
+  tick(g1,30)
+  assert.equal(g1.droplets.length,1,'must NOT absorb beam droplets without Revelry')
+  // 2) With Revelry: absorbs initial & newly spawned droplets, each +1.0s expires and +20%*1.3 heal
+  const g2=makeGame(['neuvillette','furina'])
+  g2.place('neuvillette',2,2)
+  g2.place('furina',2,3)
+  const u2=g2.at(2,2),f2=g2.at(2,3)
+  const targetMob=Object.assign(mob(g2,4.2,2),{hp:5000})
+  f2.revelryUntil=g2.time+4 // active for first 4s
+  u2.chargeState='charge';u2.chargeLeft=.01;u2.absorbed=0;u2.hp=400
+  tick(g2,2)
+  assert.equal(u2.chargeState,'beam')
+  const baseExpires=g2.beams[0].expires
+  ft.spawnDroplet(g2,4,2)
+  tick(g2,1)
+  assert.equal(g2.droplets.length,0,'must absorb droplet during Revelry beam')
+  near(g2.beams[0].expires,baseExpires+1,1e-4)
+  // Heal: 750 * 0.2 * 1.3 = 195 (400 + 195 = 595, then minus 8% beam hit cost 60 -> 535 or before next hit)
+  assert.ok(u2.hp>500,'absorbed droplet heals with Revelry +30% boost')
+  // Spawn a second droplet while beam is still firing and Revelry is active
+  tick(g2,120) // ~2.0s into beam, Revelry still active
+  ft.spawnDroplet(g2,4.5,2)
+  tick(g2,1)
+  assert.equal(g2.droplets.length,0)
+  near(g2.beams[0].expires,baseExpires+2,1e-4)
+  // After Revelry ends, newly spawned droplets are NOT absorbed, but already-earned duration remains
+  tick(g2,140) // >4.3s total -> past base 3.2s AND past Revelry 4s!
+  assert.equal(u2.chargeState,'beam','extended beam remains active past base 3.2s')
+  ft.spawnDroplet(g2,4,2)
+  tick(g2,1)
+  assert.equal(g2.droplets.length,1,'stops absorbing once Revelry expires')
+  // Wait for extended 5.2s beam to finish cleanly
+  tick(g2,60)
+  assert.equal(u2.chargeState,'rest')
+  assert.ok(targetMob.hp<5000)
+})
+
 test('浏览器渲染层冒烟测试：9 名枫丹角色全部攻击/治疗/蓄力/退场特效逐帧 draw 零报错',()=>{
   const fs=require('node:fs')
   const vm=require('node:vm')

@@ -16,6 +16,8 @@
     return dx*dx+dy*dy<=1+eps
   }
   const canTarget=(g,m)=>!m.dead&&g.entered(m)
+  const isWaterImmune=m=>{const e=enemies[m.kind];return e?.selfAura==='water'||e?.immuneElement==='water'}
+  const inRevelry=(g,u)=>!!u&&g.units.some(f=>f.hp>0&&f.kind==='furina'&&f.revelryUntil>g.time+eps&&within(u,f))
   const salonDefs=[
     {id:'chevalmarin',name:'海薇玛夫人',period:1,damage:10,amount:.5,icd:3,splash:0,frame:0,offset:1.16},
     {id:'usher',name:'乌瑟勋爵',period:2,damage:20,amount:1,icd:3,splash:0,frame:1,offset:.99},
@@ -48,7 +50,7 @@
     u.tideAt=g.time
     g.emit('fontaineAttack',u,'敛目')
     pushFx(g,'returningTide',u.x,u.row,skill.duration)
-    for(const m of g.area(u))if(g.entered(m))g.hit(m,hit)
+    for(const m of g.area(u))if(g.entered(m)&&!isWaterImmune(m))g.hit(m,hit)
     // Separate the two arcs even when only half a cell remains on the right.
     const edge=u.col===g.stage.cols-1
     for(let i=0;i<skill.droplets;i++){
@@ -91,14 +93,11 @@
       if(boosted)bonus+=heroes.chevreuse.buff
     }
     // Furina: 3x3 allies get +75% all direct dmg during Revelry (non-stacking)
-    const revelry=g.units.some(f=>f.hp>0&&f.kind==='furina'&&f.revelryUntil>g.time+eps&&within(u,f))
-    if(revelry)bonus+=heroes.furina.revelryBuff
+    if(inRevelry(g,u))bonus+=heroes.furina.revelryBuff
     return 1+bonus
   }
   function healScale(g,target){
-    if(!target)return 1
-    const revelry=g.units.some(f=>f.hp>0&&f.kind==='furina'&&f.revelryUntil>g.time+eps&&within(target,f))
-    return revelry?1+(heroes.furina.revelryHealBuff||0):1
+    return inRevelry(g,target)?1+(heroes.furina.revelryHealBuff||0):1
   }
   function buffHero(g,u,h){
     if(!h?.damage)return h
@@ -388,9 +387,25 @@
     }
   }
   function lowestHpIn5x5(g,u){
-    const list=g.mobs.filter(m=>canTarget(g,m)&&in5x5(u,m))
+    const list=g.mobs.filter(m=>canTarget(g,m)&&!isWaterImmune(m)&&in5x5(u,m))
     if(!list.length)return null
     return list.sort((a,b)=>a.hp-b.hp||a.x-b.x)[0]
+  }
+  function absorbBeamDroplets(g,b){
+    const u=b.owner,h=heroes.neuvillette
+    if(!inRevelry(g,u)||!g.droplets.length)return
+    while(g.droplets.length){
+      const d=g.droplets.shift()
+      b.expires+=h.revelryDropletExtend||1
+      const maxHp=u.maxHp||h.hp
+      const restored=Math.min(maxHp*h.dropletHeal*healScale(g,u),maxHp-u.hp)
+      if(restored>eps){
+        u.hp+=restored
+        onHeroHpChange(g,u,restored)
+        g.emit('heal',u,{restored,shield:0,source:u})
+      }
+      pushFx(g,'absorb',d.x,d.row+d.offset,.42,{tx:u.x,tr:u.row,extend:true})
+    }
   }
   function absorbDroplets(g,u,h){
     while(u.absorbed<h.maxDroplets&&g.droplets.length){
@@ -409,7 +424,7 @@
   }
   function rotateBeam(g,b,dt){
     const u=b.owner,h=heroes.neuvillette
-    if(!b.target||!canTarget(g,b.target)||!in5x5(u,b.target)){
+    if(!b.target||!canTarget(g,b.target)||isWaterImmune(b.target)||!in5x5(u,b.target)){
       b.target=lowestHpIn5x5(g,u)
     }
     if(b.target){
@@ -426,7 +441,7 @@
   }
   function beamHit(g,b){
     const u=b.owner,h=heroes.neuvillette
-    if(!b.target||!canTarget(g,b.target)||!in5x5(u,b.target)){
+    if(!b.target||!canTarget(g,b.target)||isWaterImmune(b.target)||!in5x5(u,b.target)){
       b.target=lowestHpIn5x5(g,u)
     }
     if(!b.target)return
@@ -442,7 +457,7 @@
     const dmg=h.beamDamage*scale
     let hitTarget=false
     for(const m of g.mobs){
-      if(!canTarget(g,m)||!in5x5(u,m))continue
+      if(!canTarget(g,m)||isWaterImmune(m)||!in5x5(u,m))continue
       const mx=m.x-u.x,my=m.row-u.row
       const proj=mx*ux+my*uy
       const perp=Math.abs(mx*uy-my*ux)
@@ -642,13 +657,13 @@
     // Neuvillette Equitas beams
     g.beams=g.beams.filter(b=>{
       if(b.owner.hp<=0||!g.units.includes(b.owner))return false
+      absorbBeamDroplets(g,b)
       rotateBeam(g,b,dt)
-      while(b.hitsLeft>0&&g.time+eps>=b.nextHit){
+      while(g.time+eps>=b.nextHit&&b.nextHit<b.expires-eps){
         beamHit(g,b)
-        b.hitsLeft--
         b.nextHit+=heroes.neuvillette.beamInterval
       }
-      if(b.hitsLeft<=0||g.time+eps>=b.expires){
+      if(g.time+eps>=b.expires){
         b.owner.chargeState='rest'
         b.owner.restUntil=g.time+heroes.neuvillette.rest
         return false

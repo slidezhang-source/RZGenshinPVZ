@@ -467,7 +467,8 @@ const FontaineFX=(()=>{
     let hitMob=null,bestProj=Infinity
     const halfW=heroes.neuvillette.beamHalfWidth
     for(const m of g.mobs){
-      if(m.dead||Math.abs(m.row-u.row)>2||Math.abs(m.x-u.x)>2.5+1e-8)continue
+      const me=enemies[m.kind]
+      if(m.dead||me?.selfAura==='water'||me?.immuneElement==='water'||Math.abs(m.row-u.row)>2||Math.abs(m.x-u.x)>2.5+1e-8)continue
       const mx=m.x-u.x,my=m.row-u.row
       const proj=mx*uxCell+my*uyCell
       const perp=Math.abs(mx*uyCell-my*uxCell)
@@ -1401,6 +1402,10 @@ const FontaineFX=(()=>{
           const bx=inv**3*0+3*inv*inv*t*cx1+3*inv*t*t*cx2+t**3*tx
           const by=inv**3*0+3*inv*inv*t*cy1+3*inv*t*t*cy2+t**3*tr
           waterOrb(bx,by,clock*5,1-.72*t*t)
+          if(f.extend){
+            arc(tx,tr,22+24*r,22+24*r,0,tau,'rgba(255,232,148,'+((1-t)*.82).toFixed(3)+')',2.6*(1-t)+.5)
+            label('+1s',tx+32,tr-18-t*18,16,'#fff0a8')
+          }
           break
         }
         case 'dropletUp':
