@@ -6,7 +6,7 @@
 - [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
 - [统一立绘图集](../assets/runtime/units/portraits.webp) · [卡面对照](media/screenshots/portrait-comparison.webp) · [来源与重建](art/prompts.md#portraits)
-- 现行技能演示（离线版战斗画布录制，按文件路径从 Git 恢复） · [神里绫华-雪暴](media/screenshots/ayaka-fx.gif) · [玛薇卡-坠日斩痕](media/screenshots/mavuika-fx.gif) · [雷电影-纵斩](media/screenshots/raiden-fx.gif) · [刻晴-空间斩](media/screenshots/keqing-fx.gif) · [芙宁娜-万众狂欢](media/screenshots/furina-fx.gif) · [阿蕾奇诺-赤月](media/screenshots/arlecchino-fx.gif)
+- 现行技能演示（离线版战斗画布录制，按文件路径从 Git 恢复） · [神里绫华-雪暴](media/screenshots/ayaka-fx.gif) · [玛薇卡-坠日斩痕](media/screenshots/mavuika-fx.gif) · [雷电影-纵斩](media/screenshots/raiden-fx.gif) · [刻晴-空间斩](media/screenshots/keqing-fx.gif) · [芙宁娜-万众狂欢](media/screenshots/furina-fx.gif) · [阿蕾奇诺-赤月](media/screenshots/arlecchino-fx.gif) · [八重神子-三连落雷](media/screenshots/yae-fx.gif) · [神里绫人-瞬水剑](media/screenshots/ayato-fx.gif) · [珊瑚宫心海-游鱼与化海月](media/screenshots/kokomi-fx.gif)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
 - [T6 外部资料台账](external/README.md)（仓库外 46 项，独立计数，不纳入主线或发布包）
 

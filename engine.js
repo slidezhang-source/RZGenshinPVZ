@@ -153,7 +153,7 @@
     if(best)volley.assigned.set(best,load+1)
     return best
   }
-  function healWeakest(g,u,lane,amount){
+  function healWeakest(g,u,lane,amount,extra){
     const ratio=a=>a.hp/(a.maxHp??heroes[a.kind].hp)
     const injured=lane.filter(a=>a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
     const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
@@ -161,7 +161,7 @@
     const restored=Math.min(amount,(target.maxHp??heroes[target.kind].hp)-target.hp)
     target.hp+=restored
     if(restored>epsilon)ft.onHeroHpChange(g,target,restored)
-    g.emit('heal',target,{restored,shield:0,source:u})
+    g.emit('heal',target,{restored,shield:0,source:u,...(extra||{})})
     return true
   }
   const actions={
@@ -346,7 +346,7 @@
       this.money=level.budget
       this.incomeAt=level.incomePeriod
       this.units=[];this.mobs=[];this.arrows=[];this.cranes=[];this.cool={}
-      this.vortices=[];this.snow=[];this.fires=[]
+      this.vortices=[];this.snow=[];this.tenko=[];this.fires=[]
       this.cores=[];this.flights=[];this.delayed=[];this.signals=[];this.sand={}
       ft.init(this)
       this.pool=level.roster.slice()
@@ -381,6 +381,7 @@
       if(h.type==='flame')actions.flame(this,unit,h)
     }
     burst(u){return iz.burst(this,u)}
+    healWeakest(source,allies,amount,extra){return healWeakest(this,source,allies,amount,extra)}
     reduceCooldown(kind,seconds){
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
@@ -910,6 +911,7 @@
         else if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
       if(this.fires.length)iz.burn(this)
+      if(this.tenko.length)iz.advanceTenko(this)
       for(const u of this.units.slice()){
         if(u.hp>0&&u.opal)nt.pulse(this,u)
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
