@@ -47,6 +47,30 @@ test('林尼：4.5 秒周期，每次扣 25% 生命（最低 50%），按已损�
   near(after1-m.hp,90) // 60 * (1 + 0.50) = 90
   tick(g,270) // third shot, HP stays floored at 150
   assert.equal(u.hp,150)
+  // Emit check for cosmetic magic trick + smoke test all 3 variants
+  const tricks=[]
+  const g2=new Game((type)=>tricks.push(type),()=>.5,levels.find(l=>l.code==='5-9'))
+  g2.chooseTeam(['lyney',...g2.pool.filter(id=>id!=='lyney')].slice(0,g2.stage.teamSize))
+  g2.start();g2.place('lyney',2,1)
+  Object.assign(g2.spawn(2,'scout'),{x:3,speed:0,hp:500})
+  for(let i=0;i<300;i++)g2.tick(1/60)
+  assert.ok(tricks.includes('lyneyTrick'),'Lyney arrow hit emits cosmetic lyneyTrick')
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{}
+  let drawOps=0
+  const env={
+    ctx:{save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,beginPath:noop,closePath:noop,roundRect:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,fill(){drawOps++},stroke(){drawOps++},fillText(){drawOps++},fillStyle:'',strokeStyle:'',lineWidth:1,font:'',textAlign:'',textBaseline:'',globalAlpha:1},
+    tau:Math.PI*2,clamp:v=>Math.max(0,Math.min(1,v)),ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    glow:noop,oval:noop,arc:noop,polygon(){drawOps++},stroke(){drawOps++},diamond(){drawOps++},star(){drawOps++}
+  }
+  const fxSrc=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const code=fxSrc.slice(fxSrc.indexOf('function lyneyMagicTrick('),fxSrc.indexOf('function sumeruEffects('))
+  const {lyneyMagicTrick}=vm.runInNewContext(code+'\n({lyneyMagicTrick})',env)
+  for(const variant of [0,1,2]){
+    drawOps=0
+    for(const t of [.05,.3,.75])lyneyMagicTrick(t,variant)
+    assert.ok(drawOps>15,`Lyney variant ${variant} renders magic trick VFX`)
+  }
 })
 
 test('夏洛蒂：0.6 秒后 3×3 挂冰 2、回血 200（跳过阿蕾奇诺），随后退场',()=>{

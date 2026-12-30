@@ -605,7 +605,7 @@ test('机巧番只瞄准弓法，计入打在甲上的攻击，完全吸收不�
 test('防卫者弓法封顶，近战翻倍仅对护甲生效，天星同时击破双盾和岩瓣',()=>{
   const g=battle()
   const m=mob(g,'defender',4)
-  g.hit(m,heroes.ganyu)
+  g.hit(m,{...heroes.ganyu,damage:heroes.ganyu.bloomDamage})
   assert.equal(m.armor,460)
   const other=mob(g,'defender',3,1),shell=mob(g,'geo',3,3)
   const hp=shell.hp
@@ -644,8 +644,9 @@ test('歼击者扎根免牵引，甘雨单箭打断；贯穿光束在残盾上�
   const a=mob(g,'destroyer',6,2,1)
   cast(g,a)
   g.hit(a,heroes.ganyu)
+  g.hit(a,{...heroes.ganyu,damage:heroes.ganyu.bloomDamage,areaHit:true})
   assert.ok(!a.cast&&a.rooted)
-  assert.deepEqual([a.armor,a.hp],[0,400])
+  assert.deepEqual([a.armor,a.hp],[0,380])
   g.vortex({x:6.5,row:1},heroes.venti)
   assert.deepEqual([a.x,a.row],[6,2])
   const b=mob(g,'destroyer',7,2,1)
@@ -658,6 +659,8 @@ test('火灵半血触发一次，冰击可打断；水灵只治疗邻近受伤�
   const u=unit(g,'gold')
   const m=mob(g,'pyro')
   g.hit(m,heroes.ganyu)
+  assert.ok(!m.cast)
+  g.hit(m,{...heroes.ganyu,damage:heroes.ganyu.bloomDamage,areaHit:true})
   assert.ok(m.cast)
   g.hit(m,tap(heroes.ganyu))
   assert.equal(m.cast,null)
@@ -782,15 +785,18 @@ test('八重神子樱花大小落雷与心海水母椭圆示意绘制正常',()=
   }
   const yCode=src.slice(src.indexOf('function yoimiyaArrow('),src.indexOf('function projectile('))
   const fwCode=src.slice(src.indexOf('function fireworkExplosion('),src.indexOf('function frostFlake('))
-  const {yoimiyaArrow,fireworkExplosion}=vm.runInNewContext(yCode+'\n'+fwCode+'\n({yoimiyaArrow,fireworkExplosion})',yEnv)
+  const {parabolicArrow,yoimiyaArrow,fireworkExplosion}=vm.runInNewContext(yCode+'\n'+fwCode+'\n({parabolicArrow,yoimiyaArrow,fireworkExplosion})',yEnv)
   const baseY=218+2.5*ch-9
-  yoimiyaArrow({origin:1.5,aimX:5.5,x:1.5,row:2},192+1.5*cw+13,baseY,.2)
-  const yStart=arrowY.at(-1)
-  yoimiyaArrow({origin:1.5,aimX:5.5,x:3.5,row:2},192+3.5*cw+13,baseY,.4)
-  const yMid=arrowY.at(-1)
-  yoimiyaArrow({origin:1.5,aimX:5.5,x:5.5,row:2},192+5.5*cw+13,baseY,.6)
-  const yEnd=arrowY.at(-1)
-  assert.ok(yMid<yStart&&Math.abs(yStart-baseY)<1e-6&&Math.abs(yEnd-baseY)<1e-6,'arrow arcs upward along parabola')
+  for(const kind of ['yoimiya','ember','ganyu','tighnari','faruzan','lyney']){
+    const drawFn=kind==='yoimiya'?yoimiyaArrow:parabolicArrow
+    drawFn({kind,origin:1.5,aimX:5.5,x:1.5,row:2},192+1.5*cw+13,baseY,.2)
+    const yStart=arrowY.at(-1)
+    drawFn({kind,origin:1.5,aimX:5.5,x:3.5,row:2},192+3.5*cw+13,baseY,.4)
+    const yMid=arrowY.at(-1)
+    drawFn({kind,origin:1.5,aimX:5.5,x:5.5,row:2},192+5.5*cw+13,baseY,.6)
+    const yEnd=arrowY.at(-1)
+    assert.ok(yMid<yStart&&Math.abs(yStart-baseY)<1e-6&&Math.abs(yEnd-baseY)<1e-6,`${kind} arrow arcs upward along parabola`)
+  }
   for(const t of [.05,.3,.7])fireworkExplosion(t)
   // Smoke-test Ayato's water-illusion clone slash & emitted targetX.
   const slashEvents=[]

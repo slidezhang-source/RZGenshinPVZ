@@ -260,6 +260,24 @@
         :h
       u.lastAttack=g.time
       u.next=g.time+h.period
+      if(u.kind==='jean'&&charged){
+        const pullX=u.x+h.pullTo
+        const pulled=targets.slice()
+        for(const m of pulled){
+          if(m.dead||m.rooted)continue
+          g.move(m,pullX,u.row,h.pullDuration)
+          m.heldUntil=Math.max(m.heldUntil,g.time+h.pullDuration)
+        }
+        g.emit('slash',u,{range:h.range,element:hit.element,gale:true,pullDuration:h.pullDuration,pullTo:h.pullTo})
+        g.delayed.push({next:g.time+h.pullDuration,interval:0,remaining:1,apply:()=>{
+          for(const m of pulled){
+            if(m.dead)continue
+            g.hit(m,hit)
+            if(!m.dead)g.knockback(m,h.push,{launch:true})
+          }
+        }})
+        return
+      }
       if(hit.element==='fire')sm.touch(g,'fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of targets)g.hit(m,hit)
       if(charged)for(const m of targets)g.knockback(m,h.push)
@@ -644,9 +662,9 @@
     area(center,width=3){
       return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=width/2+epsilon)
     }
-    move(m,x,row,duration){
+    move(m,x,row,duration,jump=0){
       if(m.cast&&enemies[m.kind].natlan)iz.interrupt(this,m)
-      m.motion={x:m.x,row:m.row,start:this.time,duration}
+      m.motion={x:m.x,row:m.row,start:this.time,duration,jump}
       m.x=x
       m.row=row
       m.biting=false
@@ -745,8 +763,10 @@
     knockback(m,distance,impact){
       if(m.dead||m.rooted)return
       if(m.kind==='jintou'&&m.cast)iz.interrupt(this,m)
-      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,.24)
-      m.heldUntil=Math.max(m.heldUntil,this.time+.24)
+      const dur=impact?.launch?.42:.24
+      const jump=impact?.launch?84:0
+      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,dur,jump)
+      m.heldUntil=Math.max(m.heldUntil,this.time+dur)
       this.emit('push',m,impact)
     }
     triggerGuard(row,trigger){
@@ -798,10 +818,22 @@
           const hit={...h,amount:a.amount??h.amount,damage:h.damage*(a.scale||1)}
           if(h.duration)this.vortex({row:m.row,x:Math.min(this.stage.cols,m.x+(h.behind||0))},hit)
           else if(h.splash){
-            this.emit('bloom',m)
-            for(const target of this.near(m,h.splash))this.hit(target,hit)
+            const origin={x:m.x,row:m.row}
+            this.hit(m,hit)
+            this.emit('bloom',origin)
+            if(h.bloomDamage!=null&&h.bloomDelay>0){
+              const bloomHit={...h,damage:h.bloomDamage*(a.scale||1),amount:a.amount??h.amount,areaHit:true}
+              this.delayed.push({next:this.time+h.bloomDelay,interval:0,remaining:1,apply:()=>{
+                for(const target of this.near(origin,h.splash))this.hit(target,bloomHit)
+              }})
+            }else{
+              for(const target of this.near(origin,h.splash))this.hit(target,hit)
+            }
+          }else if(a.kind==='faruzan'){
+            sm.collapse(this,m,a.scale||1)
           }else{
             const landed=this.hit(m,hit)
+            if(a.kind==='lyney')this.emit('lyneyTrick',m)
             if(a.pierce&&!m.dead)this.hit(m,hit)
             if(a.kind==='tighnari')sm.split(this,m)
             if(a.pierce&&!a.passed){a.passed=m;return true}
