@@ -2,22 +2,57 @@
 
 // Geometry is in board pixels. All phase changes use the simulation clock.
 const SumeruFX=(()=>{
-  function prism(x,y,w,h){
-    polygon([x,y-h,x+w,y,x,y+h,x-w,y],'#0a665e','#b2ffd3',1.3)
-    polygon([x,y-h,x+w,y,x,y+h],'#57f7ab')
-    polygon([x,y-h,x-w,y,x,y-h*.35,x+w,y],'#e9ffad')
-    diamond(x,y,w*.42,'#f5ffdb')
+  function prism(x,y,w,h,phase=0){
+    const shift=Math.sin(phase)*w*.07
+    const body=ctx.createLinearGradient(x-w,y-h,x+w,y+h)
+    body.addColorStop(0,'rgba(204,255,238,.44)')
+    body.addColorStop(.45,'rgba(42,216,170,.16)')
+    body.addColorStop(1,'rgba(12,124,116,.40)')
+    // Translucent crystal outer silhouette with crisp Fresnel rim.
+    polygon([x,y-h,x+w,y,x,y+h,x-w,y],body,'#e2fff5',1.35)
+    // Inner parallax table facet & back-ridge depth lines.
+    const ix=x+shift,iw=w*.52,ih=h*.52
+    polygon([ix,y-ih,ix+iw,y,ix,y+ih,ix-iw,y],'rgba(156,255,236,.14)','rgba(218,255,244,.52)',.85)
+    // Top-left specular lit plane.
+    const sheen=ctx.createLinearGradient(x-w,y-h,x+w*.4,y)
+    sheen.addColorStop(0,'rgba(255,255,248,.62)')
+    sheen.addColorStop(1,'rgba(186,255,232,.06)')
+    polygon([x,y-h,x-w,y,x-w*.14,y-h*.12,x+w*.44,y-h*.34],sheen)
+    // Bottom-right internal total-reflection caustic plane.
+    polygon([x,y+h,x+w,y,x+w*.2,y+h*.16],'rgba(226,255,156,.34)')
+    // Subtle cyan/gold chromatic dispersion accents near upper facets.
+    polygon([x,y-h,x+w*.64,y-h*.36,x+w*.44,y-h*.28,x,y-h*.72],'rgba(130,248,255,.32)')
+    polygon([x-w*.62,y-h*.38,x-w*.36,y-h*.64,x-w*.2,y-h*.5,x-w*.46,y-h*.24],'rgba(244,255,180,.28)')
+    // Sweeping diagonal glass glare driven deterministically by phase.
+    const s=(phase*.28%1+1)%1
+    const gy=y-h*.75+h*1.5*s
+    const half=(1-Math.abs(gy-y)/h)*w
+    if(half>w*.2){
+      polygon([x-half*.82,gy-h*.07,x+half*.52,gy-h*.19,x+half*.82,gy-h*.05,x-half*.52,gy+h*.08],'rgba(255,255,255,.30)')
+    }
+    diamond(x+shift*.35,y,w*.24,'rgba(255,255,246,.82)')
+    star(x,y-h*.86,Math.max(2,w*.48),'rgba(255,255,246,.85)')
   }
-  function leafStar(x,y,size,angle){
+  function leafStar(x,y,size,angle,phase=0){
     ctx.save()
     ctx.translate(x,y)
     ctx.rotate(angle)
+    // Soft translucent glass halo behind the floating crystal star.
+    oval(0,0,size*.82,size*.82,'rgba(126,255,222,.08)')
+    arc(0,0,size*.78,size*.78,0,tau,'rgba(210,255,242,.38)',1.2)
     for(let i=0;i<4;i++){
       ctx.rotate(Math.PI/2)
-      prism(0,-size*.53,size*.22,size*.47)
-      ray(0,0,-Math.PI/4,size*.76,size*.08,'#e7ff9c')
+      prism(0,-size*.53,size*.22,size*.47,phase+i*1.57)
+      // Translucent diagonal crystal sub-petal for multi-faceted shimmer.
+      ctx.save()
+      ctx.rotate(Math.PI/4)
+      polygon([0,-size*.16,size*.1,-size*.44,0,-size*.68,-size*.1,-size*.44],'rgba(164,255,232,.18)','rgba(232,255,248,.48)',.9)
+      ctx.restore()
+      ray(0,0,-Math.PI/4,size*.74,size*.055,'rgba(232,255,198,.62)')
     }
-    diamond(0,0,size*.14,'#fafff0')
+    diamond(0,0,size*.2,'rgba(168,255,232,.36)')
+    diamond(0,0,size*.12,'rgba(255,255,248,.92)')
+    star(0,0,size*.24,'#ffffff')
     ctx.restore()
   }
   function fieldClip(x,y){
@@ -35,46 +70,79 @@ const SumeruFX=(()=>{
     const rx=cw*1.5,ry=ch*1.5
     const innerX=rx*.88,innerY=ry*.83
     const flash=1-ease(t/.25)
-    oval(0,0,rx,ry,'#03293353')
-    arc(0,0,rx,ry,0,tau,'#33dfab87',6)
-    oval(0,0,rx,ry,'#08615a12')
-    arc(0,0,rx,ry,0,tau,'#bcffd6',1.6)
+    // Sheer emerald glass floor so battlefield tiles and enemies read clearly beneath.
+    oval(0,0,rx,ry,'#0a525620')
+    // Clipped sweeping diagonal glass reflection across the dome interior.
+    ctx.save()
+    ctx.beginPath()
+    ctx.ellipse(0,0,rx,ry,0,0,tau)
+    ctx.clip()
+    const sweep=ctx.createLinearGradient(-rx*.9,-ry*.8,rx*.9,ry*.8)
+    const p=(t*.75)%1
+    const band=(v,w)=>Math.max(0,1-Math.abs(v-p)/w)
+    sweep.addColorStop(0,'rgba(216,255,246,'+(.04+.09*band(0,.35)).toFixed(3)+')')
+    sweep.addColorStop(.32,'rgba(136,248,255,'+(.02+.09*band(.32,.28)).toFixed(3)+')')
+    sweep.addColorStop(.52,'rgba(232,255,248,'+(.03+.13*band(.52,.22)).toFixed(3)+')')
+    sweep.addColorStop(.78,'rgba(196,255,180,'+(.02+.08*band(.78,.28)).toFixed(3)+')')
+    sweep.addColorStop(1,'rgba(136,248,255,'+(.03+.07*band(1,.32)).toFixed(3)+')')
+    oval(0,0,rx,ry,sweep)
+    ctx.restore()
+    // Dual Fresnel crystal rim arcs (soft aqua halo + crisp glass highlight).
+    arc(0,0,rx,ry,0,tau,'#4ef2c848',6.5)
+    oval(0,0,rx,ry,'#18a49210')
+    arc(0,0,rx,ry,0,tau,'#eafff6',1.55)
+    // Translucent faceted ring wall built from 10 alternating glass panes.
     const wall=ctx.createLinearGradient(0,-ry,0,ry)
-    wall.addColorStop(0,'#53ffb44a')
-    wall.addColorStop(.5,'#076e7414')
-    wall.addColorStop(1,'#18f68a46')
+    wall.addColorStop(0,'rgba(164,255,228,.22)')
+    wall.addColorStop(.5,'rgba(36,192,172,.06)')
+    wall.addColorStop(1,'rgba(128,255,204,.20)')
     ctx.beginPath()
     ctx.ellipse(0,0,rx,ry,0,0,tau)
     ctx.moveTo(innerX,0)
     ctx.ellipse(0,0,innerX,innerY,0,0,tau,true)
     ctx.fillStyle=wall
     ctx.fill('evenodd')
-    arc(0,0,innerX,innerY,0,tau,'#74f9bb62',1)
+    for(let i=0;i<mirrorCount;i++){
+      const a0=tau*i/mirrorCount-Math.PI/2
+      const a1=tau*(i+1)/mirrorCount-Math.PI/2
+      const shimmer=.07+.10*(.5+.5*Math.sin(t*4+i*1.1))
+      const tint=i%2?`rgba(202,255,244,${shimmer.toFixed(3)})`:`rgba(122,248,224,${(shimmer*.75).toFixed(3)})`
+      polygon([
+        rx*Math.cos(a0),ry*Math.sin(a0),
+        rx*Math.cos(a1),ry*Math.sin(a1),
+        innerX*Math.cos(a1),innerY*Math.sin(a1),
+        innerX*Math.cos(a0),innerY*Math.sin(a0)
+      ],tint,'rgba(220,255,246,.32)',.8)
+    }
+    arc(0,0,innerX,innerY,0,tau,'rgba(196,255,238,.52)',1)
     for(let i=0;i<mirrorCount;i++){
       const a=tau*i/mirrorCount-Math.PI/2
       const ox=rx*Math.cos(a),oy=ry*Math.sin(a)
       ctx.beginPath()
       ctx.moveTo(ox,oy)
       ctx.lineTo(innerX*Math.cos(a),innerY*Math.sin(a))
-      stroke('#74f9bb62',1)
-      prism(ox*.965,oy*.94,6,12)
+      stroke('rgba(218,255,244,.52)',1)
+      const mx=ox*.95,my=oy*.925
+      glow(mx,my,18,'#42e8b8')
+      prism(mx,my,7,12,t*4.5+i*.7)
       for(let j=1;j<=4;j++){
         const ang=a+tau/mirrorCount*(j/5)
-        const px=rx*.97*Math.cos(ang),py=ry*.96*Math.sin(ang)
-        diamond(px,py,j===2?4:2,'#baffce')
-        ray(px,py,Math.atan2(-py,-px),8+9*(1+Math.sin(i+j+t*8)),1.2,'#7cffca80')
+        const px=rx*.96*Math.cos(ang),py=ry*.95*Math.sin(ang)
+        diamond(px,py,j===2?3.6:1.8,'rgba(230,255,246,.82)')
+        ray(px,py,Math.atan2(-py,-px),7+8*(1+Math.sin(i+j+t*8)),1.05,'rgba(166,255,234,.42)')
       }
     }
     for(let i=0;i<38;i++){
-      const p=(i*.61+t*1.4)%1
+      const fp=(i*.61+t*1.4)%1
       const ux=.88*Math.cos(i*2.4)
       const maxUy=Math.sqrt(Math.max(0,.92*.92-ux*ux))
-      const x=rx*ux,y=ry*maxUy*(1-2*p)
-      diamond(x,y,(2+i%3)*Math.sin(p*Math.PI),'#adffcebb')
+      const x=rx*ux,y=ry*maxUy*(1-2*fp)
+      const s=(2+i%3)*Math.sin(fp*Math.PI)
+      diamond(x,y,s,i%3?'rgba(214,255,244,.58)':'rgba(236,255,198,.65)')
     }
     const y=-ry*.77+flash*ry*.77
-    glow(0,y,65+flash*60,'#19b179')
-    leafStar(0,y,48+flash*38,t*.58)
+    glow(0,y,62+flash*55,'#2be0aa')
+    leafStar(0,y,48+flash*38,t*.58,t*5)
   }
   function reflection(step,t){
     // Each strike bounces between opposing mirror stations on the ellipse.
@@ -89,11 +157,14 @@ const SumeruFX=(()=>{
       const [x,y]=path[i-1],[a,b]=path[i]
       const dx=(a-x)*p,dy=(b-y)*p
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy)
-      stroke('#13ff9955',13);stroke('#71ffb896',6);stroke('#f2ffcd',2)
-      ray(x+dx,y+dy,Math.atan2(-dy,-dx),Math.hypot(dx,dy),5*(1-t),'#dcffac')
-      glow(x+dx,y+dy,23,'#57ff93')
+      stroke('#28f5bc38',14);stroke('#82f8ff6e',7.5);stroke('#d6ffe5',3.2);stroke('#ffffff',1.3)
+      ray(x+dx,y+dy,Math.atan2(-dy,-dx),Math.hypot(dx,dy),4.8*(1-t),'rgba(210,255,246,.55)')
+      ray(x+dx,y+dy,Math.atan2(-dy,-dx),Math.hypot(dx,dy)*.72,2.2*(1-t),'rgba(238,255,198,.75)')
+      glow(x+dx,y+dy,24,'#4ef2c8')
       star(x+dx,y+dy,14,'#ffffff')
-      prism(x,y,7,13)
+      glow(x,y,20,'#52f0c8')
+      prism(x,y,7,12,t*8+i*1.4)
+      star(x,y,8,'rgba(255,255,248,.85)')
     }
   }
   function casting(u,clock){
@@ -103,13 +174,15 @@ const SumeruFX=(()=>{
     fieldClip(X(u.x),Y(u.row))
     const p=ease(t)
     const rx=cw*(.28+.62*p),ry=ch*(.28+.62*p)
-    oval(0,0,rx,ry,'#003d484f')
-    arc(0,0,rx,ry,0,tau,'#83ffbf',2)
+    oval(0,0,rx,ry,'#0d6c6820')
+    arc(0,0,rx,ry,0,tau,'rgba(136,255,224,.40)',4.2)
+    arc(0,0,rx,ry,0,tau,'#e8fff7',1.55)
+    arc(0,0,rx*.76,ry*.76,0,tau,'rgba(136,255,224,.42)',1)
     for(let i=0;i<8;i++){
       const a=tau*i/8+t*.78
-      prism(rx*Math.cos(a),ry*Math.sin(a),5,9)
+      prism(rx*Math.cos(a),ry*Math.sin(a),6,11,clock*5+i)
     }
-    leafStar(0,-44,26+21*t,t*1.8)
+    leafStar(0,-44,26+21*t,t*1.8,clock*5)
     ctx.restore()
   }
 
