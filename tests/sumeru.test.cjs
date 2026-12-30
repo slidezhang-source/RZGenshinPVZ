@@ -674,3 +674,33 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
     }
   }
 })
+test('草原核与丰穰之核（Pro 版）渲染冒烟且丰穰之核层次更华丽',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  let ops=0
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,rect:noop,clip:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+    quadraticCurveTo(){ops++},bezierCurveTo(){ops++},ellipse(){ops++},
+    fill(){ops++},stroke(){ops++},createLinearGradient:grad,fillStyle:'',globalAlpha:1
+  }
+  const sandbox={
+    ctx,cw:128,ch:92.8,tau:2*Math.PI,left:192,topY:218,stage:{cols:9,rows:5},heroes,
+    X:x=>192+x*128,Y:row=>218+(row+.5)*92.8,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval(){ops++},arc(){ops++},polygon(){ops++},ray:noop,
+    glow(){ops++},diamond(){ops++},star(){ops++},leaf(){ops++},stroke(){ops++}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
+  const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
+  let dendroOps=0,proOps=0
+  for(const [rem,clk] of [[4.6,.4],[2.2,2.8],[.5,4.5]]){
+    ops=0;SumeruFX.dendroCore(400,400,rem,clk);dendroOps+=ops
+  }
+  for(const [rem,clk] of [[.95,.05],[.5,.5],[.15,.85]]){
+    ops=0;SumeruFX.bountifulCore(400,400,rem,clk);proOps+=ops
+  }
+  assert.ok(dendroOps>90,'dendroCore renders layered 3D seed-bud and motes')
+  assert.ok(proOps>dendroOps*1.25,'bountifulCore renders richer Pro ornament layers')
+})
