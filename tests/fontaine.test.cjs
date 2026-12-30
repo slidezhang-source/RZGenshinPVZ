@@ -74,6 +74,7 @@ test('林尼：4.5 秒周期，每次扣 25% 生命（最低 50%），按已损�
 })
 
 test('夏洛蒂：0.6 秒后 3×3 挂冰 2、回血 200（跳过阿蕾奇诺），随后退场',()=>{
+  assert.equal(heroes.charlotte.price,50)
   const g=makeGame(['charlotte','navia','arlecchino'])
   g.place('navia',1,2)
   g.place('arlecchino',2,3)
@@ -132,18 +133,24 @@ test('夏沃蕾：4.5 秒 40 火伤，任意超载开启 5 秒 3×3 火雷 +30% 
   assert.ok(chev.overloadUntil<=g.time)
 })
 
-test('娜维娅：每损 600 血与牺牲各触发 1×1 80 岩伤双倍破甲（主动移除不触发）',()=>{
+test('娜维娅：每损 300 血与牺牲各触发 1×1 80 岩伤双倍破甲（主动移除不触发）',()=>{
+  assert.equal(heroes.navia.lossStep,300)
   const g=makeGame(['navia'])
   g.place('navia',2,2)
   const u=g.at(2,2)
-  const m=mob(g,3.2,2,'guard') // armor 370
+  const m=mob(g,3.2,2,'guard')
+  m.armor=1000
   const startArmor=m.armor
-  g.damageHero(u,599)
+  g.damageHero(u,299)
   assert.equal(m.armor,startArmor) // not yet
-  g.damageHero(u,1) // total 600 -> salvo 1! 80*2 = 160 armor dmg
+  g.damageHero(u,1) // total 300 -> salvo 1! 80*2 = 160 armor dmg
   assert.equal(m.armor,startArmor-160)
-  g.damageHero(u,600) // dies -> salvo 2 on death! another 160 armor dmg
+  g.damageHero(u,300) // total 600 -> salvo 2!
   assert.equal(m.armor,startArmor-320)
+  g.damageHero(u,300) // total 900 -> salvo 3!
+  assert.equal(m.armor,startArmor-480)
+  g.damageHero(u,300) // dies -> salvo 4 on death!
+  assert.equal(m.armor,startArmor-640)
   // Test manual remove does NOT trigger salvo
   g.place('navia',1,2)
   const m2=mob(g,3.2,1,'guard')

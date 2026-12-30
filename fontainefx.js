@@ -982,6 +982,177 @@ const FontaineFX=(()=>{
       revelryField(X(u.x),Y(u.row),g.time,heroes.furina.revelryDuration-remaining,clamp(remaining/.45))
     }
   }
+  // Subtle, ephemeral amber rose phantom that shimmers softly without obscuring enemies.
+  function drawAmberRoseGhost(cx,cy,size,open,spin,roseAlpha){
+    if(size<=1||open<=0||roseAlpha<=.005)return
+    ctx.save()
+    ctx.translate(cx,cy)
+    ctx.globalAlpha*=roseAlpha
+    glow(0,0,size*1.45,'#e08c1e')
+    const drawPetal=(r,w,c0,c1,c2,edge)=>{
+      const g=ctx.createLinearGradient(0,0,0,-r)
+      g.addColorStop(0,c0)
+      g.addColorStop(.55,c1)
+      g.addColorStop(1,c2)
+      ctx.beginPath()
+      ctx.moveTo(0,-r*.06)
+      ctx.bezierCurveTo(-w*1.1,-r*.38,-w*1.02,-r*.92,-w*.18,-r*.98)
+      ctx.quadraticCurveTo(0,-r*.82,w*.18,-r*.98)
+      ctx.bezierCurveTo(w*1.02,-r*.92,w*1.1,-r*.38,0,-r*.06)
+      ctx.closePath()
+      ctx.fillStyle=g
+      ctx.fill()
+      stroke(edge,.9)
+    }
+    // Outer sheer tier (5 wide petals).
+    ctx.save()
+    ctx.rotate(spin*.12)
+    for(let i=0;i<5;i++){
+      ctx.save()
+      ctx.rotate(i*tau/5)
+      drawPetal(size*(.58+.46*open),size*.44,'rgba(168,78,10,.20)','rgba(232,140,26,.18)','rgba(255,222,130,.24)','rgba(255,238,184,.58)')
+      ctx.restore()
+    }
+    ctx.restore()
+    // Middle sheer tier (5 cupped petals offset by 36°).
+    ctx.save()
+    ctx.rotate(Math.PI/5-spin*.18)
+    for(let i=0;i<5;i++){
+      ctx.save()
+      ctx.rotate(i*tau/5)
+      drawPetal(size*(.42+.34*open),size*.33,'rgba(192,94,14,.24)','rgba(244,162,38,.22)','rgba(255,234,158,.28)','rgba(255,244,204,.66)')
+      ctx.restore()
+    }
+    ctx.restore()
+    // Inner sheer spiral tier (5 delicate petals).
+    ctx.save()
+    ctx.rotate(Math.PI/10+spin*.26)
+    for(let i=0;i<5;i++){
+      ctx.save()
+      ctx.rotate(i*tau/5)
+      drawPetal(size*(.27+.22*open),size*.22,'rgba(214,116,18,.28)','rgba(250,186,58,.26)','rgba(255,246,198,.32)','rgba(255,250,224,.72)')
+      ctx.restore()
+    }
+    ctx.restore()
+    // Whisper-soft amber spiral core & gentle glint.
+    arc(0,0,size*.14,size*.14,spin,tau*.78,'rgba(255,234,164,.68)',1.25)
+    oval(0,0,size*.07,size*.07,'rgba(255,244,204,.55)')
+    star(0,0,size*.18*open,'rgba(255,250,232,.72)')
+    ctx.restore()
+  }
+  // Shell descends diagonally from high behind Navia and slams forward into the 1.5-cell zone.
+  function drawNaviaSalvo(t){
+    const startX=-cw*1.15,startY=-ch*2.25
+    const impactX=cw*.80,impactY=8
+    // Stage 1: High rear muzzle flash & accelerating plunging cannon shell (t: 0..0.27).
+    if(t<.20){
+      const fp=t/.20
+      const mf=1-fp
+      ctx.save()
+      ctx.translate(startX,startY)
+      ctx.globalAlpha*=mf*.65
+      glow(0,0,46*mf+10,'#ffae33')
+      star(0,0,22*mf+4,'#fff7d6')
+      ctx.restore()
+    }
+    if(t<=.28){
+      const p=clamp(t/.26)
+      // Slight downward acceleration for a weighty aerial slam.
+      const accel=q=>q*q*.35+q*.65
+      const pos=q=>{
+        const a=accel(q)
+        return [startX+(impactX-startX)*a,startY+(impactY-startY)*a-Math.sin(a*Math.PI)*24]
+      }
+      // Long glowing amber comet trail stretching down from high rear sky.
+      const tail=Math.max(0,p-.72)
+      const steps=16
+      const pts=[]
+      for(let i=0;i<=steps;i++)pts.push(pos(tail+(p-tail)*(i/steps)))
+      ctx.beginPath()
+      ctx.moveTo(pts[0][0],pts[0][1])
+      for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])
+      stroke('rgba(232,130,18,.26)',16)
+      stroke('rgba(255,196,68,.55)',7.5)
+      stroke('#fff7dc',2.6)
+      // Angled supersonic air rings & amber ember motes along the plunge path.
+      const [sx,sy]=pos(p)
+      const [px,py]=pos(Math.max(0,p-.04))
+      const ang=Math.atan2(sy-py,sx-px)
+      for(let i=1;i<=3;i++){
+        const q=p-i*.16
+        if(q<0)continue
+        const [rx,ry]=pos(q)
+        ctx.save()
+        ctx.translate(rx,ry)
+        ctx.rotate(ang+Math.PI/2)
+        ctx.globalAlpha*=(1-i*.26)*.65
+        arc(0,0,10+i*4.5,3.5+i*1.4,0,tau,'#ffe7a2',1.6)
+        ctx.restore()
+        diamond(rx+((i%2)?-8:8),ry+((i%2)?6:-6),3.6-i*.5,'rgba(255,234,162,.75)')
+      }
+      // Heavy streamlined brass-and-amber shell oriented down its dive angle.
+      ctx.save()
+      ctx.translate(sx,sy)
+      ctx.rotate(ang)
+      glow(0,0,30,'#ffaa22')
+      polygon([-22,-5,-2,-7,20,0,-2,7,-22,5],'#ffd262','#fff6d6',1.4)
+      polygon([-12,-5.5,-4,-6.5,-4,6.5,-12,5.5],'#7d3808','#ffe398',1)
+      polygon([-22,-5,-28,-9.5,-18,-1.5],'#e88d18')
+      polygon([-22,5,-28,9.5,-18,1.5],'#e88d18')
+      // Crisp bright Mach shock tip leading the nosecone.
+      arc(15,0,7,11,-Math.PI*.48,Math.PI*.96,'rgba(255,248,220,.88)',2)
+      star(18,0,10,'#ffffff')
+      ctx.restore()
+    }
+    // Stage 2: 1.5-cell grounded impact shockwave & shimmering ephemeral amber rose.
+    if(t>=.24){
+      const bt=clamp((t-.24)/.76)
+      // Expanding ground-perspective shockwave ellipses covering 0..1.5*cw (no hard box outline).
+      const w1=ease(clamp(bt/.36))
+      const groundGlow=Math.max(0,1-bt/.42)
+      if(groundGlow>0){
+        oval(impactX,impactY,cw*(.42+.36*w1),ch*(.26+.22*w1),'rgba(248,168,42,'+(.22*groundGlow).toFixed(3)+')')
+      }
+      arc(impactX,impactY,cw*(.18+.64*w1),ch*(.10+.36*w1),0,tau,'rgba(240,148,24,'+(.72*(1-w1)).toFixed(3)+')',6*(1-w1)+.8)
+      arc(impactX,impactY,cw*(.10+.54*w1),ch*(.06+.29*w1),0,tau,'rgba(255,242,188,'+(.82*(1-w1)).toFixed(3)+')',2.6*(1-w1)+.5)
+      // Impact burst flash & upward amber spark/shard spray.
+      if(bt<.36){
+        const ft=bt/.36
+        ctx.save()
+        ctx.translate(impactX,impactY)
+        glow(0,0,74*(1-ft)+12,'#ffaa22')
+        burst(ft,92,'#f7b33a',10)
+        shards(ft,72,'#ffc048',6)
+        ctx.restore()
+      }
+      // Single ethereal amber rose ghost shimmering gently, then fading away.
+      const open=ease(clamp((bt-.05)/.34))
+      const env=Math.sin(Math.pow(bt,.75)*Math.PI)
+      const shimmer=.86+.14*Math.sin(bt*tau*2.4)
+      const roseAlpha=.54*env*shimmer
+      drawAmberRoseGhost(impactX,-12,48*(.86+.16*open),open,bt*.7,roseAlpha)
+      // 6 delicate sheer amber petals slowly drifting & fading.
+      for(let i=0;i<6;i++){
+        const a=i*1.05+bt*1.5+.3
+        const r=(.22+.78*ease(bt))*(cw*.62)
+        const px=impactX+Math.cos(a)*r
+        const py=impactY-6+Math.sin(a)*r*.48-Math.sin(bt*Math.PI)*28+bt*bt*22
+        const ps=(8+(i%2)*2.5)*(1-bt*.45)
+        ctx.save()
+        ctx.translate(px,py)
+        ctx.rotate(a+bt*2.8)
+        ctx.globalAlpha*=.48*env
+        ctx.beginPath()
+        ctx.moveTo(0,-ps*.14)
+        ctx.bezierCurveTo(-ps*.85,-ps*.5,-ps*.7,-ps*1.04,0,-ps*.9)
+        ctx.bezierCurveTo(ps*.7,-ps*1.04,ps*.85,-ps*.5,0,-ps*.14)
+        ctx.fillStyle=i%2?'rgba(235,134,22,.58)':'rgba(255,204,76,.62)'
+        ctx.fill()
+        stroke('rgba(255,242,190,.75)',.75)
+        ctx.restore()
+      }
+    }
+  }
   function draw(g){
     const clock=g.time
     // Overload and charge indicators.
@@ -1038,9 +1209,7 @@ const FontaineFX=(()=>{
           shards(t,120,'#80ecff',14)
           break
         case 'navia':
-          box(0,-ch*.48,cw*1.48,ch*.96,10,'#ffd25a40','#fff0aa',2.4)
-          burst(t,90,'#ffcb47',12)
-          label('礼花',cw*.7,-26-t*20,18,'#ffe98c')
+          drawNaviaSalvo(t)
           break
         case 'clorindeShot':{
           const dx=X(f.tx)-x

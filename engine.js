@@ -116,9 +116,11 @@
       }
     }
     if(reaction?.effect==='freeze'){
-      const until=now+reaction.duration*(target.wasFrozen ? .5 : 1)
+      const count=target.freezeCount||0
+      const duration=Math.max(reaction.minDuration,reaction.duration-count*reaction.decay)
+      const until=now+duration
       target.frozenUntil=Math.max(target.frozenUntil||0,until)
-      target.wasFrozen=true
+      target.freezeCount=count+1
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]

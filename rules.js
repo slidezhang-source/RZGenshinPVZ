@@ -90,14 +90,14 @@
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
       title:'隐具魔术箭',description:'休息 3 秒后蓄力 1.5 秒射出（周期 4.5 秒），命中同路前方首名敌人造成 60 点基础火伤，附着 0.5 单位火，可对空。每次攻击损失 25% 最大生命（最低降至 50%），实际伤害为：基础伤害 × (1 + 已损生命值百分比)。',tip:'满血射出后先扣至 75%（增伤 25%），再射扣至 50%（增伤 50%），配治疗可将血线拉高反复压榨伤害。'},
-    charlotte:{name:'夏洛蒂',fontaine:true,color:'#7be4ff',price:150,hp:300,cooldown:30,type:'snapshot',weapon:'catalyst',first:.6,once:true,limit:1,damage:40,element:'ice',amount:2,heal:200,
+    charlotte:{name:'夏洛蒂',fontaine:true,color:'#7be4ff',price:50,hp:300,cooldown:30,type:'snapshot',weapon:'catalyst',first:.6,once:true,limit:1,damage:40,element:'ice',amount:2,heal:200,
       title:'广角确证',description:'一次性角色。部署 0.6 秒后对以自身为中心的 3×3 范围敌人（含对空）造成 40 点冰伤并附着 2 单位冰，同时为范围内所有受伤常驻友军（跳过阿蕾奇诺）回复 200 点生命，随后退场。',tip:'兼顾救场群疗与 3×3 强挂冰，可配合水队瞬间冻结敌群。'},
     sigewinne:{name:'希格雯',fontaine:true,color:'#7bc8ff',price:150,hp:300,cooldown:30,type:'bubble',weapon:'bow',first:1.2,period:6,limit:2,range:Infinity,element:'water',amount:.5,bounces:[5,10,15,20],bounceInterval:.45,heal:50,droplets:2,dropletCap:6,dropletLife:15,
       title:'弹跳激愈水球',description:'每 6 秒发射抛物线水泡泡，在敌人附近 3×3 范围内缓慢弹射 4 次（间隔 0.45 秒），依次造成 5、10、15、20 点水伤（可对空），首次与末次附着 0.5 单位水，末次造成 1×1 范围伤害。每次命中治疗本行及上下两行生命最低的受伤友军 50 点生命（跳过阿蕾奇诺）。结束时生成 2 枚源水之滴（场上上限 6 枚）。',tip:'兼顾挂水、群疗与为那维莱特生产源水之滴。'},
     chevreuse:{name:'夏沃蕾',fontaine:true,color:'#d94b54',price:150,hp:300,cooldown:30,type:'shot',weapon:'musket',antiAir:true,first:1.2,period:4.5,windup:0,speed:8,range:Infinity,damage:40,element:'fire',amount:1,limit:2,buff:.3,buffDuration:5,
       title:'超载特巡',description:'使用铳枪攻击，填充 4.5 秒，单体造成 40 点火伤并附着 1 单位火（可对空）。全场任意位置触发超载时，自身 3×3 范围内友方角色的火、雷直接伤害提高 30%，持续 5 秒，同名增益不叠加。',tip:'站在火雷主力附近，由队友触发超载即可维持光环。'},
-    navia:{name:'娜维娅',fontaine:true,color:'#f3c14b',price:100,hp:1200,cooldown:30,type:'navia',weapon:'melee',damage:80,element:'geo',amount:1,armorFactor:2,lossStep:600,range:1.5,
-      title:'玫瑰礼花',description:'不主动普攻。生命值每减少 600 点以及战斗牺牲时，召唤玫瑰礼花打击身前 1×1（前方 1.5 格内）所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
+    navia:{name:'娜维娅',fontaine:true,color:'#f3c14b',price:100,hp:1200,cooldown:30,type:'navia',weapon:'melee',damage:80,element:'geo',amount:1,armorFactor:2,lossStep:300,range:1.5,
+      title:'玫瑰礼花',description:'不主动普攻。生命值每减少 300 点以及战斗牺牲时，从后方召唤玫瑰礼花炮击身前 1.5 格区域内所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
     furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
       title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
     arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:2,damage:40,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
@@ -399,7 +399,7 @@
   const burn={name:'燃烧',consume:1,effect:'burn',duration:2,interval:.25,damage:2}
   const bloom={name:'绽放',consume:1,effect:'bloom',duration:5,limit:5,damage:10,fire:20,electro:30,flight:.45}
   const quicken={name:'激化',consume:1,effect:'quicken',duration:5,damage:20,bonus:10}
-  const freeze={name:'冻结',effect:'freeze',consume:1,duration:1}
+  const freeze={name:'冻结',effect:'freeze',consume:1,duration:3,decay:.5,minDuration:.5}
   const shock={name:'感电',effect:'shock',consume:1,damage:10,count:3,interval:1}
   // Rows are incoming elements. consume is aura (or ward) spent per incoming unit.
   const reactions = {

@@ -113,7 +113,7 @@
   }
   function roseSalvo(g,u){
     const h=heroes.navia
-    pushFx(g,'navia',u.x,u.row,.55)
+    pushFx(g,'navia',u.x,u.row,1.15)
     g.emit('fontaineAttack',u,'鸣礼')
     const targets=g.mobs.filter(m=>canTarget(g,m)&&!enemies[m.kind].air&&m.row===u.row&&m.x>=u.x-eps&&m.x<=u.x+h.range+eps)
     const scale=buffScale(g,u,h.element)
