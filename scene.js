@@ -449,13 +449,17 @@ function drawHero(u,g,poseTime){
   const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
   const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
   let lunge=close?impulse*13:0
+  const jeanGale=u.kind==='jean'&&motion.action==='技能释放'&&elapsed<.86
   if(u.kind==='hutao'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
     const travel=h.range*cw/unitScale-tip
     lunge=travel*ease(Math.min(elapsed/.115,(.49-elapsed)/.28))
+  }else if(jeanGale){
+    lunge=elapsed<.30?4*ease(elapsed/.12):14*ease((elapsed-.30)/.10)*clamp((.64-elapsed)/.18)
   }
   groundShadow(lift,45)
   heroCircle(h,poseTime,charge,follow)
+  if(u.jade)jadeCylinderBack(poseTime,hurt)
   ctx.save()
   if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
   const dash=motion.path&&BattlePoses.keqingDash(motion.path,elapsed)
@@ -471,9 +475,11 @@ function drawHero(u,g,poseTime){
     ctx.translate(dx*progress,dy*progress)
   }
   ctx.translate(lunge-hurt*5,41-lift)
-  ctx.rotate(.012*breath+.04*hurt)
+  const galeTilt=jeanGale&&elapsed>=.30&&elapsed<.64?-.08*Math.sin(Math.PI*clamp((elapsed-.30)/.34)):0
+  ctx.rotate(.012*breath+.04*hurt+galeTilt)
   if(entering)ctx.globalAlpha=1-.55*entering
-  const bodyAction=u.kind==='ayato'&&(action==='起手'||action==='一段斩'||action==='二段斩'||action==='三段斩')?'警戒':action
+  const bodyAction=u.kind==='ayato'&&(action==='起手'||action==='一段斩'||action==='二段斩'||action==='三段斩')?'警戒':
+    jeanGale?(elapsed<.30?'警戒':elapsed<.64?'普攻':'收势'):action
   battlePose(u.kind,bodyAction)
   if(charging&&action!=='受击')chargeEffect(u.kind,h.color,charge,poseTime,action)
   ctx.restore()
@@ -662,6 +668,19 @@ function drawEnemy(m,g){
     else if(m.hasteUntil>g.time||m.galeUntil>g.time||m.huntUntil>g.time)seal(0,31,37,'#9cffed',-phase*2,.35)
   }
   if(m.quickUntil>g.time)seal(0,29,41,'#d0ff72',phase,.35)
+  if(m.windVulnUntil>g.time){
+    ctx.save()
+    ctx.translate(0,31);ctx.scale(1,.32);ctx.rotate(phase*1.6)
+    ctx.beginPath()
+    for(let i=0;i<3;i++){
+      const a=i*tau/3-Math.PI/2
+      const px=Math.cos(a)*44,py=Math.sin(a)*44
+      if(!i)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+    }
+    ctx.closePath();stroke('#68ebc9',3)
+    ctx.restore()
+    label('风弱',m.aura?-38:0,-56,14,'#a8fff0')
+  }
   if(m.burnUntil>g.time)for(let i=0;i<5;i++){
     const t=(phase*.3+i*.2)%1
     ray(-30+15*i,27-30*t,-1.55,10*(1-t),5,'#ff9025')
@@ -793,7 +812,7 @@ function actors(g){
         const remaining=clamp(1-(g.time-m.motion.start-delay)/m.motion.duration)**2
         x+=(X(m.motion.x)-x)*remaining
         y+=(Y(m.motion.row)-y)*remaining
-        if(m.motion.jump)y-=58*Math.sin(Math.PI*remaining)
+        if(m.motion.jump)y-=(typeof m.motion.jump==='number'?m.motion.jump:58)*Math.sin(Math.PI*remaining)
       }
       ctx.save()
       ctx.translate(x+offset,y+Math.abs(offset)*.14)

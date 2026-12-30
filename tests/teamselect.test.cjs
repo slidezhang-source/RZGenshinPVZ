@@ -64,7 +64,7 @@ test('一次性角色判定与阵容协同统计准确',()=>{
   assert.equal(synWarn.warnPrimo,true)
   assert.ok(synWarn.activeReactions.some(r=>r.name==='融化'))
   assert.equal(synWarn.airCount,3)
-  assert.equal(synWarn.avgCost,150)
+  assert.equal(synWarn.avgCost,138)
   const synOk=TeamSelect.computeSynergy(['gold','ember','ganyu'],null,['gold','ember','ganyu'],heroElement,hasPrimo)
   assert.equal(synOk.primoCount,1)
   assert.equal(synOk.warnPrimo,false)

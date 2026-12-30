@@ -15,7 +15,7 @@
   heroes.jean = {
     name:'琴', type:'cleave', price:150, hp:heroes.frost.hp, cooldown:8,
     period:heroes.frost.period, damage:40, skillDamage:80, element:'wind', amount:1, range:2,
-    rest:7.5, push:0.5, color:'#82ecd8'
+    rest:7.5, pullTo:.75, pullDuration:.34, push:1.75, color:'#82ecd8'
   }
   heroes.venti = {
     name:'温迪', type:'shot', price:300, hp:heroes.ember.hp, cooldown:50, limit:2,
@@ -27,7 +27,7 @@
   const liyue={
     ningguang:{name:'凝光',price:50,type:'mint',tags:['原石'],hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,first:6,period:24,yield:25,rearRate:1.75,bonusRegion:'liyue',color:'#ffce62'},
     xingqiu:{...ranged,name:'行秋',price:100,period:1,windup:0,damage:10,element:'water',icd:3,color:'#54bcff'},
-    ganyu:{...ranged,name:'甘雨',price:200,first:4.5,period:4.5,windup:1.5,damage:60,element:'ice',splash:.75,color:'#99eaff'},
+    ganyu:{...ranged,name:'甘雨',price:175,first:4.5,period:4.5,windup:1.5,damage:20,bloomDamage:50,bloomDelay:.24,element:'ice',splash:.75,color:'#99eaff'},
     zhongli:{name:'钟离',tags:['终结技'],limit:1,price:200,type:'meteor',antiAir:true,hp:750,cooldown:50,damage:200,element:'geo',amount:0,stone:8,jade:750,jadePeriod:50,first:.6,impactDelay:1,range:3,color:'#ffc65d',
       title:'天动万象',description:'全场限 1 名。登场 0.6 秒后，为每行最前排角色（含自己）提供 750 点玉璋护盾，此后每 50 秒刷新一次。战斗中牺牲或移除时召唤天星，1 秒后落在原位。天星覆盖周围 3×3，落地瞬间击破普通护盾和岩盾，同时直接对本体造成 200 点岩伤并石化 8 秒。可对空，元素盾量不变。'},
     baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
@@ -65,8 +65,8 @@
   }
   Object.assign(heroes,islanders)
   Object.assign(heroes,{
-    tighnari:{name:'提纳里',sumeru:true,color:'#9cde59',price:175,hp:300,cooldown:8,type:'shot',period:4.5,range:Infinity,weapon:'bow',speed:6,windup:1.2,damage:40,element:'grass',amount:1,split:8,splitCount:4,delay:.35,
-      title:'藤引花箭',description:'同路向右至场边，蓄力 1.2 秒，每 4.5 秒发一箭，弹速 6。主箭命中首敌造成 40 草伤、附草 1。以落点为中心，横向差 ≤1.5 格、行差 ≤1 的区域内分出 4 支藤箭，优先分散。每支 8 草伤、附草 0.5，同轮对同一目标仅首支全伤，后续每支 4 草伤。主副箭均可对空。',tip:'单敌可吃满四支藤箭，共 20 点额外草伤。敌群越密，越容易打出四次全额伤害。'},
+    tighnari:{name:'提纳里',sumeru:true,color:'#9cde59',price:175,hp:300,cooldown:8,type:'shot',period:4.5,range:Infinity,weapon:'bow',speed:6,windup:1.2,damage:40,element:'grass',amount:1,split:8,splitCount:4,spiral:.6,stagger:.07,delay:.35,
+      title:'藤引花箭',description:'同路向右至场边，蓄力 1.2 秒，每 4.5 秒发一箭，弹速 6。主箭命中首敌造成 40 草伤、附草 1，随后依次分裂出 4 支细箭飞向天空，沿问号形弧线绕行 0.6 秒后再锁定落点周围 3×3 内敌人（优先分散）。每支 8 草伤、附草 0.5，同轮对同一目标仅首支全伤，后续每支 4 草伤。主副箭均可对空。',tip:'单敌可吃满四支藤箭，共 20 点额外草伤。敌群越密，越容易打出四次全额伤害。'},
     nilou:{name:'妮露',sumeru:true,color:'#53bbff',price:150,hp:1200,cooldown:30,type:'dance',bountiful:{duration:1,damage:20},period:.8,range:1.5,weapon:'melee',damage:8,element:'water',amount:.5,reset:3,
       title:'莲步三拍',description:'自身 3×3 内生成的草原核变为丰穰之核，1 秒后在 1×1 内造成 20 点伤害，雷、草无法触发。每 0.8 秒一步，前两步斩击本路前方 1.5 格内最近的地面敌人，第三步以自身为中心攻击 3×3 内所有地面敌人。每步 8 水伤、附水 0.5，停手 3 秒重置，每路限 1 名。',tip:'将水草反应留在妮露周围 3×3 内，丰穰之核 1 秒后爆炸，雷击不会带走它。'},
     dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:100,hp:300,cooldown:8,type:'mint',tags:['原石'],first:12,period:12,yield:25,
@@ -78,8 +78,8 @@
       title:'守誓决潮',description:'入场自带 150 普通护盾，不自刷。每 2.5 秒刺击本路前方 1 格内最近的地面敌人，造成 12 物理伤害，无附着。生命归零时立即以原格为中心释放一次 3×3 水浪，范围内地面敌人各受 40 水伤、附水 2。',tip:'把她放在预计会失守的位置，倒下时为反击铺水。'},
     wanderer:{name:'流浪者',sumeru:true,color:'#68ebc9',price:200,hp:300,cooldown:8,type:'shot',period:1.2,range:Infinity,weapon:'catalyst',speed:7,windup:0,damage:16,element:'wind',amount:.5,reset:4,
       title:'空居三刃',description:'同路向右至场边，每 1.2 秒出手，风刃速度 7 格／秒。前两击各发单刃，命中首敌即停。第三击双刃齐发，贯穿前两名敌人。每刃 16 风伤、附风 0.5。均可对空。停手 4 秒重置。',tip:'第三击的双刃穿过前排，打到同路第二名敌人。'},
-    faruzan:{name:'珐露珊',sumeru:true,color:'#68ebc9',price:125,hp:300,cooldown:30,type:'shot',period:3,range:Infinity,weapon:'bow',speed:6,windup:0,damage:12,element:'wind',amount:.5,limit:2,buff:.35,capacity:2,
-      title:'多面风仪',description:'部署即展开风仪。自身周围 3×3 内，最多两名其他常驻风系角色的直接风伤提高 35%。优先格心直线距离近者，同距先部署者优先，增益不叠加。自身每 3 秒向同路前方射 1 箭，弹速 6，首敌受 12 风伤、附风 0.5，可对空。',tip:'在两路风系输出之间布阵，受益者会亮起青色风环和三角风仪。'},
+    faruzan:{name:'珐露珊',sumeru:true,color:'#68ebc9',price:125,hp:300,cooldown:30,type:'shot',period:3,range:Infinity,weapon:'bow',speed:6,windup:0,damage:12,element:'wind',amount:.5,limit:2,buff:.1,capacity:3,collapseDelay:1.5,debuff:.15,debuffDuration:6,
+      title:'多面风仪',description:'部署即展开风仪。自身周围 3×3 内，最多三名其他未被增幅的常驻风系角色直接风伤提高 10%（不叠加、不重复）。自身每 3 秒向同路前方射 1 箭，弹速 6，命中后在落点生成风四面体，1.5 秒后爆开，对周围 3×3 敌人（含对空）造成 12 风伤、附风 0.5，并施加 6 秒「风弱」：受到的风元素伤害增加 15%。',tip:'在多名风系输出之间布阵提升风伤，并借助风四面体爆开为敌群挂上「风弱」易伤。'},
     dehya:{name:'迪希雅',sumeru:true,color:'#ff7447',price:175,hp:1200,cooldown:30,type:'punch',period:3,range:1.5,weapon:'melee',damage:24,element:'fire',amount:1,limit:2,buff:.1,
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
@@ -175,15 +175,15 @@
     'enwai':{island:true,sprite:'enwai',name:'海乱鬼·炎威',family:'海乱鬼',debut:'3-8',hp:850,armor:180,critical:1,dps:115,secondsPerCell:[6.5,6.5],cast:2.5,cd:8,
       reach:2,strike:450,stun:3,water:1,skill:'焚刃横扫',description:'同路前方 2 格内出现角色时举起火刀。2.5 秒后横扫该段内所有角色，各受 450 点伤害，冷却 8 秒。红色扇形标出危险区。',counter:'举刀时累计命中 1 单位水，立即熄刃并硬直 3 秒。只计算该次蓄力内的水附着量，不需要水元素留在身上。',tip:'绫人第 1、4 斩各附水 0.5，在 2.1 秒内便能熄刃。没有水系时可把诺艾尔顶到前面，让输出站在横扫范围外。'},
     'raikou':{island:true,sprite:'raikou',name:'海乱鬼·雷腾',family:'海乱鬼',debut:'3-8',hp:780,armor:240,critical:1,dps:100,secondsPerCell:[6,6],cast:4,cd:8,steps:1,
-      threshold:40,marks:3,strike:100,stun:2,skill:'雷刃格挡',description:'走满 1 格后亮起紫刃，格挡 4 秒。每挡下一次不足 40 点的直接攻击，存 1 枚雷印，最多 3 枚。结束时对同路最前排造成每枚 100 点伤害，冷却 8 秒。',counter:'一次基础伤害达到 40 点的直接命中就会破势，照常结算该击，清空雷印并使他硬直 2 秒。被格挡的弱击也不会附着元素。',tip:'宵宫的 10 点箭会被挡，但连续第 4 箭触发的 40 点烟花或甘雨单箭 60 点能直接打破格挡。雷印结算时本路没有角色则消散。'},
+      threshold:40,marks:3,strike:100,stun:2,skill:'雷刃格挡',description:'走满 1 格后亮起紫刃，格挡 4 秒。每挡下一次不足 40 点的直接攻击，存 1 枚雷印，最多 3 枚。结束时对同路最前排造成每枚 100 点伤害，冷却 8 秒。',counter:'一次基础伤害达到 40 点的直接命中就会破势，照常结算该击，清空雷印并使他硬直 2 秒。被格挡的弱击也不会附着元素。',tip:'宵宫的 10 点箭会被挡，但连续第 4 箭触发的 40 点烟花或甘雨绽放的 50 点冰伤能直接打破格挡。雷印结算时本路没有角色则消散。'},
     'scout-machine':{island:true,sprite:'scout-machine',name:'遗迹机兵·侦察者',family:'遗迹机兵',debut:'3-7',hp:320,armor:120,critical:1,dps:60,secondsPerCell:[5.5,5.5],cast:2,cd:8,delay:2,
       links:2,duration:6,stun:2,protection:.5,skill:'协同护场',description:'入场 2 秒后展开伞盖，扫描 2 秒。成功后用光线连接周围 1 格内最多 2 名其他地面敌人，使其减伤 50%，持续 6 秒。冷却 8 秒。',counter:'带雷附着量的攻击命中侦察者，会打断扫描或立即切断全部连线，使其瘫痪 2 秒。侦察者贴地悬行，近战也能命中。',tip:'优先连接最靠左的敌人，包含斜角，不连接另一台侦察者。目标离开范围或本机倒下即断线，减伤不叠加。丽莎的传导不附雷，须让主击命中。'},
     'destroyer':{island:true,sprite:'destroyer',name:'遗迹机兵·歼击者',family:'遗迹机兵',debut:'3-7',hp:420,armor:100,critical:1,dps:0,secondsPerCell:[6,6],cast:3,cd:7,steps:1,
-      strike:180,threshold:100,stun:3,skill:'贯穿射线',description:'走满 1 格或被拦下便扎根。同路前方有角色时展开三瓣炮口，蓄力 3 秒，向左发射贯穿整路的射线，每名角色受 180 点伤害。冷却 7 秒。',counter:'射线遇到第一面护盾时，对持盾者正常结算后停止，即使该次击破护盾也不再穿透。蓄力时核心受到的弓箭直伤翻倍，累计 100 点即打断并瘫痪 3 秒。',tip:'甘雨一箭打中核心造成 120 点，可一次打断。护盾不足 180 点时余伤由持盾者承受。没有目标时原地待机，扎根期间不能被牵引。'},
+      strike:180,threshold:100,stun:3,skill:'贯穿射线',description:'走满 1 格或被拦下便扎根。同路前方有角色时展开三瓣炮口，蓄力 3 秒，向左发射贯穿整路的射线，每名角色受 180 点伤害。冷却 7 秒。',counter:'射线遇到第一面护盾时，对持盾者正常结算后停止，即使该次击破护盾也不再穿透。蓄力时核心受到的弓箭直伤翻倍，累计 100 点即打断并瘫痪 3 秒。',tip:'甘雨霜华箭命中与绽放合计对核心造成 140 点，可一次打断。护盾不足 180 点时余伤由持盾者承受。没有目标时原地待机，扎根期间不能被牵引。'},
     'defender':{island:true,sprite:'defender',name:'遗迹机兵·防卫者',family:'遗迹机兵',debut:'3-6',hp:480,armor:480,critical:1,dps:80,secondsPerCell:[7,7],
       cap:20,melee:2,stun:3,skill:'合拢盾扇',description:'入场时合拢双盾。实体护甲尚在时，弓箭和法器每段直接伤害最多削去 20 点护甲。近战武器的贴身斩击、横扫和冲刺对护甲造成双倍伤害。',counter:'击破护甲后盾扇脱落，露出核心并瘫痪 3 秒。钟离的天星可同时击破双盾、伤及本体并石化。',tip:'一斗强化横扫先削 120 点甲，再额外削 60 点。胡桃每枪削 80 点。近战加成只作用于护甲，溢出回到原倍率。行秋的飞剑按普通伤害结算。'},
     'pyro':{island:true,sprite:'pyro',name:'火飘浮灵',family:'飘浮灵',debut:'3-3',hp:100,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'fire',cast:2.5,cd:0,
-      strike:220,skill:'余火俯冲',description:'首次降至半血且仍存活时，眼核变红，悬停 2.5 秒后向同路最近的角色投下火球，造成 220 点伤害，随后继续飞行。',counter:'蓄力时受到带冰附着量的命中，火球立即熄灭。直接击败也可阻止投弹。每只最多投弹一次。',tip:'甘雨首箭造成 60 点伤害后，火灵才开始蓄力。第二箭需要等 4.5 秒，单靠一名甘雨来不及阻止火球。直接击败不会留下火球。'},
+      strike:220,skill:'余火俯冲',description:'首次降至半血且仍存活时，眼核变红，悬停 2.5 秒后向同路最近的角色投下火球，造成 220 点伤害，随后继续飞行。',counter:'蓄力时受到带冰附着量的命中，火球立即熄灭。直接击败也可阻止投弹。每只最多投弹一次。',tip:'甘雨首箭造成 20 点直伤并绽放 50 点范围冰伤，可在绽放瞬间熄灭或压入半血。直接击败不会留下火球。'},
     'hydro':{island:true,sprite:'hydro',name:'水飘浮灵',family:'飘浮灵',debut:'3-3',hp:120,armor:0,critical:1,dps:0,secondsPerCell:[4.5,4.5],air:'water',cast:2,cd:8,delay:5,
       heal:100,skill:'回潮水珠',description:'入场 5 秒后，寻找周围 1 格内损失生命最多的另一名敌人，悬停凝聚水珠 2 秒，为其恢复 100 点生命。冷却 8 秒。',counter:'水珠形成期间受到带冰附着量的命中，水珠立即冻结碎裂，取消本次治疗。它不会治疗自己，也不能恢复护甲。',tip:'没有受伤目标时继续前进，保留治疗机会。目标倒下或离开范围时水珠消散。被地面敌人挡住时，可用甘雨命中点前后 0.5 格的绽放触及它。'},
     'electro':{island:true,sprite:'electro',name:'雷飘浮灵',family:'飘浮灵',debut:'3-5',hp:120,armor:0,critical:1,dps:0,secondsPerCell:[4,4],air:'electro',cast:2,cd:7,delay:5,

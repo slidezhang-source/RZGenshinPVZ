@@ -76,8 +76,9 @@ test('琴空闲满 7.5 秒只持剑，接敌才显示风压剑',()=>{
   target.x=4
   advance(1)
   assert.equal(pose(),'技能释放')
+  advance(22) // wait for 0.34s pull & upward launch to resolve
   target.x=4
-  advance(270)
+  advance(248)
   assert.equal(pose(),'普攻')
 })
 test('魈只在本路备战，折返后的冷却与再次触发各自独立',()=>{
