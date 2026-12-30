@@ -1261,13 +1261,13 @@ test('魈每路独立冷却 1 秒，第三次触发后退场，第四只正常�
   assert.equal(g.lives,2)
   assert.equal(casts.length,4)
 })
-test('胡桃从 2-7 起可用，175 原石，前方 2 格逐个造成 40 火伤并附火 1',()=>{
+test('胡桃从 2-7 起可用，150 原石，前方 2 格逐个造成 40 火伤并附火 1',()=>{
   assert.ok(!levels[14].roster.includes('hutao'))
   const g=new Game(undefined,()=>.5,levels[15])
   assert.equal(g.chooseTeam(['hutao','ember','gold','ganyu','lisa','noelle']),undefined)
   g.start()
   assert.equal(g.place('hutao',2,2),undefined)
-  assert.equal(g.money,g.stage.budget-175)
+  assert.equal(g.money,g.stage.budget-150)
   const u=g.at(2,2)
   assert.deepEqual([u.hp,g.cool.hutao],[ice.hp,ice.cooldown])
   const targets=[target(g,2,2.5),target(g,2,4.5)]

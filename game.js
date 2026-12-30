@@ -282,14 +282,14 @@ function skill(h){
 let draft,guardChoice,editingTeam=false
 const fieldHints={
   arlecchino:'每次普攻缩短 1 秒部署冷却。消耗生命之契提高伤害，牺牲或移除时释放「如月长存」',
-  thoma:'立即给本路最前排 600 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
+  thoma:'立即给本路最前排 '+heroes.thoma.barrier+' 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
   yoimiya:'每秒一箭 10 火伤，连续命中同一目标 4 次引爆烟花追加 40 火伤',
   ayaka:'1 秒后放出球形雪暴，遇敌停驻并定身，每 '+heroes.ayaka.interval+' 秒 '+heroes.ayaka.damage+' 冰伤，最多 '+heroes.ayaka.hits+' 次',
-  ayato:'水影每 0.7 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
-  yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒回收，三路大型落雷 80 雷伤',
+  ayato:'水影每 '+heroes.ayato.period+' 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
+  yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒收回，三路共 3 次大型落雷 80 雷伤（空行随机补打，间隔 0.7 秒逐次衰减 50%）',
   itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
   raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力，首次满层缩短 20 秒部署冷却。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
-  kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
+  kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水并治疗 1 名友方 '+heroes.kokomi.jelly.heal+' 点，共 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
 }
 function cardRole(h){
   if(h.title||h.role)return h.title||h.role

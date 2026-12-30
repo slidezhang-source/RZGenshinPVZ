@@ -147,17 +147,28 @@ test('杀生樱单株每 2 秒落雷，仍每 4 秒增设一株',()=>{
   advance(g,7.2)
   assert.deepEqual(bolts,[[2,72],[2,192],[2,312],[1,312],[2,432],[1,432]])
 })
-test('托马限同路一人，前排合并普通盾；换人及撤下静默清盾，破盾喷火给一斗积攒怪力',()=>{
+test('托马 75 原石、神里绫华 125 原石；托马限同路一人，前排合并 450 普通盾；换人及撤下静默清盾，破盾喷火给一斗积攒怪力',()=>{
+  const a=battle(['ayaka'])
+  a.money=124
+  assert.equal(a.place('ayaka',2,2),'原石不足')
+  a.money=125
+  assert.equal(a.place('ayaka',2,2),undefined)
+  assert.equal(a.money,0)
   const g=battle(['thoma'])
   const front=unit(g,'itto',4)
+  g.money=74
+  assert.equal(g.place('thoma',2,2),'原石不足')
+  g.money=75
   assert.equal(g.place('thoma',2,2),undefined)
+  assert.equal(g.money,0)
+  g.money=75
   g.cool.thoma=0
   assert.match(g.place('thoma',2,0),/每路/)
-  assert.equal(front.shield,600)
+  assert.equal(front.shield,450)
   front.shield+=150
   const m=mob(g,'defender',6),air=mob(g,'hydro',6)
-  g.damageHero(front,600)
-  assert.deepEqual([front.shield,front.power,m.armor],[150,2,480])
+  g.damageHero(front,450)
+  assert.deepEqual([front.shield,front.power,m.armor],[150,1,480])
   g.damageHero(front,150)
   assert.deepEqual([front.shield,front.power,m.armor,air.hp],[0,2,420,120])
   advance(g,1.2)
@@ -166,12 +177,12 @@ test('托马限同路一人，前排合并普通盾；换人及撤下静默清�
   advance(g,28.8-1/60)
   assert.equal(front.shield,0)
   advance(g,1/60)
-  assert.equal(front.shield,600)
+  assert.equal(front.shield,450)
   const next=unit(g,'noelle',5)
   advance(g,30-1/60)
-  assert.equal(front.shield,600)
+  assert.equal(front.shield,450)
   advance(g,1/60)
-  assert.deepEqual([front.shield,next.shield],[0,1800])
+  assert.deepEqual([front.shield,next.shield],[0,1650])
   g.place('remove',2,2)
   assert.equal(next.shield,1200)
 })
@@ -239,7 +250,7 @@ test('球形雪暴以 2.25 格/秒推进，遇敌停驻并定身至击杀，每 
   advance(f,4.5)
   assert.ok(c.dead&&d.dead)
 })
-test('绫人水影每 0.7 秒单斩 20，每 3 击附水 0.5，第 10 斩群攻后休 4.5 秒，超 4.5 秒重置',()=>{
+test('绫人水影每 0.6 秒单斩 20，每 3 击附水 0.5，第 10 斩群攻后休 4.5 秒，超 4.5 秒重置',()=>{
   const g=battle()
   const u=unit(g,'ayato')
   const a=mob(g,'rock',4.2),b=mob(g,'scout',5.2)
@@ -248,13 +259,13 @@ test('绫人水影每 0.7 秒单斩 20，每 3 击附水 0.5，第 10 斩群攻�
   assert.equal(a.aura,'water')
   assert.equal(b.hp,270)
   a.aura=null;a.stacks=0
-  advance(g,1.4)
+  advance(g,1.2)
   assert.equal(a.armor,1040)
   assert.equal(a.aura,null)
-  advance(g,.7)
+  advance(g,.6)
   assert.equal(a.armor,1020)
   assert.equal(a.aura,null)
-  advance(g,4.2)
+  advance(g,3.6)
   assert.equal(a.armor,900)
   assert.equal(b.hp,250)
   assert.equal(b.aura,'water')
@@ -273,16 +284,16 @@ test('绫人水影每 0.7 秒单斩 20，每 3 击附水 0.5，第 10 斩群攻�
   const boss=mob(f,'enwai')
   ay.next=f.time+1/60
   cast(f,boss)
-  advance(f,2.3)
+  advance(f,2.0)
   assert.ok(!boss.cast&&boss.heldUntil>f.time)
 })
-test('杀生樱招齐后蓄力 9 秒回收并降下三路大型落雷 80 雷伤附雷 1，随后重新召唤',()=>{
+test('杀生樱招齐后蓄力 9 秒回收并降下三路大型落雷（各 80 雷伤附雷 1），无延迟重复打击，随后重新召唤',()=>{
   const blasts=[]
-  const g=battle([],null,(type,u,data)=>{if(type==='tenko')blasts.push(data.strikes)})
-  const u=unit(g,'yae'),m=mob(g,'hydro',1,1),mid=mob(g,'rock',5,2),low=mob(g,'rock',6,3)
+  const g=battle([],null,(type,u,data)=>{if(type==='tenko')blasts.push([Math.round(g.time*60),data.strikes])})
+  const u=unit(g,'yae'),m=Object.assign(mob(g,'hydro',1,1),{hp:500}),mid=mob(g,'rock',5,2),low=mob(g,'rock',6,3)
   advance(g,5.2)
   assert.deepEqual(u.flowers.map(f=>f.row),[2,1])
-  assert.equal(m.hp,100)
+  assert.equal(m.hp,480)
   advance(g,4)
   assert.equal(u.flowers.length,3)
   assert.ok(u.chargeStart!=null)
@@ -291,7 +302,9 @@ test('杀生樱招齐后蓄力 9 秒回收并降下三路大型落雷 80 雷伤�
   assert.equal(blasts.length,0)
   advance(g,.15)
   assert.equal(blasts.length,1)
+  assert.equal(blasts[0][1].length,3)
   assert.equal(u.flowers.length,0)
+  assert.equal(g.tenko.length,0)
   assert.equal(mid.aura,'electro')
   assert.equal(low.aura,'electro')
   assert.ok(mid.armor<=1020&&low.armor<=1020)
@@ -304,6 +317,63 @@ test('杀生樱招齐后蓄力 9 秒回收并降下三路大型落雷 80 雷伤�
   const edge=unit(g,'yae',2,0)
   advance(g,6)
   assert.deepEqual(edge.flowers.map(f=>f.row),[0,1])
+})
+test('八重神子空行大落雷随机补打有敌行，间隔 0.7 秒逐次衰减 50%（80→40→20），支持格内群伤与目标死亡重选',()=>{
+  // Case 1: Only 1 occupied row (two empty lanes) -> 3 strikes: 80, 40, 20 at t, t+0.7, t+1.4
+  const hits1=[]
+  const g1=battle([],null,(type,m,data)=>{if(type==='hit')hits1.push([m.row,m.x,data.damage,Math.round(g1.time*60)])})
+  const u1=unit(g1,'yae',2,2)
+  u1.flowers=[{kind:'yae',row:2,x:2.5,next:999},{kind:'yae',row:1,x:2.5,next:999},{kind:'yae',row:3,x:2.5,next:999}]
+  u1.chargeStart=g1.time-9
+  const a=Object.assign(mob(g1,'rock',6,2),{armor:1000})
+  const b=Object.assign(mob(g1,'rock',6.4,2),{armor:1000})
+  const far=Object.assign(mob(g1,'rock',6.6,2),{armor:1000})
+  g1.tick(1/60)
+  u1.next=999
+  assert.equal(a.armor,920)
+  assert.equal(b.armor,920)
+  assert.equal(far.armor,1000)
+  assert.equal(g1.tenko.length,2)
+  advance(g1,0.68)
+  assert.equal(a.armor,920)
+  advance(g1,0.03)
+  assert.equal(a.armor,880)
+  assert.equal(b.armor,880)
+  assert.equal(g1.tenko.length,1)
+  advance(g1,0.65)
+  assert.equal(a.armor,880)
+  advance(g1,0.05)
+  assert.equal(a.armor,860)
+  assert.equal(b.armor,860)
+  assert.equal(g1.tenko.length,0)
+  // Case 2: 2 occupied rows (1 empty lane) -> 2 immediate 80 + 1 delayed 40 at +0.7s
+  const g2=battle()
+  const u2=unit(g2,'yae',2,2)
+  u2.flowers=[{kind:'yae',row:2,x:2.5,next:999},{kind:'yae',row:1,x:2.5,next:999},{kind:'yae',row:3,x:2.5,next:999}]
+  u2.chargeStart=g2.time-9
+  const r1=Object.assign(mob(g2,'rock',6,1),{armor:1000})
+  const r2=Object.assign(mob(g2,'rock',6,2),{armor:1000})
+  g2.tick(1/60)
+  assert.equal(r1.armor,920)
+  assert.equal(r2.armor,920)
+  assert.equal(g2.tenko.length,1)
+  // Remove Yae before delayed strike; delayed bolt should still land
+  g2.place('remove',2,2)
+  advance(g2,0.72)
+  assert.equal(r1.armor+r2.armor,1800)
+  // Case 3: Original delayed row clears before landing -> retargets another occupied row
+  const g3=battle()
+  const u3=unit(g3,'yae',2,2)
+  u3.flowers=[{kind:'yae',row:2,x:2.5,next:999},{kind:'yae',row:1,x:2.5,next:999},{kind:'yae',row:3,x:2.5,next:999}]
+  u3.chargeStart=g3.time-9
+  const deadSoon=Object.assign(mob(g3,'rock',6,1),{armor:1000})
+  const survivor=Object.assign(mob(g3,'rock',6,2),{armor:1000})
+  g3.tick(1/60)
+  const pendingRow=g3.tenko[0].row
+  if(pendingRow===1)deadSoon.dead=true
+  else survivor.dead=true
+  advance(g3,0.72)
+  assert.equal(pendingRow===1?survivor.armor:deadSoon.armor,880)
 })
 test('所有守护均由飘浮灵抵线触发，裟罗本路 750 雷伤、邻路 120 无附着',()=>{
   for(const id of ['xiao','diluc']){
@@ -453,9 +523,9 @@ test('心海在 3-9 接替末位，150 原石、30 秒冷却，最多两名，�
   advance(g,1.9)
   assert.ok(u.jelly&&!g.at(3,1).jelly)
 })
-test('心海普攻命中才治疗，跨三路按生命比例、前排排序，含自己且不溢出',()=>{
+test('心海普攻命中才治疗 25 点，跨三路按生命比例、前排排序，含自己且不溢出',()=>{
   const events=[]
-  const g=battle(['kokomi'],null,(type,u,d)=>{if(type==='heal')events.push([u.kind,d.restored])})
+  const g=battle(['kokomi'],null,(type,u,d)=>{if(type==='heal'&&!d.fromJelly)events.push([u.kind,d.restored])})
   const u=unit(g,'kokomi',1),front=unit(g,'noelle',4,1),back=unit(g,'gold',0,3),far=unit(g,'gold',2,0)
   const air=mob(g,'anemo',5)
   u.hp=299;front.hp=600;back.hp=150;far.hp=1
@@ -465,16 +535,48 @@ test('心海普攻命中才治疗，跨三路按生命比例、前排排序，�
   assert.equal(events.length,0)
   advance(g,.6)
   assert.equal(air.hp,enemies.anemo.hp-8)
-  assert.deepEqual(events,[['noelle',40]])
+  assert.deepEqual(events,[['noelle',25]])
   advance(g,2)
-  assert.equal(back.hp,190)
+  assert.equal(back.hp,175)
   front.hp=1200;back.hp=300
   advance(g,2)
   assert.equal(u.hp,300)
   advance(g,2)
-  assert.deepEqual(events,[['noelle',40],['gold',40],['kokomi',1]])
+  assert.deepEqual(events,[['noelle',25],['gold',25],['kokomi',1]])
   assert.equal(far.hp,1)
   assert.equal(u.shots,4)
+})
+test('化海月每次脉冲治疗 3×3 覆盖区内生命比例最低的一名友方 25 点，跳过阿蕾奇诺，触发芙宁娜气氛值，离场停止',()=>{
+  const heals=[]
+  const stage={...levels.find(l=>l.code==='5-9'),firstWaveDelay:1000}
+  const g=new Game((type,u,d)=>{if(type==='heal'&&d.fromJelly)heals.push([u.kind,d.restored,Math.round(g.time*60)])},()=>.5,stage)
+  assert.equal(g.chooseTeam(['kokomi','furina','arlecchino','noelle','gold','ember','lisa','ganyu']),undefined)
+  g.start()
+  const k=unit(g,'kokomi',0,2)
+  const furina=unit(g,'furina',4,2)
+  const arle=unit(g,'arlecchino',5,1)
+  const front=unit(g,'noelle',5,3)
+  const outside=unit(g,'gold',2,2)
+  furina.next=999
+  furina.hp=200
+  arle.hp=100
+  front.hp=600
+  outside.hp=10
+  mob(g,'rock',5.5,2)
+  advance(g,1.82)
+  assert.ok(k.jelly)
+  // Noelle 600/1200 = 0.50 < Furina 200/300 = 0.67; Arlecchino skipped; outside gold skipped
+  assert.deepEqual(heals,[['noelle',25,109]])
+  assert.equal(front.hp,625)
+  assert.equal(arle.hp,100)
+  assert.equal(outside.hp,10)
+  assert.ok(furina.fanfare>=1,'水母治疗应触发芙宁娜气氛值')
+  advance(g,2)
+  assert.equal(heals.length,2)
+  assert.equal(front.hp,650)
+  g.place('remove',k.row,k.col)
+  advance(g,4)
+  assert.equal(heals.length,2)
 })
 test('化海月固定三行，逐波重判边界、入场和冻结，四次后消失，12 秒再召唤',()=>{
   const times=[]

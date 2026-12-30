@@ -91,7 +91,7 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  const expected=new Set(migrated.map(r=>r.final_path).filter(p=>/\.(png|webp|jpg|jpeg|gif)$/i.test(p)))
  expected.add('assets/runtime/units/portraits.webp')
  expected.add('docs/media/screenshots/portrait-comparison.webp')
- for(const id of ['ayaka','mavuika','raiden','keqing','furina','arlecchino'])expected.add('docs/media/screenshots/'+id+'-fx.gif')
+ for(const id of ['ayaka','mavuika','raiden','keqing','furina','arlecchino','yae','ayato','kokomi'])expected.add('docs/media/screenshots/'+id+'-fx.gif')
  expected.add('assets/runtime/natlan/enemies.webp')
  expected.add('assets/runtime/natlan/abyss.png')
  expected.add('assets/runtime/effects/zhongli-meteor.png')
@@ -108,7 +108,7 @@ test('资源登记：596 条来源有去向，最终图片无未登记项、无�
  assert.deepEqual([...new Set(actual)].sort(),[...expected].sort(),'新增未登记图片或登记项缺文件')
  const seen=new Map()
  for(const f of actual){const h=sha(fs.readFileSync(P(f)));assert.ok(!seen.has(h),`意外重复图片：${seen.get(h)} / ${f}`);seen.set(h,f)}
- assert.equal(actual.length,497)
+ assert.equal(actual.length,500)
 })
 
 test('动作清单：56 个 ID、296 帧，按基线顺序不缺帧，路径与地区元数据一致',()=>{

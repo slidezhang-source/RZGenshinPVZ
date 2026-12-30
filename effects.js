@@ -2955,11 +2955,16 @@ function lightningCuts(t,combo){
     ctx.restore()
   }
 }
-function healTrail(t,source,x,y){
-  const frames=poseAtlas.sheets[source.kind]?.frames||{}
-  const key=['治疗','普攻','闪拍','起手','待机'].find(k=>frames[k])||'待机'
-  const [sx,sy]=castPoint(source.kind,key)
-  const dx=X(source.x)-x+sx,dy=Y(source.row)-y+sy
+function healTrail(t,source,x,y,origin){
+  let dx,dy
+  if(origin){
+    dx=X(origin.x)-x;dy=Y(origin.row)-y-18
+  }else{
+    const frames=poseAtlas.sheets[source.kind]?.frames||{}
+    const key=['治疗','普攻','闪拍','起手','待机'].find(k=>frames[k])||'待机'
+    const [sx,sy]=castPoint(source.kind,key)
+    dx=X(source.x)-x+sx;dy=Y(source.row)-y+sy
+  }
   const cool=source.kind==='kokomi'||heroes[source.kind]?.fontaine
   if(t<.55){
     const p=clamp(t/.52)
@@ -3696,7 +3701,7 @@ function paintEffects(){
         xiaoPlunge(t,data,y)
         break
       case 'heal':
-        healTrail(t,data.source,x,y)
+        healTrail(t,data.source,x,y,data.origin)
         break
       case 'refresh':
         shards(t,58,'#ffcb4e',8)
