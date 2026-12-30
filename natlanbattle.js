@@ -3,7 +3,7 @@
   const node=typeof module!=='undefined'
   const {heroes,enemies}=node?require('./rules.js'):root.Rules
   const {canHit,seal}=node?require('./islandbattle.js'):root.IslandBattle
-  const {buffScale,onHeroHpChange,inEllipse2}=node?require('./fontainebattle.js'):root.FontaineBattle
+  const {buffScale,healScale,onHeroHpChange,inEllipse2}=node?require('./fontainebattle.js'):root.FontaineBattle
   const eps=1e-8
   const near=(a,b)=>Math.abs(a.row-b.row)<=1&&Math.abs(a.x-b.x)<=1+eps
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.row-b.row)
@@ -79,7 +79,7 @@
         if(a){
           const heal=()=>{
             if(!live(g,a))return
-            const restored=Math.min(h.heal,a.maxHp-a.hp)
+            const restored=Math.min(h.heal*healScale(g,a),a.maxHp-a.hp)
             if(restored<=eps)return
             a.hp+=restored
             onHeroHpChange(g,a,restored)

@@ -831,17 +831,17 @@ test('行秋每 3 击附水 0.5，甘雨每次歇 3 秒蓄力 1.5 秒射出霜�
   for(const t of [.1,.35,.65])swordSweep(t,'hutao',{range:2,element:'fire'})
   assert.ok(calls.bezier>=8,'Hu Tao thrust renders flame butterfly wings')
 })
-test('冻结停止行动，火融化立即解冻，重复冻结减半且不解除石化',()=>{
+test('冻结停止行动，火融化立即解冻，重复冻结每次减 0.5 秒至 0.5 秒且不解除石化',()=>{
   const g=encounter()
   const m=target(g,1,5,'scout','water',.5)
   m.speed=.2
   g.hit(m,heroes.ganyu)
-  assert.equal(m.frozenUntil,1)
+  assert.equal(m.frozenUntil,3)
   assert.equal(m.aura,null)
   advance(g,.6)
   assert.equal(m.x,5)
   g.hit(m,{...fire,amount:0})
-  assert.equal(m.frozenUntil,1)
+  assert.equal(m.frozenUntil,3)
   g.hit(m,fire)
   assert.equal(m.hp,190)
   assert.equal(m.frozenUntil,0)
@@ -849,7 +849,7 @@ test('冻结停止行动，火融化立即解冻，重复冻结减半且不解�
   assert.ok(m.x<5)
   m.aura='ice';m.stacks=.5
   g.hit(m,heroes.xingqiu)
-  assert.equal(m.frozenUntil,g.time+.5)
+  assert.equal(m.frozenUntil,g.time+2.5)
   m.stoneUntil=4
   const pos=m.x
   g.hit(m,fire)

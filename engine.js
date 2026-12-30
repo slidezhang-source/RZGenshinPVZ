@@ -116,9 +116,11 @@
       }
     }
     if(reaction?.effect==='freeze'){
-      const until=now+reaction.duration*(target.wasFrozen ? .5 : 1)
+      const count=target.freezeCount||0
+      const duration=Math.max(reaction.minDuration,reaction.duration-count*reaction.decay)
+      const until=now+duration
       target.frozenUntil=Math.max(target.frozenUntil||0,until)
-      target.wasFrozen=true
+      target.freezeCount=count+1
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
@@ -158,7 +160,7 @@
     const injured=lane.filter(a=>a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
     const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
     if(!target)return false
-    const restored=Math.min(amount,(target.maxHp??heroes[target.kind].hp)-target.hp)
+    const restored=Math.min(amount*ft.healScale(g,target),(target.maxHp??heroes[target.kind].hp)-target.hp)
     target.hp+=restored
     if(restored>epsilon)ft.onHeroHpChange(g,target,restored)
     g.emit('heal',target,{restored,shield:0,source:u,...(extra||{})})
@@ -438,6 +440,7 @@
       if(error)return error
       const existing=(isFin||h.recast)?this.units.find(a=>a.kind===kind&&a.hp>0):null
       if(kind==='mavuika'&&existing&&u!==existing)return '玛薇卡只能在原格强化'
+      if(kind==='furina'&&existing&&u!==existing)return '芙宁娜只能在原格切换形态'
       if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
@@ -449,7 +452,8 @@
         return
       }
       if(existing&&h.recast){
-        ft.returningTide(this,existing,h)
+        if(kind==='furina')ft.toggleFurinaForm(this,existing,h)
+        else ft.returningTide(this,existing,h)
         return
       }
       if(existing){

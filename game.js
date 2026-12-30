@@ -163,9 +163,15 @@ function showTip(id){
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
 function salonStatus(u){
   const remaining=end=>(Math.ceil((end-game.time-1e-8)*10)/10).toFixed(1)+' 秒'
+  const fanfare='气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap
+  if(u.form==='pneuma'){
+    const singer=game.singers.find(s=>s.owner===u)
+    const heal=singer?'众水的歌者　'+remaining(singer.nextHeal)+'后治疗':'众水的歌者　准备中'
+    return ['白芙 · 众水的歌者',fanfare,heal].join('\n')
+  }
   const next=u.next>game.time+1e-8?'下次召唤　'+remaining(u.next):'召唤就绪，等待目标'
   const members=game.salons.filter(s=>s.owner===u)
-  return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
+  return ['黑芙 · 孤心沙龙',fanfare,next,
     ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
 }
 function riftStatus(u){
@@ -492,7 +498,7 @@ function rulePages(){
   const reactions='<p><b>元素消耗</b>　每 1 单位新附着（行）消耗表中数值的底元素（列）。横线表示不消耗。</p>'+
     reactionTable()+
     '<p><b>冰草共存</b>　先消耗冰，再用剩余的攻击元素量与草反应。每种附着上限 3，各自每秒衰减 0.2。零附着量不改变附着，草雷直击仍享受激化增伤，雷火直击也能触发普通草原核。</p>'+
-    '<p><b>冻结</b>　水冰等量消耗，首次定身 1 秒，此后每次 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
+    '<p><b>冻结</b>　水冰等量消耗，首次定身 3 秒，同一单位每次重复冻结减少 0.5 秒，最低 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
     '<p><b>感电</b>　水雷等量消耗，每次反应独立造成 3 次伤害，每秒 10 点。</p>'+
     '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
@@ -1217,12 +1223,13 @@ function update(){
     const redeployReady=!maxed&&!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
+    const furinaOnField=k==='furina'?game.units.find(u=>u.kind==='furina'&&u.hp>0):null
     if(tagEl){
-      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast&&onField?'归来':redeployReady?'移位':''
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':furinaOnField?(furinaOnField.form==='pneuma'?'黑芙':'白芙'):recast&&onField?'归来':redeployReady?'移位':''
       tagEl.hidden=!label
       tagEl.classList.toggle('forceShow',!!label)
       if(tagEl.textContent!==label)tagEl.textContent=label
-      if(recast)b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
+      if(recast)b.title=heroes[k].name+' · '+(onField?(furinaOnField?(furinaOnField.form==='pneuma'?'切换黑芙':'切换白芙'):recast.name):cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''

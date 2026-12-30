@@ -130,7 +130,11 @@
         if(u.chargeState==='beam')return '推裁'
         if(u.chargeState==='charge')return '起手'
       }
-      if(u.kind==='furina'&&u.revelryUntil>g.time)return '狂欢'
+      if(u.kind==='furina'){
+        const white=u.form==='pneuma'
+        if(u.revelryUntil>g.time)return white?'白狂欢':'狂欢'
+        return white?'白待机':'待机'
+      }
       if(u.kind==='lyney'&&u.charge!=null)return '起手'
       if(g.state!=='running'||!frames.起手)return '待机'
       if(u.kind==='navia'&&u.hpLossAccum>=h.lossStep*.75)return '起手'
