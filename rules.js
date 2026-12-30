@@ -80,12 +80,12 @@
       title:'空居三刃',description:'同路向右至场边，每 1.2 秒出手，风刃速度 7 格／秒。前两击各发单刃，命中首敌即停。第三击双刃齐发，贯穿前两名敌人。每刃 16 风伤、附风 0.5。均可对空。停手 4 秒重置。',tip:'第三击的双刃穿过前排，打到同路第二名敌人。'},
     faruzan:{name:'珐露珊',sumeru:true,color:'#68ebc9',price:125,hp:300,cooldown:30,type:'shot',period:3,range:Infinity,weapon:'bow',speed:6,windup:0,damage:12,element:'wind',amount:.5,limit:2,buff:.1,capacity:3,collapseDelay:1.5,debuff:.15,debuffDuration:6,
       title:'多面风仪',description:'部署即展开风仪。自身周围 3×3 内，最多三名其他未被增幅的常驻风系角色直接风伤提高 10%（不叠加、不重复）。自身每 3 秒向同路前方射 1 箭，弹速 6，命中后在落点生成风四面体，1.5 秒后爆开，对周围 3×3 敌人（含对空）造成 12 风伤、附风 0.5，并施加 6 秒「风弱」：受到的风元素伤害增加 15%。',tip:'在多名风系输出之间布阵提升风伤，并借助风四面体爆开为敌群挂上「风弱」易伤。'},
-    dehya:{name:'迪希雅',sumeru:true,color:'#ff7447',price:175,hp:1200,cooldown:30,type:'punch',period:3,range:1.5,weapon:'melee',damage:24,element:'fire',amount:1,limit:2,buff:.1,
+    dehya:{name:'迪希雅',sumeru:true,color:'#ff7447',price:100,hp:1200,cooldown:30,type:'punch',period:3,range:1.5,weapon:'melee',damage:24,element:'fire',amount:1,limit:2,buff:.1,
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
       title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内地面和飞行敌人（含未入场目标）造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
-    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
-      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
+    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
+      title:'所闻遍计',description:'全场限 1 名。每 6 秒攻击每行最前方的已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
   })
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
