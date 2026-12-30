@@ -68,6 +68,30 @@
       g.emit('firework',m)
     }
   }
+  function tenkoHit(g,row,hit,radius){
+    const target=g.mobs.filter(m=>!m.dead&&g.entered(m)&&m.row===row).sort(leftmost)[0]
+    if(!target)return null
+    g.touchCores('electro',p=>p.row===row&&Math.abs(p.x-target.x)<=radius+eps)
+    for(const m of g.mobs){
+      if(!m.dead&&g.entered(m)&&m.row===row&&Math.abs(m.x-target.x)<=radius+eps)g.hit(m,hit)
+    }
+    return {row,x:target.x}
+  }
+  function advanceTenko(g){
+    g.tenko=g.tenko.filter(item=>{
+      if(item.at>g.time+eps)return true
+      let hitRow=item.row
+      if(!g.mobs.some(m=>!m.dead&&g.entered(m)&&m.row===hitRow)){
+        const alt=item.rows.filter(r=>g.mobs.some(m=>!m.dead&&g.entered(m)&&m.row===r))
+        if(!alt.length)return false
+        hitRow=alt[Math.floor(g.rng()*alt.length)]
+      }
+      const hit={areaHit:true,damage:item.damage,element:item.element,amount:item.amount,weapon:item.weapon}
+      const pos=tenkoHit(g,hitRow,hit,item.radius)
+      if(pos)g.emit('tenko',item.origin,{strikes:[pos]})
+      return false
+    })
+  }
   const actions={
     flame,
     snow(g,u,h){
@@ -107,22 +131,30 @@
         if(u.flowers.length>=rows.length)u.chargeStart=g.time
       }
       if(u.chargeStart!=null&&g.time-u.chargeStart>=h.charge-eps){
-        const lanes=rows.map(row=>({row,target:g.mobs.filter(m=>!m.dead&&g.entered(m)&&m.row===row).sort(leftmost)[0]}))
-        if(lanes.some(l=>l.target)){
+        const occupied=rows.filter(row=>g.mobs.some(m=>!m.dead&&g.entered(m)&&m.row===row))
+        if(occupied.length){
           u.flowers=[]
           u.chargeStart=null
           u.next=g.time+h.first
-          const strikes=[]
-          const hit={areaHit:true,damage:h.burstDamage,element:h.element,amount:h.burstAmount,weapon:h.weapon}
-          for(const {row,target} of lanes){
-            if(!target)continue
-            strikes.push({row,x:target.x})
-            g.touchCores('electro',p=>p.row===row&&Math.abs(p.x-target.x)<=h.burstRadius+eps)
-            for(const m of g.mobs){
-              if(!m.dead&&g.entered(m)&&m.row===row&&Math.abs(m.x-target.x)<=h.burstRadius+eps)g.hit(m,hit)
+          const slots=[u.row-1,u.row,u.row+1].slice(0,h.burstStrikes??3)
+          const seenCount=new Map()
+          const immediateStrikes=[]
+          const origin={row:u.row,x:u.x,kind:u.kind}
+          const gap=h.burstGap??.7,decay=h.burstDecay??.5
+          for(const slot of slots){
+            const targetRow=occupied.includes(slot)?slot:occupied[Math.floor(g.rng()*occupied.length)]
+            const k=seenCount.get(targetRow)||0
+            seenCount.set(targetRow,k+1)
+            const dmg=h.burstDamage*(decay**k)
+            if(k===0){
+              const hit={areaHit:true,damage:dmg,element:h.element,amount:h.burstAmount,weapon:h.weapon}
+              const pos=tenkoHit(g,targetRow,hit,h.burstRadius)
+              if(pos)immediateStrikes.push(pos)
+            }else{
+              g.tenko.push({at:g.time+k*gap,row:targetRow,rows:rows.slice(),origin,damage:dmg,amount:h.burstAmount,radius:h.burstRadius,element:h.element,weapon:h.weapon})
             }
           }
-          g.emit('tenko',u,{strikes})
+          if(immediateStrikes.length)g.emit('tenko',u,{strikes:immediateStrikes})
           return
         }
       }
@@ -186,6 +218,10 @@
     for(const m of g.area(f)){
       if(u.hp<=0)break
       if(g.entered(m))g.hit(m,{...j,element:h.element,weapon:h.weapon},true)
+    }
+    if(u.hp>0&&j.heal>0){
+      const allies=g.units.filter(a=>a.hp>0&&Math.abs(a.row-f.row)<=1&&Math.abs(a.x-f.x)<=1.5+eps)
+      g.healWeakest(u,allies,j.heal,{origin:{x:f.x,row:f.row},fromJelly:true})
     }
     if(!f.left)u.jelly=null
   }
@@ -501,7 +537,7 @@
       return f.ticks
     })
   }
-  const api={actions,tide,jellyCenter,advance,advanceSnow,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,seal,sealed,interrupt,burn}
+  const api={actions,tide,jellyCenter,advance,advanceSnow,advanceTenko,burst,firework,absorb,detach,canHit,canHitAir,modified,afterHit,breakArmor,seal,sealed,interrupt,burn}
   if(typeof module!=='undefined')module.exports=api
   else root.IslandBattle=api
 })(globalThis)

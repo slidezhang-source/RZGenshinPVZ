@@ -202,6 +202,7 @@ test('风仪每人最多增幅 3 名不重复风系 10%，不叠加；箭矢 1.5
   assert.ok(calls.fills>=4&&calls.strokes>=4,'wind tetrahedron renders all 4 faces')
 })
 test('炽砂护域按比例增减生命，炎拳不引爆拳路外的核',()=>{
+  assert.equal(heroes.dehya.price,100)
   const g=game('dehya','candace')
   g.add('candace',1,2)
   const u=g.units[0]
@@ -391,20 +392,31 @@ test('流浪者第三次出手对前两名敌人分别结算两刃，停手后�
   assert.equal(g.units[0].step,1)
   assert.equal(g.arrows[0].pierce,false)
 })
-test('纳西妲每 6 秒全场随机选至多三个不同目标，普攻不留印',()=>{
+test('纳西妲每 6 秒攻击每行最前方的已入场敌人，可对空，普攻不留印',()=>{
   const g=game('nahida')
   g.place('nahida',2,5)
-  const targets=[mob(g,2,0),mob(g,2,1),mob(g,7,3),mob(g,4,4,'hydro'),mob(g,9.1)]
+  const r0Front=mob(g,2,0),r0Back=mob(g,5,0)
+  const r1Air=mob(g,1.5,1,'sporeGale'),r1Ground=mob(g,3,1)
+  const r2Unentered=mob(g,9.1,2),r2Front=mob(g,6,2)
+  const r3Front=mob(g,4,3),r4Front=mob(g,7.5,4,'hydro')
+  const targets=[r0Front,r0Back,r1Air,r1Ground,r2Unentered,r2Front,r3Front,r4Front]
   const hp=targets.map(m=>m.hp)
   const losses=()=>targets.map((m,i)=>hp[i]-m.hp)
   tick(g,359)
-  assert.deepEqual(losses(),[0,0,0,0,0])
+  assert.deepEqual(losses(),[0,0,0,0,0,0,0,0])
   tick(g,1)
-  assert.deepEqual(losses(),[0,10,10,10,0])
-  for(const m of targets.slice(1,4))assert.deepEqual([m.aura,m.stacks,m.seedUntil],['grass',2,undefined])
-  targets[2].dead=targets[3].dead=true
+  assert.deepEqual(losses(),[10,0,10,0,0,10,10,10])
+  for(const m of [r0Front,r1Air,r2Front,r3Front,r4Front]){
+    assert.deepEqual([m.aura,m.stacks,m.seedUntil],['grass',2,undefined])
+  }
+  for(const m of [r0Back,r1Ground,r2Unentered]){
+    assert.equal(m.seedUntil,undefined)
+  }
+  r0Front.dead=true
+  r1Air.dead=true
+  r2Front.dead=true
   tick(g,360)
-  assert.deepEqual(losses(),[10,20,10,10,0])
+  assert.deepEqual(losses(),[10,10,10,10,0,10,20,20])
   assert.equal(g.at(2,5).kind,'nahida')
 })
 test('纳西妲终结技可命中未入场敌人并留印，跟随移动，满五秒引爆一次并附草 2',()=>{
@@ -673,4 +685,34 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
       assert.ok(d1>=0.9**2,`step ${step} start too far inside ellipse: ${d1}`)
     }
   }
+})
+test('草原核与丰穰之核（Pro 版）渲染冒烟且丰穰之核层次更华丽',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  let ops=0
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,rect:noop,clip:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+    quadraticCurveTo(){ops++},bezierCurveTo(){ops++},ellipse(){ops++},
+    fill(){ops++},stroke(){ops++},createLinearGradient:grad,fillStyle:'',globalAlpha:1
+  }
+  const sandbox={
+    ctx,cw:128,ch:92.8,tau:2*Math.PI,left:192,topY:218,stage:{cols:9,rows:5},heroes,
+    X:x=>192+x*128,Y:row=>218+(row+.5)*92.8,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval(){ops++},arc(){ops++},polygon(){ops++},ray:noop,
+    glow(){ops++},diamond(){ops++},star(){ops++},leaf(){ops++},stroke(){ops++}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
+  const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
+  let dendroOps=0,proOps=0
+  for(const [rem,clk] of [[4.6,.4],[2.2,2.8],[.5,4.5]]){
+    ops=0;SumeruFX.dendroCore(400,400,rem,clk);dendroOps+=ops
+  }
+  for(const [rem,clk] of [[.95,.05],[.5,.5],[.15,.85]]){
+    ops=0;SumeruFX.bountifulCore(400,400,rem,clk);proOps+=ops
+  }
+  assert.ok(dendroOps>90,'dendroCore renders layered 3D seed-bud and motes')
+  assert.ok(proOps>dendroOps*1.25,'bountifulCore renders richer Pro ornament layers')
 })

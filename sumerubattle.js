@@ -243,9 +243,16 @@
       if(!targets.length||g.time+eps<u.next)return
       u.next=g.time+h.period
       g.emit('sumeruAttack',u,'赋种')
-      // Sample without replacement from this attack's local list.
-      for(let i=0;i<h.maxTargets&&targets.length;i++){
-        const [m]=targets.splice(Math.floor(g.rng()*targets.length),1)
+      // Strike the frontmost (leftmost) entered enemy in each row.
+      const chosen=[]
+      for(let row=0;row<g.stage.rows;row++){
+        let front=null
+        for(const m of targets){
+          if(m.row===row&&(!front||m.x<front.x))front=m
+        }
+        if(front)chosen.push(front)
+      }
+      for(const m of chosen)if(!m.dead){
         at(g,m,'leaf')
         g.hit(m,h)
       }
