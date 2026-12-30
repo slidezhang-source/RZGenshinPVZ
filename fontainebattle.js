@@ -26,6 +26,7 @@
     g.droplets=[]
     g.bubbles=[]
     g.salons=[]
+    g.singers=[]
     g.beams=[]
     g.ftFx=[]
   }
@@ -65,6 +66,7 @@
     }
     if(u.kind==='navia')u.hpLossAccum=0
     if(u.kind==='furina'){
+      u.form='ousia'
       u.fanfare=0
       u.revelryUntil=0
       u.revelryAt=null
@@ -92,6 +94,11 @@
     const revelry=g.units.some(f=>f.hp>0&&f.kind==='furina'&&f.revelryUntil>g.time+eps&&within(u,f))
     if(revelry)bonus+=heroes.furina.revelryBuff
     return 1+bonus
+  }
+  function healScale(g,target){
+    if(!target)return 1
+    const revelry=g.units.some(f=>f.hp>0&&f.kind==='furina'&&f.revelryUntil>g.time+eps&&within(target,f))
+    return revelry?1+(heroes.furina.revelryHealBuff||0):1
   }
   function buffHero(g,u,h){
     if(!h?.damage)return h
@@ -170,13 +177,19 @@
   }
   function onHeroDeath(g,u){
     if(u.kind==='navia')roseSalvo(g,u)
-    if(u.kind==='furina')g.salons=g.salons.filter(s=>s.owner!==u)
+    if(u.kind==='furina'){
+      g.salons=g.salons.filter(s=>s.owner!==u)
+      g.singers=g.singers.filter(s=>s.owner!==u)
+    }
     if(u.kind==='neuvillette')g.beams=g.beams.filter(b=>b.owner!==u)
     if(u.kind==='arlecchino'){crimsonMoonBurst(g,u);return true}
     return false
   }
   function onRemove(g,u){
-    if(u.kind==='furina')g.salons=g.salons.filter(s=>s.owner!==u)
+    if(u.kind==='furina'){
+      g.salons=g.salons.filter(s=>s.owner!==u)
+      g.singers=g.singers.filter(s=>s.owner!==u)
+    }
     if(u.kind==='neuvillette')g.beams=g.beams.filter(b=>b.owner!==u)
     if(u.kind==='arlecchino'&&g.state==='running'){crimsonMoonBurst(g,u);return true}
     return false
@@ -198,7 +211,7 @@
     const target=injured.sort((a,b)=>a.hp-b.hp||b.col-a.col)[0]
     if(!target)return false
     const maxHp=target.maxHp??heroes[target.kind].hp
-    const restored=Math.min(amount,maxHp-target.hp)
+    const restored=Math.min(amount*healScale(g,target),maxHp-target.hp)
     target.hp+=restored
     if(restored>eps)onHeroHpChange(g,target,restored)
     g.emit('heal',target,{restored,shield:0,source})
@@ -256,7 +269,32 @@
     u.revelryAt=null
     u.revelryUntil=g.time+h.revelryDuration
     pushFx(g,'revelry',u.x,u.row,.9)
-    g.emit('fontaineAttack',u,'狂欢')
+    g.emit('fontaineAttack',u,u.form==='pneuma'?'白狂欢':'狂欢')
+  }
+  function toggleFurinaForm(g,u,h){
+    const toPneuma=u.form!=='pneuma'
+    u.form=toPneuma?'pneuma':'ousia'
+    pushFx(g,'furinaSwitch',u.x,u.row,.55,{form:u.form})
+    if(toPneuma){
+      for(const s of g.salons){
+        if(s.owner===u)pushFx(g,'salonOut',s.x,s.row,.35)
+      }
+      g.salons=g.salons.filter(s=>s.owner!==u)
+      const sx=Math.min(g.stage.cols-.4,u.x+.56)
+      g.singers.push({
+        id:++g.id,owner:u,x:sx,row:u.row,
+        nextHeal:g.time+h.singerPeriod,lastHeal:-10
+      })
+      pushFx(g,'singerIn',sx,u.row,.48)
+      g.emit('fontaineAttack',u,'白起手')
+    }else{
+      for(const s of g.singers){
+        if(s.owner===u)pushFx(g,'singerOut',s.x,s.row,.35)
+      }
+      g.singers=g.singers.filter(s=>s.owner!==u)
+      u.next=g.time+h.first
+      g.emit('fontaineAttack',u,'起手')
+    }
   }
   function drainSalonAllies(g,owner){
     for(const a of g.units){
@@ -360,7 +398,7 @@
       u.absorbed++
       u.chargeLeft=Math.max(0,u.chargeLeft-h.dropletReduce)
       const maxHp=u.maxHp||h.hp
-      const restored=Math.min(maxHp*h.dropletHeal,maxHp-u.hp)
+      const restored=Math.min(maxHp*h.dropletHeal*healScale(g,u),maxHp-u.hp)
       if(restored>eps){
         u.hp+=restored
         onHeroHpChange(g,u,restored)
@@ -433,7 +471,7 @@
       for(const a of g.units){
         if(a.hp<=0||a===u||a.kind==='arlecchino'||!within(a,u))continue
         const maxHp=a.maxHp??heroes[a.kind].hp
-        const restored=Math.min(h.heal,maxHp-a.hp)
+        const restored=Math.min(h.heal*healScale(g,a),maxHp-a.hp)
         if(restored>eps){
           a.hp+=restored
           onHeroHpChange(g,a,restored)
@@ -461,6 +499,7 @@
         if(u.revelryAt==null)u.revelryAt=g.time+h.revelryDelay
         if(g.time+eps>=u.revelryAt)triggerRevelry(g,u,h)
       }
+      if(u.form==='pneuma')return
       if(g.time+eps<u.next)return
       summonSalon(g,u,h)
     },
@@ -572,6 +611,34 @@
         s.nextAtk=g.time+s.def.period
       }
     }
+    // Furina Singer of Many Waters companions (Pneuma healing mode)
+    const hFur=heroes.furina
+    g.singers=g.singers.filter(s=>{
+      const u=s.owner
+      if(!u||u.hp<=0||!g.units.includes(u)||u.form!=='pneuma')return false
+      s.x=Math.min(g.stage.cols-.4,u.x+.56)
+      s.row=u.row
+      if(g.time+eps>=s.nextHeal){
+        s.nextHeal=g.time+hFur.singerPeriod
+        const injured=g.units.filter(a=>a.hp>0&&a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-eps)
+          .sort((a,b)=>a.hp-b.hp||b.col-a.col||a.row-b.row)
+          .slice(0,hFur.singerTargets||3)
+        if(injured.length){
+          s.lastHeal=g.time
+          for(const a of injured){
+            const maxHp=a.maxHp??heroes[a.kind].hp
+            const restored=Math.min(hFur.singerHeal*healScale(g,a),maxHp-a.hp)
+            if(restored>eps){
+              a.hp+=restored
+              onHeroHpChange(g,a,restored)
+              g.emit('heal',a,{restored,shield:0,source:u})
+              pushFx(g,'singerHeal',a.x,a.row,.52,{fromX:s.x,fromRow:s.row})
+            }
+          }
+        }
+      }
+      return true
+    })
     // Neuvillette Equitas beams
     g.beams=g.beams.filter(b=>{
       if(b.owner.hp<=0||!g.units.includes(b.owner))return false
@@ -681,7 +748,7 @@
     return true
   }
 
-  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inEllipse2,inDiamond13:inEllipse2,spawnDroplet,returningTide}
+  const api={advanceEnemy,breakArmor,init,onAdd,onRemove,onHeroHpChange,onHeroDamaged,onHeroDeath,onOverload,buffScale,healScale,buffHero,lyneyShot,clorindeGuard,tick,actions,in5x5,inEllipse2,inDiamond13:inEllipse2,spawnDroplet,returningTide,toggleFurinaForm}
   if(typeof module!=='undefined')module.exports=api
   else root.FontaineBattle=api
 })(globalThis)

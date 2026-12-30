@@ -163,9 +163,15 @@ function showTip(id){
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
 function salonStatus(u){
   const remaining=end=>(Math.ceil((end-game.time-1e-8)*10)/10).toFixed(1)+' 秒'
+  const fanfare='气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap
+  if(u.form==='pneuma'){
+    const singer=game.singers.find(s=>s.owner===u)
+    const heal=singer?'众水的歌者　'+remaining(singer.nextHeal)+'后治疗':'众水的歌者　准备中'
+    return ['白芙 · 众水的歌者',fanfare,heal].join('\n')
+  }
   const next=u.next>game.time+1e-8?'下次召唤　'+remaining(u.next):'召唤就绪，等待目标'
   const members=game.salons.filter(s=>s.owner===u)
-  return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
+  return ['黑芙 · 孤心沙龙',fanfare,next,
     ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
 }
 function riftStatus(u){
@@ -1217,12 +1223,13 @@ function update(){
     const redeployReady=!maxed&&!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
+    const furinaOnField=k==='furina'?game.units.find(u=>u.kind==='furina'&&u.hp>0):null
     if(tagEl){
-      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast&&onField?'归来':redeployReady?'移位':''
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':furinaOnField?(furinaOnField.form==='pneuma'?'黑芙':'白芙'):recast&&onField?'归来':redeployReady?'移位':''
       tagEl.hidden=!label
       tagEl.classList.toggle('forceShow',!!label)
       if(tagEl.textContent!==label)tagEl.textContent=label
-      if(recast)b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
+      if(recast)b.title=heroes[k].name+' · '+(onField?(furinaOnField?(furinaOnField.form==='pneuma'?'切换黑芙':'切换白芙'):recast.name):cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''

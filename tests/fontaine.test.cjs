@@ -94,7 +94,7 @@ test('夏洛蒂：0.6 秒后 3×3 挂冰 2、回血 200（跳过阿蕾奇诺）�
   assert.equal(g.at(2,3).hp,400) // Arlecchino NOT healed
 })
 
-test('希格雯：4 跳 5/10/15/20（首末挂水 0.5、末跳 1×1），每跳疗 50，结束产 2 枚源水之滴',()=>{
+test('希格雯：4 跳 5/5/5/20（首末挂水 0.5、末跳 1×1），每跳疗 20，结束产 2 枚源水之滴',()=>{
   const g=makeGame(['sigewinne','navia','arlecchino'])
   g.place('sigewinne',2,1)
   g.place('navia',1,1)
@@ -107,9 +107,9 @@ test('希格雯：4 跳 5/10/15/20（首末挂水 0.5、末跳 1×1），每跳�
   assert.equal(g.bubbles.length,1)
   tick(g,120) // travel + 4 bounces
   const totalDmg=(startA-a.hp)+(startB-b.hp)
-  // Step 0:5, Step 1:10, Step 2:15, Step 3 (1x1 hits both a & b): 20+20=40 => total 70
-  near(totalDmg,70)
-  assert.equal(g.at(1,1).hp,1000) // 4 * 50 = 200 healed
+  // Step 0:5, Step 1:5, Step 2:5, Step 3 (1x1 hits both a & b): 20+20=40 => total 55
+  near(totalDmg,55)
+  assert.equal(g.at(1,1).hp,880) // 4 * 20 = 80 healed
   assert.equal(g.at(2,0).hp,200) // skipped
   assert.equal(g.droplets.length,2)
 })
@@ -222,6 +222,59 @@ test('芙宁娜：3×3 友方任意生命变动（受击/自扣/治疗）每 2% 
   assert.equal(g.salons[0],salonBefore)
   near(ft.buffScale(g,g.at(2,3),'water'),1.75)
   near(ft.buffScale(g,g.at(2,3),'fire'),1.75)
+  near(ft.healScale(g,g.at(2,3)),1.3)
+  near(ft.healScale(g,g.at(0,6)),1.0)
+})
+
+test('芙宁娜：250 原石 / 8s 冷却，原格再部署切换黑白形态，众水的歌者每 2 秒治疗最低 3 名友方 20（狂欢 +30%）',()=>{
+  assert.equal(heroes.furina.price,250)
+  assert.equal(heroes.furina.cooldown,8)
+  const g=makeGame(['furina','navia','noelle','lyney','charlotte','arlecchino'],null,()=>0)
+  g.place('furina',2,2)
+  const f=g.at(2,2)
+  assert.equal(f.form,'ousia')
+  g.place('navia',2,3) // inside 3x3
+  g.place('noelle',1,2) // inside 3x3
+  g.place('lyney',0,6) // outside 3x3
+  g.place('arlecchino',2,1) // must NEVER be healed
+  mob(g,5,2)
+  tick(g,75) // 1.2s -> Ousia summons first salon member
+  assert.equal(g.salons.length,1)
+  tick(g,410) // >8s cooldown ready
+  assert.equal(g.place('furina',0,0),'芙宁娜只能在原格切换形态')
+  f.fanfare=40
+  assert.equal(g.place('furina',2,2),undefined)
+  assert.equal(f.form,'pneuma')
+  assert.equal(f.fanfare,40)
+  assert.equal(g.salons.length,0)
+  assert.equal(g.singers.length,1)
+  // Injure 4 allies (plus Arlecchino at lowest HP to ensure she is skipped)
+  g.at(2,1).hp=10 // Arlecchino (skipped!)
+  g.at(2,3).hp=220 // Navia (2nd lowest eligible)
+  g.at(1,2).hp=250 // Noelle (3rd lowest eligible)
+  g.at(0,6).hp=200 // Lyney (1st lowest eligible, outside 3x3)
+  f.hp=290 // Furina (4th lowest, not healed when 3 lower exist)
+  tick(g,120) // 2.0s -> singer heals Navia, Noelle, Lyney by 20 each
+  near(g.at(2,1).hp,10)
+  near(g.at(2,3).hp,240)
+  near(g.at(1,2).hp,270)
+  near(g.at(0,6).hp,220)
+  near(f.hp,290)
+  // Revelry grants +30% incoming healing to 3x3 allies (singer heals 26 inside, 20 outside; Charlotte heals 260 inside)
+  f.revelryUntil=g.time+10
+  tick(g,120) // 2.0s -> singer heals Navia +26, Noelle +26, Lyney +20
+  near(g.at(2,3).hp,266)
+  near(g.at(1,2).hp,296)
+  near(g.at(0,6).hp,240)
+  // Charlotte 3x3 heal boosted by +30% (200 * 1.3 = 260) on Navia
+  g.place('charlotte',3,3)
+  tick(g,37)
+  near(g.at(2,3).hp,526)
+  // Toggle back to Ousia after cooldown
+  g.cool.furina=g.time
+  assert.equal(g.place('furina',2,2),undefined)
+  assert.equal(f.form,'ousia')
+  assert.equal(g.singers.length,0)
 })
 
 test('孤心沙龙：召唤后立刻冷却 4 秒，三名不同成员各自攻击，满 12 秒同帧轮换',()=>{
@@ -632,6 +685,7 @@ test('浏览器渲染层冒烟测试：9 名枫丹角色全部攻击/治疗/蓄�
     }
     const fur=g.at(4,1)
     if(i===200&&fur){fur.fanfare=100;fur.revelryAt=g.time+.6}
+    if(i===280&&fur){g.cool.furina=g.time;g.place('furina',fur.row,fur.col)}
     // Remove Arlecchino mid-battle to trigger time-stop 'balemoon' cutscene (嘘声/张翼/如月)
     if(i===300&&g.at(1,3))g.place('remove',1,3)
     if(musouApi.active()?.type==='balemoon'){

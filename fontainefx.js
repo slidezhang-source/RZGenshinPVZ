@@ -1153,6 +1153,32 @@ const FontaineFX=(()=>{
       }
     }
   }
+  function drawSinger(s,clock){
+    const img=islandSheets.singer
+    if(!img||!img.naturalWidth)return
+    const fw=Math.floor(img.naturalWidth/2),fh=img.naturalHeight
+    const since=clock-s.lastHeal
+    const singing=since>=0&&since<.58
+    const bob=Math.sin(clock*3.6+s.id)*4.5
+    const x=X(s.x),y=Y(s.row)
+    const p=clamp(1-(s.nextHeal-clock)/heroes.furina.singerPeriod)
+    const scale=.20
+    const w=fw*scale,h=fh*scale
+    ctx.save()
+    ctx.translate(x,y)
+    // Soft aqua water-ring pedestal & 2s healing cadence ring.
+    oval(0,30,24,5.5,'#0f3b7055')
+    arc(0,29,24,5.5,0,tau,'#9beeffa8',1.6)
+    arc(0,29,28,7,-Math.PI/2,tau*p,'#ffe8a3cc',2.2)
+    haze(0,-20+bob,w*.88,h*.75,singing?'#98f2ff99':'#66c8ff66')
+    if(singing){
+      const sp=since/.58
+      arc(0,-18+bob,24+28*ease(sp),16+18*ease(sp),0,tau,'rgba(176,244,255,'+(1-sp).toFixed(3)+')',2.6)
+      arc(0,-18+bob,18+22*ease(sp),12+14*ease(sp),0,tau,'rgba(255,244,196,'+((1-sp)*.85).toFixed(3)+')',1.5)
+    }
+    ctx.drawImage(img,singing?fw:0,0,fw,fh,-w/2,-20+bob-h/2,w,h)
+    ctx.restore()
+  }
   function draw(g){
     const clock=g.time
     // Overload and charge indicators.
@@ -1192,6 +1218,7 @@ const FontaineFX=(()=>{
       ctx.restore()
     }
     for(const s of g.salons)drawSalon(s,clock)
+    if(g.singers)for(const s of g.singers)drawSinger(s,clock)
     for(const b of g.beams)drawBeam(g,b,clock)
     for(const f of g.ftFx){
       const t=clamp((clock-f.start)/f.duration),r=ease(t)
@@ -1291,8 +1318,47 @@ const FontaineFX=(()=>{
             if(i%3)gemShard(px,py,8*(1-t),i+t*5,i%2?'#ff9baa':'#67defc')
             else star(px,py,12*(1-t),'#fff7a8')
           }
-          label('万众狂欢 +75%',0,f.row===stage.rows-1?-49:63+t*9,22,'#fff0a8')
+          label('万众狂欢 +75% · 治疗 +30%',0,f.row===stage.rows-1?-49:63+t*9,16,'#fff0a8')
           break
+        case 'furinaSwitch':{
+          const white=f.form==='pneuma'
+          glow(0,-6,62*(1-t)+14,white?'#9eeeff':'#2d6cff')
+          arc(0,18,cw*(.2+.55*r),ch*(.12+.32*r),0,tau,white?'#fff2b8':'#5cc8ff',4*(1-t)+.8)
+          arc(0,18,cw*(.12+.42*r),ch*(.08+.24*r),0,tau,white?'#b8f6ff':'#a0b8ff',2.4*(1-t)+.5)
+          shards(t,68,white?'#b8f6ff':'#4c8eff',10)
+          label(white?'白芙 · 众水的歌者':'黑芙 · 孤心沙龙',0,-52-t*14,16,white?'#e8fbff':'#b8d8ff')
+          break
+        }
+        case 'singerIn':
+          glow(0,-12,48*(1-t)+8,'#8beaff')
+          arc(0,14,44*r,18*r,0,tau,'#d8fbff',3*(1-t)+.5)
+          burst(t,52,'#a8f4ff',8)
+          break
+        case 'singerOut':
+          arc(0,-6,38*r,22*r,0,tau,'#9ee6ff',3*(1-t))
+          burst(t,42,'#b8efff',6)
+          break
+        case 'singerHeal':{
+          if(f.fromX!=null){
+            const fx0=X(f.fromX)-x,fy0=Y(f.fromRow)-y-16
+            const q=ease(clamp(t/.45))
+            const cx=fx0*(1-q),cy=fy0*(1-q)-Math.sin(q*Math.PI)*28
+            glow(cx,cy,18*(1-t)+6,'#8eeeff')
+            star(cx,cy,10*(1-t)+3,'#fff8d6')
+            if(t<.48){
+              ctx.beginPath()
+              ctx.moveTo(fx0,fy0)
+              ctx.quadraticCurveTo(fx0*.5,fy0*.5-32,0,-4)
+              stroke('rgba(164,242,255,'+(.42*(1-t/.48)).toFixed(3)+')',2.5)
+            }
+          }
+          arc(0,18,34*r,13*r,0,tau,'#a8f6ff',2.6*(1-t)+.4)
+          for(let i=0;i<3;i++){
+            const px=(i-1)*16,py=-8-t*28-(i%2)*8
+            star(px,py,6*(1-t),'#fff6c8')
+          }
+          break
+        }
         case 'bubbleBurst':
           arc(0,0,cw*.55*r,ch*.55*r,0,tau,'#9beeff',5*(1-t))
           burst(t,60,'#a6f3ff',10)

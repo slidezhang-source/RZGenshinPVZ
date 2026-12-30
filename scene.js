@@ -54,6 +54,7 @@ for(const [key,path] of Object.entries({
   natlanMobs:'assets/runtime/natlan/enemies.webp',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
   salon:'assets/runtime/fontaine/salon-members.png',
+  singer:'assets/runtime/fontaine/singer.png',
   'nobushi':'assets/runtime/inazuma-enemies/nobushi.png',
   'kairagi':'assets/runtime/inazuma-enemies/kairagi.png',
   'sentinels':'assets/runtime/inazuma-enemies/sentinels.png',
@@ -297,7 +298,7 @@ function board(g,selected,hover){
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
   }
-  if(hover&&selected==='furina')FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
+  if(hover&&selected==='furina'&&!caster)FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
   if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
     const isMav=removing.kind==='mavuika'
     ctx.save()

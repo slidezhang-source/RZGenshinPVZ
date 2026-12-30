@@ -18,7 +18,7 @@
 | 现行解锁角色 | 54 | 49 名部署、5 名守护；按 `levels[].unlocks` 去重 |
 | 留档角色 | 2 | 坎蒂丝（`candace`，原 4-8 设计留档）、卡齐娜（`kachina`，原 6-2 设计留档），现行不可部署 |
 | 怪物定义 | 74 | 关卡编队 73 种、召唤 1 种；按稳定 ID 唯一 |
-| 动作清单 | 56 ID / 296 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
+| 动作清单 | 56 ID / 299 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
 - 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
@@ -330,7 +330,7 @@
 | --- | --- | --- | --- | ---: | --- |
 | <a id="hero-charlotte"></a>**夏洛蒂** | `charlotte` | 部署 | 5-1 | 3 | [动作预览](catalog/角色动作预览.html#charlotte) · [原画目录](../assets/source/poses/夏洛蒂/) |
 | <a id="hero-lyney"></a>**林尼** | `lyney` | 部署 | 5-2 | 3 | [动作预览](catalog/角色动作预览.html#lyney) · [原画目录](../assets/source/poses/林尼/) |
-| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 3 | [动作预览](catalog/角色动作预览.html#furina) · [原画目录](../assets/source/poses/芙宁娜/) |
+| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 6 | [动作预览](catalog/角色动作预览.html#furina) · [原画目录](../assets/source/poses/芙宁娜/) |
 | <a id="hero-navia"></a>**娜维娅** | `navia` | 部署 | 5-4 | 3 | [动作预览](catalog/角色动作预览.html#navia) · [原画目录](../assets/source/poses/娜维娅/) |
 | <a id="hero-chevreuse"></a>**夏沃蕾** | `chevreuse` | 部署 | 5-5 | 3 | [动作预览](catalog/角色动作预览.html#chevreuse) · [原画目录](../assets/source/poses/夏沃蕾/) |
 | <a id="hero-arlecchino"></a>**阿蕾奇诺** | `arlecchino` | 部署 | 5-6 | 6 | [动作预览](catalog/角色动作预览.html#arlecchino) · [原画目录](../assets/source/poses/阿蕾奇诺/) |
