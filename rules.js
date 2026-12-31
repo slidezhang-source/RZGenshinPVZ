@@ -18,9 +18,14 @@
     rest:7.5, pullTo:.75, pullDuration:.34, push:1.75, color:'#82ecd8'
   }
   heroes.venti = {
-    name:'温迪', type:'shot', price:300, hp:heroes.ember.hp, cooldown:50, limit:2,
-    period:8, windup:0, speed:5, damage:10, element:'wind', amount:1, range:Infinity,
-    duration:2, width:1.5, interval:0.4, pulses:5, behind:0.2, color:'#59e9a5'
+    name:'温迪', type:'shot', tags:['终结技'], limit:1, price:300, hp:heroes.ember.hp, cooldown:50,
+    first:1.2, period:2, shotGap:1/3, windup:0, speed:13, range:Infinity,
+    damage:15, empoweredDamage:40, element:'wind', amount:.5,
+    ultSpeed:9, ultDamage:10, ultAmount:1, ultIcd:3, ultPulses:12, interval:.4,
+    ultDuration:4.8, ultRadius:2, ultKnockback:.5, ultStopOffset:2.5, color:'#59e9a5',
+    title:'高天之歌',
+    description:'限 1 名（终结技）。每 2 秒一循环：前 1 秒直线连射 3 支飓风箭矢，每箭 15 单体风伤（仅首箭附风 0.5）；后 1 秒直线射出 1 支强化箭，40 风伤贯穿一整行（附风 0.5），均可对空。离场、牺牲或原地重复部署时释放终结技「高天之歌」：向前直线射出强力飓风，在首个敌人或战场尽头前 3 格处展开横纵半径各 2 格的椭圆飓风（可对空、可命中未入场敌人）。展开时击退命中格所有敌人 0.5 格，随后持续牵引范围内无物理护甲且无元素/深渊盾的敌人；每 0.4 秒造成 10 点风伤，共 12 次（第 1、4、7、10 次附风 1）。',
+    tip:'3 箭连射 + 1 支贯穿强化箭循环输出；原地再部署、移除或牺牲时释放椭圆飓风聚怪并持续挂风。'
   }
   heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1200,shield:1200,first:30,period:30,cooldown:30,color:'#ffd88a'}
   const ranged={type:'shot',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,range:Infinity,speed:6,amount:.5}
