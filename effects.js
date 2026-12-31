@@ -4542,7 +4542,7 @@ function sumeruEffects(g){
     if(k==='domain'||k==='mirror'){
       SumeruFX.fieldClip(X(f.x),Y(f.row))
       if(k==='domain')SumeruFX.domain(t)
-      else SumeruFX.reflection(f.step,t)
+      else SumeruFX.reflection(f.step,t,f.start)
     }else if(k==='seedBurst'){
       seal(0,0,12+40*r,'#eaff8a',t*5,.88)
       burst(t,51,'#b7ff53',12)
