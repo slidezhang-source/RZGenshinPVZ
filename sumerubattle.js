@@ -43,7 +43,7 @@
     }
     for(const u of alive)if(u.kind==='faruzan'){
       const h=heroes.faruzan
-      u.linked=alive.filter(v=>v!==u&&heroes[v.kind].element==='wind'&&within(u,v))
+      u.linked=alive.filter(v=>v!==u&&!v.windBuff&&heroes[v.kind].element==='wind'&&within(u,v))
         .sort(nearest(u)).slice(0,h.capacity)
       for(const v of u.linked)v.windBuff=h.buff
     }
@@ -51,9 +51,11 @@
   function direct(g,m,h){
     if(h.indirect)return h
     const exposed=m.exposedUntil>g.time+eps
+    const windVuln=h.element==='wind'&&m.windVulnUntil>g.time+eps
     const bonus=m.quickUntil>g.time+eps&&(h.element==='grass'||h.element==='electro')
-    if(!exposed&&!bonus)return h
-    return {...h,damage:(h.damage+(bonus?quicken.bonus:0))*(exposed?1.25:1),enhanced:bonus}
+    if(!exposed&&!windVuln&&!bonus)return h
+    const mult=(exposed?1.25:1)*(windVuln?1+heroes.faruzan.debuff:1)
+    return {...h,damage:(h.damage+(bonus?quicken.bonus:0))*mult,enhanced:bonus}
   }
   function reaction(g,m,h,r){
     const type=r.extraReaction?.effect||r.reaction?.effect
@@ -100,14 +102,24 @@
   }
   function split(g,m){
     const h=heroes.tighnari
-    const targets=g.area(m).filter(t=>t!==m&&g.entered(t)).sort(nearest(m))
-    if(!m.dead&&g.entered(m))targets.push(m)
-    if(!targets.length)return
+    const volley={counts:new Map()}
     for(let i=0;i<h.splitCount;i++){
-      const target=targets[i%targets.length]
-      g.flights.push({...point(m),target,side:i-(h.splitCount-1)/2,
-        damage:i<targets.length?h.split:h.split/2,start:g.time,duration:h.delay})
+      g.flights.push({...point(m),tighnari:true,sourceId:m.id,index:i,side:i-(h.splitCount-1)/2,
+        phase:'spiral',target:null,damage:h.split,start:g.time+i*h.stagger,spiral:h.spiral,duration:h.delay,volley})
     }
+  }
+  function collapse(g,p,scale=1){
+    const h=heroes.faruzan,origin=point(p)
+    at(g,origin,'tetraCharge',h.collapseDelay)
+    repeat(g,h.collapseDelay,0,1,()=>{
+      at(g,origin,'tetraBurst',.62)
+      const hit={damage:h.damage*scale,element:h.element,amount:h.amount,weapon:'bow',antiAir:true,areaHit:true}
+      for(const m of g.area(origin)){
+        if(m.dead||!g.entered(m))continue
+        g.hit(m,hit)
+        if(!m.dead)m.windVulnUntil=Math.max(m.windVulnUntil||0,g.time+h.debuffDuration)
+      }
+    })
   }
   function tickFields(g){
     g.signals=g.signals.filter(f=>g.time<f.start+f.duration)
@@ -122,7 +134,32 @@
       explode(g,p,false)
     }
     for(const f of g.flights.slice()){
-      if(g.time+eps<f.start+f.duration)continue
+      if(!g.flights.includes(f))continue
+      if(f.tighnari&&f.phase==='spiral'){
+        if(g.time+eps<f.start+f.spiral)continue
+        const h=heroes.tighnari
+        const neighbors=g.area(f).filter(t=>t.id!==f.sourceId&&g.entered(t)).sort(nearest(f))
+        const primary=g.area(f).find(t=>t.id===f.sourceId&&g.entered(t))
+        const targets=primary?[...neighbors,primary]:neighbors
+        if(!targets.length){
+          g.flights.splice(g.flights.indexOf(f),1)
+          continue
+        }
+        const counts=f.volley.counts
+        let chosen=targets[0],best=counts.get(chosen.id)||0
+        for(const t of targets){
+          const c=counts.get(t.id)||0
+          if(c<best){chosen=t;best=c}
+        }
+        counts.set(chosen.id,best+1)
+        f.target=chosen
+        f.damage=best===0?h.split:h.split/2
+        f.phase='homing'
+        f.homingStart=g.time
+        continue
+      }
+      const startAt=f.tighnari?f.homingStart:f.start
+      if(g.time+eps<startAt+f.duration)continue
       g.flights.splice(g.flights.indexOf(f),1)
       const t=f.target
       if(!t||t.dead||t.hp<=0)continue
@@ -206,9 +243,16 @@
       if(!targets.length||g.time+eps<u.next)return
       u.next=g.time+h.period
       g.emit('sumeruAttack',u,'赋种')
-      // Sample without replacement from this attack's local list.
-      for(let i=0;i<h.maxTargets&&targets.length;i++){
-        const [m]=targets.splice(Math.floor(g.rng()*targets.length),1)
+      // Strike the frontmost (leftmost) entered enemy in each row.
+      const chosen=[]
+      for(let row=0;row<g.stage.rows;row++){
+        let front=null
+        for(const m of targets){
+          if(m.row===row&&(!front||m.x<front.x))front=m
+        }
+        if(front)chosen.push(front)
+      }
+      for(const m of chosen)if(!m.dead){
         at(g,m,'leaf')
         g.hit(m,h)
       }
@@ -386,7 +430,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={lampIncome,buffs,direct,reaction,touch,split,tickFields,claws,wave,markAll,actions,breakArmor,interrupt,advance}
+  const api={lampIncome,buffs,direct,reaction,touch,split,collapse,tickFields,claws,wave,markAll,actions,breakArmor,interrupt,advance}
   if(typeof module!=='undefined')module.exports=api
   else root.SumeruBattle=api
 })(globalThis)

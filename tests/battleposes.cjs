@@ -84,6 +84,13 @@ module.exports=function checkBattlePoses(only){
         if(id==='xianyun'&&frame===390)m.row=2
         if(id==='furina'&&frame===150)for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.7)
         if(id==='hutao'&&frame===200)g.damageHero(u,heroes.hutao.hp*.7)
+        if(id==='furina'&&frame===540){
+          g.cool.furina=g.time
+          g.money+=heroes.furina.price
+          g.place('furina',u.row,u.col)
+          for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.2)
+          u.fanfare=heroes.furina.fanfareCap
+        }
         if(id==='navia'&&(frame===60||frame===105))g.damageHero(u,heroes.navia.lossStep*(frame===60?.8:.2))
         if(id==='itto'&&frame===136)g.damageHero(u,300)
         if(id==='zhongli'&&frame===120)g.place('remove',2,2)

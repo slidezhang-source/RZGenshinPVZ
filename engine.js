@@ -116,9 +116,11 @@
       }
     }
     if(reaction?.effect==='freeze'){
-      const until=now+reaction.duration*(target.wasFrozen ? .5 : 1)
+      const count=target.freezeCount||0
+      const duration=Math.max(reaction.minDuration,reaction.duration-count*reaction.decay)
+      const until=now+duration
       target.frozenUntil=Math.max(target.frozenUntil||0,until)
-      target.wasFrozen=true
+      target.freezeCount=count+1
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
@@ -153,15 +155,15 @@
     if(best)volley.assigned.set(best,load+1)
     return best
   }
-  function healWeakest(g,u,lane,amount){
+  function healWeakest(g,u,lane,amount,extra){
     const ratio=a=>a.hp/(a.maxHp??heroes[a.kind].hp)
     const injured=lane.filter(a=>a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
     const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
     if(!target)return false
-    const restored=Math.min(amount,(target.maxHp??heroes[target.kind].hp)-target.hp)
+    const restored=Math.min(amount*ft.healScale(g,target),(target.maxHp??heroes[target.kind].hp)-target.hp)
     target.hp+=restored
     if(restored>epsilon)ft.onHeroHpChange(g,target,restored)
-    g.emit('heal',target,{restored,shield:0,source:u})
+    g.emit('heal',target,{restored,shield:0,source:u,...(extra||{})})
     return true
   }
   function hutaoBonus(u,h){
@@ -207,7 +209,7 @@
     },
     meteor(g,u,h){
       if(g.time+epsilon<u.next)return
-      u.next=Infinity
+      u.next=h.jadePeriod?g.time+h.jadePeriod:Infinity
       for(let row=0;row<g.stage.rows;row++){
         const front=g.units.filter(a=>a.row===row&&a.hp>0)
           .sort((a,b)=>b.col-a.col)[0]
@@ -271,11 +273,11 @@
       }
       const double=windBlade&&u.step===3
       const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
+      const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
       const scale=u.kind==='lyney'?ft.lyneyShot(g,u,h):(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
-      const front=u.kind==='xingqiu'?targets.reduce((p,q)=>p.x<=q.x?p:q):null
-      const moving=front&&front.speed&&!front.biting&&(front.frozenUntil||0)<=g.time&&(front.stoneUntil||0)<=g.time&&(front.rootUntil||0)<=g.time&&(front.heldUntil||0)<=g.time?front.speed:0
-      const aimX=front?u.x+Math.max(.2,front.x-u.x)*h.speed/(h.speed+moving):undefined
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale,aimX})
+      const moving=u.kind==='xingqiu'&&aim.speed&&!aim.biting&&(aim.frozenUntil||0)<=g.time&&(aim.stoneUntil||0)<=g.time&&(aim.rootUntil||0)<=g.time&&(aim.heldUntil||0)<=g.time?aim.speed:0
+      const aimX=u.kind==='xingqiu'?u.x+Math.max(.2,aim.x-u.x)*h.speed/(h.speed+moving):aim.x
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
@@ -303,6 +305,24 @@
         :h
       u.lastAttack=g.time
       u.next=g.time+h.period
+      if(u.kind==='jean'&&charged){
+        const pullX=u.x+h.pullTo
+        const pulled=targets.slice()
+        for(const m of pulled){
+          if(m.dead||m.rooted)continue
+          g.move(m,pullX,u.row,h.pullDuration)
+          m.heldUntil=Math.max(m.heldUntil,g.time+h.pullDuration)
+        }
+        g.emit('slash',u,{range:h.range,element:hit.element,gale:true,pullDuration:h.pullDuration,pullTo:h.pullTo})
+        g.delayed.push({next:g.time+h.pullDuration,interval:0,remaining:1,apply:()=>{
+          for(const m of pulled){
+            if(m.dead)continue
+            g.hit(m,hit)
+            if(!m.dead)g.knockback(m,h.push,{launch:true})
+          }
+        }})
+        return
+      }
       if(hit.element==='fire')sm.touch(g,'fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of targets)g.hit(m,hit)
       if(charged)for(const m of targets)g.knockback(m,h.push)
@@ -328,18 +348,28 @@
         u.stored++
         u.next+=h.period
       }
-      if(!u.stored||!targets.length)return
-      const volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set()}
-      const picked=[]
-      for(let i=0;i<u.stored;i++){
-        const m=craneTarget(targets,u,volley)
-        picked.push(m)
-        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
+      if(!targets.length||!u.stored){u.volley=null;return}
+      const gap=h.releaseGap||0
+      let volley=u.volley
+      if(volley){
+        if(g.time+epsilon<volley.nextAt)return
+      }else{
+        if(g.time+epsilon<(u.releaseAt||0))return
+        // A full bank pauses generation until launch begins. Partial banks keep their current progress.
+        if(u.stored===h.capacity)u.next=g.time+h.period
+        volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set(),left:u.stored,nextSlot:0,nextAt:g.time}
       }
-      // A full bank pauses generation. Partial banks keep their current progress.
-      if(u.stored===h.capacity)u.next=g.time+h.period
-      u.stored=0
-      g.emit('crane',u,picked)
+      const slot=volley.nextSlot++
+      const m=craneTarget(targets,u,volley)
+      u.stored--
+      volley.left--
+      u.releaseAt=g.time+gap
+      g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot,vx:m.x-u.x,vy:m.row-u.row})
+      if(volley.left>0&&u.stored>0){
+        volley.nextAt=g.time+gap
+        u.volley=volley
+      }else u.volley=null
+      g.emit('crane',u,[m])
     },
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
@@ -361,7 +391,7 @@
       this.money=level.budget
       this.incomeAt=level.incomePeriod
       this.units=[];this.mobs=[];this.arrows=[];this.cranes=[];this.cool={}
-      this.vortices=[];this.snow=[];this.fires=[]
+      this.vortices=[];this.snow=[];this.tenko=[];this.fires=[]
       this.cores=[];this.flights=[];this.delayed=[];this.signals=[];this.sand={}
       ft.init(this)
       this.pool=level.roster.slice()
@@ -389,13 +419,14 @@
       const firstAt=this.time+h.first
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
       if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
-      if(h.type==='crane')unit.stored=0
+      if(h.type==='crane')Object.assign(unit,{stored:0,volley:null,releaseAt:0})
       this.units.push(unit)
       sm.buffs(this)
       ft.onAdd(this,unit)
       if(h.type==='flame')actions.flame(this,unit,h)
     }
     burst(u){return iz.burst(this,u)}
+    healWeakest(source,allies,amount,extra){return healWeakest(this,source,allies,amount,extra)}
     reduceCooldown(kind,seconds){
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
@@ -452,6 +483,7 @@
       if(error)return error
       const existing=(isFin||h.recast)?this.units.find(a=>a.kind===kind&&a.hp>0):null
       if(kind==='mavuika'&&existing&&u!==existing)return '玛薇卡只能在原格强化'
+      if(kind==='furina'&&existing&&u!==existing)return '芙宁娜只能在原格切换形态'
       if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
@@ -463,7 +495,8 @@
         return
       }
       if(existing&&h.recast){
-        ft.returningTide(this,existing,h)
+        if(kind==='furina')ft.toggleFurinaForm(this,existing,h)
+        else ft.returningTide(this,existing,h)
         return
       }
       if(existing){
@@ -678,9 +711,9 @@
     area(center,width=3){
       return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=width/2+epsilon)
     }
-    move(m,x,row,duration){
+    move(m,x,row,duration,jump=0){
       if(m.cast&&enemies[m.kind].natlan)iz.interrupt(this,m)
-      m.motion={x:m.x,row:m.row,start:this.time,duration}
+      m.motion={x:m.x,row:m.row,start:this.time,duration,jump}
       m.x=x
       m.row=row
       m.biting=false
@@ -779,8 +812,10 @@
     knockback(m,distance,impact){
       if(m.dead||m.rooted)return
       if(m.kind==='jintou'&&m.cast)iz.interrupt(this,m)
-      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,.24)
-      m.heldUntil=Math.max(m.heldUntil,this.time+.24)
+      const dur=impact?.launch?.42:.24
+      const jump=impact?.launch?84:0
+      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,dur,jump)
+      m.heldUntil=Math.max(m.heldUntil,this.time+dur)
       this.emit('push',m,impact)
     }
     triggerGuard(row,trigger){
@@ -832,10 +867,22 @@
           const hit={...h,amount:a.amount??h.amount,damage:h.damage*(a.scale||1)}
           if(h.duration)this.vortex({row:m.row,x:Math.min(this.stage.cols,m.x+(h.behind||0))},hit)
           else if(h.splash){
-            this.emit('bloom',m)
-            for(const target of this.near(m,h.splash))this.hit(target,hit)
+            const origin={x:m.x,row:m.row}
+            this.hit(m,hit)
+            this.emit('bloom',origin)
+            if(h.bloomDamage!=null&&h.bloomDelay>0){
+              const bloomHit={...h,damage:h.bloomDamage*(a.scale||1),amount:a.amount??h.amount,areaHit:true}
+              this.delayed.push({next:this.time+h.bloomDelay,interval:0,remaining:1,apply:()=>{
+                for(const target of this.near(origin,h.splash))this.hit(target,bloomHit)
+              }})
+            }else{
+              for(const target of this.near(origin,h.splash))this.hit(target,hit)
+            }
+          }else if(a.kind==='faruzan'){
+            sm.collapse(this,m,a.scale||1)
           }else{
             const landed=this.hit(m,hit)
+            if(a.kind==='lyney')this.emit('lyneyTrick',m)
             if(a.pierce&&!m.dead)this.hit(m,hit)
             if(a.kind==='tighnari')sm.split(this,m)
             if(a.pierce&&!a.passed){a.passed=m;return true}
@@ -863,7 +910,7 @@
         if(dist<=step+.12){
           const damage=volley.hits.has(m)?h.damage/2:h.damage
           volley.hits.add(m)
-          this.emit('windDrop',m,{x:m.x,row:m.row})
+          this.emit('windDrop',m,{x:m.x,row:m.row,vx:c.vx,vy:c.vy,slot:c.slot})
           this.hit(m,{...h,damage:damage*(c.scale||1),amount:c.slot===0?h.amount:0})
           return false
         }
@@ -912,6 +959,7 @@
         else if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
       if(this.fires.length)iz.burn(this)
+      if(this.tenko.length)iz.advanceTenko(this)
       for(const u of this.units.slice()){
         if(u.hp>0&&u.opal)nt.pulse(this,u)
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue

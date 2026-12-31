@@ -52,6 +52,8 @@ test('阿蕾奇诺、玛薇卡、艾尔海森、可莉、丝柯克椭圆示意�
   let skCount=0
   for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(sk.subHit(r-sk.self[0],c-sk.self[1]))skCount++
   assert.equal(skCount,12,'skirk starfall covers 4×3 (12 cells)')
+  const kk=TeamSelect.describeRange('kokomi',heroes.kokomi,false)
+  assert.deepEqual(kk.ellipse,{left:24,top:17,w:42,h:42})
 })
 
 test('一次性角色判定与阵容协同统计准确',()=>{
@@ -62,7 +64,7 @@ test('一次性角色判定与阵容协同统计准确',()=>{
   assert.equal(synWarn.warnPrimo,true)
   assert.ok(synWarn.activeReactions.some(r=>r.name==='融化'))
   assert.equal(synWarn.airCount,3)
-  assert.equal(synWarn.avgCost,150)
+  assert.equal(synWarn.avgCost,138)
   const synOk=TeamSelect.computeSynergy(['gold','ember','ganyu'],null,['gold','ember','ganyu'],heroElement,hasPrimo)
   assert.equal(synOk.primoCount,1)
   assert.equal(synOk.warnPrimo,false)

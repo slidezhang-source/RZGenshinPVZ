@@ -102,7 +102,7 @@ test('多枚超绽放分配不同近敌，超额飞离，敌方引雷只反追�
   tick(g,27)
   assert.equal(u.hp,heroes.gold.hp-120)
 })
-test('提纳里主箭加四枚独立藤箭，跨路、对空、目标丢失均按落点结算',()=>{
+test('提纳里主箭加四枚错峰问号弧细箭，展开 0.6 秒后再锁定 3×3 并对空结算',()=>{
   const g=game('tighnari')
   g.add('tighnari',2,1)
   const a=mob(g,3),b=mob(g,3.5,1,'sporeLeaf'),c=mob(g,4,3),hp=a.hp
@@ -111,12 +111,19 @@ test('提纳里主箭加四枚独立藤箭，跨路、对空、目标丢失均�
   tick(g,14)
   assert.equal(a.hp,hp-40)
   assert.equal(g.flights.length,4)
-  assert.deepEqual(g.flights.map(f=>f.target.id),[b.id,c.id,a.id,b.id])
+  assert.ok(g.flights.every(f=>f.tighnari&&f.phase==='spiral'&&f.target===null))
+  assert.ok(g.flights[0].start<g.flights[1].start&&g.flights[1].start<g.flights[2].start&&g.flights[2].start<g.flights[3].start,'staggered launch')
   c.dead=true
-  tick(g,21)
+  tick(g,36) // arrow 0 finishes its 0.6s ?-loop and locks on while arrow 3 is still drawing its ?
+  assert.equal(g.flights[0].phase,'homing')
+  assert.equal(g.flights[3].phase,'spiral')
+  tick(g,14) // all 4 finish staggered 0.6s loops (3 * 0.07s ≈ 13 frames)
+  assert.ok(g.flights.every(f=>f.phase==='homing'&&f.target))
+  assert.deepEqual(g.flights.map(f=>f.target.id),[b.id,a.id,b.id,a.id])
+  tick(g,22) // remaining homing flights land
   assert.equal(c.hp,hp)
   assert.equal(b.hp,enemies.sporeLeaf.hp-12)
-  assert.equal(a.hp,hp-48)
+  assert.equal(a.hp,hp-52)
 })
 test('妮露第三拍可由邻路独立触发，坎蒂丝仅战死时释放水浪',()=>{
   const g=game('nilou','candace')
@@ -136,18 +143,66 @@ test('妮露第三拍可由邻路独立触发，坎蒂丝仅战死时释放水�
   g.damageHero(u,1200);g.damageHero(u,1)
   assert.equal(b.hp,hp-48)
 })
-test('风仪不叠加，三刃贯穿两个目标，远端不吃增益',()=>{
+test('风仪每人最多增幅 3 名不重复风系 10%，不叠加；箭矢 1.5 秒后风四面体爆开 3×3 并挂风弱 15%',()=>{
   const g=game('wanderer','faruzan')
   g.add('wanderer',2,1);g.add('faruzan',1,1);g.add('faruzan',3,1);g.add('wanderer',4,6)
   const a=mob(g,3),b=mob(g,4),c=mob(g,5),hp=a.hp
-  assert.equal(g.units[0].windBuff,.35)
+  assert.equal(g.units[0].windBuff,.1)
   assert.equal(g.units[3].windBuff,0)
   tick(g,249)
-  near(a.hp,hp-64*1.35);near(b.hp,hp-32*1.35);near(c.hp,hp)
+  near(a.hp,hp-64*1.1);near(b.hp,hp-32*1.1);near(c.hp,hp)
   g.place('remove',1,1);g.place('remove',3,1)
   assert.equal(g.units[0].windBuff,0)
+  // Capacity 3 & non-overlapping across two Faruzans
+  const g2=game('faruzan','wanderer')
+  g2.add('faruzan',2,2)
+  const w1=g2.add('wanderer',1,2),w2=g2.add('wanderer',3,2),w3=g2.add('wanderer',2,3),w4=g2.add('wanderer',1,3)
+  const allies=[g2.at(1,2),g2.at(3,2),g2.at(2,3),g2.at(1,3)]
+  assert.equal(allies.filter(u=>u.windBuff===.1).length,3)
+  assert.equal(allies.filter(u=>u.windBuff===0).length,1)
+  g2.add('faruzan',2,4)
+  assert.equal(allies.filter(u=>u.windBuff===.1).length,4)
+  assert.ok(allies.every(u=>u.windBuff===.1))
+  // Wind Tetrahedron delayed 1.5s explosion + 3x3 + 15% wind vulnerability
+  const g3=game('faruzan','wanderer')
+  g3.add('faruzan',2,1)
+  const p=mob(g3,4,2),q=mob(g3,4.5,1,'sporeLeaf'),far=mob(g3,7,2)
+  p.hp=q.hp=far.hp=500
+  tick(g3,72) // shoots at 1.2s
+  tick(g3,24) // hits p (~23 frames) -> plants tetrahedron without immediate damage
+  assert.equal(p.hp,500)
+  assert.ok(g3.signals.some(s=>s.kind==='tetraCharge'))
+  tick(g3,86) // ~1.45s, not yet 1.5s
+  assert.equal(p.hp,500)
+  tick(g3,5) // bursts across 3x3 at 1.5s
+  assert.equal(p.hp,488)
+  assert.equal(q.hp,488)
+  assert.equal(far.hp,500)
+  assert.ok(p.windVulnUntil>g3.time&&q.windVulnUntil>g3.time)
+  assert.ok(!far.windVulnUntil)
+  // Direct wind damage is amplified by 15%
+  g3.hit(p,{damage:100,element:'wind',amount:0})
+  near(p.hp,488-115)
+  // Render smoke test for Tighnari spiral arrow & Faruzan tetrahedron
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  const calls={fills:0,strokes:0}
+  const env={
+    ctx:{save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,stroke(){calls.strokes++},fill(){calls.fills++},lineCap:'',lineJoin:'',strokeStyle:'',fillStyle:'',lineWidth:1,globalAlpha:1},
+    cw:128,ch:92.8,tau:Math.PI*2,X:x=>192+x*128,Y:r=>218+(r+.5)*92.8,
+    clamp:v=>Math.max(0,Math.min(1,v)),ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    glow:noop,star:noop
+  }
+  const fxSrc=fs.readFileSync(path.join(__dirname,'../effects.js'),'utf8')
+  const code=fxSrc.slice(fxSrc.indexOf('function tighnariSpiralPos('),fxSrc.indexOf('function lyneyMagicTrick('))
+  const {tighnariSpiralPos,drawWindTetrahedron}=vm.runInNewContext(code+'\n({tighnariSpiralPos,drawWindTetrahedron})',env)
+  const p0=tighnariSpiralPos({x:4,row:2,index:1},0),pBelly=tighnariSpiralPos({x:4,row:2,index:1},.47),pTop=tighnariSpiralPos({x:4,row:2,index:1},.71),pEnd=tighnariSpiralPos({x:4,row:2,index:1},1)
+  assert.ok(pBelly[0]>p0[0]+15&&pTop[1]<p0[1]-50&&pEnd[0]<p0[0]-10&&pEnd[1]<p0[1]-30,'question-mark arc rises, loops right, crowns high, and hooks left')
+  drawWindTetrahedron(0,0,24,.5,.3,1)
+  assert.ok(calls.fills>=4&&calls.strokes>=4,'wind tetrahedron renders all 4 faces')
 })
 test('炽砂护域按比例增减生命，炎拳不引爆拳路外的核',()=>{
+  assert.equal(heroes.dehya.price,100)
   const g=game('dehya','candace')
   g.add('candace',1,2)
   const u=g.units[0]
@@ -316,7 +371,7 @@ test('提纳里四箭单敌 8+4+4+4，多目标先分散，每次发射重新计
     const targets=[mob(g,3),mob(g,3,1),mob(g,3,3),mob(g,4,2)]
     g.mobs.length=count
     for(let i=1;i<=2;i++){
-      tick(g,i===1?110:270)
+      tick(g,i===1?165:270)
       const damage=g.mobs.reduce((sum,m)=>sum+270-m.hp,0)
       assert.equal(damage,i*(40+count*8+(4-count)*4))
     }
@@ -337,20 +392,31 @@ test('流浪者第三次出手对前两名敌人分别结算两刃，停手后�
   assert.equal(g.units[0].step,1)
   assert.equal(g.arrows[0].pierce,false)
 })
-test('纳西妲每 6 秒全场随机选至多三个不同目标，普攻不留印',()=>{
+test('纳西妲每 6 秒攻击每行最前方的已入场敌人，可对空，普攻不留印',()=>{
   const g=game('nahida')
   g.place('nahida',2,5)
-  const targets=[mob(g,2,0),mob(g,2,1),mob(g,7,3),mob(g,4,4,'hydro'),mob(g,9.1)]
+  const r0Front=mob(g,2,0),r0Back=mob(g,5,0)
+  const r1Air=mob(g,1.5,1,'sporeGale'),r1Ground=mob(g,3,1)
+  const r2Unentered=mob(g,9.1,2),r2Front=mob(g,6,2)
+  const r3Front=mob(g,4,3),r4Front=mob(g,7.5,4,'hydro')
+  const targets=[r0Front,r0Back,r1Air,r1Ground,r2Unentered,r2Front,r3Front,r4Front]
   const hp=targets.map(m=>m.hp)
   const losses=()=>targets.map((m,i)=>hp[i]-m.hp)
   tick(g,359)
-  assert.deepEqual(losses(),[0,0,0,0,0])
+  assert.deepEqual(losses(),[0,0,0,0,0,0,0,0])
   tick(g,1)
-  assert.deepEqual(losses(),[0,10,10,10,0])
-  for(const m of targets.slice(1,4))assert.deepEqual([m.aura,m.stacks,m.seedUntil],['grass',2,undefined])
-  targets[2].dead=targets[3].dead=true
+  assert.deepEqual(losses(),[10,0,10,0,0,10,10,10])
+  for(const m of [r0Front,r1Air,r2Front,r3Front,r4Front]){
+    assert.deepEqual([m.aura,m.stacks,m.seedUntil],['grass',2,undefined])
+  }
+  for(const m of [r0Back,r1Ground,r2Unentered]){
+    assert.equal(m.seedUntil,undefined)
+  }
+  r0Front.dead=true
+  r1Air.dead=true
+  r2Front.dead=true
   tick(g,360)
-  assert.deepEqual(losses(),[10,20,10,10,0])
+  assert.deepEqual(losses(),[10,10,10,10,0,10,20,20])
   assert.equal(g.at(2,5).kind,'nahida')
 })
 test('纳西妲终结技可命中未入场敌人并留印，跟随移动，满五秒引爆一次并附草 2',()=>{
@@ -619,4 +685,34 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
       assert.ok(d1>=0.9**2,`step ${step} start too far inside ellipse: ${d1}`)
     }
   }
+})
+test('草原核与丰穰之核（Pro 版）渲染冒烟且丰穰之核层次更华丽',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+  const noop=()=>{},grad=()=>({addColorStop:noop})
+  let ops=0
+  const ctx={
+    save:noop,restore:noop,translate:noop,rotate:noop,scale:noop,rect:noop,clip:noop,
+    beginPath:noop,closePath:noop,moveTo:noop,lineTo:noop,
+    quadraticCurveTo(){ops++},bezierCurveTo(){ops++},ellipse(){ops++},
+    fill(){ops++},stroke(){ops++},createLinearGradient:grad,fillStyle:'',globalAlpha:1
+  }
+  const sandbox={
+    ctx,cw:128,ch:92.8,tau:2*Math.PI,left:192,topY:218,stage:{cols:9,rows:5},heroes,
+    X:x=>192+x*128,Y:row=>218+(row+.5)*92.8,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    oval(){ops++},arc(){ops++},polygon(){ops++},ray:noop,
+    glow(){ops++},diamond(){ops++},star(){ops++},leaf(){ops++},stroke(){ops++}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
+  const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
+  let dendroOps=0,proOps=0
+  for(const [rem,clk] of [[4.6,.4],[2.2,2.8],[.5,4.5]]){
+    ops=0;SumeruFX.dendroCore(400,400,rem,clk);dendroOps+=ops
+  }
+  for(const [rem,clk] of [[.95,.05],[.5,.5],[.15,.85]]){
+    ops=0;SumeruFX.bountifulCore(400,400,rem,clk);proOps+=ops
+  }
+  assert.ok(dendroOps>90,'dendroCore renders layered 3D seed-bud and motes')
+  assert.ok(proOps>dendroOps*1.25,'bountifulCore renders richer Pro ornament layers')
 })

@@ -7409,74 +7409,119 @@
           ],
           "file": "source/poses/芙宁娜/芙宁娜_待机.png",
           "bounds": [
-            216,
+            262,
             53,
-            316,
+            244,
             414
-          ],
-          "sourceRect": [
-            892,
-            12,
-            307,
-            402
           ],
           "eyes": [
-            377,
-            235
+            376,
+            208
           ]
         },
         {
-          "release": null,
           "action": "起手",
+          "order": 2,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
           "rect": [
             0,
             0,
             768,
             512
           ],
-          "order": 2,
           "file": "source/poses/芙宁娜/芙宁娜_起手.png",
-          "pivot": 0.5,
-          "footOffset": 45,
-          "holdSeconds": 0.26,
           "bounds": [
-            225,
+            233,
             53,
-            307,
+            301,
             414
-          ],
-          "sourceRect": [
-            895,
-            22,
-            287,
-            387
           ]
         },
         {
-          "file": "source/poses/芙宁娜/芙宁娜_狂欢.png",
-          "holdSeconds": 0.26,
+          "action": "狂欢",
           "order": 3,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
           "rect": [
             0,
             0,
             768,
             512
           ],
-          "pivot": 0.5,
+          "file": "source/poses/芙宁娜/芙宁娜_狂欢.png",
+          "bounds": [
+            237,
+            53,
+            294,
+            414
+          ]
+        },
+        {
+          "action": "白待机",
+          "order": 4,
           "footOffset": 45,
           "release": null,
-          "action": "狂欢",
-          "bounds": [
-            223,
-            53,
-            308,
-            414
+          "pivot": 0.5,
+          "holdSeconds": 3,
+          "rect": [
+            0,
+            0,
+            768,
+            512
           ],
-          "sourceRect": [
-            885,
-            14,
-            295,
-            397
+          "file": "source/poses/芙宁娜/芙宁娜_白待机.png",
+          "bounds": [
+            227,
+            53,
+            314,
+            414
+          ]
+        },
+        {
+          "action": "白起手",
+          "order": 5,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "file": "source/poses/芙宁娜/芙宁娜_白起手.png",
+          "bounds": [
+            191,
+            53,
+            386,
+            414
+          ]
+        },
+        {
+          "action": "白狂欢",
+          "order": 6,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "file": "source/poses/芙宁娜/芙宁娜_白狂欢.png",
+          "bounds": [
+            226,
+            53,
+            315,
+            414
           ]
         }
       ],

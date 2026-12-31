@@ -164,9 +164,15 @@ function showTip(id){
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
 function salonStatus(u){
   const remaining=end=>(Math.ceil((end-game.time-1e-8)*10)/10).toFixed(1)+' 秒'
+  const fanfare='气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap
+  if(u.form==='pneuma'){
+    const singer=game.singers.find(s=>s.owner===u)
+    const heal=singer?'众水的歌者　'+remaining(singer.nextHeal)+'后治疗':'众水的歌者　准备中'
+    return ['白芙 · 众水的歌者',fanfare,heal].join('\n')
+  }
   const next=u.next>game.time+1e-8?'下次召唤　'+remaining(u.next):'召唤就绪，等待目标'
   const members=game.salons.filter(s=>s.owner===u)
-  return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
+  return ['黑芙 · 孤心沙龙',fanfare,next,
     ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
 }
 function riftStatus(u){
@@ -269,7 +275,7 @@ function select(k){
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
   if(h===heroes.hutao)return '每 '+h.period+' 秒扣当前生命 '+Math.round(h.selfLoss*100)+'% 冲刺攻击同路前方 '+h.range+' 格，基础 '+h.damage+' 火伤（每损 '+Math.round(h.lossStep*100)+'% 生命 +'+h.lossDamage+'）；首达 '+Math.round(h.burstThreshold*100)+'% 血以下释放「安神秘法」，造成 '+h.burstDamage+'（享增伤）2 单位火伤并回复 '+Math.round(h.burstHeal*100)+'% 生命'
-  if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌齐射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
+  if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌间隔 '+h.releaseGap+' 秒依次发射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
   if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
   if(h.splash)return '每次歇 '+Number((h.period-h.windup).toFixed(1))+' 秒、蓄力 '+h.windup+' 秒发射霜华箭，命中点 1×1 范围造成 '+h.damage+' 冰伤'
@@ -289,14 +295,14 @@ function skill(h){
 let draft,guardChoice,editingTeam=false
 const fieldHints={
   arlecchino:'每次普攻缩短 1 秒部署冷却。消耗生命之契提高伤害，牺牲或移除时释放「如月长存」',
-  thoma:'立即给本路最前排 600 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
+  thoma:'立即给本路最前排 '+heroes.thoma.barrier+' 点盾，每 '+heroes.thoma.period+' 秒刷新，破盾喷火。同路限 1 名',
   yoimiya:'每秒一箭 10 火伤，连续命中同一目标 4 次引爆烟花追加 40 火伤',
   ayaka:'1 秒后放出球形雪暴，遇敌停驻并定身，每 '+heroes.ayaka.interval+' 秒 '+heroes.ayaka.damage+' 冰伤，最多 '+heroes.ayaka.hits+' 次',
-  ayato:'水影每 0.7 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
-  yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒回收，三路大型落雷 80 雷伤',
+  ayato:'水影每 '+heroes.ayato.period+' 秒斩击前方 2 格，第 10 斩群攻后休整 4.5 秒',
+  yae:'每株杀生樱每 '+heroes.yae.period+' 秒落雷，招齐后蓄力 9 秒收回，三路共 3 次大型落雷 80 雷伤（空行随机补打，间隔 0.7 秒逐次衰减 50%）',
   itto:'1200 生命，前方 2 格。每承伤 300 积 1 层怪力，强化横扫并破甲',
   raiden:'每 '+heroes.raiden.period+' 秒斩击并积 1 层愿力，首次满层缩短 20 秒部署冷却。离场横斩整行，满 6 层追加身前两列纵斩，每刀 '+heroes.raiden.finisher+' 雷伤，可对空',
-  kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
+  kokomi:'每 '+heroes.kokomi.period+' 秒发射游鱼，命中为三行内生命比例最低的一人回复至多 '+heroes.kokomi.healOnHit+' 点。每 '+heroes.kokomi.jelly.period+' 秒召唤水母，在 3×3 范围挂水并治疗 1 名友方 '+heroes.kokomi.jelly.heal+' 点，共 '+heroes.kokomi.jelly.pulses+' 次。限 '+heroes.kokomi.limit+' 名'
 }
 function cardRole(h){
   if(h.title||h.role)return h.title||h.role
@@ -499,7 +505,7 @@ function rulePages(){
   const reactions='<p><b>元素消耗</b>　每 1 单位新附着（行）消耗表中数值的底元素（列）。横线表示不消耗。</p>'+
     reactionTable()+
     '<p><b>冰草共存</b>　先消耗冰，再用剩余的攻击元素量与草反应。每种附着上限 3，各自每秒衰减 0.2。零附着量不改变附着，草雷直击仍享受激化增伤，雷火直击也能触发普通草原核。</p>'+
-    '<p><b>冻结</b>　水冰等量消耗，首次定身 1 秒，此后每次 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
+    '<p><b>冻结</b>　水冰等量消耗，首次定身 3 秒，同一单位每次重复冻结减少 0.5 秒，最低 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
     '<p><b>感电</b>　水雷等量消耗，每次反应独立造成 3 次伤害，每秒 10 点。</p>'+
     '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
@@ -1225,12 +1231,13 @@ function update(){
     const redeployReady=!maxed&&!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
+    const furinaOnField=k==='furina'?game.units.find(u=>u.kind==='furina'&&u.hp>0):null
     if(tagEl){
-      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast&&onField?'归来':redeployReady?'移位':''
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':furinaOnField?(furinaOnField.form==='pneuma'?'黑芙':'白芙'):recast&&onField?'归来':redeployReady?'移位':''
       tagEl.hidden=!label
       tagEl.classList.toggle('forceShow',!!label)
       if(tagEl.textContent!==label)tagEl.textContent=label
-      if(recast)b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
+      if(recast)b.title=heroes[k].name+' · '+(onField?(furinaOnField?(furinaOnField.form==='pneuma'?'切换黑芙':'切换白芙'):recast.name):cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''

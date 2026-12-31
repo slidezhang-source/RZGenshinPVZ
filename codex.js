@@ -46,7 +46,7 @@ function codexEntry(key){
     : key==='xiao'?{守护次数:'每路 '+h.uses+' 次',冷却:h.cooldown+' 秒',击退:h.push+' 格',对空:'可以'}
     : {部署:h.price+' 原石',生命:h.hp,冷却:h.cooldown+' 秒'}
   if(h.damage){
-    stats[h.interval?'每段伤害':h.uses?'每次伤害':'伤害']=h.skillDamage?h.damage+' / 蓄力 '+h.skillDamage:h.count?h.damage+' × '+h.count:h.damage
+    stats[h.interval?'每段伤害':h.uses?'每次伤害':'伤害']=h.bloomDamage?h.damage+' + 绽放 '+h.bloomDamage:h.skillDamage?h.damage+' / 蓄力 '+h.skillDamage:h.count?h.damage+' × '+h.count:h.damage
     stats[h.rest&&h.skillDamage?'蓄力元素':'元素']=!h.element?'物理 · 无附着':elements[h.element].name+' · '+h.amount+' 单位'+(h.icd?'（每 '+h.icd+' 击）':'')
     if(h.period)stats[h.type==='crane'?'首鹤 / 间隔':'首击 / 间隔']=h.first+' / '+h.period+' 秒'
   }
@@ -59,17 +59,17 @@ function codexEntry(key){
   const descriptions={
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',
-    ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭，命中同路首名敌人后绽放，攻击命中点 1×1 区域内的敌人，即同路前后各 0.5 格。',
+    ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭。命中同路首名敌人立即造成 '+h.damage+' 点冰伤，'+h.bloomDelay+' 秒后升空绽放，再对命中点 1.5×1 区域（同路前后各 '+h.splash+' 格）造成 '+h.bloomDamage+' 点范围冰伤。',
     baizhu:()=> '每 '+h.period+' 秒治疗一次。优先回复同路生命比例最低者（比例相同选最前排）；本行生命全满时，改为为本行最前排添加 '+h.barrier+' 点普通护盾（上限 '+h.barrierCap+' 点）；若生命与前排护盾均满则不触发治疗。',
     keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
     hutao:()=> '挥动护魔长枪向前冲刺并返回原位，攻击同路前方 '+h.range+' 格内所有敌人，造成基础 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。胡桃每损失 '+Math.round(h.lossStep*100)+'% 最大生命增加 '+h.lossDamage+' 点基础伤害；每次攻击前扣除自身 '+Math.round(h.selfLoss*100)+'% 当前生命。生命值首次降至 '+Math.round(h.burstThreshold*100)+'% 及以下时，释放一次「安神秘法」，挥动炽热魂灵对攻击范围内造成基础 '+h.burstDamage+' 点（同样享受低血增伤）、'+h.burstAmount+' 单位火元素伤害，并回复自身 '+Math.round(h.burstHeal*100)+'% 最大生命。',
-    xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时全部发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点。',
+    xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时以 '+h.releaseGap+' 秒间隔依次发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点，随后化为鹤形仙气消散。',
     ember:()=>`蓄力 ${h.windup} 秒射出火箭，命中前方同路的首名敌人。箭速每秒 ${h.speed} 格。`,
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。在蒙德每次独立判定双倍产出。`,
     frost:()=>`挥剑攻击同路前方 ${h.range} 格内的所有敌人。对附着火元素的目标可触发融化。`,
     lisa:()=>`紫电攻击同路前方最近的敌人，第 1、4、7…次攻击附着 ${h.amount} 单位雷；并随机跳向其周围一格内的一名其他敌人，造成 ${h.damage} 点雷伤，跳跃攻击不附着元素，也不触发反应。`,
     klee:()=>`可部署在敌人脚下。开战或部署后，${h.first} 秒后引爆，攻击以自身为中心 3×3 格内的所有敌人，随后退场。`,
-    jean:()=>`攻击同路前方 ${h.range} 格内的所有敌人。普攻造成 ${h.damage} 点无元素伤害，不击退。自部署或上次攻击起满 ${h.rest} 秒，下一击变为风压剑，造成 ${h.skillDamage} 点风伤、附带 ${h.amount} 单位风并击退 ${h.push} 格。`,
+    jean:()=>`攻击同路前方 ${h.range} 格内的所有敌人。普攻造成 ${h.damage} 点无元素伤害，不击退。自部署或上次攻击起满 ${h.rest} 秒，下一击变为风压剑：先将范围内所有敌人吸引至身前，同时从剑柄向剑尖汇聚风能量，${h.pullDuration} 秒后向上挑飞击退 ${h.push} 格并造成 ${h.skillDamage} 点风伤、附带 ${h.amount} 单位风。`,
     venti:()=>`每 ${h.period} 秒射出可对空的旋风，以目标身后 ${h.behind} 格为中心，将周围 3 行 × ${h.width} 列内的敌人聚拢 ${h.duration} 秒，每 ${h.interval} 秒造成 ${h.damage} 点风伤（共 ${h.pulses} 段），仅首段附带元素量。场上最多 ${h.limit} 名。`,
     noelle:()=>`部署时获得普通护盾，优先吸收伤害。每 ${h.period} 秒将护盾恢复到 ${h.shield} 点，不叠加。只防守，不攻击。`,
     diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
@@ -77,6 +77,7 @@ function codexEntry(key){
   }
   if(h.heal)Object.assign(stats,{治疗:h.heal,...(h.barrier?{普通护盾:h.barrier+' / 上限 '+h.barrierCap}:{}),...(h.period?{治疗间隔:h.period+' 秒'}:{})})
   if(h.shield)Object.assign(stats,{普通护盾:h.shield,刷新间隔:key==='candace'?'不刷新':h.period+' 秒'})
+  if(h.jade)Object.assign(stats,{玉璋护盾:h.jade,...(h.jadePeriod?{护盾刷新:h.jadePeriod+' 秒'}:{})})
   if(h.yield)Object.assign(stats,{每次产出:(h.payouts?.join(' / ')??h.yield)+' 原石'})
   if(h.doubleChance)stats.双倍概率=h.doubleChance*100+'%（仅蒙德）'
   if(h.rearRate)stats.后排间隔=Number((h.period/h.rearRate).toFixed(2))+' 秒（仅璃月）'

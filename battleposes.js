@@ -18,7 +18,7 @@
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
       case 'soother':return '安神秘法'
-      case 'heal':return data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
+      case 'heal':return data?.fromJelly||data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -56,7 +56,7 @@
     switch(h.type){
       case 'bomb':return left>.52?'起手':left>.32?'投掷':'收势'
       case 'snow':return left>.54?'起手':'蓄力'
-      case 'meteor':return left===Infinity?'待机':left>.3?'起手':'蓄力'
+      case 'meteor':return left>.6?'待机':left>.3?'起手':'蓄力'
       case 'mint':
         if(left<.32)return '聚晶'
         return left<.67?'准备':'待机'
@@ -131,7 +131,11 @@
         if(u.chargeState==='beam')return '推裁'
         if(u.chargeState==='charge')return '起手'
       }
-      if(u.kind==='furina'&&u.revelryUntil>g.time)return '狂欢'
+      if(u.kind==='furina'){
+        const white=u.form==='pneuma'
+        if(u.revelryUntil>g.time)return white?'白狂欢':'狂欢'
+        return white?'白待机':'待机'
+      }
       if(u.kind==='lyney'&&u.charge!=null)return '起手'
       if(g.state!=='running'||!frames.起手)return '待机'
       if(u.kind==='navia'&&u.hpLossAccum>=h.lossStep*.75)return '起手'
