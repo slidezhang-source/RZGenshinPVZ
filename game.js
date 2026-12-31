@@ -157,7 +157,7 @@ function showTip(id){
   const tip=$('cardTip'),el=heroElement(id)
   tip.dataset.element=el
   const tags=h.tags?.length?h.tags.map(t=>'<span class="tipTag">'+t+'</span>').join(''):''
-  const extra=id==='mavuika'?'':h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
+  const extra=id==='mavuika'?'':id==='venti'?'<p class="tipFinisher">终结技：原地再次部署立即释放「高天之歌」并刷新满状态；移至其他空地静默移位；移除或牺牲时释放「高天之歌」。</p>':h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
   tip.innerHTML='<strong>'+h.name+tags+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'+extra
   tip.hidden=false
 }
@@ -476,7 +476,7 @@ function reactionTable(){
 function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
-    '<p><b>终结技标签</b>　带有「终结技」标签的角色（钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
+    '<p><b>终结技标签</b>　带有「终结技」标签的角色（温迪、钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技；温迪原地再部署时额外释放「高天之歌」。</p>',
     '<p><b>纳塔</b>　玛薇卡只能原格再部署，保留生命，每次强化 25%，最多两次。白曜护盾每路仅一面，普通盾与玉璋盾先承伤。希诺宁与伊安珊的增伤可同时生效。</p>',
     '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特每次蓄力最多吸收 3 枚，每枚缩短 2 秒并回血 20%。再次部署时原地释放「潮水啊，我已归来！」，攻击周围 3×3 敌人并召唤 6 枚源水之滴。阿蕾奇诺拒接治疗并持有生命之契，离场释放横纵半径各 2 格椭圆范围的厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
