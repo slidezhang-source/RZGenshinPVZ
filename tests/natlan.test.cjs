@@ -542,11 +542,11 @@ test('欧洛伦穿梭电球与茜特菈莉白曜护盾及霜脉气息特效渲�
   assert.ok(calls.fills>=10&&calls.strokes>=8&&calls.curves>=8&&calls.bars===1,'opal shield dome, wing crests, cradle, and bar drawn')
   // Citlali Opal Shield attack aura (霜脉) + apply pulse (白曜)
   const pulseF={kind:'citlali',x:192+4.5*cw,y:218+2.5*ch,data:{action:'霜脉',x:4.5,row:2,el:'ice'}}
-  calls.beziers=0;calls.fills=0;calls.arcs=0
+  calls.fills=0;calls.strokes=0;calls.ellipses=0
   NatlanFX.paint({...pulseF,t:.15})
   NatlanFX.paint({...pulseF,t:.45})
   NatlanFX.paint({...pulseF,t:.8})
-  assert.ok(calls.beziers>=12&&calls.arcs>=6&&calls.fills>=20,'swirling Night-Soul aura plumes and opal eyes rendered')
+  assert.ok(calls.fills>=20&&calls.strokes>=6&&calls.ellipses>=18,'subtle clockwise spiral wisps and concentric eyes rendered')
   const applyF={kind:'citlali',x:192+1.5*cw,y:218+2.5*ch,data:{action:'白曜',x:4.5,row:2,el:'ice'}}
   NatlanFX.paint({...applyF,t:.3})
 })

@@ -349,115 +349,111 @@ const NatlanFX=(()=>{
     }
     ctx.restore()
   }
-  function opalEye(x,y,rx,ry,rot,alpha){
-    ctx.save()
-    ctx.translate(x,y)
-    ctx.rotate(rot)
-    ctx.globalAlpha*=alpha
-    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau)
-    ctx.fillStyle='#1d2a86';ctx.fill()
-    ctx.strokeStyle='#9cf4ff';ctx.lineWidth=1.4;ctx.stroke()
-    ctx.beginPath();ctx.ellipse(0,0,rx*.74,ry*.70,0,0,tau)
-    ctx.fillStyle='#7cecff';ctx.fill()
-    ctx.beginPath();ctx.ellipse(0,0,rx*.46,ry*.44,0,0,tau)
-    ctx.fillStyle='#ffe2f8';ctx.fill()
-    ctx.beginPath();ctx.ellipse(0,0,rx*.22,ry*.24,0,0,tau)
-    ctx.fillStyle='#10144c';ctx.fill()
-    ctx.restore()
+  function spiralPt(r,ang,rx,ry){
+    return [rx*r*Math.cos(ang),ry*r*Math.sin(ang)]
   }
-  function opalPlume(side,p,alpha){
-    ctx.save()
-    ctx.scale(side,1)
-    ctx.globalAlpha*=alpha
-    const reach=cw*(.78+1.66*p)
-    const arch=ch*(.38+.30*Math.sin(p*Math.PI*.72))
-    // Bold midnight-indigo Night-Soul smoke curl + tribal spiral tip (starts outside shield dome)
-    ctx.beginPath()
-    ctx.moveTo(46,-26)
-    ctx.bezierCurveTo(reach*.36,-arch*1.36,reach*.74,-arch*1.02,reach,-arch*.36)
-    ctx.bezierCurveTo(reach*1.10,-arch*.08,reach*.96,arch*.22,reach*.80,.02*arch)
-    ctx.bezierCurveTo(reach*.72,-arch*.10,reach*.82,-arch*.30,reach*.68,-arch*.44)
-    ctx.bezierCurveTo(reach*.50,-arch*.64,reach*.34,-arch*.34,46,-4)
-    ctx.closePath()
-    const darkGrad=ctx.createLinearGradient(46,-arch*1.1,reach,arch*.2)
-    darkGrad.addColorStop(0,'rgba(22,30,118,0.88)')
-    darkGrad.addColorStop(.5,'rgba(10,13,56,0.94)')
-    darkGrad.addColorStop(1,'rgba(30,40,148,0.82)')
-    ctx.fillStyle=darkGrad;ctx.fill()
-    ctx.strokeStyle='#6e86ff';ctx.lineWidth=1.8;ctx.stroke()
-    // Secondary sweeping indigo ink wisp curving outward below
-    ctx.beginPath()
-    ctx.moveTo(46,12)
-    ctx.bezierCurveTo(reach*.36,arch*1.08,reach*.74,arch*.88,reach*.98,arch*.26)
-    ctx.bezierCurveTo(reach*1.04,arch*.08,reach*.94,-.06*arch,reach*.84,.12*arch)
-    ctx.bezierCurveTo(reach*.72,arch*.46,reach*.50,arch*.56,46,28)
-    ctx.closePath()
-    const lowGrad=ctx.createLinearGradient(46,22,reach,arch*.2)
-    lowGrad.addColorStop(0,'rgba(116,232,255,0.78)')
-    lowGrad.addColorStop(.45,'rgba(255,148,228,0.72)')
-    lowGrad.addColorStop(1,'rgba(56,74,208,0.88)')
-    ctx.fillStyle=lowGrad;ctx.fill()
-    ctx.strokeStyle='#c4f8ff';ctx.lineWidth=1.4;ctx.stroke()
-    // Bright neon-cyan sweeping upper mist streak & inner tribal scroll highlight
-    ctx.beginPath()
-    ctx.moveTo(50,-34)
-    ctx.quadraticCurveTo(reach*.48,-arch*1.16,reach*.90,-arch*.48)
-    ctx.strokeStyle='rgba(142,242,255,0.9)';ctx.lineWidth=2.8;ctx.stroke()
-    ctx.beginPath()
-    ctx.moveTo(50,22)
-    ctx.quadraticCurveTo(reach*.50,arch*.88,reach*.88,arch*.34)
-    ctx.strokeStyle='rgba(255,168,236,0.82)';ctx.lineWidth=2.0;ctx.stroke()
-    // Embedded high-contrast Opal-Eye motifs riding outward along the plumes
-    opalEye(reach*.66,-arch*.48,18+4*p,8.5+1.8*p,-.22,.98)
-    opalEye(reach*.44,arch*.56,14+3*p,6.5+1.4*p,.18,.94)
-    // Dotted opalescent bead arc echoing the splash art
-    for(let i=0;i<7;i++){
-      const s=i/6
-      const bx=44+(reach*.82-44)*s
-      const by=30+Math.sin(s*Math.PI)*arch*.88
-      ctx.beginPath()
-      ctx.ellipse(bx,by,3.0-s*1.2,3.0-s*1.2,0,0,tau)
-      ctx.fillStyle=i%2?'#9bf4ff':'#ffa2e8'
-      ctx.fill()
+  function opalWisp(rHead,angHead,arcSpan,radialSpan,headW,rx,ry,alpha){
+    if(alpha<=.01)return
+    const steps=18
+    const rTail=Math.max(.03,rHead-radialSpan)
+    const angTail=angHead-arcSpan
+    const pts=[]
+    for(let i=0;i<=steps;i++){
+      const s=i/steps
+      pts.push(spiralPt(rTail+(rHead-rTail)*s,angTail+(angHead-angTail)*s,rx,ry))
     }
+    const upper=[],lower=[]
+    let eyeX=0,eyeY=0,eyeRot=0
+    for(let i=0;i<=steps;i++){
+      const s=i/steps
+      const [cx,cy]=pts[i]
+      const [px,py]=pts[Math.max(0,i-1)]
+      const [qx,qy]=pts[Math.min(steps,i+1)]
+      const tx=qx-px,ty=qy-py
+      const d=Math.hypot(tx,ty)||1
+      const nx=-ty/d,ny=tx/d
+      const cap=s>.74?Math.sqrt(Math.max(0,1-((s-.74)/.26)**2)):1
+      const hw=headW*(s**1.25)*cap
+      upper.push([cx+nx*hw,cy+ny*hw])
+      lower.push([cx-nx*hw,cy-ny*hw])
+      if(i===steps-3){eyeX=cx;eyeY=cy;eyeRot=Math.atan2(ty,tx)}
+    }
+    const [tipX,tipY]=pts[steps]
+    const [prevX,prevY]=pts[steps-1]
+    const tdx=tipX-prevX,tdy=tipY-prevY
+    const td=Math.hypot(tdx,tdy)||1
+    const capTipX=tipX+(tdx/td)*headW*.52
+    const capTipY=tipY+(tdy/td)*headW*.52
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    // Translucent curved teardrop silk plume (pale periwinkle -> ice cyan -> pearlescent tip)
+    ctx.beginPath()
+    ctx.moveTo(upper[0][0],upper[0][1])
+    for(let i=1;i<steps;i++)ctx.lineTo(upper[i][0],upper[i][1])
+    ctx.quadraticCurveTo(capTipX,capTipY,lower[steps-1][0],lower[steps-1][1])
+    for(let i=steps-2;i>=0;i--)ctx.lineTo(lower[i][0],lower[i][1])
+    ctx.closePath()
+    const [x0,y0]=pts[0]
+    const grad=ctx.createLinearGradient(x0,y0,capTipX,capTipY)
+    grad.addColorStop(0,'rgba(112,134,248,0)')
+    grad.addColorStop(.30,'rgba(120,148,252,0.38)')
+    grad.addColorStop(.72,'rgba(148,224,255,0.54)')
+    grad.addColorStop(.92,'rgba(228,248,255,0.62)')
+    grad.addColorStop(1,'rgba(248,236,255,0.50)')
+    ctx.fillStyle=grad;ctx.fill()
+    // Delicate glassy pearlescent outer rim glint hugging the curved rounded head
+    const rimStart=Math.floor(steps*.56)
+    ctx.beginPath()
+    ctx.moveTo(upper[rimStart][0],upper[rimStart][1])
+    for(let i=rimStart+1;i<steps;i++)ctx.lineTo(upper[i][0],upper[i][1])
+    ctx.quadraticCurveTo(capTipX,capTipY,lower[steps-1][0],lower[steps-1][1])
+    ctx.strokeStyle='rgba(238,251,255,0.62)';ctx.lineWidth=1.2;ctx.stroke()
+    // Soft concentric oval eye nestled inside the rounded teardrop head
+    ctx.save()
+    ctx.translate(eyeX,eyeY)
+    ctx.rotate(eyeRot)
+    ctx.beginPath();ctx.ellipse(0,0,headW*1.12,headW*.56,0,0,tau)
+    ctx.fillStyle='rgba(240,252,255,0.60)';ctx.fill()
+    ctx.beginPath();ctx.ellipse(0,0,headW*.72,headW*.36,0,0,tau)
+    ctx.fillStyle='rgba(122,148,248,0.52)';ctx.fill()
+    ctx.beginPath();ctx.ellipse(0,0,headW*.32,headW*.16,0,0,tau)
+    ctx.fillStyle='rgba(66,84,196,0.58)';ctx.fill()
+    ctx.restore()
     ctx.restore()
   }
   function opalPulse(dx,dy,t){
     const p=ease(t)
-    const inFade=clamp(t/.12)
-    const outFade=clamp((1-t)/.56)
-    const alpha=inFade*outFade
+    const env=Math.sin((clamp(t)**.74)*Math.PI)
+    const rx=2.38*cw,ry=.58*ch
     ctx.save()
     ctx.translate(dx,dy-10)
-    // Soft deep-indigo aura backdrop around the shield so mist pops over warm sand
-    const haze=ctx.createRadialGradient(0,0,26,0,0,104+56*p)
-    haze.addColorStop(0,'rgba(116,226,255,0.22)')
-    haze.addColorStop(.55,'rgba(72,88,224,0.16)')
-    haze.addColorStop(1,'rgba(24,28,96,0)')
-    ctx.globalAlpha=alpha
-    ctx.beginPath();ctx.ellipse(0,0,104+56*p,64+24*p,0,0,tau);ctx.fillStyle=haze;ctx.fill()
-    // Expanding pearlescent halo ripple from the Opal Shield
-    const hr=52+66*p,hv=54+24*p
-    arc(0,0,hr,hv,0,tau,'#7eeeff',2.8*outFade)
-    arc(0,0,hr+6,hv+4,0,tau,'#ff8ce2',2.2*outFade)
-    // Sweeping Night-Soul mist aura left & right across ±2 cells
-    opalPlume(-1,p,alpha)
-    opalPlume(1,p,alpha)
-    // Iridescent floating diamond shards drifting across the 5-cell strike range
-    const shards=[
-      [-2.18,-.42,6.4,11.0,'#7ef2ff'],
-      [-1.44,.32,5.6,9.5,'#ff8ce2'],
-      [-.82,-.52,5.0,8.6,'#92a0ff'],
-      [.86,-.48,5.2,8.8,'#ff9ee6'],
-      [1.48,.28,5.8,9.8,'#7ef2ff'],
-      [2.16,-.38,6.6,11.2,'#9aa2ff'],
-      [-1.88,.14,4.2,7.4,'#a8f8ff'],
-      [1.86,.12,4.4,7.6,'#ffa8ec']
+    // Whisper-faint center mist shimmer
+    const haze=ctx.createRadialGradient(0,0,8,0,0,62+38*p)
+    haze.addColorStop(0,`rgba(182,236,255,${(.16*env).toFixed(3)})`)
+    haze.addColorStop(.6,`rgba(138,162,248,${(.09*env).toFixed(3)})`)
+    haze.addColorStop(1,'rgba(138,162,248,0)')
+    ctx.beginPath();ctx.ellipse(0,0,62+38*p,(62+38*p)*.62,0,0,tau);ctx.fillStyle=haze;ctx.fill()
+    // Six delicate teardrop-eye plumes spiraling clockwise (+angle) outward from the shield
+    const spin=1.85
+    const wisps=[
+      [-.35,1.00,1.28,.48,13.0,.76],
+      [.65,.86,1.12,.42,10.5,.64],
+      [1.72,.96,1.24,.46,12.5,.72],
+      [2.78,1.00,1.28,.48,13.0,.76],
+      [3.82,.84,1.10,.40,10.0,.62],
+      [4.90,.92,1.20,.44,11.5,.68]
     ]
-    for(let i=0;i<shards.length;i++){
-      const [sx,sy,sw,sh,col]=shards[i]
-      const dist=.32+.68*p
-      opalCrystal(sx*cw*dist,sy*ch+Math.sin(t*7+i)*5,sw*(.88+.25*outFade),sh*(.88+.25*outFade),col,'#ffffff',Math.sin(i*1.7)*.2,alpha)
+    for(const [baseAng,rScale,arcSpan,radialSpan,headW,opacity] of wisps){
+      const rHead=(.12+.88*p)*rScale
+      const angHead=baseAng+spin*p
+      const curHeadW=headW*(.58+.42*Math.sin(clamp(t)*Math.PI*.85))
+      opalWisp(rHead,angHead,arcSpan*(.68+.32*p),radialSpan*(.62+.38*p),curHeadW,rx,ry,env*opacity)
+    }
+    // Faint translucent mist beads trailing clockwise behind the wisps
+    for(let i=0;i<4;i++){
+      const [bx,by]=spiralPt((.26+.58*p)*(.78+i*.07),i*tau/4+.4+spin*p*.85,rx,ry)
+      ctx.beginPath();ctx.ellipse(bx,by,2.2,2.2,0,0,tau)
+      ctx.fillStyle=`rgba(202,238,255,${(.36*env).toFixed(3)})`;ctx.fill()
     }
     ctx.restore()
   }
