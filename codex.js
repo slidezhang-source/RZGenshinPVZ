@@ -62,7 +62,7 @@ function codexEntry(key){
     ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭。命中同路首名敌人立即造成 '+h.damage+' 点冰伤，'+h.bloomDelay+' 秒后升空绽放，再对命中点 1.5×1 区域（同路前后各 '+h.splash+' 格）造成 '+h.bloomDamage+' 点范围冰伤。',
     baizhu:()=> '每 '+h.period+' 秒治疗一次。优先回复同路生命比例最低者（比例相同选最前排）；本行生命全满时，改为为本行最前排添加 '+h.barrier+' 点普通护盾（上限 '+h.barrierCap+' 点）；若生命与前排护盾均满则不触发治疗。',
     keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
-    hutao:()=> '挥动护魔长枪，向前冲刺并返回原位。攻击同路前方 '+h.range+' 格内所有敌人，每个目标受到 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。',
+    hutao:()=> '挥动护魔长枪向前冲刺并返回原位，攻击同路前方 '+h.range+' 格内所有敌人，造成基础 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。胡桃每损失 '+Math.round(h.lossStep*100)+'% 最大生命增加 '+h.lossDamage+' 点基础伤害；每次攻击前扣除自身 '+Math.round(h.selfLoss*100)+'% 当前生命。生命值首次降至 '+Math.round(h.burstThreshold*100)+'% 及以下时，释放一次「安神秘法」，挥动炽热魂灵对攻击范围内造成基础 '+h.burstDamage+' 点（同样享受低血增伤）、'+h.burstAmount+' 单位火元素伤害，并回复自身 '+Math.round(h.burstHeal*100)+'% 最大生命。',
     xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时以 '+h.releaseGap+' 秒间隔依次发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点，随后化为鹤形仙气消散。',
     ember:()=>`蓄力 ${h.windup} 秒射出火箭，命中前方同路的首名敌人。箭速每秒 ${h.speed} 格。`,
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。在蒙德每次独立判定双倍产出。`,

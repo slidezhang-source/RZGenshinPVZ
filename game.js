@@ -102,6 +102,7 @@ function onBattleEvent(type,u,data){
   if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
   if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
+  if(type==='soother'){tone(520,.34,110,.09);tone(940,.22,1360,.05)}
   if(type==='natlan'&&data.action==='汲取'){const shift=(data.slashIndex||0)*140;tone(980+shift,.16,260+shift*.3,.06);tone(1480+shift,.12,720+shift*.4,.04)}
   if(type==='natlanStrike')tone(data.heal?570:320,.16,data.heal?980:85,.035)
   if(type==='alert')tone(480,.22,760,.035)
@@ -181,6 +182,11 @@ function riftStatus(u){
 function lampStatus(u){
   return '下次产石 '+Math.max(0,u.next-game.time).toFixed(1)+' 秒'
 }
+function hutaoStatus(u){
+  const h=heroes.hutao,maxHp=u.maxHp??h.hp
+  const bonus=Math.round(((Math.max(0,(maxHp-u.hp)/maxHp)/h.lossStep)*h.lossDamage)*10)/10
+  return '低血增伤 +'+bonus+' · 安神秘法 '+(u.sootherUsed?'已释放':'待命')
+}
 function showInspector(u){
   if(!u||u.dead||!game.units.includes(u))return hideInspector()
   inspectedUnit=u
@@ -189,6 +195,7 @@ function showInspector(u){
   const stats=[]
   if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
   if(u.kind==='arlecchino')stats.push('生命之契 '+Math.round(u.bond||0))
+  if(u.kind==='hutao')stats.push('<span id="hutaoStatus">'+hutaoStatus(u)+'</span>')
   if(u.kind==='dori')stats.push('<span id="lampStatus">'+lampStatus(u)+'</span>')
   if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
   if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
@@ -267,7 +274,7 @@ function select(k){
 }
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
-  if(h===heroes.hutao)return '每 '+h.period+' 秒持枪冲刺，攻击同路前方 '+h.range+' 格内所有敌人，造成 '+h.damage+' 火伤并返回原位'
+  if(h===heroes.hutao)return '每 '+h.period+' 秒扣当前生命 '+Math.round(h.selfLoss*100)+'% 冲刺攻击同路前方 '+h.range+' 格，基础 '+h.damage+' 火伤（每损 '+Math.round(h.lossStep*100)+'% 生命 +'+h.lossDamage+'）；首达 '+Math.round(h.burstThreshold*100)+'% 血以下释放「安神秘法」，造成 '+h.burstDamage+'（享增伤）2 单位火伤并回复 '+Math.round(h.burstHeal*100)+'% 生命'
   if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌间隔 '+h.releaseGap+' 秒依次发射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
   if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
@@ -1199,6 +1206,7 @@ function update(){
     if($('opalStatus'))write('opalStatus',inspectedUnit.opal?'白曜盾 '+Math.ceil(inspectedUnit.opal):'')
     if(inspectedUnit.kind==='skirk')write('riftStatus',riftStatus(inspectedUnit))
     if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
+    if(inspectedUnit.kind==='hutao')write('hutaoStatus',hutaoStatus(inspectedUnit))
     if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }
   write('money',game.money)

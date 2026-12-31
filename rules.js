@@ -33,7 +33,8 @@
     baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
     keqing:{name:'刻晴',price:150,type:'combo',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,period:2,range:2,damage:20,element:'electro',amount:.5,every:4,bonus:60,color:'#d09aff'},
     hutao:{name:'胡桃',price:150,type:'cleave',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,
-      period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b'},
+      period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b',
+      selfLoss:.08,lossStep:.02,lossDamage:1,burstThreshold:.3,burstDamage:40,burstAmount:2,burstHeal:.3},
     xianyun:{name:'闲云',price:300,type:'crane',hp:heroes.ember.hp,cooldown:30,period:2.2,releaseGap:.2,capacity:3,rowRange:1,speed:7,damage:20,element:'wind',amount:.5,range:Infinity,color:'#5be9c8'}
   }
   Object.assign(heroes,liyue)

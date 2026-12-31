@@ -3380,6 +3380,36 @@
           "footOffset": 45,
           "release": null,
           "holdSeconds": 0.3
+        },
+        {
+          "order": 10,
+          "action": "安神秘法",
+          "file": "source/poses/胡桃/胡桃_安神秘法.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            181,
+            46,
+            407,
+            408
+          ],
+          "sourceRect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [
+            560,
+            218
+          ],
+          "holdSeconds": 0.72
         }
       ],
       "region": "璃月",

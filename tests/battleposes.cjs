@@ -83,6 +83,7 @@ module.exports=function checkBattlePoses(only){
         if(id==='xianyun'&&frame===120)m.row=0
         if(id==='xianyun'&&frame===390)m.row=2
         if(id==='furina'&&frame===150)for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.7)
+        if(id==='hutao'&&frame===200)g.damageHero(u,heroes.hutao.hp*.7)
         if(id==='furina'&&frame===540){
           g.cool.furina=g.time
           g.money+=heroes.furina.price

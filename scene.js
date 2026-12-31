@@ -448,10 +448,11 @@ function drawHero(u,g,poseTime){
   const close=['cleave','club','resolve'].includes(h.type)
   const impulse=Math.sin(Math.PI*clamp(elapsed/.29))
   const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
-  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
+  const sootherLift=u.kind==='hutao'&&action==='安神秘法'?18*Math.sin(Math.PI*clamp(elapsed/.72)):0
+  const lift=sootherLift+jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
   let lunge=close?impulse*13:0
   const jeanGale=u.kind==='jean'&&motion.action==='技能释放'&&elapsed<.86
-  if(u.kind==='hutao'&&elapsed<.49){
+  if(u.kind==='hutao'&&motion.action==='普攻'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
     const travel=h.range*cw/unitScale-tip
     lunge=travel*ease(Math.min(elapsed/.115,(.49-elapsed)/.28))

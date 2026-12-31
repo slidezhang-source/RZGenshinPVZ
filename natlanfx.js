@@ -766,7 +766,7 @@ const NatlanFX=(()=>{
       ctx.translate(dx,dy)
       if(e.heal){
         petals(t,48,color)
-        label('+'+Math.ceil(data.heal),0,-28-t*38,22,'#b8ffdb')
+        label('+'+(Math.round(data.heal+1e-9)||0),0,-28-t*38,22,'#b8ffdb')
       }else if(e.immuneElement==='electro'){
         ctx.beginPath();ctx.moveTo(7,-78);ctx.lineTo(-13,-38);ctx.lineTo(7,-42);ctx.lineTo(-4,16)
         stroke(color,9*(1-t));stroke('#fff',2)

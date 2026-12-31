@@ -166,6 +166,30 @@
     g.emit('heal',target,{restored,shield:0,source:u,...(extra||{})})
     return true
   }
+  function hutaoBonus(u,h){
+    const maxHp=u.maxHp??h.hp
+    return (Math.max(0,(maxHp-u.hp)/maxHp)/h.lossStep)*h.lossDamage
+  }
+  function checkHutaoSoother(g,u){
+    if(u.kind!=='hutao'||u.sootherUsed||u.hp<epsilon)return
+    const h=heroes.hutao
+    const maxHp=u.maxHp??h.hp
+    if(u.hp/maxHp>h.burstThreshold+epsilon)return
+    u.sootherUsed=true
+    const dmg=(h.burstDamage+hutaoBonus(u,h))*ft.buffScale(g,u,h.element)
+    const targets=g.mobs.filter(m=>g.inRange(m,u,h))
+    g.emit('soother',u,{range:h.range,element:h.element})
+    sm.touch(g,h.element,p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
+    for(const m of targets)g.hit(m,{damage:dmg,element:h.element,amount:h.burstAmount,areaHit:true,weapon:h.weapon})
+    if(u.hp>=epsilon){
+      const restored=Math.min(maxHp*h.burstHeal,maxHp-u.hp)
+      if(restored>epsilon){
+        u.hp+=restored
+        ft.onHeroHpChange(g,u,restored)
+        g.emit('heal',u,{restored,shield:0,source:u})
+      }
+    }
+  }
   const actions={
     ...iz.actions,...sm.actions,...ft.actions,...nt.actions,
     heal(g,u,h){
@@ -251,11 +275,30 @@
       const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
       const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
       const scale=u.kind==='lyney'?ft.lyneyShot(g,u,h):(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX:aim.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
+      const moving=u.kind==='xingqiu'&&aim.speed&&!aim.biting&&(aim.frozenUntil||0)<=g.time&&(aim.stoneUntil||0)<=g.time&&(aim.rootUntil||0)<=g.time&&(aim.heldUntil||0)<=g.time?aim.speed:0
+      const aimX=u.kind==='xingqiu'?u.x+Math.max(.2,aim.x-u.x)*h.speed/(h.speed+moving):aim.x
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
+      if(u.kind==='hutao'){
+        const base=heroes.hutao
+        u.lastAttack=g.time
+        u.next=g.time+base.period
+        const loss=u.hp*base.selfLoss
+        if(loss>epsilon){
+          u.hp-=loss
+          ft.onHeroHpChange(g,u,-loss)
+          g.emit('selfLoss',u,{loss})
+        }
+        const hit={...base,damage:(base.damage+hutaoBonus(u,base))*ft.buffScale(g,u,base.element),areaHit:true}
+        sm.touch(g,'fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+base.range)
+        for(const m of targets)g.hit(m,hit)
+        g.emit('slash',u,{range:base.range,element:hit.element})
+        checkHutaoSoother(g,u)
+        return
+      }
       const charged=h.rest!=null&&g.rested(u)
       const hit=h.rest!=null
         ?(charged?{...h,damage:h.skillDamage??h.damage}:{damage:h.damage,amount:0,weapon:h.weapon})
@@ -588,6 +631,7 @@
       }
       else{
         ft.onHeroDamaged(this,u,hpLoss)
+        checkHutaoSoother(this,u)
         if(!continuous)this.emit('hurt',u)
       }
     }

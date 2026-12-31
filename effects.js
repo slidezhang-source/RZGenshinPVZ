@@ -4,6 +4,7 @@
 // effects never consume the combat RNG.
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
+const roundDisplay=n=>Math.round(n+1e-9)||0
 const fx=[]
 const durations={
   natlanStrike:.48,  natlan:.62,starfall:2.48,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
@@ -13,7 +14,7 @@ const durations={
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
   crane:.42,windDrop:1.0,xiaoDash:.76,
   flame:.6,flare:.44,plant:.55,firework:.54,lyneyTrick:.82,snow:.5,thunder:.95,tenko:1.0,musou:Musou.duration,balemoon:Musou.balemoonDuration,jelly:.58,ripple:.84,
-  cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
+  cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48,selfLoss:.45,soother:.88
 }
 const plungeAt=.38
 const plungeDelay=durations.xiaoDash*plungeAt
@@ -98,7 +99,8 @@ function layoutDamage(){
   for(const f of numbers){
     if(f.labelX!=null)continue
     const {damage,reaction,element}=f.data
-    const key=[f.x,f.y,damage,element,f.data.immune,reaction?.name,f.data.extraReaction?.name].join('/')
+    const shown=f.data.immune?'免疫':roundDisplay(damage)
+    const key=[f.x,f.y,shown,element,f.data.immune,reaction?.name,f.data.extraReaction?.name].join('/')
     const first=groups.get(key)
     if(first){
       first.count++
@@ -109,7 +111,7 @@ function layoutDamage(){
     }
   }
   for(const f of groups.values()){
-    const digits=String(Number(f.data.damage.toFixed(1))).length
+    const digits=String(f.data.immune?'免疫':roundDisplay(f.data.damage)).length
     f.width=Math.max(f.data.extraReaction?112:f.data.reaction?60:40,digits*15+(f.count>1?44:4))
     f.labelX=f.x+54
     f.offsetY=0
@@ -1110,6 +1112,96 @@ function drawBolt(dx,dy,t){
   glow(length,0,32,'#b75aff')
   ctx.restore()
 }
+function xingqiuRainSword(a,clock){
+  const startX=X(a.origin)+6,startY=Y(a.row)-68
+  const aimX=a.aimX??(a.origin+3.5)
+  const endX=X(aimX),endY=Y(a.row)-5
+  const dx=endX-startX,dy=endY-startY
+  const dist=Math.max(1,Math.hypot(dx,dy)),angle=Math.atan2(dy,dx)
+  const p=clamp((a.x-a.origin)/Math.max(.15,aimX-a.origin))
+  let hx,hy,rot,d
+  if(a.x<=aimX){
+    const tipStart=Math.min(28,dist*.35)
+    d=tipStart+(dist-tipStart)*p
+    hx=startX+Math.cos(angle)*d
+    hy=startY+Math.sin(angle)*d
+    rot=angle
+  }else{
+    hx=X(a.x);hy=endY;rot=0
+    d=dist+(a.x-aimX)*cw
+  }
+  const pop=clamp(.65+(a.x-a.origin)*1.4)
+  ctx.save()
+  ctx.translate(hx,hy)
+  ctx.rotate(rot)
+  ctx.scale(pop,.82+.18*pop)
+  ctx.globalAlpha*=clamp(.55+(a.x-a.origin)*2.2)
+  // Clipped slender liquid wake behind the fusiform water column.
+  ctx.save()
+  ctx.beginPath();ctx.rect(-d,-24,d+14,48);ctx.clip()
+  const wake=ctx.createLinearGradient(-108,0,-12,0)
+  wake.addColorStop(0,'#1d8cff00')
+  wake.addColorStop(.55,'#4cc8ffbb')
+  wake.addColorStop(1,'#e6fdff')
+  ctx.beginPath()
+  ctx.moveTo(-108,0)
+  ctx.quadraticCurveTo(-56,Math.sin(clock*22)*2.6,-14,-2.4)
+  ctx.lineTo(-14,2.4)
+  ctx.quadraticCurveTo(-56,-Math.sin(clock*22)*2.6,-108,0)
+  ctx.closePath()
+  ctx.fillStyle=wake;ctx.fill()
+  for(let i=0;i<4;i++){
+    const tx=-26-i*19-((clock*110)%14)
+    const ty=Math.sin(clock*20+i*2.1)*(2.8+i*.7)
+    oval(tx,ty,2.8-i*.35,1.5-i*.15,'#d9f9ffcc')
+  }
+  ctx.restore()
+  glow(-20,0,22,'#22a6ff')
+  // Outer fusiform water column: arrow-like thickness (half-width 5.6px), sharp tips.
+  const bodyGrad=ctx.createLinearGradient(-70,0,0,0)
+  bodyGrad.addColorStop(0,'#1265d6cc')
+  bodyGrad.addColorStop(.58,'#2ab4ffee')
+  bodyGrad.addColorStop(1,'#d4fbff')
+  ctx.beginPath()
+  ctx.moveTo(0,0)
+  ctx.bezierCurveTo(-10,-5.2,-20,-5.8,-26,-5.6)
+  ctx.bezierCurveTo(-44,-5.0,-58,-2.4,-70,0)
+  ctx.bezierCurveTo(-58,2.4,-44,5.0,-26,5.6)
+  ctx.bezierCurveTo(-20,5.8,-10,5.2,0,0)
+  ctx.closePath()
+  ctx.fillStyle=bodyGrad;ctx.fill()
+  stroke('#e4fdffbb',1.1)
+  // Inner crystalline Hydro core.
+  const coreGrad=ctx.createLinearGradient(-58,0,-4,0)
+  coreGrad.addColorStop(0,'#7aefff')
+  coreGrad.addColorStop(.72,'#d9fcff')
+  coreGrad.addColorStop(1,'#ffffff')
+  ctx.beginPath()
+  ctx.moveTo(-4,0)
+  ctx.bezierCurveTo(-12,-2.6,-20,-2.9,-26,-2.8)
+  ctx.bezierCurveTo(-40,-2.4,-50,-1.2,-58,0)
+  ctx.bezierCurveTo(-50,1.2,-40,2.4,-26,2.8)
+  ctx.bezierCurveTo(-20,2.9,-12,2.6,-4,0)
+  ctx.closePath()
+  ctx.fillStyle=coreGrad;ctx.fill()
+  // Two gossamer spiraling water filaments wrapping along the spindle.
+  for(const s of [-1,1]){
+    ctx.beginPath()
+    for(let i=0;i<=12;i++){
+      const q=i/12,px=-8-q*56
+      const py=Math.sin(q*Math.PI*2.2+clock*18+(s>0?0:Math.PI))*4.2*Math.sin(q*Math.PI)
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+    }
+    stroke(s>0?'#d8fbffbb':'#68d4ffaa',1.25)
+  }
+  // Upper-front specular gleam and sharp tip sparkle.
+  ctx.beginPath()
+  ctx.moveTo(-6,-1.1)
+  ctx.quadraticCurveTo(-19,-3.3,-34,-2.4)
+  stroke('#ffffffdd',1.35)
+  diamond(-6,0,2.6,'#ffffff')
+  ctx.restore()
+}
 function yoimiyaArrow(a,x,y,clock){
   parabolicArrow(a,x,y,clock)
 }
@@ -1168,6 +1260,7 @@ function parabolicArrow(a,x,y,clock){
   drawSlimArrow(x,curY,pitch,style,1,clock)
 }
 function projectile(a,clock){
+  if(a.kind==='xingqiu'){xingqiuRainSword(a,clock);return}
   const travelled=(a.x-a.origin)*cw
   // Ease the visual launch point into the existing trajectory. Collision always
   // uses the projectile's unmodified world position.
@@ -1193,7 +1286,7 @@ function projectile(a,clock){
     return
   }
   const fish=a.kind==='kokomi'
-  const water=fish||a.kind==='xingqiu'
+  const water=fish
   const ice=a.kind==='ganyu'
   const tint=heroes[a.kind]?.sumeru?heroes[a.kind].color:water?'#29a5ff':ice?'#74eaff':'#ff5710'
   const trail=ctx.createLinearGradient(-111,0,4,0)
@@ -1217,13 +1310,6 @@ function projectile(a,clock){
     oval(8,-2,2.4,2.4,'#2858ac')
     star(-4,-1,5,'#fff')
     for(let i=0;i<4;i++)arc(-40-i*16,10*Math.sin(i*4+clock*15),3,3,0,tau,'#b5faff',1.4)
-  }else if(water){
-    polygon([-44,-6,0,-6,23,0,0,6,-44,6],'#79e5ff','#fff')
-    ray(-44,0,0,60,3,'#2787ec')
-    box(-61,-2,19,4,2,'#c6ffff')
-    polygon([-46,0,-51,-13,-40,-6,-40,6,-51,13],'#4abff9','#fff')
-    diamond(-43,0,5,'#ffffd7')
-    for(let i=1;i<=4;i++)oval(-18*i,Math.sin(clock*22+i*4)*11,4-i*.4,2,'#e6faff')
   }else{
     ray(10,0,Math.PI,91,4,'#fff8cb')
     polygon([18,0,-10,-10,-4,0,-10,10],a.kind==='tighnari'?'#b5ff56':ice?'#adfdff':'#ffad32','#fff')
@@ -2902,6 +2988,171 @@ function swordSweep(t,kind,{range,element,step,sweep,final,targetX,gale,pullDura
   }
   ctx.restore()
 }
+function spiritSoother(t,range){
+  const w=cw*range
+  const appear=ease(Math.min(1,t*3.2))
+  const fade=clamp((1-t)*3.2)
+  const sweep=ease(Math.min(1,t*1.55))
+  // Compact summoning seal under Hu Tao and forward lane glow starting in front of her.
+  ctx.save()
+  ctx.globalAlpha*=.82*fade
+  seal(0,34,46*appear,'#ff8836',t*2,.42)
+  const lane=ctx.createLinearGradient(16,0,w+24,0)
+  lane.addColorStop(0,'#ff5d2848')
+  lane.addColorStop(.55,'#ff943638')
+  lane.addColorStop(1,'#ffd86b00')
+  box(16,-34,w+8,72,28,lane)
+  ctx.restore()
+  // Soft emerald-gold healing motes rising around Hu Tao.
+  for(let i=0;i<6;i++){
+    const p=clamp((t-.06*i)/.72)
+    if(p<=0||p>=1)continue
+    const mx=Math.sin(i*2.4+t*3)*28,my=28-p*76
+    star(mx,my,5*Math.sin(p*Math.PI),i%2?'#b6ffc8':'#fff3a3')
+  }
+  // Tapered crimson-orange-gold flame crescent helper (sharp wispy tips, wide belly).
+  const flameArc=(cx,cy,rx,ry,a0,span,thick,color)=>{
+    const steps=26,outer=[],inner=[]
+    for(let i=0;i<=steps;i++){
+      const p=i/steps
+      const a=a0+span*p
+      const wave=1+.18*Math.sin(p*Math.PI*5-t*14)
+      const half=thick*Math.pow(Math.sin(p*Math.PI),.85)*wave
+      const c=Math.cos(a),s=Math.sin(a)
+      outer.push([cx+(rx+half)*c,cy+(ry+half)*s])
+      inner.push([cx+(rx-half*.65)*c,cy+(ry-half*.65)*s])
+    }
+    ctx.beginPath()
+    ctx.moveTo(outer[0][0],outer[0][1])
+    for(let i=1;i<=steps;i++)ctx.lineTo(outer[i][0],outer[i][1])
+    for(let i=steps;i>=0;i--)ctx.lineTo(inner[i][0],inner[i][1])
+    ctx.closePath()
+    ctx.fillStyle=color;ctx.fill()
+  }
+  // Sweeping crimson-gold strike crescent centered IN FRONT of Hu Tao across her 2-cell zone.
+  const cx=w*.54,cy=6
+  const rx=w*.46*(.65+.35*appear),ry=40*(.7+.3*appear)
+  const rot=-1.2+t*.45
+  ctx.save()
+  ctx.globalAlpha*=.95*fade
+  flameArc(cx,cy,rx+4,ry+4,rot,3.95*appear,13*(1-t*.35),'#a61910')
+  flameArc(cx,cy,rx,ry,rot+.15,3.6*appear,9.5*(1-t*.35),'#e83c1c')
+  flameArc(cx,cy,rx-4,ry-3,rot+.32,3.2*appear,6*(1-t*.35),'#ff7e24')
+  flameArc(cx,cy,rx-7,ry-5,rot+.48,2.75*appear,3.4*(1-t*.35),'#ffeb73')
+  // Secondary detached outer flame wisp sweeping across the forward strike edge.
+  flameArc(cx+4,cy-2,rx+12,ry+9,rot+.55,2.05*appear,5.5*(1-t*.4),'#ff5d28')
+  // Tapered flame ribbon whipping from Hu Tao's outstretched hand across the 2-cell zone.
+  const reach=46+(w*.90-46)*sweep
+  const ribbon=ctx.createLinearGradient(26,0,w+14,0)
+  ribbon.addColorStop(0,'#b51f1200')
+  ribbon.addColorStop(.28,'#e83c1ccc')
+  ribbon.addColorStop(.72,'#ff7a24ee')
+  ribbon.addColorStop(1,'#ffea6e')
+  ctx.beginPath()
+  ctx.moveTo(26,4)
+  ctx.quadraticCurveTo(26+(reach-26)*.45,-34*appear,reach,2-12*t)
+  ctx.quadraticCurveTo(26+(reach-26)*.52,16,26,24)
+  ctx.closePath()
+  ctx.fillStyle=ribbon;ctx.fill()
+  flameArc(26+(reach-26)*.52,6,Math.max(12,(reach-26)*.48),24*appear,-1.1+t*.2,2.1,4*(1-t*.35),'#fff3a3')
+  ctx.restore()
+  // Cute blazing ghost spirit (Boo Tao), nimbler scale sweeping in front of Hu Tao at lane height.
+  const gx=46+(w*.90-46)*sweep
+  const gy=4-18*Math.sin(sweep*Math.PI)
+  const gScale=(.44+.20*Math.sin(Math.min(1,t*2.8)*Math.PI*.65))*Math.min(1,fade*1.4)
+  ctx.save()
+  ctx.translate(gx,gy)
+  ctx.rotate(-.16+.28*sweep)
+  ctx.scale(gScale,gScale)
+  glow(0,0,36,'#ff6d2e')
+  // Ghost body: plump curved teardrop with wispy tail trailing back toward Hu Tao.
+  const body=ctx.createRadialGradient(-4,-10,4,0,6,48)
+  body.addColorStop(0,'#ffffff')
+  body.addColorStop(.62,'#ffece8')
+  body.addColorStop(1,'#ffd2ca')
+  ctx.beginPath()
+  ctx.moveTo(0,-34)
+  ctx.bezierCurveTo(26,-34,34,-12,26,12)
+  ctx.bezierCurveTo(18,32,-12,38,-38,44)
+  ctx.quadraticCurveTo(-24,26,-26,8)
+  ctx.bezierCurveTo(-30,-14,-20,-34,0,-34)
+  ctx.closePath()
+  ctx.fillStyle=body;ctx.fill()
+  stroke('#dc4b2f',2.8)
+  // Two stubby outstretched ghost arms.
+  for(const [ax,ay,rotA] of [[-24,-2,-.45],[25,-4,.35]]){
+    ctx.save();ctx.translate(ax,ay);ctx.rotate(rotA)
+    ctx.beginPath();ctx.moveTo(-7,-5);ctx.quadraticCurveTo(0,-13,8,-2);ctx.quadraticCurveTo(1,5,-7,3);ctx.closePath()
+    ctx.fillStyle='#fff3f0';ctx.fill();stroke('#dc4b2f',2.2)
+    ctx.restore()
+  }
+  // Cheeky vermilion expression: slanted happy eyes + joyful wide D-mouth.
+  ctx.lineCap='round'
+  for(const [ex,ey,ang] of [[-9,-11,-.24],[11,-13,.24]]){
+    ctx.save();ctx.translate(ex,ey);ctx.rotate(ang)
+    ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0)
+    stroke('#e34120',4)
+    ctx.restore()
+  }
+  ctx.beginPath()
+  ctx.moveTo(-7,-2);ctx.quadraticCurveTo(1,-4,9,-3)
+  ctx.bezierCurveTo(10,12,-6,13,-7,-2)
+  ctx.closePath()
+  ctx.fillStyle='#e34120';ctx.fill()
+  ctx.restore()
+  // Floating glowing '?' question mark scaled proportionally beside the ghost.
+  const qScale=ease(Math.min(1,t*4))*Math.min(1,fade*1.3)
+  if(qScale>0){
+    ctx.save()
+    ctx.translate(gx-22,gy-26-Math.sin(t*10)*3.5)
+    ctx.rotate(-.18)
+    ctx.scale(qScale,qScale)
+    glow(0,0,14,'#ff9247')
+    ctx.font='900 20px sans-serif'
+    ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#dc4d30'
+    ctx.strokeText('?',0,0)
+    ctx.fillStyle='#fff4ec';ctx.fillText('?',0,0)
+    ctx.restore()
+  }
+  // Luminous golden butterflies fluttering across the forward strike zone.
+  for(let i=0;i<9;i++){
+    const u=i/8
+    const bx=34+u*(w-18)*(.45+.55*sweep)+Math.sin(i*2.7+t*4)*10
+    const by=-36+Math.sin(i*2.1+t*2.5)*30+34*(.5+.5*Math.cos(i*1.9))-t*(10+i*1.8)
+    const clampedBy=Math.max(-42,Math.min(34,by))
+    const flap=.38+.62*Math.abs(Math.sin(t*24+i*1.7))
+    const sz=(6+(i%3)*2.2)*clamp((1-t)*2.6)
+    ctx.save()
+    ctx.translate(bx,clampedBy)
+    ctx.rotate(.3*Math.sin(t*8+i)-.15)
+    glow(0,0,sz*1.8,'#ff922b')
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side*flap,1)
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.quadraticCurveTo(sz*1.15,-sz*1.1,sz*1.25,-sz*.1)
+      ctx.quadraticCurveTo(sz*.72,sz*.25,0,0)
+      ctx.closePath()
+      ctx.fillStyle='#ffdf4d';ctx.fill();stroke('#ff922b',1.2)
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.quadraticCurveTo(sz*.78,sz*.15,sz*.65,sz*.85)
+      ctx.quadraticCurveTo(sz*.18,sz*.55,0,0)
+      ctx.closePath()
+      ctx.fillStyle='#fff8bf';ctx.fill()
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  // 4-pointed golden sparkles twinkling across the forward strike zone.
+  for(let i=0;i<7;i++){
+    const sx=34+i*(w-18)/6+Math.sin(i*3.1)*8
+    const sy=-36+Math.cos(i*2.3)*28+6-t*8
+    const sr=(6.5+i%3*3)*Math.sin(clamp((t-.05*i)/.8)*Math.PI)
+    star(sx,Math.max(-42,Math.min(34,sy)),sr,i%2?'#fffbd6':'#ffe46b')
+  }
+}
 function spaceCuts(path,elapsed,dash){
   const {dashStep,keqingDash}=BattlePoses
   ctx.save()
@@ -3528,6 +3779,7 @@ function paintEffects(){
         break
       case 'natlanStrike':NatlanFX.enemyStrike(f);break
       case 'natlan':NatlanFX.paint(f);break
+      case 'soother':spiritSoother(t,data.range);break
       case 'flame':case 'plant':case 'impact':{
         const color=type==='plant'?'#efb0ff':'#ff9153'
         const [sx,sy]=f.action?castPoint(kind,f.action):[0,0]
@@ -3645,6 +3897,18 @@ function paintEffects(){
         burst(t,35,data?'#8afbff':'#ffae5a',7)
         break
       case 'shoot':
+        if(kind==='xingqiu'){
+          ctx.translate(6,-61)
+          const r=10+18*ease(t)
+          arc(0,0,r,r*.38,0,tau,'#4ac4ff',2.4*(1-t))
+          arc(0,0,r*.65,r*.25,0,tau,'#b8f8ff',1.6*(1-t))
+          star(0,0,16*(1-t),'#eaffff')
+          for(let i=0;i<4;i++){
+            const a=i*tau/4+.5+t*.8
+            oval(Math.cos(a)*(8+16*ease(t)),Math.sin(a)*(4+8*ease(t)),2.6*(1-t),2*(1-t),'#c8faff')
+          }
+          break
+        }
         ctx.translate(...castPoint(kind,f.action))
         star(0,0,21*(1-t),'#fff')
         burst(t,31,heroes[kind].color,5)
@@ -3767,17 +4031,18 @@ function paintLabels(){
       }else if(data.enhanced)label(data.enhanced,0,-23,21,'#ceff88')
       else if(reaction)label(reaction.name,0,-23,21,color)
       const suffix=f.count>1?' ×'+f.count:''
-      label((data.immune?'免疫':Number(data.damage.toFixed(1)))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
+      label((data.immune?'免疫':roundDisplay(data.damage))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){
         const text=data.spent?'−'+Number(data.spent.toFixed(2)):'免疫'
         label(text,x-59,y+17-30*t,19,elements[data.shield].color)
       }
-      if(type==='rifle')label('−'+enemies[kind].rifle.damage,X(data.x),height,21,'#ffb57a')
+      if(type==='rifle')label('−'+roundDisplay(enemies[kind].rifle.damage),X(data.x),height,21,'#ffb57a')
+      if(type==='selfLoss')label('−'+roundDisplay(data.loss),x,y-38-t*22,16,'#ff9696')
       if(type==='income')label('+'+data+(data>heroes[kind].yield?'!':''),x,height-12,24,'#fff0a3')
-      if(type==='heal'&&data.restored)label('+'+Math.ceil(data.restored),x,height,19,'#adffbc')
-      if(type==='heal'&&data.shield)label('+'+data.shield,x,height,19,'#80faff')
+      if(type==='heal'&&data.restored)label('+'+roundDisplay(data.restored),x,height,19,'#adffbc')
+      if(type==='heal'&&data.shield)label('+'+roundDisplay(data.shield),x,height,19,'#80faff')
       if(type==='break'&&kind==='brute')label('狂暴',x,y+24-16*t,20,'#ffca75')
       if(type==='breach')label('−1 ♥',x,y-40*t,32,'#ff8984')
     }
