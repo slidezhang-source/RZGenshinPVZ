@@ -563,19 +563,19 @@ test('4-7 奖励多莉，4-8 起可选，坎蒂丝仅保留原始资料',()=>{
   assert.equal(g.chooseTeam(g.pool.slice(0,8)),undefined)
   assert.equal(g.place('dori',2,2),'本局未选择此角色')
   assert.equal(g.chooseTeam(g.stage.recommended),undefined)
-  g.money=99
+  g.money=124
   assert.equal(g.place('dori',2,2),'原石不足')
   assert.doesNotMatch(heroes.dori.description+heroes.dori.tip,/紧张|压力|敌人|战局|概率/)
 })
 
-test('多莉备战部署扣 100，开战后每 12 秒结算，战中补位另起计时，移除或阵亡即停',()=>{
+test('多莉备战部署扣 125，开战后每 12 秒结算，战中补位另起计时，移除或阵亡即停',()=>{
   const received=[]
   const g=new Game((type,u,value)=>{
     if(type==='income'&&u)received.push([Math.round(g.time*60),u.row,value])
   },()=>.5,chapter[7])
   assert.equal(g.chooseTeam(g.stage.recommended),undefined)
   assert.equal(g.place('dori',2,2),undefined)
-  assert.equal(g.money,g.stage.budget-100)
+  assert.equal(g.money,g.stage.budget-125)
   assert.equal(g.at(2,2).hp,300)
   tick(g,720)
   assert.equal(g.time,0)

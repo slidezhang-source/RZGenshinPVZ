@@ -69,7 +69,7 @@ test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算'
     assert.equal(round(()=>.5,[],false,l)[0],'lost',l.code)
   }
   assert.deepEqual(ids.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
-    [200,300,8],[100,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[100,300,8],[100,750,30],[300,750,50]])
+    [200,300,8],[100,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[125,300,8],[100,750,30],[300,750,50]])
 })
 test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
   const g=setup(),u=add(g,'kinich')
@@ -108,10 +108,34 @@ test('玛拉妮 · 沿路行进，碰撞平摊，空路驶出后释放格子',()
   add(g,'mualani',0);advance(g,2);assert.equal(g.units.length,1);assert.ok(g.units[0].surfX<9.5)
   advance(g,.25);assert.equal(g.units.length,0)
 })
-test('希诺宁 · 三种曲目，增伤不叠加，生命最低者连续治疗',()=>{
+test('希诺宁 · 125 原石，三种曲目，无增伤/治疗目标时必产原石，增伤不叠加，生命最低者连续治疗',()=>{
+  assert.equal(heroes.xilonen.price,125)
   const production=setup(()=>0)
   add(production,'xilonen');advance(production,15)
   assert.equal(production.money,level.budget+25+50)
+  // No ally in front 3 cells and all healable allies at full HP -> always produce 50 primogems.
+  for(const roll of [.5,.99]){
+    const solo=setup(()=>roll)
+    add(solo,'xilonen',2,2)
+    advance(solo,15)
+    assert.equal(solo.money,level.budget+25+50,`solo roll=${roll}`)
+    assert.equal(solo.events.filter(e=>e.type==='natlan').at(-1)?.data.track,'原石')
+  }
+  const behindFull=setup(()=>.99)
+  add(behindFull,'xilonen',2,3)
+  add(behindFull,'ororon',2,1)
+  const arle=add(behindFull,'arlecchino',2,0);arle.hp=100
+  advance(behindFull,15)
+  assert.equal(behindFull.money,level.budget+25+50)
+  assert.equal(behindFull.events.filter(e=>e.type==='natlan').at(-1)?.data.track,'原石')
+  // Injured healable ally behind Xilonen -> normal 3-way random (roll=.99 heals).
+  const behindHurt=setup(()=>.99)
+  add(behindHurt,'xilonen',2,3)
+  const bh=add(behindHurt,'ororon',2,1);bh.hp=100
+  advance(behindHurt,15)
+  assert.equal(bh.hp,150)
+  assert.equal(behindHurt.money,level.budget+25)
+  // Ally in front 3 cells at full HP -> normal 3-way random (roll=.5 buffs).
   const g=setup()
   add(g,'xilonen',2,0);add(g,'xilonen',2,1)
   const u=add(g,'ororon',2,3),out=add(g,'kinich',2,5)
