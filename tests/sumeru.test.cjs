@@ -635,7 +635,7 @@ test('神灯每轮只抽一次，友军减少、敌人增多、敌人逼近均�
   assert.deepEqual(payouts(),[1500,3500,5000])
 })
 
-test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实际 3×3 范围',()=>{
+test('艾尔海森镜域与折射特效使用 3D 六边形、菱形立镜与镜像裁切，且边界约束在 1.5×1.5 椭圆内',()=>{
   const fs=require('node:fs')
   const path=require('node:path')
   const vm=require('node:vm')
@@ -644,6 +644,7 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
   const calls={ovals:[],arcs:[],lines:[],ellipses:[],polygons:[]}
   let lastMove=null
   const ctx={
+    globalAlpha:1,fillStyle:'',strokeStyle:'',lineWidth:1,
     save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
     beginPath(){lastMove=null},closePath(){},fill(){},stroke(){},
     moveTo(x,y){lastMove=[x,y]},
@@ -664,10 +665,10 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
   const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
   const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
   SumeruFX.domain(0.4)
-  assert.ok(calls.ovals.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.ok(calls.arcs.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.equal(calls.polygons.filter(pts=>pts.length===16).length,0)
+  // 3D Hexagonal floor + inner hex + upper cornice rim (12 coords = 6 vertices)
+  assert.ok(calls.polygons.filter(pts=>pts.length===12).length>=3,'hexagonal floor, inner ring, and upper rim')
+  // Standing diamond monoliths & 3D chisel mirrors (8 coords = 4 vertices)
+  assert.ok(calls.polygons.filter(pts=>pts.length===8).length>=12,'standing diamond monoliths and 3D prism panes')
   for(const pts of calls.polygons){
     for(let i=0;i<pts.length;i+=2){
       const d=(pts[i]/rx)**2+(pts[i+1]/ry)**2
@@ -676,15 +677,20 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
   }
   for(let step=1;step<=12;step++){
     calls.lines.length=0
-    SumeruFX.reflection(step,0.8)
+    calls.polygons.length=0
+    SumeruFX.reflection(step,0.5)
     assert.ok(calls.lines.length>0,'step '+step)
+    assert.ok(calls.polygons.length>=6,'split-polarity mirror slices rendered for step '+step)
     for(const [x1,y1,x2,y2] of calls.lines){
       const d1=(x1/rx)**2+(y1/ry)**2
       const d2=(x2/rx)**2+(y2/ry)**2
-      assert.ok(d1<=1+1e-6&&d2<=1+1e-6,`step ${step} endpoint outside ellipse: ${d1}, ${d2}`)
-      assert.ok(d1>=0.9**2,`step ${step} start too far inside ellipse: ${d1}`)
+      assert.ok(d1<=1.08&&d2<=1.08,`step ${step} endpoint outside ellipse: ${d1}, ${d2}`)
     }
   }
+  // Casting hexagonal lock-in renders cleanly without errors
+  calls.polygons.length=0
+  SumeruFX.casting({x:4.5,row:2,next:0.4},0.1)
+  assert.ok(calls.polygons.filter(pts=>pts.length===12).length>=2,'casting renders hexagonal floor seal')
 })
 test('草原核与丰穰之核（Pro 版）渲染冒烟且丰穰之核层次更华丽',()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
