@@ -37,6 +37,38 @@ const SumeruFX=(()=>{
     for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1])
     ctx.closePath()
   }
+  // Towering faceted obsidian-emerald standing diamond monolith echoed from Alhaitham's splash art.
+  function diamondMonolith(x,y,w,h,phase=0,alpha=1){
+    if(alpha<=.02)return
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    const body=ctx.createLinearGradient(x-w,y-h,x+w,y+h)
+    body.addColorStop(0,'#126d5f')
+    body.addColorStop(.45,'#073439')
+    body.addColorStop(1,'#041b20')
+    polygon([x,y-h,x+w,y,x,y+h,x-w,y],body,'#9effd8',1.25)
+    // 3D beveled facet split: lit upper-left plane vs shadowed lower-right plane
+    polygon([x,y-h,x-w,y,x,y+h*.16],'rgba(176,255,228,.34)')
+    polygon([x,y-h,x+w,y,x,y+h*.16],'rgba(3,22,26,.48)')
+    polygon([x-w,y,x,y+h*.16,x,y+h],'rgba(36,192,154,.26)')
+    polygon([x+w,y,x,y+h*.16,x,y+h],'rgba(2,18,22,.44)')
+    // Internal white-mint geometric leaf-vein ribs
+    ctx.beginPath()
+    ctx.moveTo(x,y-h*.86);ctx.lineTo(x,y+h*.86)
+    ctx.moveTo(x,y-h*.38);ctx.lineTo(x-w*.58,y-h*.04)
+    ctx.moveTo(x,y-h*.38);ctx.lineTo(x+w*.58,y-h*.04)
+    ctx.moveTo(x,y+h*.06);ctx.lineTo(x-w*.62,y+h*.34)
+    ctx.moveTo(x,y+h*.06);ctx.lineTo(x+w*.62,y+h*.34)
+    stroke('rgba(196,255,232,.72)',.95)
+    // Crisp inner glowing mini-diamond core
+    const cw0=w*.30,ch0=h*.28
+    polygon([x,y-ch0,x+cw0,y,x,y+ch0,x-cw0,y],'rgba(176,255,214,.32)','rgba(242,255,224,.68)',.7)
+    // Starry specular glints inside the dark glass
+    const g=(Math.sin(phase)*.5+.5)*.65+.25
+    diamond(x-w*.26,y-h*.22,1.6,`rgba(232,255,244,${g.toFixed(2)})`)
+    diamond(x+w*.22,y+h*.28,1.3,`rgba(196,255,156,${(g*.85).toFixed(2)})`)
+    ctx.restore()
+  }
   // Delicate faceted crystal vertex node marking each corner of the hexagonal column.
   function vertexGem(x,y,w,h,alpha=.85){
     if(alpha<=.02)return
@@ -47,48 +79,58 @@ const SumeruFX=(()=>{
     polygon([x,y+h,x+w,y,x,y],'rgba(20,164,142,.48)')
     ctx.restore()
   }
-  // Luminous floating 3D Chisel-Light Mirror (琢光镜) with extruded crystal glass thickness.
+  // Luminous floating 3D Chisel-Light Mirror (琢光镜) with extruded thickness slab & leaf-vein core.
   function chiselMirror(x,y,w,h,rot=0,phase=0){
     ctx.save()
     ctx.translate(x,y)
     ctx.rotate(rot)
-    polygon([2.2,-h+2.6,w+2.2,2.6,2.2,h+2.6,-w+2.2,2.6],'rgba(12,118,108,.48)','rgba(130,255,228,.72)',.9)
+    // Extruded dark-emerald back slab for crisp 3D crystal thickness
+    polygon([2.6,-h+3.0,w+2.6,3.0,2.6,h+3.0,-w+2.6,3.0],'rgba(6,82,70,.84)','rgba(116,255,220,.82)',1.0)
+    // Side bevel bridge edge
+    polygon([w,0,w+2.6,3.0,2.6,h+3.0,0,h],'rgba(14,126,108,.70)')
+    // Bright saturated luminous glass front face
     const face=ctx.createLinearGradient(-w,-h,w,h)
-    face.addColorStop(0,'rgba(248,255,252,.92)')
-    face.addColorStop(.35,'rgba(198,255,152,.78)')
-    face.addColorStop(.72,'rgba(56,236,178,.68)')
-    face.addColorStop(1,'rgba(16,144,128,.72)')
-    polygon([0,-h,w,0,0,h,-w,0],face,'#f4fffb',1.2)
+    face.addColorStop(0,'#f8fff4')
+    face.addColorStop(.32,'#ccff7c')
+    face.addColorStop(.68,'#34eda2')
+    face.addColorStop(1,'#0d8872')
+    polygon([0,-h,w,0,0,h,-w,0],face,'#f6fffb',1.3)
+    // Double-chevron internal white leaf-vein geometry
     ctx.beginPath()
-    ctx.moveTo(0,-h*.86);ctx.lineTo(0,h*.86)
-    ctx.moveTo(0,-h*.28);ctx.lineTo(-w*.64,h*.04)
-    ctx.moveTo(0,-h*.28);ctx.lineTo(w*.64,h*.04)
-    stroke('rgba(255,255,255,.88)',.95)
+    ctx.moveTo(0,-h*.88);ctx.lineTo(0,h*.88)
+    ctx.moveTo(0,-h*.32);ctx.lineTo(-w*.68,h*.04)
+    ctx.moveTo(0,-h*.32);ctx.lineTo(w*.68,h*.04)
+    ctx.moveTo(0,h*.14);ctx.lineTo(-w*.54,h*.42)
+    ctx.moveTo(0,h*.14);ctx.lineTo(w*.54,h*.42)
+    stroke('rgba(255,255,248,.90)',1.05)
+    // Sweeping specular glint band driven deterministically by phase
     const s=(phase*.42%1+1)%1
-    const gy=-h*.66+h*1.32*s
+    const gy=-h*.68+h*1.36*s
     const half=(1-Math.abs(gy)/h)*w
     if(half>w*.22){
-      polygon([-half*.8,gy-h*.07,half*.55,gy-h*.20,half*.8,gy-h*.03,-half*.55,gy+h*.09],'rgba(255,255,255,.52)')
+      polygon([-half*.8,gy-h*.08,half*.55,gy-h*.22,half*.8,gy-h*.04,-half*.55,gy+h*.10],'rgba(255,255,255,.52)')
     }
-    star(0,-h*.80,Math.max(2,w*.32),'#ffffff')
+    star(0,-h*.82,Math.max(2.2,w*.34),'#ffffff')
     ctx.restore()
   }
   function floorEmblem(rx,ry,yOff,alpha=1){
     ctx.save()
     ctx.globalAlpha*=alpha
+    // Glowing 6-point emerald-gold Sumeru lotus/star circuit inlaid flat on the hexagonal floor
     for(let i=0;i<hexCount;i++){
       const a=tau*i/hexCount
       const aPrev=a-tau/12,aNext=a+tau/12
       const ox=rx*.82*Math.cos(a),oy=ry*.82*Math.sin(a)+yOff
-      const lx=rx*.32*Math.cos(aPrev),ly=ry*.32*Math.sin(aPrev)+yOff
-      const rxp=rx*.32*Math.cos(aNext),ryp=ry*.32*Math.sin(aNext)+yOff
+      const lx=rx*.34*Math.cos(aPrev),ly=ry*.34*Math.sin(aPrev)+yOff
+      const rxp=rx*.34*Math.cos(aNext),ryp=ry*.34*Math.sin(aNext)+yOff
       const petal=ctx.createLinearGradient(0,yOff,ox,oy)
-      petal.addColorStop(0,'rgba(244,255,220,.56)')
-      petal.addColorStop(.52,'rgba(124,255,182,.26)')
-      petal.addColorStop(1,'rgba(72,240,204,.06)')
-      polygon([0,yOff,lx,ly,ox,oy,rxp,ryp],petal,'rgba(224,255,212,.48)',.85)
+      petal.addColorStop(0,'rgba(248,255,204,.74)')
+      petal.addColorStop(.52,'rgba(124,255,156,.42)')
+      petal.addColorStop(1,'rgba(52,232,172,.12)')
+      polygon([0,yOff,lx,ly,ox,oy,rxp,ryp],petal,'rgba(255,232,130,.72)',1.0)
     }
-    polygon(hexPoly(rx*.32,ry*.32,yOff),'rgba(218,255,224,.18)','rgba(240,255,196,.68)',1.05)
+    // Inner luminous hexagon hub
+    polygon(hexPoly(rx*.34,ry*.34,yOff),'rgba(218,255,192,.30)','rgba(255,238,148,.86)',1.2)
     ctx.restore()
   }
   function fieldClip(x,y){
@@ -96,51 +138,101 @@ const SumeruFX=(()=>{
     ctx.rect(left-x,topY-y,cw*stage.cols,ch*stage.rows)
     ctx.clip()
   }
-  // Crystal-clear tall 3D hexagonal prism column domain (6 bottom + 6 top vertices).
+  // Ornate crystal-clear tall 3D hexagonal prism column domain fusing splash-art monoliths & circuits.
   function domain(t){
     const open=ease(clamp(t/.16))
     const V=prismVerts(open)
     const B=V.slice(0,6),T=V.slice(6,12)
     const floorPts=B.flat(),topPts=T.flat()
     const rx=cw*1.5,ry=ch*1.5,hx=rx*.85,hy=ry*.55,yBot=46
+    const lerp=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]
 
-    // 1. Ultra-sheer crystal hexagonal floor + inlaid star circuit + clipped glass sheen
-    polygon(floorPts,'rgba(10,82,78,.16)','rgba(148,255,224,.42)',1.1)
+    // 1. Obsidian-jade crystal hexagonal floor + concentric gold-emerald circuit + radial spokes
+    polygon(floorPts,'rgba(6,48,48,.26)','#9affdc',1.5)
     ctx.save()
     polyPath(floorPts);ctx.clip()
     const floorSweep=ctx.createLinearGradient(-hx,yBot-hy,hx,yBot+hy)
     const p=(t*.82)%1
     const band=(v,w)=>Math.max(0,1-Math.abs(v-p)/w)
-    floorSweep.addColorStop(0,'rgba(216,255,248,'+(.04+.10*band(0,.35)).toFixed(3)+')')
-    floorSweep.addColorStop(.5,'rgba(240,255,252,'+(.04+.14*band(.5,.24)).toFixed(3)+')')
-    floorSweep.addColorStop(1,'rgba(130,248,255,'+(.04+.10*band(1,.35)).toFixed(3)+')')
+    floorSweep.addColorStop(0,'rgba(216,255,248,'+(.04+.11*band(0,.35)).toFixed(3)+')')
+    floorSweep.addColorStop(.5,'rgba(240,255,240,'+(.05+.15*band(.5,.24)).toFixed(3)+')')
+    floorSweep.addColorStop(1,'rgba(130,248,255,'+(.04+.11*band(1,.35)).toFixed(3)+')')
     polygon(floorPts,floorSweep)
     ctx.restore()
-    polygon(hexPoly(hx*.78,hy*.78,yBot),'transparent','rgba(196,255,238,.36)',.85)
-    floorEmblem(hx*.78,hy*.78,yBot,.72)
+    const innerPts=hexPoly(hx*.78,hy*.78,yBot)
+    polygon(innerPts,'transparent','rgba(244,236,154,.58)',1.05)
+    for(let i=0;i<hexCount;i++){
+      strokeEdge(B[i],[innerPts[i*2],innerPts[i*2+1]],'rgba(196,255,226,.38)',.85)
+    }
+    floorEmblem(hx*.78,hy*.78,yBot,.88)
 
-    // 2. Back 3 translucent refractive crystal glass walls (i = 3, 4, 5)
+    // 2. Back 3 deeper translucent emerald-aqua glass walls (i = 3, 4, 5)
     for(const i of [3,4,5]){
       const j=(i+1)%hexCount
       const quad=[B[i][0],B[i][1],B[j][0],B[j][1],T[j][0],T[j][1],T[i][0],T[i][1]]
       const g=ctx.createLinearGradient(0,T[i][1],0,B[i][1])
-      g.addColorStop(0,'rgba(176,255,240,.22)')
-      g.addColorStop(.48,'rgba(24,162,148,.13)')
-      g.addColorStop(1,'rgba(10,86,82,.12)')
+      g.addColorStop(0,'rgba(156,255,236,.26)')
+      g.addColorStop(.48,'rgba(16,138,128,.18)')
+      g.addColorStop(1,'rgba(6,64,64,.20)')
       polygon(quad,g)
+      // Subtle diagonal crystal crease across each back glass pane
+      strokeEdge(B[i],T[j],'rgba(198,255,240,.22)',.8)
       // Drifting diagonal glass reflection strip strictly interpolated inside each back pane
       const u0=(t*.7+i*.29)%.78,u1=Math.min(1,u0+.18)
-      const lerp=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]
       const a0=lerp(T[i],T[j],u0),a1=lerp(T[i],T[j],u1)
       const b1=lerp(B[i],B[j],Math.min(1,u1+.04)),b0=lerp(B[i],B[j],Math.min(1,u0+.04))
       const gSheen=ctx.createLinearGradient(a0[0],a0[1],b1[0],b1[1])
       gSheen.addColorStop(0,'rgba(255,255,255,0)')
-      gSheen.addColorStop(.5,'rgba(232,255,252,.18)')
+      gSheen.addColorStop(.5,'rgba(232,255,252,.22)')
       gSheen.addColorStop(1,'rgba(255,255,255,0)')
       polygon([a0[0],a0[1],a1[0],a1[1],b1[0],b1[1],b0[0],b0[1]],gSheen)
     }
 
-    // 3. Front 3 whisper-sheer prism glass walls (i = 0, 1, 2 — enemies & HP stay crisp!)
+    // 3. Multi-plane standing obsidian-emerald diamond monoliths (splash art motif)
+    // Secondary deep-background monoliths behind back walls
+    for(const side of [-1,1]){
+      diamondMonolith(side*116,-46,11,24*open,t*3.8+(side>0?1.3:0),.50)
+    }
+    // Primary towering back-corner monoliths centered on back vertical edges (i = 4, 5)
+    for(const i of [4,5]){
+      diamondMonolith(B[i][0],(B[i][1]+T[i][1])*.5,16,36*open,t*4.2+i,.88)
+    }
+    // Primary towering side-corner monoliths anchored slightly inward on side edges (i = 0, 3)
+    for(const side of [-1,1]){
+      diamondMonolith(side*156,2,15,32*open,t*4.2+(side>0?0:3),.84)
+    }
+
+    // 4. Stepped 45° Sumeru circuit stems + glowing crystal nodes (splash art motif)
+    for(const side of [-1,1]){
+      ctx.beginPath()
+      ctx.moveTo(side*164,42)
+      ctx.lineTo(side*164,8*open)
+      ctx.lineTo(side*154,-2*open)
+      ctx.lineTo(side*154,-36*open)
+      ctx.lineTo(side*146,-44*open)
+      stroke('rgba(166,255,224,.64)',1.2)
+      diamond(side*154,-2*open,2.1,'#9cffea')
+      diamond(side*146,-46*open,3.4,'#deff9e')
+      // Inner back stepped circuit accents
+      ctx.beginPath()
+      ctx.moveTo(side*118,4)
+      ctx.lineTo(side*118,-36*open)
+      ctx.lineTo(side*108,-46*open)
+      ctx.lineTo(side*108,-68*open)
+      stroke('rgba(148,255,228,.48)',1.0)
+      diamond(side*108,-70*open,2.6,'#c8ffea')
+    }
+
+    // 5. Vertical emerald-cyan corner light pillars shooting up all 6 corners
+    for(let i=0;i<hexCount;i++){
+      const pGrad=ctx.createLinearGradient(B[i][0],B[i][1],T[i][0],T[i][1])
+      pGrad.addColorStop(0,'rgba(104,255,214,.68)')
+      pGrad.addColorStop(.55,'rgba(186,255,240,.22)')
+      pGrad.addColorStop(1,'rgba(186,255,240,0)')
+      polygon([B[i][0]-3.2,B[i][1],B[i][0]+3.2,B[i][1],T[i][0]+1.3,T[i][1],T[i][0]-1.3,T[i][1]],pGrad)
+    }
+
+    // 6. Front 3 whisper-sheer Fresnel glass walls (i = 0, 1, 2 — enemies & HP stay crisp!)
     for(const i of [0,1,2]){
       const j=(i+1)%hexCount
       const quad=[B[i][0],B[i][1],B[j][0],B[j][1],T[j][0],T[j][1],T[i][0],T[i][1]]
@@ -151,36 +243,55 @@ const SumeruFX=(()=>{
       polygon(quad,g)
     }
 
-    // 4. Razor-sharp hexagonal prism wireframe edges (bottom, vertical pillars, top)
-    // Bottom hexagon
-    polyPath(floorPts);stroke('rgba(72,248,204,.32)',3.6)
-    polyPath(floorPts);stroke('#c8fff0',1.35)
-    // Six strictly vertical crystal pillar edges
-    for(let i=0;i<hexCount;i++){
-      strokeEdge(B[i],T[i],'rgba(76,248,212,.30)',4.0)
-      if(i===0||i===3){
-        strokeEdge([B[i][0]+(i===0?1.4:-1.4),B[i][1]],[T[i][0]+(i===0?1.4:-1.4),T[i][1]],'rgba(120,252,255,.46)',1.0)
-      }
-      strokeEdge(B[i],T[i],'#ecfff9',1.4)
+    // Sleek sheer front corner monoliths rising upward from B[1], B[2]
+    for(const i of [1,2]){
+      diamondMonolith(B[i][0],B[i][1]-15*open,9,15*open,t*4.2+i,.44)
     }
-    // Top hexagon cornice
-    polyPath(topPts);stroke('rgba(110,255,224,.40)',4.2)
-    polyPath(topPts);stroke('#f2fffb',1.65)
 
-    // 5. Twelve crisp faceted vertex crystal nodes (6 bottom + 6 top corners)
+    // 7. Razor-sharp hexagonal prism wireframe edges + gold-mint inner top cornice
+    polyPath(floorPts);stroke('rgba(64,248,196,.38)',3.8)
+    polyPath(floorPts);stroke('#c8fff0',1.4)
+    for(let i=0;i<hexCount;i++){
+      strokeEdge(B[i],T[i],'rgba(76,248,212,.34)',4.2)
+      if(i===0||i===3){
+        strokeEdge([B[i][0]+(i===0?1.4:-1.4),B[i][1]],[T[i][0]+(i===0?1.4:-1.4),T[i][1]],'rgba(120,252,255,.52)',1.05)
+      }
+      strokeEdge(B[i],T[i],'#f0fffa',1.45)
+    }
+    polyPath(topPts);stroke('rgba(110,255,224,.46)',4.4)
+    polyPath(topPts);stroke('#f6fffc',1.7)
+    polyPath(hexPoly(hx*.94,hy*.94,yBot-92*open));stroke('rgba(244,240,162,.42)',.85)
+
+    // 8. Twelve crisp faceted vertex crystal nodes (6 bottom + 6 top corners)
     for(let i=0;i<hexCount;i++){
       const back=i>=3
-      vertexGem(B[i][0],B[i][1],3.4,5.6,back?.72:.54)
-      vertexGem(T[i][0],T[i][1],4.2,7.0,back?.92:.78)
+      vertexGem(B[i][0],B[i][1],3.4,5.6,back?.76:.56)
+      vertexGem(T[i][0],T[i][1],4.2,7.0,back?.94:.80)
     }
 
-    // 6. Floating translucent 3D Chisel-Light Mirror triad hovering near upper crown
+    // 9. Twelve rising crystalline diamond dust motes inside the prism volume
+    for(let i=0;i<12;i++){
+      const phase=((t*.55+i*.19)%1+1)%1
+      const a=i*2.399+t*.35
+      const rad=.22+.54*((i*37%10)/10)
+      const dx=hx*rad*Math.cos(a)
+      const dy=yBot-12-(84*open)*phase
+      const s=1.5+(i%3)*.75
+      const al=Math.sin(phase*Math.PI)*.78
+      ctx.save()
+      ctx.globalAlpha*=al
+      diamond(dx,dy,s,i%2?'#e6ff98':'#9effea')
+      ctx.restore()
+    }
+
+    // 10. Orbiting luminous 3D Chisel-Light Mirror triad hovering near upper crown
     for(let i=0;i<3;i++){
       const a=t*2.4+i*tau/3
       const mx=rx*.38*Math.cos(a)
-      const my=-54+ry*.16*Math.sin(a)
+      const my=-52+ry*.16*Math.sin(a)
       const depth=.78+.22*Math.sin(a)
-      chiselMirror(mx,my,7.5*depth,12.5*depth,-.32+.28*Math.sin(a),t*4.2+i*1.9)
+      glow(mx,my,16*depth,'#3cf0a6')
+      chiselMirror(mx,my,8.2*depth,13.8*depth,-.32+.28*Math.sin(a),t*4.2+i*1.9)
     }
   }
   // Curated pool of 18 cross-volume 3D triangles mixing bottom (0..5) & top (6..11) vertices.
@@ -204,69 +315,87 @@ const SumeruFX=(()=>{
     const fade=clamp((1-t)/.58)
     const triPts=[A[0],A[1],B[0],B[1],C[0],C[1]]
     const midBC=[(B[0]+C[0])*.5,(B[1]+C[1])*.5]
+    const lerp=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]
 
     ctx.save()
     ctx.globalAlpha*=fade
 
-    // 1. Translucent refractive laser-glass triangular plane (△ABC)
+    // 1. Translucent refractive laser-glass triangular plane (△ABC — emitted first for tests!)
     ctx.save()
     polyPath(triPts);ctx.clip()
     const glass=ctx.createLinearGradient(A[0],A[1],midBC[0],midBC[1])
-    glass.addColorStop(0,'rgba(246,255,252,.56)')
-    glass.addColorStop(.38,'rgba(116,255,214,.34)')
-    glass.addColorStop(.78,'rgba(22,184,162,.28)')
-    glass.addColorStop(1,'rgba(186,255,248,.44)')
+    glass.addColorStop(0,'rgba(248,255,252,.60)')
+    glass.addColorStop(.38,'rgba(120,255,204,.38)')
+    glass.addColorStop(.78,'rgba(18,176,154,.30)')
+    glass.addColorStop(1,'rgba(196,255,248,.48)')
     polygon(triPts,glass)
-    // Faceted internal crystal refraction split across centroid G
-    polygon([A[0],A[1],B[0],B[1],G[0],G[1]],'rgba(238,255,224,.24)')
-    polygon([B[0],B[1],C[0],C[1],G[0],G[1]],'rgba(8,76,78,.22)')
-    strokeEdge(A,G,'rgba(236,255,248,.48)',.85)
-    strokeEdge(B,G,'rgba(236,255,248,.48)',.85)
-    strokeEdge(C,G,'rgba(236,255,248,.48)',.85)
-    // Clipped sweeping razor specular glare strip catching light across the glass plane
+    // High-contrast 3-way split-polarity internal crystal refraction facets across centroid G
+    polygon([A[0],A[1],B[0],B[1],G[0],G[1]],'rgba(234,255,186,.34)')
+    polygon([B[0],B[1],C[0],C[1],G[0],G[1]],'rgba(4,48,54,.40)')
+    polygon([C[0],C[1],A[0],A[1],G[0],G[1]],'rgba(84,250,236,.18)')
+    strokeEdge(A,G,'rgba(244,255,248,.60)',.95)
+    strokeEdge(B,G,'rgba(244,255,248,.60)',.95)
+    strokeEdge(C,G,'rgba(244,255,248,.60)',.95)
+    // Sweeping razor specular glare strip interpolated strictly between A->B and A->C
     const gp=clamp(t*1.45)
-    const gx1=A[0]+(midBC[0]-A[0])*(gp-.18)
-    const gy1=A[1]+(midBC[1]-A[1])*(gp-.18)
-    const vx=C[0]-B[0],vy=C[1]-B[1]
-    const glare=ctx.createLinearGradient(gx1-18,gy1-18,gx1+18,gy1+18)
-    glare.addColorStop(0,'rgba(255,255,255,0)')
-    glare.addColorStop(.5,'rgba(255,255,255,.58)')
-    glare.addColorStop(1,'rgba(255,255,255,0)')
-    polygon([gx1-vx*.7-12,gy1-vy*.7-12,gx1+vx*.7-12,gy1+vy*.7-12,gx1+vx*.7+12,gy1+vy*.7+12,gx1-vx*.7+12,gy1-vy*.7+12],glare)
+    const u0=clamp(gp-.14),u1=clamp(gp+.10)
+    const b0=lerp(A,B,u0),b1=lerp(A,B,u1)
+    const c1=lerp(A,C,u1),c0=lerp(A,C,u0)
+    if(u1>u0){
+      const glare=ctx.createLinearGradient(b0[0],b0[1],c1[0],c1[1])
+      glare.addColorStop(0,'rgba(255,255,255,0)')
+      glare.addColorStop(.5,'rgba(255,255,255,.62)')
+      glare.addColorStop(1,'rgba(255,255,255,0)')
+      polygon([b0[0],b0[1],b1[0],b1[1],c1[0],c1[1],c0[0],c0[1]],glare)
+    }
     ctx.restore()
 
-    // Subtle chromatic dispersion prism inset rim (aqua & lime-gold edges)
+    // Projected floor echo anchoring the floating 3D cleavage plane to the hexagonal floor
+    const F0=V[ia%hexCount],F1=V[ib%hexCount],F2=V[ic%hexCount]
+    polygon([F0[0],F0[1],F1[0],F1[1],F2[0],F2[1]],'rgba(110,255,204,.10)','rgba(148,255,212,.26)',1.4)
+
+    // Double chromatic dispersion prism inset rims (aqua + Sumeru lime-gold)
     const inset=(P,k)=>[P[0]+(G[0]-P[0])*k,P[1]+(G[1]-P[1])*k]
     const iA=inset(A,.045),iB=inset(B,.045),iC=inset(C,.045)
-    polyPath([iA[0],iA[1],iB[0],iB[1],iC[0],iC[1]]);stroke('rgba(110,252,255,.54)',1.1)
-    const jA=inset(A,.075),jB=inset(B,.075),jC=inset(C,.075)
-    polyPath([jA[0],jA[1],jB[0],jB[1],jC[0],jC[1]]);stroke('rgba(232,255,138,.44)',.9)
+    polyPath([iA[0],iA[1],iB[0],iB[1],iC[0],iC[1]]);stroke('rgba(96,252,255,.68)',1.2)
+    const jA=inset(A,.078),jB=inset(B,.078),jC=inset(C,.078)
+    polyPath([jA[0],jA[1],jB[0],jB[1],jC[0],jC[1]]);stroke('rgba(236,255,128,.58)',1.0)
 
-    // 2. Razor-sharp perimeter laser beams (A -> B -> C -> A)
+    // 2. Three-layer razor-sharp perimeter laser beams (A -> B -> C -> A)
     for(const [p0,p1] of [[A,B],[B,C],[C,A]]){
       const ex=p0[0]+(p1[0]-p0[0])*inP
       const ey=p0[1]+(p1[1]-p0[1])*inP
-      strokeEdge(p0,[ex,ey],'rgba(44,245,192,.42)',6.2)
-      strokeEdge(p0,[ex,ey],'rgba(148,255,232,.88)',2.4)
-      strokeEdge(p0,[ex,ey],'#ffffff',1.25)
+      strokeEdge(p0,[ex,ey],'rgba(36,245,184,.48)',6.8)
+      strokeEdge(p0,[ex,ey],'rgba(170,255,232,.92)',2.6)
+      strokeEdge(p0,[ex,ey],'#ffffff',1.35)
     }
 
-    // 3. Crisp prism anchor flashes locking onto the three selected column vertices
-    for(const P of [A,B,C]){
-      glow(P[0],P[1],16*fade,'#58ffd0')
-      vertexGem(P[0],P[1],5.2,9.0,.95)
-      const fr=15*fade,fw=fr*.13
+    // 3. Rich vertex lock-on bursts flashing miniature 3D Chisel-Light Mirrors at A, B, C
+    const verts=[A,B,C]
+    for(let idx=0;idx<3;idx++){
+      const P=verts[idx]
+      glow(P[0],P[1],20*fade,'#48ffb8')
+      chiselMirror(P[0],P[1],5.6,9.8,Math.atan2(G[1]-P[1],G[0]-P[0])+Math.PI/2,t*7+idx)
+      const fr=16*fade,fw=fr*.13
       polygon([P[0],P[1]-fr,P[0]+fw,P[1]-fw,P[0]+fr,P[1],P[0]+fw,P[1]+fw,P[0],P[1]+fr,P[0]-fw,P[1]+fw,P[0]-fr,P[1],P[0]-fw,P[1]-fw],'#ffffff')
     }
 
-    // 4. Three tiny razor glass slivers drifting outward as the cleavage plane dissolves
+    // 4. Six flying faceted emerald/lime-gold crystal shards drifting outward
     for(let i=0;i<3;i++){
-      const P=[A,B,C][i]
+      const P=verts[i]
       const nx=P[0]-G[0],ny=P[1]-G[1],d=Math.hypot(nx,ny)||1
       const ox=(P[0]+G[0])*.5+(nx/d)*(10+22*t)
       const oy=(P[1]+G[1])*.5+(ny/d)*(10+22*t)
-      const s=4.5*(1-t*.55)
-      polygon([ox,oy-s*1.5,ox+s*.75,oy,ox,oy+s*1.5,ox-s*.75,oy],'rgba(196,255,240,.78)','#ffffff',.6)
+      const s=4.6*(1-t*.55)
+      polygon([ox,oy-s*1.45,ox+s*.78,oy,ox,oy+s*1.45,ox-s*.78,oy],i%2?'#68ffe0':'#dcff94','#ffffff',.6)
+    }
+    for(let i=0;i<3;i++){
+      const p0=verts[i],p1=verts[(i+1)%3]
+      const mx=(p0[0]+p1[0])*.5,my=(p0[1]+p1[1])*.5
+      const nx=mx-G[0],ny=my-G[1],d=Math.hypot(nx,ny)||1
+      const ox=mx+(nx/d)*(6+18*t),oy=my+(ny/d)*(6+18*t)
+      const s=3.6*(1-t*.6)
+      polygon([ox,oy-s*1.35,ox+s*.72,oy,ox,oy+s*1.35,ox-s*.72,oy],i%2?'#dcff94':'#68ffe0','#ffffff',.55)
     }
     ctx.restore()
   }
@@ -274,7 +403,7 @@ const SumeruFX=(()=>{
     const t=clamp(1-(u.next-clock)/heroes.alhaitham.first)
     const p=ease(t)
     const rx=cw*1.5,ry=ch*1.5
-    const hx=rx*(.34+.54*p),hy=ry*(.24+.32*p),yBot=46,hTop=94*(.28+.72*p)
+    const hx=rx*(.34+.51*p),hy=ry*(.24+.31*p),yBot=46,hTop=92*(.28+.72*p)
     const B=[],T=[]
     for(let i=0;i<hexCount;i++){
       B.push(hexPt(i,hx,hy,yBot))
@@ -283,24 +412,35 @@ const SumeruFX=(()=>{
     ctx.save()
     ctx.translate(X(u.x),Y(u.row))
     fieldClip(X(u.x),Y(u.row))
-    // Expanding perspective hexagon floor seal + inlaid star emblem
-    polygon(B.flat(),'rgba(12,92,84,.20)','#a4ffe0',1.45)
-    polygon(hexPoly(hx*.74,hy*.74,yBot),'transparent','rgba(224,255,232,.48)',.95)
-    floorEmblem(hx*.74,hy*.74,yBot,.55+.35*t)
-    // Ghosted preview of rising vertical edges & top hexagonal frame
+    // Expanding perspective hexagon floor seal + gold-mint inner ring + star emblem
+    polygon(B.flat(),'rgba(8,64,60,.26)','#9affdc',1.55)
+    polygon(hexPoly(hx*.74,hy*.74,yBot),'transparent','rgba(244,236,154,.54)',1.0)
+    floorEmblem(hx*.74,hy*.74,yBot,.65+.3*t)
+    // Emerging side obsidian-emerald diamond monolith silhouettes
+    for(const side of [-1,1]){
+      diamondMonolith(side*hx*.94,4,10+4*p,16+14*p,clock*4+(side>0?1:0),.35+.35*t)
+    }
+    // Six rising vertical emerald-cyan corner light shafts + ghosted 3D prism frame
+    for(let i=0;i<hexCount;i++){
+      const g=ctx.createLinearGradient(B[i][0],B[i][1],T[i][0],T[i][1])
+      g.addColorStop(0,'rgba(116,255,214,.64)')
+      g.addColorStop(1,'rgba(116,255,214,0)')
+      polygon([B[i][0]-2.6,B[i][1],B[i][0]+2.6,B[i][1],T[i][0]+1.0,T[i][1],T[i][0]-1.0,T[i][1]],g)
+    }
     ctx.save()
-    ctx.globalAlpha=.28+.44*t
-    for(let i=0;i<hexCount;i++)strokeEdge(B[i],T[i],'rgba(168,255,232,.75)',1.05)
-    polyPath(T.flat());stroke('rgba(208,255,244,.82)',1.15)
+    ctx.globalAlpha=.30+.46*t
+    for(let i=0;i<hexCount;i++)strokeEdge(B[i],T[i],'rgba(176,255,234,.78)',1.1)
+    polyPath(T.flat());stroke('rgba(214,255,246,.86)',1.2)
     ctx.restore()
-    // Orbiting triad of translucent 3D Chisel-Light Mirrors
+    // Orbiting triad of glowing 3D Chisel-Light Mirrors
     for(let i=0;i<3;i++){
       const a=t*4.6+i*tau/3
       const mx=hx*.58*Math.cos(a),my=-18+hy*.42*Math.sin(a)
       const depth=.78+.26*Math.sin(a)
       ctx.save()
-      ctx.globalAlpha=.58+.40*(Math.sin(a)*.5+.5)
-      chiselMirror(mx,my,7.5*depth,13*depth,-.28+.28*Math.sin(a),clock*5+i*1.7)
+      ctx.globalAlpha=.60+.38*(Math.sin(a)*.5+.5)
+      glow(mx,my,15*depth,'#3cf0a6')
+      chiselMirror(mx,my,8*depth,13.5*depth,-.28+.28*Math.sin(a),clock*5+i*1.7)
       ctx.restore()
     }
     ctx.restore()
