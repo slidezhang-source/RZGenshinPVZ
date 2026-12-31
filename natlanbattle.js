@@ -66,28 +66,27 @@
   function xilonen(g,u,h){
     if(g.time+eps<u.next)return
     u.next=g.time+h.period
-    const track=random(g,['原石','增伤','治疗'])
+    const lane=g.units.filter(a=>a.hp>0&&a.row===u.row)
+    const buffTargets=lane.filter(a=>a.x>u.x&&a.x<=u.x+h.range)
+    const healTarget=lane.filter(t=>t.kind!=='arlecchino'&&t.hp<(t.maxHp??heroes[t.kind].hp)-eps).sort((a,b)=>a.hp-b.hp)[0]
+    const track=!buffTargets.length&&!healTarget?'原石':random(g,['原石','增伤','治疗'])
     if(track==='原石'){
       g.money+=h.production
       g.emit('income',u,h.production)
-    }else{
-      const lane=g.units.filter(a=>a.hp>0&&a.row===u.row)
-      if(track==='增伤'){
-        for(const a of lane)if(a.x>u.x&&a.x<=u.x+h.range)a.mixUntil=g.time+h.buffDuration
-      }else{
-        const a=lane.filter(t=>t.kind!=='arlecchino'&&t.hp<t.maxHp).sort((a,b)=>a.hp-b.hp)[0]
-        if(a){
-          const heal=()=>{
-            if(!live(g,a))return
-            const restored=Math.min(h.heal*healScale(g,a),a.maxHp-a.hp)
-            if(restored<=eps)return
-            a.hp+=restored
-            onHeroHpChange(g,a,restored)
-            g.emit('heal',a,{source:u,restored,shield:0})
-          }
-          heal();later(g,h.healGap,heal)
-        }
+    }else if(track==='增伤'){
+      for(const a of buffTargets)a.mixUntil=g.time+h.buffDuration
+    }else if(healTarget){
+      const a=healTarget
+      const heal=()=>{
+        if(!live(g,a))return
+        const maxHp=a.maxHp??heroes[a.kind].hp
+        const restored=Math.min(h.heal*healScale(g,a),maxHp-a.hp)
+        if(restored<=eps)return
+        a.hp+=restored
+        onHeroHpChange(g,a,restored)
+        g.emit('heal',a,{source:u,restored,shield:0})
       }
+      heal();later(g,h.healGap,heal)
     }
     show(g,u,'打碟',u,{track})
   }
