@@ -226,10 +226,8 @@ const NatlanFX=(()=>{
       if(u.iceUntil>g.time)label('冰 +'+Math.round(u.iceBonus*100)+'%',0,-76,15,'#b4f6ff')
     }
     if(u.opal){
-      arc(0,-9,54,57,0,tau,'#8bdcff',3)
-      arc(0,-9,51,54,g.time,3.6,'#f4fcff',2)
-      for(let i=0;i<6;i++)diamond(53*Math.cos(i*tau/6),-9+56*Math.sin(i*tau/6),5,'#e2ffff')
-      bar(18,u.opal/heroes.citlali.wardHp,'#83ceff')
+      opalShield(g.time)
+      bar(18,u.opal/heroes.citlali.wardHp,'#92e4ff')
     }
     const buff=(u.mixUntil>g.time?30:0)+(u.spiritUntil>g.time?50:0)+(u.upgrades||0)*25
     if(buff)label('+'+buff+'%',0,-56,15,'#ffec83')
@@ -237,6 +235,323 @@ const NatlanFX=(()=>{
     if(u.kind==='chasca'&&u.charge!=null){
       bar(30,clamp((g.time-u.charge)/heroes.chasca.windup),heroes.chasca.color)
       label('蓄力',0,22,13,'#92ffe3')
+    }
+  }
+  function opalCrystal(x,y,w,h,outer,inner='#ffffff',rot=0,alpha=1){
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(rot)
+    ctx.globalAlpha*=alpha
+    ctx.beginPath()
+    ctx.moveTo(0,-h);ctx.lineTo(w,0);ctx.lineTo(0,h);ctx.lineTo(-w,0);ctx.closePath()
+    const grad=ctx.createLinearGradient(-w,-h,w,h)
+    grad.addColorStop(0,'#9bf2ff')
+    grad.addColorStop(.52,outer)
+    grad.addColorStop(1,'#8b92ff')
+    ctx.fillStyle=grad;ctx.fill()
+    ctx.strokeStyle='#e8ffff';ctx.lineWidth=1;ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(0,-h*.58);ctx.lineTo(w*.52,0);ctx.lineTo(0,h*.58);ctx.lineTo(-w*.52,0);ctx.closePath()
+    ctx.fillStyle=inner;ctx.fill()
+    ctx.restore()
+  }
+  function opalWing(side,time){
+    ctx.save()
+    ctx.scale(side,1)
+    const breathe=Math.sin(time*2.6)*.8
+    ctx.beginPath()
+    ctx.moveTo(22,-55+breathe)
+    ctx.lineTo(60,-42+breathe)
+    ctx.lineTo(48,-13+breathe)
+    ctx.quadraticCurveTo(36,-27+breathe,20,-35+breathe)
+    ctx.closePath()
+    const fill=ctx.createLinearGradient(22,-55,60,-13)
+    fill.addColorStop(0,'rgba(78,122,248,0.62)')
+    fill.addColorStop(.55,'rgba(28,42,140,0.72)')
+    fill.addColorStop(1,'rgba(116,226,255,0.52)')
+    ctx.fillStyle=fill;ctx.fill()
+    // Inner halftone crystal dots echoed from splash art
+    ctx.fillStyle='rgba(204,248,255,0.76)'
+    for(const [dx,dy,r] of [[32,-44,1.8],[40,-40,2.1],[48,-35,1.8],[36,-35,1.5],[43,-29,1.9],[49,-22,1.4]]){
+      ctx.beginPath();ctx.ellipse(dx,dy+breathe,r,r,0,0,tau);ctx.fill()
+    }
+    // Tribal scroll curve inside wing frame
+    ctx.beginPath()
+    ctx.moveTo(27,-42+breathe)
+    ctx.quadraticCurveTo(36,-48+breathe,42,-37+breathe)
+    ctx.quadraticCurveTo(45,-29+breathe,37,-27+breathe)
+    ctx.strokeStyle='#c2f9ff';ctx.lineWidth=2.0;ctx.stroke()
+    // Outer neon-pink beveled frame & cyan inner edge
+    ctx.beginPath()
+    ctx.moveTo(21,-56+breathe)
+    ctx.lineTo(61,-42+breathe)
+    ctx.lineTo(48.5,-12+breathe)
+    ctx.strokeStyle='#ff7ce0';ctx.lineWidth=3.0;ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(23,-52.5+breathe)
+    ctx.lineTo(56.5,-40.5+breathe)
+    ctx.lineTo(46,-16.5+breathe)
+    ctx.strokeStyle='#7ef0ff';ctx.lineWidth=1.6;ctx.stroke()
+    ctx.restore()
+  }
+  function opalShield(time){
+    const cx=0,cy=-11,rx=52,ry=54
+    const shim=Math.sin(time*2.2)*.05
+    ctx.save()
+    ctx.translate(cx,cy)
+    // Opalescent translucent sphere dome (keeps hero sprite crystal clear inside)
+    const dome=ctx.createRadialGradient(0,-6,12,0,0,ry+5)
+    dome.addColorStop(0,'rgba(240,252,255,0.03)')
+    dome.addColorStop(.60,'rgba(156,226,255,0.14)')
+    dome.addColorStop(.82,'rgba(116,216,255,0.34)')
+    dome.addColorStop(.94,'rgba(255,136,226,0.30)')
+    dome.addColorStop(1,'rgba(78,108,242,0.44)')
+    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau);ctx.fillStyle=dome;ctx.fill()
+    // Outer crisp icy rim & iridescent pink-cyan sheen arcs
+    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau)
+    ctx.strokeStyle='#72eeff';ctx.lineWidth=2.6;ctx.stroke()
+    arc(0,0,rx-1.5,ry-1.5,-2.35+shim,.95,'#f4feff',2.2)
+    arc(0,0,rx+1,ry+1,2.2-shim,1.35,'#ff8ae2',2.4)
+    arc(0,0,rx+1,ry+1,-.55+shim,.95,'#ff9ce8',2.0)
+    // Bottom crescent filigree cradle with scalloped wave cutouts
+    ctx.beginPath()
+    ctx.moveTo(-45,23)
+    ctx.quadraticCurveTo(-25,36,-12.5,24.5)
+    ctx.quadraticCurveTo(0,39,12.5,24.5)
+    ctx.quadraticCurveTo(25,36,45,23)
+    ctx.quadraticCurveTo(33,53,0,55)
+    ctx.quadraticCurveTo(-33,53,-45,23)
+    ctx.closePath()
+    const base=ctx.createLinearGradient(-46,24,46,54)
+    base.addColorStop(0,'rgba(122,226,255,0.46)')
+    base.addColorStop(.5,'rgba(255,158,232,0.42)')
+    base.addColorStop(1,'rgba(110,214,255,0.48)')
+    ctx.fillStyle=base;ctx.fill()
+    ctx.strokeStyle='#ccfaff';ctx.lineWidth=1.6;ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-38,35);ctx.quadraticCurveTo(0,58,38,35)
+    ctx.strokeStyle='#fface8';ctx.lineWidth=2.0;ctx.stroke()
+    // Iconic twin upper-left & upper-right angular tribal wing frames
+    opalWing(-1,time)
+    opalWing(1,time)
+    // Floating iridescent 4-point diamond crystals around shield
+    const gems=[
+      [-59,-14,4.8,8.2,'#ff8ce2'],
+      [60,-5,5.2,8.8,'#7ef2ff'],
+      [-40,35,4.2,7.2,'#969eff'],
+      [44,30,4.4,7.4,'#ff9ce6'],
+      [4,-58,3.8,6.6,'#9cf8ff']
+    ]
+    for(let i=0;i<gems.length;i++){
+      const [gx,gy,gw,gh,col]=gems[i]
+      const bob=Math.sin(time*3.1+i*1.4)*2.8
+      opalCrystal(gx,gy+bob,gw,gh,col,'rgba(255,255,255,0.92)',Math.sin(time+i)*.1,.96)
+    }
+    ctx.restore()
+  }
+  function spiralPt(r,ang,rx,ry){
+    return [rx*r*Math.cos(ang),ry*r*Math.sin(ang)]
+  }
+  function opalWisp(rHead,angHead,arcSpan,radialSpan,headW,rx,ry,alpha){
+    if(alpha<=.01)return
+    const steps=18
+    const rTail=Math.max(.03,rHead-radialSpan)
+    const angTail=angHead-arcSpan
+    const pts=[]
+    for(let i=0;i<=steps;i++){
+      const s=i/steps
+      pts.push(spiralPt(rTail+(rHead-rTail)*s,angTail+(angHead-angTail)*s,rx,ry))
+    }
+    const upper=[],lower=[]
+    let eyeX=0,eyeY=0,eyeRot=0
+    for(let i=0;i<=steps;i++){
+      const s=i/steps
+      const [cx,cy]=pts[i]
+      const [px,py]=pts[Math.max(0,i-1)]
+      const [qx,qy]=pts[Math.min(steps,i+1)]
+      const tx=qx-px,ty=qy-py
+      const d=Math.hypot(tx,ty)||1
+      const nx=-ty/d,ny=tx/d
+      const cap=s>.74?Math.sqrt(Math.max(0,1-((s-.74)/.26)**2)):1
+      const hw=headW*(s**1.25)*cap
+      upper.push([cx+nx*hw,cy+ny*hw])
+      lower.push([cx-nx*hw,cy-ny*hw])
+      if(i===steps-3){eyeX=cx;eyeY=cy;eyeRot=Math.atan2(ty,tx)}
+    }
+    const [tipX,tipY]=pts[steps]
+    const [prevX,prevY]=pts[steps-1]
+    const tdx=tipX-prevX,tdy=tipY-prevY
+    const td=Math.hypot(tdx,tdy)||1
+    const capTipX=tipX+(tdx/td)*headW*.52
+    const capTipY=tipY+(tdy/td)*headW*.52
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    // Translucent curved teardrop silk plume (pale periwinkle -> ice cyan -> pearlescent tip)
+    ctx.beginPath()
+    ctx.moveTo(upper[0][0],upper[0][1])
+    for(let i=1;i<steps;i++)ctx.lineTo(upper[i][0],upper[i][1])
+    ctx.quadraticCurveTo(capTipX,capTipY,lower[steps-1][0],lower[steps-1][1])
+    for(let i=steps-2;i>=0;i--)ctx.lineTo(lower[i][0],lower[i][1])
+    ctx.closePath()
+    const [x0,y0]=pts[0]
+    const grad=ctx.createLinearGradient(x0,y0,capTipX,capTipY)
+    grad.addColorStop(0,'rgba(112,134,248,0)')
+    grad.addColorStop(.30,'rgba(120,148,252,0.38)')
+    grad.addColorStop(.72,'rgba(148,224,255,0.54)')
+    grad.addColorStop(.92,'rgba(228,248,255,0.62)')
+    grad.addColorStop(1,'rgba(248,236,255,0.50)')
+    ctx.fillStyle=grad;ctx.fill()
+    // Delicate glassy pearlescent outer rim glint hugging the curved rounded head
+    const rimStart=Math.floor(steps*.56)
+    ctx.beginPath()
+    ctx.moveTo(upper[rimStart][0],upper[rimStart][1])
+    for(let i=rimStart+1;i<steps;i++)ctx.lineTo(upper[i][0],upper[i][1])
+    ctx.quadraticCurveTo(capTipX,capTipY,lower[steps-1][0],lower[steps-1][1])
+    ctx.strokeStyle='rgba(238,251,255,0.62)';ctx.lineWidth=1.2;ctx.stroke()
+    // Soft concentric oval eye nestled inside the rounded teardrop head
+    ctx.save()
+    ctx.translate(eyeX,eyeY)
+    ctx.rotate(eyeRot)
+    ctx.beginPath();ctx.ellipse(0,0,headW*1.12,headW*.56,0,0,tau)
+    ctx.fillStyle='rgba(240,252,255,0.60)';ctx.fill()
+    ctx.beginPath();ctx.ellipse(0,0,headW*.72,headW*.36,0,0,tau)
+    ctx.fillStyle='rgba(122,148,248,0.52)';ctx.fill()
+    ctx.beginPath();ctx.ellipse(0,0,headW*.32,headW*.16,0,0,tau)
+    ctx.fillStyle='rgba(66,84,196,0.58)';ctx.fill()
+    ctx.restore()
+    ctx.restore()
+  }
+  function opalPulse(dx,dy,t){
+    const p=ease(t)
+    const env=Math.sin((clamp(t)**.74)*Math.PI)
+    const rx=2.38*cw,ry=.58*ch
+    ctx.save()
+    ctx.translate(dx,dy-10)
+    // Whisper-faint center mist shimmer
+    const haze=ctx.createRadialGradient(0,0,8,0,0,62+38*p)
+    haze.addColorStop(0,`rgba(182,236,255,${(.16*env).toFixed(3)})`)
+    haze.addColorStop(.6,`rgba(138,162,248,${(.09*env).toFixed(3)})`)
+    haze.addColorStop(1,'rgba(138,162,248,0)')
+    ctx.beginPath();ctx.ellipse(0,0,62+38*p,(62+38*p)*.62,0,0,tau);ctx.fillStyle=haze;ctx.fill()
+    // Six delicate teardrop-eye plumes spiraling clockwise (+angle) outward from the shield
+    const spin=1.85
+    const wisps=[
+      [-.35,1.00,1.28,.48,13.0,.76],
+      [.65,.86,1.12,.42,10.5,.64],
+      [1.72,.96,1.24,.46,12.5,.72],
+      [2.78,1.00,1.28,.48,13.0,.76],
+      [3.82,.84,1.10,.40,10.0,.62],
+      [4.90,.92,1.20,.44,11.5,.68]
+    ]
+    for(const [baseAng,rScale,arcSpan,radialSpan,headW,opacity] of wisps){
+      const rHead=(.12+.88*p)*rScale
+      const angHead=baseAng+spin*p
+      const curHeadW=headW*(.58+.42*Math.sin(clamp(t)*Math.PI*.85))
+      opalWisp(rHead,angHead,arcSpan*(.68+.32*p),radialSpan*(.62+.38*p),curHeadW,rx,ry,env*opacity)
+    }
+    // Faint translucent mist beads trailing clockwise behind the wisps
+    for(let i=0;i<4;i++){
+      const [bx,by]=spiralPt((.26+.58*p)*(.78+i*.07),i*tau/4+.4+spin*p*.85,rx,ry)
+      ctx.beginPath();ctx.ellipse(bx,by,2.2,2.2,0,0,tau)
+      ctx.fillStyle=`rgba(202,238,255,${(.36*env).toFixed(3)})`;ctx.fill()
+    }
+    ctx.restore()
+  }
+  function electroOrb(ox,oy,tx,ty,t){
+    const travelSpan=.28
+    const len=Math.hypot(tx-ox,ty-oy)
+    let nx=-(ty-oy)/(len||1),ny=(tx-ox)/(len||1)
+    if(ny>0){nx=-nx;ny=-ny}
+    const lift=Math.min(22,len*.11)
+    const pt=s=>[
+      ox+(tx-ox)*s+nx*Math.sin(s*Math.PI)*lift,
+      oy+(ty-oy)*s+ny*Math.sin(s*Math.PI)*lift
+    ]
+    if(t<.38){
+      const u=clamp(t/travelSpan)
+      const orbAlpha=t<.26?1:clamp(1-(t-.26)/.12)
+      // Soft glowing slipstream wake (no jagged lightning arc)
+      const tailStart=Math.max(0,u-.28)
+      if(u>tailStart+.01){
+        ctx.save()
+        ctx.globalAlpha=orbAlpha*.26
+        ctx.beginPath()
+        for(let i=0;i<=10;i++){
+          const s=tailStart+(u-tailStart)*(i/10)
+          const [px,py]=pt(s)
+          if(i===0)ctx.moveTo(px,py)
+          else ctx.lineTo(px,py)
+        }
+        ctx.strokeStyle='#9b66ff';ctx.lineWidth=6;ctx.stroke()
+        ctx.restore()
+      }
+      // Trailing luminous orb pearls along the flight curve
+      for(let k=7;k>=1;k--){
+        const s=Math.max(0,u-k*.042)
+        if(s===0&&u<.04)continue
+        const [px,py]=pt(s)
+        const fall=(1-k/8)
+        ctx.save()
+        ctx.globalAlpha=orbAlpha*fall*.64
+        const r=3.2+9.2*fall
+        const tg=ctx.createRadialGradient(px,py,0,px,py,r)
+        tg.addColorStop(0,'#f6eeff')
+        tg.addColorStop(.5,'#9d6bff')
+        tg.addColorStop(1,'rgba(92,38,216,0)')
+        ctx.beginPath();ctx.ellipse(px,py,r,r,0,0,tau);ctx.fillStyle=tg;ctx.fill()
+        ctx.restore()
+      }
+      // Main glowing shuttling Electro orb
+      const [bx,by]=pt(u)
+      ctx.save()
+      ctx.translate(bx,by)
+      ctx.globalAlpha=orbAlpha
+      // Outer Electro aura
+      const aura=ctx.createRadialGradient(0,0,3,0,0,32)
+      aura.addColorStop(0,'rgba(246,232,255,0.95)')
+      aura.addColorStop(.38,'rgba(156,96,255,0.72)')
+      aura.addColorStop(.72,'rgba(94,36,216,0.3)')
+      aura.addColorStop(1,'rgba(72,20,180,0)')
+      ctx.beginPath();ctx.ellipse(0,0,32,32,0,0,tau);ctx.fillStyle=aura;ctx.fill()
+      // Two tilted spinning plasma rings around the orb
+      for(const [rot,rx,ry,col,lw] of [
+        [t*20,20,8.2,'#dcc4ff',2.4],
+        [-t*15+1.1,16.5,6.8,'#7b44ff',2.2]
+      ]){
+        ctx.save();ctx.rotate(rot)
+        ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,tau)
+        ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.stroke()
+        ctx.restore()
+      }
+      // Bright spherical core
+      const core=ctx.createRadialGradient(-2,-2,1,0,0,13.5)
+      core.addColorStop(0,'#ffffff')
+      core.addColorStop(.45,'#efe2ff')
+      core.addColorStop(.82,'#965cff')
+      core.addColorStop(1,'#5c22d6')
+      ctx.beginPath();ctx.ellipse(0,0,13.5,13.5,0,0,tau);ctx.fillStyle=core;ctx.fill()
+      // 4 tiny crackling sparks orbiting the orb
+      for(let i=0;i<4;i++){
+        const a=t*19+i*tau/4
+        const rad=18+3*Math.sin(t*31+i*2.1)
+        diamond(rad*Math.cos(a),rad*Math.sin(a)*.85,4.2+(i%2)*1.1,i%2?'#f8efff':'#b786ff')
+      }
+      ctx.restore()
+    }
+    // Crisp arrival impact ripple when orb strikes the enemy
+    if(t>=.24){
+      const imp=clamp((t-.24)/.76),impFade=1-imp,impP=ease(imp)
+      ctx.save()
+      ctx.translate(tx,ty)
+      glow(0,0,34*impFade,'#9a68ff')
+      arc(0,0,11+33*impP,11+33*impP,0,tau,'#b58cff',3*impFade)
+      arc(0,0,6+19*impP,6+19*impP,0,tau,'#f4ebff',2*impFade)
+      for(let i=0;i<6;i++){
+        const a=i*tau/6+.35
+        const r=9+32*impP
+        diamond(r*Math.cos(a),r*Math.sin(a)*.82,5*impFade,i%2?'#f8efff':'#9e68ff')
+      }
+      ctx.restore()
     }
   }
   function needleFlare(x,y,rx,ry,rot,color,core='#ffffff'){
@@ -432,18 +747,20 @@ const NatlanFX=(()=>{
       }else burst(t,102,color,22)
       return
     }
-    if(action==='弹射'||action==='连射'||action==='吐息'){
-      const ox=action==='弹射'?X(data.fromX)-x:34,oy=action==='弹射'?Y(data.fromRow)-y:action==='吐息'?-26:7
+    if(action==='弹射'){
+      const fromCaster=Math.abs(X(data.fromX)-x)<1&&Math.abs(Y(data.fromRow)-y)<1
+      const ox=fromCaster?26:X(data.fromX)-x
+      const oy=fromCaster?-14:Y(data.fromRow)-y-10
+      electroOrb(ox,oy,dx,dy-10,t)
+      return
+    }
+    if(action==='连射'||action==='吐息'){
+      const ox=34,oy=action==='吐息'?-26:7
       ctx.save()
       ctx.translate(ox,oy)
       const len=Math.hypot(dx-ox,dy-oy)
       ctx.rotate(Math.atan2(dy-oy,dx-ox))
-      if(action==='弹射'){
-        ctx.beginPath();ctx.moveTo(0,0)
-        for(let i=1;i<12;i++)ctx.lineTo(len*i/12,Math.sin(i*10+t*27)*9*fade)
-        ctx.lineTo(len,0);stroke('#8843ff',7*fade);stroke('#f9edff',2.5*fade)
-        glow(len*p,0,20*fade,'#936aff')
-      }else if(action==='连射'){
+      if(action==='连射'){
         ctx.globalAlpha=clamp(1-t*2.6)
         ray(0,0,0,len,5,color);ray(0,0,0,len,1.5,'#fff')
         star(0,0,18*fade,color)
@@ -468,9 +785,16 @@ const NatlanFX=(()=>{
         for(let i=0;i<3;i++)arc(0,38,63*p-i*6*p,35*p-i*5*p,0,tau,'#ffdc61',4*fade)
         break
       case '霜脉':
-        for(let i=-2;i<=2;i++)star(i*cw,7,28*fade,'#ddffff')
+        opalPulse(0,0,t)
         return
-      case '白曜':seal(0,0,54*p,'#c9faff',t*3,1);break
+      case '白曜':
+        arc(0,-11,50*p+6,52*p+6,0,tau,'#8eeeff',2.6*fade)
+        arc(0,-11,42*p+8,44*p+8,0,tau,'#ff9ce4',2.0*fade)
+        for(let i=0;i<4;i++){
+          const a=i*tau/4+t*2.4
+          opalCrystal(52*p*Math.cos(a),-11+52*p*Math.sin(a),4.2,7.2,i%2?'#ff9ce4':'#90f2ff','#ffffff',0,fade)
+        }
+        return
       case '打碟':
         for(let i=-5;i<=5;i++)ray(i*10,27,-Math.PI/2,25+24*Math.sin(i*3+t*16),4,i%2?'#ffcf43':'#31ffdd')
         label(data.track,0,-58,17,'#ffe487');break

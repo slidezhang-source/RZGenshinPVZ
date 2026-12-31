@@ -69,7 +69,7 @@ test('纳塔 · 九关逐一解锁，推荐阵容完整，波次顺序与结算'
     assert.equal(round(()=>.5,[],false,l)[0],'lost',l.code)
   }
   assert.deepEqual(ids.map(k=>[heroes[k].price,heroes[k].hp,heroes[k].cooldown]),[
-    [200,300,8],[200,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[100,300,8],[100,750,30],[300,750,50]])
+    [200,300,8],[100,750,30],[150,300,8],[200,300,8],[350,750,50],[250,300,30],[100,300,8],[100,750,30],[300,750,50]])
 })
 test('阿乔 · 空路待命，龙息边界，四次后重新召唤',()=>{
   const g=setup(),u=add(g,'kinich')
@@ -96,14 +96,17 @@ test('卡齐娜 · 本格震击，隔两次附岩，实体护甲翻倍，接触�
   assert.ok(miss.hp<9999&&u.hp<1200)
 })
 test('玛拉妮 · 沿路行进，碰撞平摊，空路驶出后释放格子',()=>{
+  assert.equal(heroes.mualani.price,100)
+  assert.equal(heroes.mualani.speed,3.2)
   const g=setup()
   add(g,'mualani')
   const targets=[enemy(g),enemy(g,5.75),enemy(g,5.76),enemy(g,5,1)]
-  advance(g,.5);assert.ok(g.units[0].surfX>4)
-  advance(g,.2)
+  advance(g,.5);assert.ok(g.units[0].surfX>4&&g.units[0].surfX<4.3)
+  advance(g,.3)
   assert.deepEqual(targets.map(t=>t.hp),[9099,9099,9999,9999])
   assert.equal(g.units.length,0)
-  add(g,'mualani',0);advance(g,2);assert.equal(g.units.length,0)
+  add(g,'mualani',0);advance(g,2);assert.equal(g.units.length,1);assert.ok(g.units[0].surfX<9.5)
+  advance(g,.25);assert.equal(g.units.length,0)
 })
 test('希诺宁 · 三种曲目，增伤不叠加，生命最低者连续治疗',()=>{
   const production=setup(()=>0)
@@ -114,7 +117,7 @@ test('希诺宁 · 三种曲目，增伤不叠加，生命最低者连续治疗'
   const u=add(g,'ororon',2,3),out=add(g,'kinich',2,5)
   advance(g,15)
   assert.ok(u.mixUntil>26);assert.equal(out.mixUntil,undefined)
-  enemy(g,4.9);advance(g,1/60);assert.equal(g.hits[0].damage,26)
+  enemy(g,4.9);advance(g,1/60);assert.equal(g.hits[0].damage,13)
   const h=setup(()=>.99)
   add(h,'xilonen')
   const a=add(h,'kachina',2,4),b=add(h,'ororon',2,1)
@@ -176,22 +179,29 @@ test('玛薇卡 · 驰轮追击与半径，撞击不逐帧叠伤，牺牲仍砸�
   assert.equal(killer.stacks,2)
   assert.equal(g.units.length,0)
 })
-test('欧洛伦 · 首击后最多四跳，逐击附雷，避开越界目标',()=>{
+test('欧洛伦 · 每 2 秒 10 雷伤，首击后最多四跳，逐击附雷，避开越界目标',()=>{
+  assert.equal(heroes.ororon.period,2)
+  assert.equal(heroes.ororon.first,2)
+  assert.equal(heroes.ororon.damage,10)
   const g=setup()
   add(g,'ororon')
   const a=enemy(g),b=enemy(g,6.5,1),out=enemy(g,8.01,1)
-  advance(g,5.5)
-  assert.deepEqual([a.hp,b.hp,out.hp],[9939,9959,9999])
+  advance(g,3)
+  assert.deepEqual([a.hp,b.hp,out.hp],[9969,9979,9999])
   assert.deepEqual(g.hits.map(h=>h.amount),[.5,.5,.5,.5,.5])
+  advance(g,2)
+  assert.deepEqual([a.hp,b.hp,out.hp],[9939,9959,9999])
+  assert.equal(g.hits.length,10)
 })
-test('茜特菈莉 · 限两名，每路仅最前排持盾，转移与破盾停止脉冲',()=>{
+test('茜特菈莉 · 限两名，每路仅最前排持盾，5 点冰伤脉冲，转移与破盾停止脉冲',()=>{
+  assert.equal(heroes.citlali.pulseDamage,5)
   const g=setup()
   g.place('citlali',2,0)
   const a=add(g,'kachina',1,3),b=add(g,'kinich',1,1),out=add(g,'kinich',0,1)
   const m=enemy(g,6,1),miss=enemy(g,6.01,1)
   advance(g,16)
   assert.deepEqual([a.opal,b.opal,out.opal],[300,0,undefined])
-  assert.equal(m.hp,miss.hp-10);assert.equal(m.aura,'ice')
+  assert.equal(m.hp,miss.hp-5);assert.equal(m.aura,'ice')
   a.shield=30;a.jade=20;g.damageHero(a,60);assert.equal(a.opal,290)
   const front=add(g,'kachina',1,4)
   advance(g,14)
@@ -207,7 +217,7 @@ test('伊安珊 · 即时退场，3×3 含斜角，12 秒后失效',()=>{
   assert.equal(g.at(2,2),undefined);assert.equal(out.spiritUntil,undefined)
   assert.equal(u.spiritUntil,12)
   enemy(g,5,1);advance(g,13.5)
-  assert.deepEqual(g.hits.filter(h=>h.element==='electro').map(h=>h.damage),[30,30,20])
+  assert.deepEqual(g.hits.filter(h=>h.element==='electro').map(h=>h.damage),[15,15,15,15,15,10])
 })
 test('恰斯卡 · 蓄力丢失目标重置，独立按人数加权，奇数弹附着，无染色时全风',()=>{
   const g=setup()
@@ -474,4 +484,69 @@ test('丝柯克群星寂灭特效绘制在 2×1.5 椭圆内、后退一格前冲
   NatlanFX.paint({...paintFinal,t:.25})
   assert.ok(calls.fills>followFills,'final slash adds extra diagonal cross-tear')
   NatlanFX.paint({...paintFinal,t:.78})
+})
+
+test('欧洛伦穿梭电球与茜特菈莉白曜护盾及霜脉气息特效渲染正常',()=>{
+  const fs=require('node:fs')
+  const path=require('node:path')
+  const vm=require('node:vm')
+  const cw=128,ch=92.8,tau=2*Math.PI
+  const calls={fills:0,strokes:0,ellipses:0,arcs:0,glows:0,diamonds:0,bars:0,curves:0,beziers:0}
+  const ctx={
+    globalAlpha:1,fillStyle:'',strokeStyle:'',lineWidth:1,
+    save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
+    beginPath(){},closePath(){},moveTo(){},lineTo(){},
+    quadraticCurveTo(){calls.curves++},
+    bezierCurveTo(){calls.beziers++},
+    fill(){calls.fills++},
+    stroke(){calls.strokes++},
+    fillRect(){},
+    ellipse(){calls.ellipses++},
+    createRadialGradient(){return {addColorStop(){}}},
+    createLinearGradient(){return {addColorStop(){}}}
+  }
+  const sandbox={
+    ctx,cw,ch,tau,left:192,topY:218,stage:{cols:9,rows:5},heroes,unitScale:1,
+    elements:{electro:{color:'#b58dff'},ice:{color:'#99eaff'}},
+    X:x=>192+x*cw,Y:row=>218+(row+.5)*ch,
+    clamp:v=>Math.max(0,Math.min(1,v)),
+    ease:v=>{const t=Math.max(0,Math.min(1,v));return 1-(1-t)**3},
+    box(){},oval(){},
+    arc(){calls.arcs++},
+    seal(){},star(){},polygon(){},ray(){},
+    glow(){calls.glows++},
+    diamond(){calls.diamonds++},
+    label(){},burst(){},gemShard(){},battlePose(){},
+    bar(){calls.bars++},
+    stroke(){calls.strokes++}
+  }
+  const source=fs.readFileSync(path.join(__dirname,'../natlanfx.js'),'utf8')
+  const NatlanFX=vm.runInNewContext(source+'\nNatlanFX',sandbox)
+  // Ororon shuttling electric orb (first hop & enemy-to-enemy bounce)
+  const orbFirst={kind:'ororon',x:192+1.5*cw,y:218+2.5*ch,data:{action:'弹射',fromX:1.5,fromRow:2,x:4.5,row:2,el:'electro'}}
+  calls.ellipses=0;calls.glows=0;calls.diamonds=0
+  NatlanFX.paint({...orbFirst,t:.05})
+  NatlanFX.paint({...orbFirst,t:.18})
+  assert.ok(calls.ellipses>=12,'orb, spinning rings, and trail pearls rendered')
+  assert.ok(calls.diamonds>=8,'orbiting sparks rendered during flight')
+  assert.equal(calls.glows,0,'no arrival impact glow before orb lands')
+  calls.glows=0;calls.arcs=0
+  NatlanFX.paint({...orbFirst,t:.45})
+  assert.ok(calls.glows>=1&&calls.arcs>=2,'arrival impact ripple renders after landing')
+  const orbHop={kind:'ororon',x:192+1.5*cw,y:218+2.5*ch,data:{action:'弹射',fromX:4.5,fromRow:2,x:5.5,row:1,el:'electro'}}
+  NatlanFX.paint({...orbHop,t:.14})
+  NatlanFX.paint({...orbHop,t:.7})
+  // Citlali redesigned Opal Shield dome + wings + cradle + crystals
+  calls.fills=0;calls.strokes=0;calls.curves=0;calls.bars=0;calls.ellipses=0
+  NatlanFX.status({kind:'citlali',opal:300,x:4.5,row:2},{time:1.2})
+  assert.ok(calls.fills>=10&&calls.strokes>=8&&calls.curves>=8&&calls.bars===1,'opal shield dome, wing crests, cradle, and bar drawn')
+  // Citlali Opal Shield attack aura (霜脉) + apply pulse (白曜)
+  const pulseF={kind:'citlali',x:192+4.5*cw,y:218+2.5*ch,data:{action:'霜脉',x:4.5,row:2,el:'ice'}}
+  calls.fills=0;calls.strokes=0;calls.ellipses=0
+  NatlanFX.paint({...pulseF,t:.15})
+  NatlanFX.paint({...pulseF,t:.45})
+  NatlanFX.paint({...pulseF,t:.8})
+  assert.ok(calls.fills>=20&&calls.strokes>=6&&calls.ellipses>=18,'subtle clockwise spiral wisps and concentric eyes rendered')
+  const applyF={kind:'citlali',x:192+1.5*cw,y:218+2.5*ch,data:{action:'白曜',x:4.5,row:2,el:'ice'}}
+  NatlanFX.paint({...applyF,t:.3})
 })
