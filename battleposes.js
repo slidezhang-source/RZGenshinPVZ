@@ -17,7 +17,8 @@
       case 'combo':return data.burst?'技能释放':'普攻'
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
-      case 'heal':return heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
+      case 'soother':return '安神秘法'
+      case 'heal':return data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -45,7 +46,7 @@
   function recovering(kind,action,elapsed){
     if(kind==='keqing'&&action==='技能释放')return elapsed<5*dashStep?'技能释放':elapsed<7*dashStep?'技能收势':null
     if(!action||elapsed>=.75)return null
-    if(kind==='hutao')return elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null
+    if(kind==='hutao')return action==='安神秘法'?(elapsed<.72?'安神秘法':null):(elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null)
     if(kind==='ayato'&&action!=='三段斩')return elapsed<.2?action:null
     if(elapsed<.18)return action
     if(kind==='venti'&&elapsed>=.36)return '演奏'
@@ -149,7 +150,7 @@
     }
     const recovery=recovering(u.kind,m.action,age)
     // Always show the release event, even if the last target died this tick.
-    if(recovery&&age<.18)return recovery
+    if(recovery&&(age<.18||recovery==='安神秘法'))return recovery
     if(now-m.entry<.21&&frames.部署)return '部署'
     if(now-m.hit<.2&&frames.受击)return u.kind==='noelle'&&u.shield?'格挡':'受击'
     if(recovery)return recovery

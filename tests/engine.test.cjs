@@ -1078,25 +1078,106 @@ test('魈每路独立冷却 1 秒，第三次触发后退场，第四只正常�
   assert.equal(g.lives,2)
   assert.equal(casts.length,4)
 })
-test('胡桃从 2-7 起可用，175 原石，前方 2 格逐个造成 40 火伤并附火 1',()=>{
+test('胡桃从 2-7 起可用，175 原石，攻击前扣 8% 当前生命，每损 2% 生命 +1 基础伤害',()=>{
   assert.ok(!levels[14].roster.includes('hutao'))
-  const g=new Game(undefined,()=>.5,levels[15])
+  const losses=[]
+  const g=new Game((type,u,data)=>{if(type==='selfLoss'&&u.kind==='hutao')losses.push(data.loss)},()=>.5,levels[15])
   assert.equal(g.chooseTeam(['hutao','ember','gold','ganyu','lisa','noelle']),undefined)
   g.start()
   assert.equal(g.place('hutao',2,2),undefined)
   assert.equal(g.money,g.stage.budget-175)
   const u=g.at(2,2)
   assert.deepEqual([u.hp,g.cool.hutao],[ice.hp,ice.cooldown])
-  const targets=[target(g,2,2.5),target(g,2,4.5)]
+  const targets=[target(g,2,3.2),target(g,2,4.5)]
   const others=[target(g,1,3),target(g,2,4.51),target(g,2,2.49)]
   advance(g,1.2)
-  for(const m of targets)assert.deepEqual([m.hp,m.aura,m.stacks],[230,'fire',1])
+  // 1st hit: 750 * 0.08 = 60 loss -> 690 HP (8% lost -> +4 base dmg) -> 44 fire dmg.
+  assert.equal(u.hp,690)
+  assert.deepEqual(losses,[60])
+  for(const m of targets)assert.deepEqual([m.hp,m.aura,m.stacks],[226,'fire',1])
   for(const m of others)assert.equal(m.hp,270)
   advance(g,ice.period-1/60)
-  assert.equal(targets[1].hp,230)
+  assert.equal(targets[1].hp,226)
   advance(g,1/60)
-  assert.equal(targets[1].hp,190)
+  // 2nd hit: 690 * 0.08 = 55.2 loss -> 634.8 HP (15.36% lost -> +7.68 base dmg) -> 47.68 fire dmg.
+  assert.ok(Math.abs(u.hp-634.8)<1e-6)
+  assert.ok(Math.abs(targets[1].hp-(226-47.68))<1e-6)
+  // Exact front-cell edge (x=2.5) is also included in range.
+  const edge=target(g,2,2.5)
+  advance(g,ice.period)
+  assert.ok(edge.hp<270)
   assert.equal(g.at(2,2).x,2.5)
+})
+test('胡桃受击首次降至 30% 及以下释放安神秘法（享低血增伤与增益，触核，回 30% 生命，仅一次）',()=>{
+  const events=[]
+  const g=new Game((type,u,data)=>{if(u?.kind==='hutao'&&['soother','heal'].includes(type))events.push([type,data])},()=>.5,levels.at(-1))
+  g.chooseTeam(['hutao','furina','ember','gold','ganyu','lisa','noelle','zhongli','dehya'])
+  g.start()
+  assert.equal(g.place('hutao',2,2),undefined)
+  assert.equal(g.place('furina',2,1),undefined)
+  const u=g.at(2,2),f=g.at(2,1)
+  f.revelryUntil=g.time+10
+  const m=target(g,2,3.5)
+  const out=target(g,2,4.6)
+  m.hp=500;out.hp=500
+  // Drop Hu Tao to exactly 30% (225 HP -> 70% lost -> +35 base dmg -> 75 * 1.75 = 131.25).
+  g.damageHero(u,525)
+  assert.equal(u.sootherUsed,true)
+  assert.ok(Math.abs(u.hp-450)<1e-6)
+  assert.ok(Math.abs(m.hp-(500-75*1.75))<1e-6)
+  assert.deepEqual([m.aura,m.stacks],['fire',2])
+  assert.equal(out.hp,500)
+  assert.deepEqual(events.map(e=>e[0]),['soother','heal'])
+  assert.ok(Math.abs(events[1][1].restored-225)<1e-6)
+  // Dropping <= 30% again must not trigger a second time.
+  g.damageHero(u,300)
+  assert.equal(events.filter(e=>e[0]==='soother').length,1)
+  assert.ok(Math.abs(u.hp-150)<1e-6)
+})
+test('胡桃自扣血触发安神秘法、致命伤害不触发、空目标仍回血、适配迪希雅加血上限',()=>{
+  const events=[]
+  const g=new Game((type,u)=>{if(u?.kind==='hutao'&&type==='soother')events.push(g.time)},()=>.5,levels.at(-1))
+  g.chooseTeam(['hutao','dehya','ember','gold','ganyu','lisa','noelle','zhongli','venti'])
+  g.start()
+  assert.equal(g.place('hutao',2,2),undefined)
+  const u=g.at(2,2)
+  // Lethal hit must NOT trigger soother.
+  g.damageHero(u,750)
+  assert.equal(events.length,0)
+  assert.equal(u.sootherUsed,undefined)
+
+  // With Dehya (+10% max HP -> 825 max HP), threshold is 247.5, heal is 247.5.
+  const ev2=[]
+  const g2=new Game((type,unit,data)=>{if(unit?.kind==='hutao'&&['soother','heal'].includes(type))ev2.push([type,data])},()=>.5,levels.at(-1))
+  g2.chooseTeam(['hutao','dehya','ember','gold','ganyu','lisa','noelle','zhongli','venti'])
+  g2.start()
+  assert.equal(g2.place('hutao',2,2),undefined)
+  assert.equal(g2.place('dehya',2,1),undefined)
+  const u2=g2.at(2,2)
+  assert.ok(Math.abs(u2.maxHp-825)<1e-6)
+  // No enemies: drop to 247.5 HP -> still casts soother and heals 247.5.
+  g2.damageHero(u2,825-247.5)
+  assert.equal(ev2.filter(e=>e[0]==='soother').length,1)
+  assert.ok(Math.abs(u2.hp-495)<1e-6)
+
+  // Self-loss crossing 30% on normal attack triggers soother right after the attack lands.
+  const ev3=[]
+  const g3=new Game((type,unit)=>{if(unit?.kind==='hutao'&&['slash','soother','heal'].includes(type))ev3.push(type)},()=>.5,levels[15])
+  g3.chooseTeam(['hutao','ember','gold','ganyu','lisa','noelle'])
+  g3.start()
+  assert.equal(g3.place('hutao',2,2),undefined)
+  const u3=g3.at(2,2)
+  // Set HP just above 30% so 8% self-loss crosses <= 225.
+  u3.hp=240
+  const m3=target(g3,2,3.5);m3.hp=500
+  advance(g3,1.2)
+  assert.deepEqual(ev3,['slash','soother','heal'])
+  assert.equal(u3.sootherUsed,true)
+  assert.ok(Math.abs(u3.hp-(240*.92+225))<1e-6)
+  // Normal attack hit: 40 + (1 - 220.8/750)/0.02 = 75.28; Soother hit: 40 + 35.28 = 75.28.
+  // Same-tick fire attachment respects the global 2.5s per-element aura cooldown (remains 1U fire).
+  assert.ok(Math.abs(m3.hp-(500-75.28*2))<1e-6)
+  assert.deepEqual([m3.aura,m3.stacks],['fire',1])
 })
 test('阵容与守护校验，守护独立且可不选，战斗锁定阵容',()=>{
   const level={...levels.find(l=>l.code==='5-9'),guardians:['xiao']}

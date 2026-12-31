@@ -60,8 +60,8 @@ function validate(){
   if(heroes.items.length!==54||heroes.items.filter(h=>h.kind==='部署').length!==49||heroes.items.filter(h=>h.kind==='守护').length!==5)throw new Error('现行阵容统计异常')
   if(heroes.archived.length!==2||heroes.archived.map(h=>h.id).sort().join(',')!=='candace,kachina')throw new Error('留档阵容异常')
   if(monsters.length!==74||new Set(monsters.map(m=>m.id)).size!==74)throw new Error('怪物定义统计异常')
-  if(manifest.roster.length!==56||manifest.roster.reduce((n,m)=>n+m.frames.length,0)!==296)throw new Error('动作清单统计异常')
-  return {heroes,monsters,frameCount:296}
+  if(manifest.roster.length!==56||manifest.roster.reduce((n,m)=>n+m.frames.length,0)!==297)throw new Error('动作清单统计异常')
+  return {heroes,monsters,frameCount:297}
 }
 
 module.exports={REGION_ORDER,ARCHIVED,contentIds,heroIndex,monsterIndex,validate,manifest,rules}

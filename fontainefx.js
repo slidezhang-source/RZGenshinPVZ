@@ -1172,7 +1172,7 @@ const FontaineFX=(()=>{
           arc(0,0,20*r,20*r,0,tau,'#8de4ff',3*(1-t))
           break
         case 'selfLoss':
-          label('−'+Math.round(f.loss),0,-38-t*22,16,'#ff9696')
+          label('−'+(Math.round(f.loss+1e-9)||0),0,-38-t*22,16,'#ff9696')
           break
         case 'chevreuseAura':
           seal(0,0,cw*1.45*r,'#ff8c4a',t*2,ch/cw)

@@ -18,7 +18,7 @@
 | 现行解锁角色 | 54 | 49 名部署、5 名守护；按 `levels[].unlocks` 去重 |
 | 留档角色 | 2 | 坎蒂丝（`candace`，原 4-8 设计留档）、卡齐娜（`kachina`，原 6-2 设计留档），现行不可部署 |
 | 怪物定义 | 74 | 关卡编队 73 种、召唤 1 种；按稳定 ID 唯一 |
-| 动作清单 | 56 ID / 296 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
+| 动作清单 | 56 ID / 297 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
 - 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
@@ -219,7 +219,7 @@
 | <a id="hero-baizhu"></a>**白术** | `baizhu` | 部署 | 2-4 | 6 | [动作预览](catalog/角色动作预览.html#baizhu) · [原画目录](../assets/source/poses/白术/) |
 | <a id="hero-keqing"></a>**刻晴** | `keqing` | 部署 | 2-5 | 9 | [动作预览](catalog/角色动作预览.html#keqing) · [原画目录](../assets/source/poses/刻晴/) |
 | <a id="hero-xiao"></a>**魈** | `xiao` | 守护 | 2-6 | 6 | [动作预览](catalog/角色动作预览.html#xiao) · [原画目录](../assets/source/poses/魈/) |
-| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 9 | [动作预览](catalog/角色动作预览.html#hutao) · [原画目录](../assets/source/poses/胡桃/) |
+| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 10 | [动作预览](catalog/角色动作预览.html#hutao) · [原画目录](../assets/source/poses/胡桃/) |
 | <a id="hero-xianyun"></a>**闲云** | `xianyun` | 部署 | 2-8 | 9 | [动作预览](catalog/角色动作预览.html#xianyun) · [原画目录](../assets/source/poses/闲云/) |
 | <a id="hero-zhongli"></a>**钟离** | `zhongli` | 部署 | 2-9 | 6 | [动作预览](catalog/角色动作预览.html#zhongli) · [原画目录](../assets/source/poses/钟离/) |
 

@@ -278,7 +278,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     for(let i=0;i<79;i++){
       if(i===71&&m.hp!==270)throw Error('胡桃首击早于 1.2 秒')
       game.tick(1/60)
-      if(i===71&&m.hp!==230)throw Error('胡桃第 72 帧未出手')
+      if(i===71&&m.hp!==226)throw Error('胡桃第 72 帧未出手')
       animationTime+=1/60
       advanceEffects(1/60)
     }
@@ -286,7 +286,7 @@ const {planFor,play,teamFor}=require('./tests/round.cjs')
     modal='snapshot'
     return [m.hp,m.aura,game.at(2,2).kind,fx.some(f=>f.type==='slash'&&f.kind==='hutao')]
   })
-  assert.deepEqual(thrust,[230,'fire','hutao',true])
+  assert.deepEqual(thrust,[226,'fire','hutao',true])
   await snapshot('hutao-dash')
   await page.click('#level')
   await page.click('.choice:first-child')
