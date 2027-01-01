@@ -252,14 +252,15 @@ function board(g,selected,hover){
     const x=X(c),y=Y(r)-ch/2
     const active=hover?.row===r&&hover.col===c&&selected
     const hero=heroes[selected]
-    const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
+    const melee=hero&&(hero.type==='iceShard'||['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type))
     const offset=hover?c-hover.col:0
     const range=selected!=='furina'&&!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
-      : ['bomb','meteor','mirrors','snapshot'].includes(hero.type)
+      : ['bomb','meteor','mirrors','snapshot','mapleDive'].includes(hero.type)
       ? Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1
+      : hero.type==='approval'?hover.row===r&&Math.abs(offset)<=1
       : hero.type==='heal'?hover.row===r
       : Math.abs(r-hover.row)<=(hero.type==='combo'?1:0)&&
         (melee?offset>=0&&offset<hero.range+.5:offset>0&&offset<=hero.range))
@@ -461,6 +462,10 @@ function drawHero(u,g,poseTime){
   }
   groundShadow(lift,45)
   heroCircle(h,poseTime,charge,follow)
+  if(u.kind==='bennett'&&u.approvalHeal){
+    seal(0,38,55,'#ffba38',poseTime,.38)
+    approvalThumb(30,34,31)
+  }
   if(u.jade)jadeCylinderBack(poseTime,hurt)
   ctx.save()
   if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
@@ -566,6 +571,10 @@ function drawHero(u,g,poseTime){
   const infested=u.bud?.until>g.time&&!u.bud.source.dead
   if(locked)label('封攻',infested?-23:0,-62,18,'#bdefff')
   if(infested)label('寄生',locked?23:0,-62,18,'#d9ff90')
+  if(u.approvedUntil>g.time+1e-8){
+    approvalThumb(44,-51,32)
+    arc(44,-51,17,17,-Math.PI/2,tau*(u.approvedUntil-g.time)/heroes.bennett.buffDuration,'#fff3a3',2.4)
+  }
   NatlanFX.status(u,g)
   if(u.windBuff)SumeruFX.blessing(g.time)
   if(u.jade||u.shield)ward(u,poseTime,hurt)
@@ -573,6 +582,7 @@ function drawHero(u,g,poseTime){
   if(u.shield)bar(36,u.shield/Math.max(h.shield||0,heroes.baizhu.barrierCap,u.shieldMax||0),'#6df6ed')
   if(u.hp<(u.maxHp||h.hp))bar(45,u.hp/(u.maxHp||h.hp),'#6cffa4')
   else if(h.damage&&h.period&&h.type!=='crane'&&g.state==='running'&&g.time<u.firstAt)bar(45,1-(u.firstAt-g.time)/h.first,h.color)
+  else if(h.type==='approval'&&g.state==='running'&&!u.approvalHeal)bar(45,1-(u.next-g.time)/h.period,h.color)
   else if(h.type==='mint'&&g.state==='running')bar(45,1-(u.next-g.time)/u.cycle,'#ffdb53')
 }
 

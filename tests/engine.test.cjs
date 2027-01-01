@@ -1,7 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {Game,resolve}=require('../engine')
-const {heroes,enemies,stage,levels,unlockCondition}=require('../rules')
+const {heroes,enemies,stage,levels,trial,unlockCondition}=require('../rules')
 const {round,planFor,teamFor}=require('./round.cjs')
 const fire=heroes.ember,ice=heroes.frost
 const core=['ningguang','xingqiu','ganyu','zhongli','baizhu','keqing']
@@ -104,7 +104,7 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
       const frames=[]
       const g=new Game((event,u,data)=>{
         if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射','霜斩'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
-      },()=>.5,['candace','kachina'].includes(kind)?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
+      },()=>.5,trial.roster.includes(kind)?trial:['candace','kachina'].includes(kind)?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
       const deployed=g.time
@@ -276,7 +276,7 @@ test('最终关角色、两名温迪上限和部署冷却',()=>{
   const g=encounter()
   // Keep both units alive for two cooldowns, independent of the first wave matchup.
   g.stage={...g.stage,firstWaveDelay:120}
-  assert.equal(levels[8].roster.length,8)
+  assert.equal(levels[8].roster.length,9)
   assert.equal(heroes.lisa.hp,fire.hp)
   assert.equal(heroes.lisa.period,fire.period)
   assert.equal(heroes.jean.hp,ice.hp)
@@ -521,7 +521,10 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
-    assert.deepEqual(level.unlocks,[id])
+    const companion={klee:'bennett',yae:'kazuha',furina:'escoffier'}[id]
+    if(companion)roster.push(companion)
+    assert.deepEqual(level.unlocks,companion?[id,companion]:[id])
+    assert.deepEqual(level.rewards,levels[i+1]?.unlocks??[])
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
     else assert.equal(level.reward,undefined)
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')

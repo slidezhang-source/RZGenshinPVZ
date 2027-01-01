@@ -75,6 +75,8 @@ function codexEntry(key){
     diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
     xiao:()=> `魈不占格。敌人抵线时跃起下落，攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
   }
+  if(key==='bennett')Object.assign(stats,{直伤增益:'+20%',持续:'12 秒',释放间隔:'20 秒',治疗:'50 × 3'})
+  if(key==='kazuha')Object.assign(stats,{伤害:'40 + 40',元素:'风 2 / 染色 0',范围:'3×3 · 可对空'})
   if(h.heal)Object.assign(stats,{治疗:h.heal,...(h.barrier?{普通护盾:h.barrier+' / 上限 '+h.barrierCap}:{}),...(h.period?{治疗间隔:h.period+' 秒'}:{})})
   if(h.shield)Object.assign(stats,{普通护盾:h.shield,刷新间隔:key==='candace'?'不刷新':h.period+' 秒'})
   if(h.jade)Object.assign(stats,{玉璋护盾:h.jade,...(h.jadePeriod?{护盾刷新:h.jadePeriod+' 秒'}:{})})

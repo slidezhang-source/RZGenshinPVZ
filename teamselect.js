@@ -87,6 +87,18 @@
       subHit:(dr,dc)=>(dc/2)**2+(dr/2)**2<=1+1e-6,
       ellipse:ellipseBox(2,2,2,2)
     }
+    if(id==='bennett')return {
+      title:'同路前后各一格',sub:'邻格直伤 +20%，自己和邻格每 4 秒恢复 50 生命',
+      self:[2,2],hit:(dr,dc)=>dr===0&&Math.abs(dc)<=1
+    }
+    if(id==='escoffier')return {
+      title:'本行远程 · 冰晶溅射',sub:'命中点前后 0.85 格，限同路地面敌人',
+      self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
+    }
+    if(id==='kazuha')return {
+      title:'3×3 风眼 · 两段范围伤害',sub:'可对空，有盾敌人不受牵引',
+      self:[2,2],hit:(dr,dc)=>Math.abs(dr)<=1&&Math.abs(dc)<=1
+    }
     if(id==='alhaitham'||id==='klee')return {
       title:'3×3 范围 · 椭圆特效',sub:'实际 3×3 判定 / 1.5×1.5 椭圆绘制',
       self:[2,2],
@@ -279,7 +291,7 @@
     const faction=factions.find(f=>f.region===unitRegion(id))?.name||'其他'
     el.dataset.element=elem
     const fb=FALLBACK_DESC[id]
-    const skillName=h.title||(fb?fb[0]:'专属招式')
+    const skillName=h.skillName||h.title||(fb?fb[0]:'专属招式')
     const desc=h.description||(fb?fb[1]:'提供稳定的元素与防线支持。')
     const tip=h.tip||''
     const canAir=isG||canHitAir(h)

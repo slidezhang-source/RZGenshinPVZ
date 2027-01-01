@@ -140,7 +140,7 @@
     return {damage:absorbed+direct,reaction,extraReaction,aura}
   }
   function isRanged(h){
-    return h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'||h.type==='bubble'||h.type==='judge'
+    return h.ranged===true||h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'||h.type==='bubble'||h.type==='judge'
   }
   // Count both previous hits and pending flights when distributing a volley.
   function craneTarget(mobs,from,volley){
@@ -192,6 +192,60 @@
   }
   const actions={
     ...iz.actions,...sm.actions,...ft.actions,...nt.actions,
+    approval(g,u,h){
+      if(g.time+epsilon<u.next)return
+      u.next=g.time+h.period
+      const until=g.time+h.buffDuration
+      for(const ally of g.units){
+        if(ally.hp<=0||ally.row!==u.row||Math.abs(ally.col-u.col)>1)continue
+        if(ally!==u)ally.approvedUntil=until
+        // One shared cadence per recipient, including overlapping casts.
+        if(!ally.approvalHeal||ally.approvalHeal.until<g.time-epsilon){
+          ally.approvalHeal={source:u,next:g.time+h.pulse,until}
+        }else Object.assign(ally.approvalHeal,{source:u,until})
+      }
+      g.emit('approval',u)
+    },
+    mapleDive(g,u,h){
+      if(g.time+epsilon<u.next)return
+      const targets=g.area(u)
+      const nearest=targets.filter(m=>reactions.wind[m.aura]).sort((a,b)=>
+        Math.hypot(a.row-u.row,a.x-u.x)-Math.hypot(b.row-u.row,b.x-u.x))[0]
+      const element=nearest?.aura||'wind'
+      // Snapshot shields and colour before any swirl can change another target.
+      const pulled=targets.filter(m=>!m.rooted&&!(m.armor>0||m.ward>0))
+      const landing=g.time+h.flight
+      for(const m of pulled){
+        g.move(m,u.x,u.row,h.flight)
+        m.heldUntil=Math.max(m.heldUntil,landing)
+      }
+      for(const m of targets)g.hit(m,{...h,areaHit:true,allowUnentered:true})
+      g.emit('mapleRise',u,{element})
+      u.hp=0
+      g.delayed.push({maple:true,next:landing,interval:0,remaining:1,apply:()=>{
+        const damage=heroes.kazuha.damage*ft.buffScale(g,u,element)
+        g.touchCores(element,p=>Math.abs(p.row-u.row)<=1&&Math.abs(p.x-u.x)<=1.5)
+        for(const m of g.area(u))g.hit(m,{...h,damage,element,amount:0,areaHit:true,allowUnentered:true})
+        g.emit('mapleLand',u,{element})
+      }})
+    },
+    iceShard(g,u,h,targets){
+      if(!targets.length){u.charge=null;return}
+      if(g.time+epsilon<u.next-h.windup)return
+      u.charge??=g.time
+      if(g.time+epsilon<u.charge+h.windup)return
+      u.charge=null
+      u.lastAttack=g.time
+      u.next=g.time+h.period
+      const main=targets.reduce((a,b)=>a.x<=b.x?a:b)
+      const aimX=main.x
+      for(const m of g.mobs){
+        if(m.dead||m.row!==u.row||!g.entered(m)||!iz.canHit(m,h)||Math.abs(m.x-aimX)>h.radius+epsilon)continue
+        const damage=m===main?h.damage:h.damage*h.splashDamage/heroes.escoffier.damage
+        g.hit(m,{...h,damage,areaHit:true})
+      }
+      g.emit('slash',u,{element:h.element,range:aimX-u.x})
+    },
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
       const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
@@ -960,8 +1014,20 @@
       }
       if(this.fires.length)iz.burn(this)
       if(this.tenko.length)iz.advanceTenko(this)
+      // Resolve support before attacks regardless of deployment order.
+      if(this.team.includes('bennett'))for(const u of this.units){
+        if(u.hp<=0)continue
+        const heal=u.approvalHeal
+        if(heal&&this.time+epsilon>=heal.next&&heal.next<=heal.until+epsilon){
+          healWeakest(this,heal.source,[u],heroes.bennett.restore)
+          heal.next+=heroes.bennett.pulse
+        }
+        if(heal&&this.time+epsilon>=heal.until)delete u.approvalHeal
+        if(u.kind==='bennett'&&!(u.locks&&iz.sealed(this,u)))actions.approval(this,u,heroes.bennett)
+      }
       for(const u of this.units.slice()){
         if(u.hp>0&&u.opal)nt.pulse(this,u)
+        if(u.kind==='bennett')continue
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
         const h=heroes[u.kind]
         if(h.jelly)iz.tide(this,u,h)
@@ -1007,7 +1073,7 @@
       this.mobs=this.mobs.filter(m=>!m.dead)
       if(this.wave&&this.spawned===wave.length){
         if(this.wave===level.waves.length){
-          if(!this.mobs.length)this.state='won'
+          if(!this.mobs.length&&!this.delayed.some(f=>f.maple))this.state='won'
         }else this.scheduleWave()
       }
     }

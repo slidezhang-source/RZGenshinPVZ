@@ -58,7 +58,7 @@ test('阿蕾奇诺、玛薇卡、艾尔海森、可莉、丝柯克椭圆示意�
 
 test('一次性角色判定与阵容协同统计准确',()=>{
   const onces=Object.keys(heroes).filter(TeamSelect.isOnce).sort()
-  assert.deepEqual(onces,['alhaitham','charlotte','iansan','klee','mualani','ayaka'].sort())
+  assert.deepEqual(onces,['alhaitham','charlotte','iansan','kazuha','klee','mualani','ayaka'].sort())
   const synWarn=TeamSelect.computeSynergy(['ember','ganyu'],'diluc',['ember','ganyu','gold'],heroElement,hasPrimo)
   assert.equal(synWarn.primoCount,0)
   assert.equal(synWarn.warnPrimo,true)

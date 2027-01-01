@@ -38,10 +38,14 @@
 ### 新增角色
 
 1. **登记属性。** 在 `heroes` 或对应地区表中配置 `name、type、price、hp、cooldown、color`。颜色用六位十六进制。按需配置 `limit、first、period、windup、speed、range、damage、element、amount`。`cooldown` 管再次部署，`period` 管出手间隔，`windup` 管蓄力。有 `damage` 和 `period` 的常驻角色由规则统一设置 `first` 为 1.2 秒，蓄力可以与首击前摇重叠。其余角色单独指定 `first`。同类角色可复用公共配置。
-2. **接通获得方式。** 在 `chapters[].unlocks` 登记首次可用关卡，上一关自动生成对应首通奖励。跨章也按关卡顺序接续。每关的 `roster` 和 `guardians` 按关卡顺序累计。自由选关、重玩和正常推进都用同一份关卡阵容。用新档、旧档和跳关各检查一次。只有登记在 `heroes` 或 `guardians` 的角色能出战。检查 `showTeam` 与 `Game.chooseTeam` 的选用校验。
+2. **接通获得方式。** 在 `chapters[].featured` 按关卡顺序登记主角色，在 `companions` 登记同关伙伴。两者合成 `level.unlocks`，上一关自动生成对应首通奖励。跨章也按关卡顺序接续。每关的 `roster` 和 `guardians` 按关卡顺序累计。自由选关、重玩和正常推进都用同一份关卡阵容。用新档、旧档和跳关各检查一次。只有登记在 `heroes` 或 `guardians` 的角色能出战。检查 `showTeam` 与 `Game.chooseTeam` 的选用校验。
 3. **实现技能。** 在 `actions` 优先复用 `shot、cleave、mint、shield、heal、lightning、combo、bomb、meteor`。新增类型时检查 `Game.place、start、tick` 的触发和索敌，弹道另查 `updateProjectiles`。当前 `shot` 的 `duration` 会触发聚怪，`splash` 会触发绽放。只有行为相符才复用这些字段。
 4. **检查完整生命周期。** 从备战和战斗中各部署一次。验证扣费、同角色共享冷却、上限、无目标、目标中途消失、被击倒、移除和重开。一次性技能区分“放下即触发”和“开战后计时”。多名同角色的蓄力、连击和状态应独立。
 5. **核对强度。** 与同价位或同定位角色比较首次生效时间、单体持续输出、群攻覆盖或每轮收益。分别看独立使用和元素配合时的表现。发现明显异常先检查是否重复结算、重复附着或漏算冷却。用户指定的数值保持原样，平衡建议单独说明。
+
+### 测试关与主线共用角色
+
+T-1 允许提前试用三名主线角色，保持独立的阵容和进度。运行 `node --test tests/trio.test.cjs` 及构建后的 `node tests/trio-browser.cjs` 验证首通奖励、旧档、选人和部署。
 
 ### 新增怪物
 

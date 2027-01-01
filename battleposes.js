@@ -7,6 +7,7 @@
 
   function release(type,u,data){
     switch(type){
+      case 'approval':return '点赞'
       case 'natlan':return data.action==='霜脉'?null:data.action
       case 'sumeruAttack':case 'fontaineAttack':return data
       case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
@@ -18,7 +19,7 @@
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
       case 'soother':return '安神秘法'
-      case 'heal':return data?.fromJelly||data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
+      case 'heal':return data?.source?.kind==='bennett'||data?.fromJelly||data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -104,6 +105,15 @@
   function hero(g,u,m,now,frames){
     const age=now-m.cast
     const h=heroes[u.kind]
+    if(h.type==='approval'){
+      if(m.action==='点赞'&&age<.88)return '点赞'
+      return g.state==='running'&&u.next-g.time<.55?'蓄势':'待机'
+    }
+    if(h.type==='mapleDive')return '待机'
+    if(h.type==='iceShard'){
+      if(m.action==='普攻'&&age<.34)return '普攻'
+      return u.charge!=null?'起手':'待机'
+    }
     if(h.natlanKit){
       if(u.kind==='mavuika'&&now-m.entry<.22)return '待机'
       if(g.state==='ready')return u.kind==='mavuika'?(u.col<h.rear?'焚曜':'驰轮'):'待机'

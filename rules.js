@@ -131,6 +131,18 @@
       title:'群星寂灭',description:'限 1 名。每 0.8 秒横斩本路前方 2 格地面敌人，16 冰伤，附冰 0.5。触发冻结、超导或自身冰被扩散时生成虚境裂隙，最多 3 枚。每 12 秒吸收全部裂隙，每枚 +25% 冰伤（持续 12 秒），并按裂隙数连斩等次裂隙斩击，每次对本路及上下相邻路前方 2 格地面敌人造成 40 冰伤。移除或牺牲时立刻吸收，退后一格再前冲释放「群星寂灭」，对后 1 前 2 三路连斩 5 段 × 150 冰伤，可对空。',tip:'每 0.8 秒 16 冰伤；每 12 秒吸裂隙增伤并按裂隙数连斩三路前 2 格（每次 40 冰伤）。离场后撤前冲释放 4×3 五段 150 冰伤。'}
   }
   for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,natlanKit:true,range:Infinity,...h}
+  const trialHeroes={
+    bennett:{name:'班尼特',skillName:'班尼特的肯定',type:'approval',region:'mond',role:'点赞增伤',price:150,hp:750,cooldown:30,
+      first:20,period:20,element:'fire',color:'#ff8245',buff:.2,buffDuration:12,pulse:4,restore:50,
+      description:'班尼特的肯定 · 不攻击。每 20 秒为同路前后各一格的角色增加 20% 直伤，持续 12 秒。自身及这两格的角色在第 4、8、12 秒各回复 50 生命。同类效果刷新，不叠加。'},
+    escoffier:{type:'iceShard',weapon:'melee',windup:.35,name:'爱可菲',skillName:'霜糖碎冰',region:'fontaine',role:'冰晶溅射',ranged:true,price:175,hp:300,cooldown:8,range:Infinity,
+      period:3,damage:40,element:'ice',amount:.5,color:'#72dfff',radius:.85,splashDamage:20,
+      description:'霜糖碎冰 · 每 3 秒对同路前方最近的已入场地面敌人造成 40 冰伤，同路距其不超过 0.85 格的其他已入场地面敌人受到 20 冰伤。每个目标附冰 0.5。'},
+    kazuha:{name:'枫原万叶',skillName:'千早振',type:'mapleDive',region:'inazuma',role:'风眼聚怪',price:125,hp:650,cooldown:30,
+      once:true,first:.7,flight:.65,weapon:'melee',antiAir:true,damage:40,element:'wind',amount:2,color:'#55e2bd',
+      description:'千早振 · 一次性。0.7 秒后跃起，脚下 3×3 风眼造成 40 风伤、附风 2，吸引无实体护甲且无元素盾的敌人。0.65 秒后下落再造成 40 伤害，取最近敌人可扩散的火、水、雷、冰附着染色，未染色为风，均不附着。两段均可对空，有盾也会被命中。'}
+  }
+  Object.assign(heroes,trialHeroes)
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -779,26 +791,28 @@
       'g3m4o1v5s2 h2v3q4a1i5 t4w5v1d3b2 e1p3o2m5v4 f2y4h5s3q1 i3v2t1d4o5',
       'p1t3b5d4s2 f1w2g3e4i5 q4m3v2k5o1 h3v1a4t2b5 e2v4o5w3d1 i1q3h4v5k2 g5a2v3f4m1 o2k1q5b3d4']]
   ].map(([name,budget,tip,lines])=>[name,budget,lines.map(natlanWave),tip])
+  const companions={klee:'bennett',yae:'kazuha',furina:'escoffier'}
+  const unlockGroup=id=>companions[id]?[id,companions[id]]:[id]
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
-      unlocks:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
+      featured:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
     {name:'璃月',region:'liyue',stages:harbor,
-      unlocks:['ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli']},
+      featured:['ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli']},
     {name:'稻妻',region:'inazuma',stages:islands,
-      unlocks:['thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi']},
+      featured:['thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi']},
     {name:'须弥',region:'sumeru',stages:sumeru,
-      unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
+      featured:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
     {name:'枫丹',region:'fontaine',stages:fontaine,
-      unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
+      featured:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
     {name:'纳塔',region:'natlan',stages:natlan,
-      unlocks:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
-  ]
+      featured:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
+  ].map(c=>({...c,unlocks:c.featured.flatMap(unlockGroup)}))
   const factions=[...chapters.map(({name,region})=>({name,region})),{name:'其他',region:'other'}]
   const chapterRegion=Object.fromEntries(chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
   function unitRegion(id){
     return (heroes[id]||guardians[id])?.region||chapterRegion[id]||'mond'
   }
-  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
+  const levels=chapters.flatMap(({region,stages,featured:unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
     const levelPacing=region==='natlan'?natlanPacing:chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
@@ -814,14 +828,16 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:index===stages.length-1?unlocks.slice(index):[unlocks[index]],
-    reward:index<stages.length-1?unlocks[index+1]:chapters[chapter+1]?.unlocks[0],decay:.2,
+    unlocks:unlockGroup(unlocks[index]),
+    decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.
   const available=[]
   const guards=[]
-  for(const level of levels){
+  for(const [i,level] of levels.entries()){
+    level.rewards=levels[i+1]?.unlocks.slice()??[]
+    level.reward=level.rewards[0]
     for(const id of level.unlocks){
       if(heroes[id]&&!available.includes(id))available.push(id)
       if(guardians[id]&&!guards.includes(id))guards.push(id)
@@ -833,6 +849,11 @@
     }
     level.guardians=guards.slice()
   }
+  // A replayable sandbox, outside the campaign reward and save sequence.
+  const trial={...levels[0],code:'T-1',name:'枫火霜宴',budget:1000,firstWaveDelay:6,
+    unlock:null,unlocks:[],reward:null,rewards:[],roster:Object.keys(trialHeroes),teamSize:3,guardians:[],
+    waves:['s2s4 g3','s2s4 g3','s2s4 r3 s2s4'].map(group=>stagger(rush(6,group,kinds),false,latePacing)),
+    pacing:latePacing,tip:'班尼特前后各放一名爱可菲。敌人靠拢时，把万叶放在敌群中央。'}
   function unlockCondition(id){
     const first=levels.find(level=>level.unlocks.includes(id))
     return first&&first!==levels[0]?'从 '+first.code+' 起可用':'初始角色'
@@ -840,7 +861,7 @@
   const auraCooldown=2.5
   const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
+  const rules={trial,natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules
