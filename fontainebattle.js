@@ -84,6 +84,7 @@
   function buffScale(g,u,element){
     if(!u)return 1
     let bonus=(u.upgrades||0)*heroes.mavuika.upgrade
+    if(u.approvedUntil>g.time+eps)bonus+=heroes.bennett.buff
     if(element==='ice'&&u.iceUntil>g.time+eps)bonus+=u.iceBonus
     if(u.mixUntil>g.time+eps)bonus+=heroes.xilonen.buff
     if(u.spiritUntil>g.time+eps)bonus+=heroes.iansan.buff

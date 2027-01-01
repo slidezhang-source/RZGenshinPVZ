@@ -7,6 +7,7 @@ const ease=t=>1-(1-clamp(t))**3
 const roundDisplay=n=>Math.round(n+1e-9)||0
 const fx=[]
 const durations={
+  approval:.94,mapleRise:Rules.heroes.kazuha.flight,mapleLand:.62,
   natlanStrike:.48,  natlan:.62,starfall:2.48,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
   shoot:.28,bolt:.42,slash:.47,combo:.43,cut:.57,bloom:.84,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
@@ -2992,6 +2993,20 @@ function swordSweep(t,kind,{range,element,step,sweep,final,targetX,gale,pullDura
   const wind=element==='wind'
   const color=elements[element]?.color||'#fff5b1'
   const w=cw*range
+  if(kind==='escoffier'){
+    const reach=w*ease(clamp(t*4))
+    ray(0,0,0,reach,4*(1-t),'#a1faff')
+    star(reach,0,14*(1-t),'#ffffff')
+    if(t>.2){
+      ctx.translate(w,0)
+      const spread=ease((t-.2)/.8)
+      for(let i=0;i<8;i++){
+        const a=i*tau/8
+        gemShard(Math.cos(a)*cw*heroes.escoffier.radius*spread,Math.sin(a)*36*spread,25*(1-t),a,color)
+      }
+    }
+    return
+  }
   if(kind==='frost'){
     frostPeaks(t,range)
     return
@@ -3831,6 +3846,52 @@ function snowstorm(s,clock,front){
   }
   ctx.restore()
 }
+// The same gold thumb marks the field and the recipients.
+function approvalThumb(x,y,size){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(size/32,size/32)
+  ctx.lineJoin='round'
+  oval(0,0,16,16,'#a63913')
+  oval(0,0,14.5,14.5,'#ff9e24')
+  oval(0,0,12,12,'#f56219')
+  polygon([-6,-2,-2,-6,0,-12,3,-12,4,-10,3,-4,9,-4,11,-2,9,7,6,9,-1,9,-6,7],'#fff5bc','#b7470b',1.3)
+  box(-11,-3,5,12,1.5,'#fffbe4','#b7470b',1)
+  ctx.restore()
+}
+function mapleLeaf(x,y,size,angle,color){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(size/12,size/12)
+  polygon([0,12,-1,5,-8,6,-6,3,-12,-2,-7,-2,-8,-8,-3,-5,0,-13,3,-5,8,-8,7,-2,12,-2,6,3,8,6,1,5],color,'#ffe8a6',.8)
+  ray(0,6,-Math.PI/2,13,.9,'#fff2bb')
+  ctx.restore()
+}
+function mapleWind(f){
+  const {t,data}=f,rising=f.type==='mapleRise',color=elements[data.element].color
+  const radius=rising?1-ease(t)*.77:ease(t)
+  const sweep=rising?1:-1
+  if(rising)ctx.globalAlpha=1
+  for(let i=0;i<3;i++){
+    const a=t*8*sweep+i*tau/3
+    arc(0,25,cw*1.45*radius,ch*1.28*radius,a,1.66,i?'#76ffe0':color,4)
+    arc(0,25,cw*1.32*radius,ch*1.19*radius,a+.4,1.1,'#effffb',1.8)
+  }
+  seal(0,31,47+radius*15,color,t*5)
+  for(let i=0;i<12;i++){
+    const a=i*tau/12+sweep*t*5
+    const d=radius*(i%3*.21+.55)
+    mapleLeaf(Math.cos(a)*cw*1.45*d,18+Math.sin(a)*ch*1.38*d-t*18,7+i%4,a,i%3===0?color:i%2?'#c83417':'#ff9027')
+  }
+  if(rising){
+    ctx.translate(0,-112*4*t*(1-t))
+    lastPose(f,t<.62?'跃起':'下落斩')
+  }else{
+    lastPose(f,'下落斩',clamp((1-t)*2))
+    star(30,34,26*(1-t),color)
+  }
+}
 function paintEffects(){
   const cut=Musou.active()
   for(const f of fx){
@@ -3841,6 +3902,14 @@ function paintEffects(){
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
     switch(type){
+      case 'approval':
+        for(const side of [-1,1]){
+          ray(side*40,31,side===1?0:Math.PI,(cw-40)*ease(t*2),3*(1-t),'#ffd560')
+          star(side*cw*ease(t*2),31,13*(1-t),'#fff8bb')
+        }
+        approvalThumb(0,-66-13*t,42*ease(t*5))
+        break
+      case 'mapleRise':case 'mapleLand':mapleWind(f);break
       case 'fontaineAttack':
         // The camera flash consumes Charlotte in the same simulation step.
         if(kind==='charlotte')lastPose(f,f.action,1-t)

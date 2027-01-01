@@ -275,7 +275,7 @@ test('最终关角色、温迪全场唯一终结技与部署冷却',()=>{
   assert.equal(new Game().place('lisa',0,0),'本关未开放此角色')
   const g=encounter()
   g.stage={...g.stage,firstWaveDelay:120}
-  assert.equal(levels[8].roster.length,8)
+  assert.equal(levels[8].roster.length,9)
   assert.equal(heroes.lisa.hp,fire.hp)
   assert.equal(heroes.lisa.period,fire.period)
   assert.equal(heroes.jean.hp,ice.hp)
@@ -578,7 +578,10 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
-    assert.deepEqual(level.unlocks,[id])
+    const companion={klee:'bennett',yae:'kazuha',furina:'escoffier'}[id]
+    if(companion)roster.push(companion)
+    assert.deepEqual(level.unlocks,companion?[id,companion]:[id])
+    assert.deepEqual(level.rewards,levels[i+1]?.unlocks??[])
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
     else assert.equal(level.reward,undefined)
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')

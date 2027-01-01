@@ -100,6 +100,9 @@ function onBattleEvent(type,u,data){
   if(type==='sumeruAttack'||type==='fontaineAttack')tone(u.kind==='dehya'||u.kind==='navia'?200:u.kind==='neuvillette'?420:640,.16,130,.04)
   if(type==='clorindeShot')tone(1120,.14,220,.06)
   if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
+  if(type==='approval'){tone(660,.22,990);tone(990,.14,1320,.035)}
+  if(type==='mapleRise')tone(260,.32,820)
+  if(type==='mapleLand')tone(520,.21,90)
   if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
   if(type==='soother'){tone(520,.34,110,.09);tone(940,.22,1360,.05)}
@@ -213,7 +216,7 @@ function showInspector(u){
 }
 function reset(index=levelIndex,options={}){
   levelIndex=index
-  stage=Rules.levels[index]
+  stage=index==='trial'?Rules.trial:Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
   document.body.dataset.region=stage.region
   document.body.dataset.scene=stage.scene||''
@@ -731,11 +734,11 @@ function openModal(mode,arg){
   if(game.state!=='ready')$('content').insertAdjacentHTML('beforeend','<div class="summary">'+
     '<div>击败敌人<b>'+game.kills+'</b></div><div>元素反应<b>'+game.reactionCount+'</b></div>'+
     '<div>战斗用时<b>'+Math.floor(game.time/60)+' : '+String(Math.floor(game.time%60)).padStart(2,'0')+'</b></div></div>')
-  if(mode==='won'&&!cleared.has(stage.code)){
+  if(mode==='won'&&stage!==Rules.trial&&!cleared.has(stage.code)){
     cleared.add(stage.code)
     let saved=true
     try{localStorage.setItem(saveKey,JSON.stringify([...cleared]))}catch{saved=false}
-    const message=stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
+    const message=stage.rewards.length?'已解锁 · '+stage.rewards.map(unitName).join('、'):stage.code+' 已通关'
     const done=Rules.levels.every(l=>l.chapter!==stage.chapter||cleared.has(l.code))
     const completion=cleared.size===Rules.levels.length?' · 全部关卡通关':done?' · '+Rules.chapters[stage.chapter].name+'全章通关':''
     $('content').insertAdjacentHTML('beforeend','<p class="reward">'+message+completion+'</p>')
@@ -760,11 +763,12 @@ function openModal(mode,arg){
   }
   if(mode==='levels'){
     chapterMenu(typeof arg==='number'?arg:stage.chapter)
+    button('测试关 · '+Rules.trial.name,()=>reset('trial'),'secondary')
     button('返回',closeModal)
     return
   }
   button(end?'再来一局':'重新开始',()=>reset(),end?'':'secondary')
-  if(mode==='won'&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
+  if(mode==='won'&&stage!==Rules.trial&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
   if(end)button('选择关卡',()=>openModal('levels'),'secondary')
   if(!end&&game.state==='ready'&&!game.units.length&&(stage.guardians.length||game.pool.length>stage.teamSize)){
     button('调整阵容',()=>{draft=keys.slice();guardChoice=game.guardian;openModal('team')},'secondary')
@@ -1171,6 +1175,7 @@ function write(id,value){
   if(node.textContent!==String(value))node.textContent=value
 }
 function endgameHint(){
+  if(stage===Rules.trial&&game.state==='ready')return '班尼特前后放爱可菲，万叶放进敌群'
   if(game.wave!==stage.waves.length||game.spawned!==stage.waves.at(-1).length)return ''
   const rooted=game.mobs.find(m=>m.rooted)
   if(rooted)return (rooted.row+1)+'路 歼击者扎根（弓箭可打断蓄力）'

@@ -93,12 +93,28 @@ function sync(){
  fs.writeFileSync(files.preview,preview)
  let summary=fs.readFileSync(files.summary,'utf8')
  const nt=natlanHeroes(),ot=otherHeroes(),ft=fontaineMonsters()
- const active=heroes.items.map(h=>h.name)
+ const pairedHeroes=heroes.items.filter(h=>heroes.first.get(h.id).unlock!==h.id).map(h=>{
+   const level=heroes.first.get(h.id),unit=rules.heroes[h.id]
+   const primary=level.unlock
+   const item=heroDetail(h,heroes.manifestById,h.code+' 与'+rules.heroes[primary].name+'同时开放。')
+   return {...item,role:unit.role,title:unit.skillName,weapon:unit.weapon==='melee'?(h.id==='escoffier'?'长柄武器':'单手剑'):'辅助',primary}
+ })
+ for(const hero of pairedHeroes){
+   const marker='<!-- paired:'+hero.id+' -->'
+   const start=summary.indexOf(marker)
+   if(start>=0)summary=summary.slice(0,start)+summary.slice(summary.indexOf('</tr>',start)+5)
+   const anchor=summary.indexOf('<tr id="hero-'+hero.primary+'"')
+   if(anchor<0)throw Error('缺少同关角色 '+hero.primary)
+   const end=summary.indexOf('</tr>',anchor)+5
+   summary=summary.slice(0,end)+marker+heroRowHtml(hero,rules.heroes[hero.id].color).trim()+summary.slice(end)
+ }
+ summary=summary.replace(/六章可用 [0-9]+ 名　·　[0-9]+ 名部署角色/, '六章可用 '+heroes.items.length+' 名　·　'+heroes.items.filter(h=>h.kind==='部署').length+' 名部署角色')
+   .replace(/角色汇总<small>[0-9]+/, '角色汇总<small>'+heroes.items.length)
  const byName=new Map(heroes.items.map(h=>[h.id,rules.heroes[h.id]||rules.guardians[h.id]]))
  const airHeroes=heroes.items.filter(h=>{const r=byName.get(h.id);return r.weapon==='bow'||r.weapon==='catalyst'||r.antiAir||/对空/.test(r.description||'')}).map(h=>h.name)
  const guardNames=heroes.items.filter(h=>h.kind==='守护').map(h=>h.name)
- const nonAttackHeroes=['多莉','阿贝多','凝光','诺艾尔','白术','希诺宁','伊安珊']
- const generated={natlanHeroes:nt,otherHeroes:ot,natlanMonsters:natlanMonsters(),fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
+ const nonAttackHeroes=['班尼特','多莉','阿贝多','凝光','诺艾尔','白术','希诺宁','伊安珊']
+ const generated={pairedHeroes,natlanHeroes:nt,otherHeroes:ot,natlanMonsters:natlanMonsters(),fontaineMonsters:ft,airHeroes,guardNames,nonAttackHeroes}
  const safe=JSON.stringify(generated).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029')
  summary=summary.replace(/(<script id="catalog-generated-data" type="application\/json">)[\s\S]*?(<\/script>)/,(_,open,close)=>open+safe+close)
  if(summary.includes('<!-- natlan:start -->'))summary=summary.replace(/<!-- natlan:start -->[\s\S]*?<!-- natlan:end -->/,()=>natlanSection(nt,ot))
