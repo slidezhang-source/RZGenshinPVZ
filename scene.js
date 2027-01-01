@@ -166,6 +166,21 @@ function portrait(canvas,key){
   const scale=Math.min(174/h,70/ey)
   c.drawImage(portraitSheet,sx,sy,w,h,width/2+5-ex*scale,Math.max(2,63-ey*scale),w*scale,h*scale)
 }
+function portraitFull(canvas,key){
+  const c=canvas.getContext('2d')
+  const cw=canvas.width,ch=canvas.height
+  c.setTransform(1,0,0,1,0,0)
+  c.clearRect(0,0,cw,ch)
+  if(!portraitSheet.naturalWidth)return
+  const frame=poseAtlas.portraits.frames[key]
+  if(!frame)return
+  const [sx,sy,w,h]=frame
+  const scale=Math.min((cw*.90)/w,(ch*.92)/h)
+  const dw=w*scale,dh=h*scale
+  const dx=(cw-dw)/2
+  const dy=Math.max(ch*.04,ch-dh-ch*.03)
+  c.drawImage(portraitSheet,sx,sy,w,h,dx,dy,dw,dh)
+}
 function oval(x,y,w,h,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,tau);ctx.fill()
 }

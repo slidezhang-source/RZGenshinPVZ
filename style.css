@@ -43,6 +43,15 @@ body[data-region=inazuma]:before,body[data-region=inazuma] #game{background-imag
 body[data-scene=forest]:before,body[data-scene=forest] #game{background-image:url(assets/runtime/sumeru/forest.webp)}
 body[data-scene=desert]:before,body[data-scene=desert] #game{background-image:url(assets/runtime/sumeru/desert.webp)}
 body[data-region=fontaine]:before,body[data-region=fontaine] #game{background-image:url(assets/runtime/fontaine/terrace.png)}
+body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/runtime/natlan/canyon.webp)}
+/* Previewed level-select scene harmonizes outer ambient letterbox on 4:3 Pad & 21:9 ultrawide. */
+body[data-level-bg=mond]:before{background-image:url(assets/runtime/scenes/meadow.png)}
+body[data-level-bg=liyue]:before{background-image:url(assets/runtime/scenes/harbor.png)}
+body[data-level-bg=inazuma]:before{background-image:url(assets/runtime/scenes/inazuma.png)}
+body[data-level-bg=forest]:before{background-image:url(assets/runtime/sumeru/forest.webp)}
+body[data-level-bg=desert]:before{background-image:url(assets/runtime/sumeru/desert.webp)}
+body[data-level-bg=fontaine]:before{background-image:url(assets/runtime/fontaine/terrace.png)}
+body[data-level-bg=natlan]:before{background-image:url(assets/runtime/natlan/canyon.webp)}
 #game:before,#game:after{content:"";position:absolute;inset:0;pointer-events:none}
 #game:before{background:radial-gradient(ellipse at 50% 47%,#1948440a 38%,#0c34383b 78%,#0e2331a6);backdrop-filter:saturate(.88)}
 #game:after{background:linear-gradient(180deg,rgba(8,22,34,.82),rgba(10,27,41,.48) 10%,transparent 21%,transparent 79%,rgba(9,24,38,.56) 87%,rgba(7,20,31,.88))}
@@ -319,26 +328,579 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .tabs .current:after{content:"";position:absolute;bottom:-1px;left:7%;right:7%;height:3px;background:var(--pine)}
 .tabs .current:before{content:"";position:absolute;bottom:-4px;left:50%;width:10px;height:10px;background:#c09b55;transform:rotate(45deg);border:2px solid #fbf9ee;z-index:1}
 
-#modal[data-mode=levels]{width:1180px}
-.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;padding:4px}
-.choice{position:relative;isolation:isolate;overflow:hidden;height:134px;flex-direction:column;align-items:flex-start;gap:7px;padding:0 19px;
-  color:var(--ink);border:1px solid #b0c2bd;border-radius:5px 17px;background:linear-gradient(108deg,#fffefa 22%,#e8eee4 60%,#accbc0)}
-.choice:before{z-index:-1;right:9px;top:12px;border-color:#ffffff9e;outline-color:#ffffff8c}
-.choices[data-region=liyue] .choice{border-color:#cfba9c;background:linear-gradient(108deg,#fffefa 22%,#f7eada 60%,#e3b892)}
-.choices[data-region=inazuma] .choice:not(.current){border-color:#c5b6ca;background:linear-gradient(108deg,#fffefa 22%,#f3ebf7 60%,#c0addc)}
-.choices[data-region=sumeru] .choice:nth-child(n+5):not(.current){background:linear-gradient(108deg,#fffefa 22%,#fff3d9 60%,#ebb46e)}
-.choices[data-region=fontaine] .choice:not(.current){border-color:#9fc1e3;background:linear-gradient(108deg,#fffefa 22%,#e6f1fc 60%,#a8cef2)}
-.choice canvas{position:absolute;right:-25px;bottom:0;height:113px;width:153px;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 27%);filter:drop-shadow(0 3px 9px #45382526)}
-.choice strong{display:flex;align-items:baseline;gap:13px;font:700 24px/1.25 var(--serif);letter-spacing:1px}
-.choice strong b{font:600 24px var(--figures);color:#926b32}
-.choice span{font-size:17px;color:#607077}
-.choice[data-cleared=true] span{color:#25746b}
-.choice small{font-size:17px;letter-spacing:.3px;color:#62523a}
-.choice:hover{transform:translateY(-2px);box-shadow:0 4px 10px #16354120}
-.choices .choice.current,.choices[data-region=liyue] .choice.current{background:linear-gradient(110deg,#193846 40%,#25605f);border-color:#176461;box-shadow:inset 0 0 0 3px #1d3f49,inset 0 0 0 4px #d0b982;color:white}
-.choices .choice.current strong b,.choices .choice.current small{color:#ffe0a2}
-.choices .choice.current span{color:#d2e9e4}
-.switchAlert{margin:12px 0 0;font-size:18px;color:#8c5938}
+/* ==========================================================================
+   Level Select — Direction A 「提瓦特旅途星图」 (Astral Atlas)
+   ========================================================================== */
+#modal[data-mode=levels]{
+  width:1536px;height:864px;min-width:0;max-width:none;max-height:none;padding:0;
+  border:0;border-radius:0;background:#071521;color:var(--text-light);
+  box-shadow:none;text-align:left;overflow:hidden
+}
+#modal[data-mode=levels]:before,#modal[data-mode=levels]:after,
+#modal[data-mode=levels] .heading{display:none}
+#modal[data-mode=levels] #content{
+  width:100%;height:100%;max-height:none;overflow:hidden;
+  touch-action:pan-y;overscroll-behavior:contain
+}
+#modal[data-mode=levels] > footer{
+  position:absolute;top:15px;right:22px;margin:0;z-index:25;gap:0
+}
+#modal[data-mode=levels] > footer button{
+  height:46px;min-width:104px;padding:0 18px;font:600 16.5px/1 var(--sans);letter-spacing:1.6px;
+  color:#f5ebd2;border-radius:6px 14px 6px 14px;
+  background:rgba(10,28,44,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(248,223,171,.42);
+  box-shadow:0 8px 22px rgba(3,10,18,.48),inset 0 1px 0 rgba(255,248,224,.18)
+}
+#modal[data-mode=levels] > footer button:hover:not(:disabled){
+  transform:translateY(-1px);filter:none;border-color:var(--gold);
+  background:rgba(20,52,74,.9);color:#fff
+}
+
+.lsShell{
+  --nation:#5ee6c4;--nation-dark:#103a38;
+  position:relative;width:100%;height:100%;display:flex;flex-direction:column;
+  overflow:clip;isolation:isolate;background:#071521
+}
+.lsBg{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:center/cover no-repeat;
+  filter:brightness(.58) saturate(1.06)
+}
+.lsVignette{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 68% 72% at 37% 54%,rgba(8,24,38,.08) 0%,rgba(6,18,30,.52) 68%,rgba(5,14,24,.82) 100%),
+    linear-gradient(180deg,rgba(6,17,28,.82) 0%,rgba(6,17,28,.18) 14%,rgba(6,17,28,.12) 82%,rgba(5,14,24,.74) 100%),
+    linear-gradient(90deg,rgba(5,14,24,.34) 0%,transparent 28%,rgba(5,14,24,.38) 68%,rgba(5,14,24,.82) 100%)
+}
+.lsStars{
+  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.55;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 19%,#fff8dc 60%,transparent),
+    radial-gradient(1px 1px at 18% 42%,#c8f3ff 60%,transparent),
+    radial-gradient(1.5px 1.5px at 31% 14%,#fff2c8 60%,transparent),
+    radial-gradient(1px 1px at 44% 78%,#d7f7eb 60%,transparent),
+    radial-gradient(1.5px 1.5px at 56% 24%,#ffe6a8 60%,transparent),
+    radial-gradient(1px 1px at 67% 84%,#cde8ff 60%,transparent),
+    radial-gradient(1.5px 1.5px at 22% 86%,#ffeec4 60%,transparent),
+    radial-gradient(1px 1px at 49% 11%,#fff 60%,transparent),
+    radial-gradient(1px 1px at 61% 46%,#fff6d6 60%,transparent)
+}
+.lsAstrolabeBg{
+  position:absolute;left:36%;top:55%;width:720px;height:720px;
+  transform:translate(-50%,-50%);z-index:2;pointer-events:none;opacity:.62;
+  animation:lsSpin 90s linear infinite
+}
+@keyframes lsSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes lsRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes lsPulse{
+  0%{transform:translate(-50%,-50%) scale(.88);opacity:.85}
+  70%{transform:translate(-50%,-50%) scale(1.26);opacity:0}
+  100%{transform:translate(-50%,-50%) scale(1.26);opacity:0}
+}
+@keyframes lsDashFlow{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+
+/* Top Bar */
+.lsTopBar{
+  position:relative;z-index:10;height:76px;flex-shrink:0;
+  display:flex;align-items:center;gap:18px;padding:0 22px;
+  background:linear-gradient(180deg,rgba(7,20,32,.90),rgba(8,24,38,.72));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(248,223,171,.24)
+}
+.lsBrand{display:flex;align-items:center;gap:11px;flex-shrink:0;padding-right:16px;border-right:1px solid rgba(248,223,171,.2)}
+.lsBrandIcon{width:38px;height:38px;color:var(--gold);filter:drop-shadow(0 0 10px rgba(248,223,171,.36))}
+.lsBrand strong{display:block;font:700 22px/1.1 var(--serif);letter-spacing:3px;color:#fff6de;white-space:nowrap}
+.lsBrand small{display:block;font:500 13px/1.15 var(--sans);letter-spacing:.8px;color:#b8cfd6;margin-top:3px;white-space:nowrap}
+
+.lsShell .tabs{
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:0;border:0;padding:0;
+  overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain
+}
+.lsShell .tabs::-webkit-scrollbar{display:none}
+.lsShell .tabs button{
+  position:relative;flex-shrink:0;min-width:0;height:44px;padding:0 13px;gap:8px;
+  border-radius:6px 14px 6px 14px;font:600 15.5px/1 var(--sans);letter-spacing:.4px;
+  color:rgba(220,234,240,.80);white-space:nowrap;
+  border:1px solid rgba(248,223,171,.18);
+  background:rgba(10,27,42,.58)
+}
+.lsShell .tabs button:before{
+  content:"";position:static;display:inline-block;width:8px;height:8px;flex-shrink:0;
+  border-radius:50%;border:0;transform:none;
+  background:var(--tab-c,#9db8c0);box-shadow:0 0 6px var(--tab-c,transparent);opacity:.82
+}
+.lsShell .tabs button:after{
+  content:attr(data-progress);position:static;display:inline-block;height:auto;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  padding:2px 6px;border-radius:999px;margin-left:1px;
+  font:600 12px/1 var(--figures);letter-spacing:.2px;color:rgba(220,234,240,.72)
+}
+.lsShell .tabs button[data-region=mond]{--tab-c:#5ee6c4}
+.lsShell .tabs button[data-region=liyue]{--tab-c:#f3be5e}
+.lsShell .tabs button[data-region=inazuma]{--tab-c:#be8aff}
+.lsShell .tabs button[data-region=sumeru]{--tab-c:#8bd858}
+.lsShell .tabs button[data-region=fontaine]{--tab-c:#68bfff}
+.lsShell .tabs button[data-region=natlan]{--tab-c:#ff924e}
+.lsShell .tabs button:hover{color:#fff;border-color:rgba(248,223,171,.5);background:rgba(18,46,66,.82)}
+.lsShell .tabs button.current{
+  color:#fff9e8;font-weight:700;
+  border-color:color-mix(in srgb,var(--tab-c,#f8dfab) 85%,#fff);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tab-c,#f8dfab) 24%,rgba(14,42,60,.94)),rgba(10,28,44,.92));
+  box-shadow:0 0 16px color-mix(in srgb,var(--tab-c,#f8dfab) 28%,transparent),inset 0 -2px 0 var(--tab-c,#f8dfab)
+}
+.lsShell .tabs button.current:before{opacity:1;box-shadow:0 0 10px var(--tab-c,#f8dfab)}
+.lsShell .tabs button.current:after{color:#fff;border-color:rgba(248,223,171,.36);background:rgba(248,223,171,.16)}
+.lsShell .tabs button[data-complete=true]:after{color:#ffe6a2;border-color:rgba(248,223,171,.42)}
+
+.lsBackSpacer{width:118px;flex-shrink:0}
+
+/* Main Split Body */
+.lsBody{position:relative;z-index:5;flex:1;min-height:0;display:flex;overflow:hidden}
+.lsMapPane{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;padding:18px 26px 20px}
+
+.lsChapterHead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-shrink:0}
+.lsChapterTitle{display:flex;align-items:baseline;gap:14px;min-width:0}
+.lsChapterTitle > span{
+  padding:4px 10px;border-radius:999px;font:600 13.5px/1 var(--sans);letter-spacing:1.2px;
+  color:var(--nation);border:1px solid color-mix(in srgb,var(--nation) 56%,transparent);
+  background:rgba(8,22,34,.68)
+}
+.lsChapterTitle h3{
+  margin:0;font:700 34px/1.08 var(--serif);letter-spacing:6px;
+  color:#fff8e6;text-shadow:0 4px 18px rgba(3,12,22,.82)
+}
+.lsChapterQuote{margin:0;font:500 15px/1 var(--sans);letter-spacing:1.8px;color:rgba(232,240,242,.78);text-shadow:0 2px 10px rgba(3,12,22,.85);white-space:nowrap}
+.lsChapterProg{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.lsChapterProg span{font:500 14px/1 var(--sans);color:rgba(230,238,240,.84);letter-spacing:.8px}
+.lsChapterProg span b{font:600 16px/1 var(--figures);color:var(--gold)}
+.lsChapterProg > i{display:block;width:146px;height:5px;border-radius:5px;background:rgba(6,18,28,.8);box-shadow:inset 0 0 0 1px rgba(248,223,171,.22);overflow:hidden}
+.lsChapterProg > i > b{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--nation),#fff1c2);box-shadow:0 0 8px var(--nation);transition:width .35s ease}
+
+/* Sumeru Dual-Biome Labels */
+.lsZoneLabels{
+  position:absolute;top:76px;left:28px;right:28px;z-index:4;pointer-events:none;
+  display:flex;justify-content:space-between;padding:0 6%
+}
+.lsZoneLabels span{
+  padding:4px 12px;border-radius:999px;font:600 13px/1 var(--sans);letter-spacing:1px;
+  border:1px solid rgba(255,255,255,.22);background:rgba(8,24,34,.66);backdrop-filter:blur(6px);
+  color:rgba(230,240,236,.78);transition:all .25s ease
+}
+.lsZoneLabels span[data-zone=forest]{border-color:rgba(139,216,88,.48);color:#c7f49e}
+.lsZoneLabels span[data-zone=desert]{border-color:rgba(239,180,91,.48);color:#ffdba0}
+.lsZoneLabels[data-active=forest] span[data-zone=forest]{background:rgba(28,66,34,.82);box-shadow:0 0 14px rgba(139,216,88,.34);color:#e6ffd0}
+.lsZoneLabels[data-active=desert] span[data-zone=desert]{background:rgba(76,49,22,.82);box-shadow:0 0 14px rgba(239,180,91,.36);color:#ffefc9}
+
+/* Constellation Map Area */
+.lsConstellation{position:relative;flex:1;min-height:0;margin-top:8px}
+.lsPathSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.lsSegGlow{fill:none;stroke:var(--nation);stroke-width:9;stroke-linecap:round;opacity:.22}
+.lsShell[data-region=sumeru] .lsSegGlow{stroke:url(#lsSumeruGrad);opacity:.26}
+.lsSeg{fill:none;stroke-linecap:round;transition:stroke .3s ease,opacity .3s ease}
+.lsSeg.seg-cleared{stroke:var(--gold);stroke-width:3.2;opacity:.92}
+.lsShell[data-region=sumeru] .lsSeg.seg-cleared{stroke:url(#lsSumeruGrad);stroke-width:3.6}
+.lsSeg.seg-next{stroke:var(--nation);stroke-width:2.8;stroke-dasharray:8 6;opacity:.92;animation:lsDashFlow 1.6s linear infinite}
+.lsShell[data-region=sumeru] .lsSeg.seg-next{stroke:url(#lsSumeruGrad)}
+.lsSeg.seg-dim{stroke:rgba(232,240,245,.34);stroke-width:2;stroke-dasharray:4 7}
+
+/* Nodes: exact anchor at diamond star center (50%, 50%) */
+.lsShell .choices{position:absolute;inset:0;display:block;padding:0;z-index:3}
+.lsShell .choice{
+  position:absolute;width:118px;height:186px;padding:0;border:0;border-radius:12px;
+  background:none;isolation:isolate;overflow:visible;box-shadow:none;color:var(--text-light);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  transform:translate(-50%,-50%);
+  transition:filter .18s ease,z-index 0s
+}
+.lsShell .choice:before{display:none}
+.lsShell .choice:hover{transform:translate(-50%,-50%);box-shadow:none;z-index:12}
+.lsShell .choice:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+.lsShell .choice.is-selected{z-index:10}
+.lsShell .choice.current{
+  background:none;border:0;box-shadow:none;color:var(--text-light);z-index:9
+}
+.lsShell .choice:focus-visible{outline:none}
+.lsShell .choice:focus-visible .lsAvatarBox{box-shadow:0 0 0 3px #67e0c8,0 0 24px rgba(103,224,200,.48)}
+
+/* Top half = 84px, center star = 18px, bottom half = 84px -> star sits at EXACT 50%! */
+.lsAvatarWrap{
+  height:84px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;flex-shrink:0
+}
+.lsAvatarBox{
+  position:relative;width:66px;height:66px;border-radius:50%;
+  border:2px solid rgba(248,223,171,.46);
+  background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--nation) 36%,transparent),rgba(10,24,38,.92) 74%);
+  box-shadow:0 6px 16px rgba(2,10,18,.62);
+  transition:transform .22s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .2s,filter .2s
+}
+.lsAvatarBox canvas{
+  position:relative;display:block;width:100%;height:100%;border-radius:50%;
+  right:auto;bottom:auto;z-index:1;mask-image:none;-webkit-mask-image:none;
+  filter:saturate(.82) brightness(.92);transition:filter .2s ease
+}
+.lsShell .choice[data-cleared=true] .lsAvatarBox{
+  border-color:rgba(248,223,171,.86);
+  box-shadow:0 6px 18px rgba(2,10,18,.64),0 0 12px rgba(248,223,171,.24)
+}
+.lsShell .choice[data-cleared=true] .lsAvatarBox canvas,
+.lsShell .choice.current .lsAvatarBox canvas,
+.lsShell .choice.is-target .lsAvatarBox canvas,
+.lsShell .choice.is-selected .lsAvatarBox canvas,
+.lsShell .choice:hover .lsAvatarBox canvas{
+  filter:saturate(1.06) brightness(1.04)
+}
+.lsShell .choice.is-boss .lsAvatarBox{width:74px;height:74px;border-width:2.5px;border-color:rgba(255,214,126,.82)}
+.lsShell .choice:hover .lsAvatarBox{transform:translateY(-3px) scale(1.06)}
+.lsShell .choice.is-selected .lsAvatarBox{
+  transform:translateY(-4px) scale(1.1);
+  border-color:#fff6d6;
+  box-shadow:0 8px 24px rgba(2,10,18,.72),0 0 22px color-mix(in srgb,var(--nation) 62%,transparent),0 0 0 2px rgba(255,248,220,.5)
+}
+.lsShell .choice[data-scene=desert] .lsAvatarBox{border-color:rgba(239,180,91,.62)}
+.lsShell .choice[data-scene=forest] .lsAvatarBox{border-color:rgba(139,216,88,.58)}
+
+.lsReticle{
+  display:none;position:absolute;inset:-8px;border-radius:50%;pointer-events:none;
+  border:1.5px dashed rgba(255,248,220,.88);z-index:2;
+  animation:lsRingSpin 16s linear infinite
+}
+.lsShell .choice.is-selected .lsReticle{display:block}
+.lsShell .choice.is-target .lsAvatarBox:after{
+  content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;
+  border:2px solid var(--nation);pointer-events:none;z-index:0;
+  animation:lsPulse 2.2s ease-out infinite
+}
+.lsClearedMark{
+  position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;z-index:4;
+  display:grid;place-items:center;font:700 12px/1 var(--sans);font-style:normal;
+  color:#241a08;background:linear-gradient(135deg,#fff1bd,#dfa94c);
+  border:1.5px solid #0b2030;box-shadow:0 2px 6px rgba(0,0,0,.55)
+}
+.lsCurPill{
+  position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:5;
+  padding:2px 7px;border-radius:999px;font:700 10.5px/1.1 var(--sans);font-style:normal;letter-spacing:.6px;
+  color:#082030;background:linear-gradient(135deg,#fff6d6,var(--nation));
+  border:1px solid rgba(255,255,255,.7);box-shadow:0 3px 10px rgba(0,0,0,.45);white-space:nowrap
+}
+.lsBossCrown{
+  position:absolute;left:50%;top:-9px;transform:translateX(-50%) rotate(45deg);z-index:4;
+  width:11px;height:11px;background:linear-gradient(135deg,#fff6cc,#e0a642);
+  border:1.5px solid #0a1f30;box-shadow:0 0 10px rgba(255,212,118,.8)
+}
+.lsShell .choice.is-target .lsBossCrown,.lsShell .choice.current .lsBossCrown{display:none}
+
+/* Center Anchor Star (EXACT 50% vertical center of .choice) */
+.lsStar{
+  position:relative;width:14px;height:14px;margin:2px 0;flex-shrink:0;
+  transform:rotate(45deg);border:2px solid rgba(248,223,171,.62);
+  background:#0f283c;box-shadow:0 0 0 3px rgba(6,18,30,.58);
+  transition:all .2s ease
+}
+.lsShell .choice[data-cleared=true] .lsStar{
+  background:linear-gradient(135deg,#fff6ce,#e6b052);border-color:#fff8dc;
+  box-shadow:0 0 0 3px rgba(6,18,30,.58),0 0 12px rgba(248,223,171,.78)
+}
+.lsShell .choice.is-target .lsStar{
+  border-color:#fff;background:var(--nation);
+  box-shadow:0 0 0 3px rgba(6,18,30,.64),0 0 14px var(--nation)
+}
+.lsShell .choice.is-boss .lsStar{
+  width:18px;height:18px;margin:0;border-width:2.5px;border-color:#ffe5a0;
+  box-shadow:0 0 0 4px rgba(6,18,30,.64),0 0 16px rgba(248,212,118,.68)
+}
+.lsShell .choice.is-boss .lsStar:after{
+  content:"";position:absolute;inset:3px;border:1.5px solid #0c2233;background:inherit
+}
+.lsShell .choice.is-selected .lsStar{
+  transform:rotate(45deg) scale(1.25);border-color:#fff;
+  box-shadow:0 0 0 3px rgba(6,18,30,.68),0 0 18px var(--nation)
+}
+
+/* Bottom half = 84px */
+.lsMeta{
+  height:84px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:2px;padding-top:7px;flex-shrink:0;text-align:center
+}
+.lsShell .choice strong{
+  display:flex;align-items:baseline;justify-content:center;gap:5px;
+  padding:3px 9px;border-radius:999px;
+  background:rgba(7,20,32,.76);backdrop-filter:blur(6px);
+  border:1px solid rgba(248,223,171,.18);
+  font:700 13.5px/1.15 var(--serif);letter-spacing:.3px;color:#fff6e2;
+  white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45);
+  transition:border-color .2s,background-color .2s
+}
+.lsShell .choice strong b{font:600 13.5px/1 var(--figures);color:var(--gold)}
+.lsShell .choice.is-selected strong{
+  border-color:color-mix(in srgb,var(--nation) 80%,#fff);
+  background:rgba(12,34,50,.92);
+  box-shadow:0 4px 14px rgba(0,0,0,.52),0 0 12px color-mix(in srgb,var(--nation) 30%,transparent)
+}
+.lsShell .choice span{
+  font:500 11.5px/1.15 var(--sans);color:rgba(210,226,232,.78);
+  text-shadow:0 1px 6px rgba(0,0,0,.92);white-space:nowrap
+}
+.lsShell .choice[data-cleared=true] span{color:#9ff3da}
+.lsShell .choice small{
+  font:500 11.5px/1.15 var(--sans);color:rgba(248,223,171,.86);
+  text-shadow:0 1px 6px rgba(0,0,0,.92);white-space:nowrap;letter-spacing:.2px
+}
+
+/* Right Frosted Astrolabe Intel Drawer */
+.lsDrawer{
+  width:452px;flex-shrink:0;display:flex;flex-direction:column;gap:14px;
+  padding:20px 24px 22px;
+  background:linear-gradient(180deg,rgba(8,22,36,.84),rgba(6,17,29,.94));
+  backdrop-filter:blur(18px) saturate(1.14);-webkit-backdrop-filter:blur(18px) saturate(1.14);
+  border-left:1px solid rgba(248,223,171,.28);
+  box-shadow:-18px 0 44px rgba(2,8,16,.52);
+  overflow:hidden
+}
+.lsDrawerHero{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;flex-shrink:0}
+.lsHeroOrb{
+  position:relative;width:198px;height:198px;border-radius:50%;flex-shrink:0;
+  color:var(--el-color,var(--nation));
+  background:
+    radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--el-color,var(--nation)) 42%,transparent),rgba(10,26,42,.86) 68%,rgba(6,16,28,.96));
+  border:1.5px solid color-mix(in srgb,var(--el-color,var(--nation)) 58%,rgba(248,223,171,.5));
+  box-shadow:0 12px 34px rgba(2,8,16,.62),0 0 32px color-mix(in srgb,var(--el-color,var(--nation)) 24%,transparent);
+  overflow:hidden
+}
+.lsOrbRing{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  animation:lsRingSpin 36s linear infinite
+}
+.lsHeroOrb canvas{
+  position:relative;z-index:1;display:block;width:100%;height:100%;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))
+}
+.lsHeroInfo{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%}
+.lsStageTag{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.lsCodePill{
+  font:700 15px/1 var(--figures);letter-spacing:.8px;
+  color:var(--gold);padding:4px 10px;border-radius:999px;
+  background:rgba(248,223,171,.12);border:1px solid rgba(248,223,171,.36)
+}
+.lsStatusPill{
+  font:600 12.5px/1 var(--sans);font-style:normal;letter-spacing:.8px;
+  padding:4px 9px;border-radius:999px;border:1px solid transparent
+}
+.lsStatusPill.is-cleared{color:#9ff5dc;background:rgba(40,128,108,.36);border-color:rgba(123,232,208,.48)}
+.lsStatusPill.is-live{color:#ffe6a2;background:rgba(148,100,32,.4);border-color:rgba(248,223,171,.56)}
+.lsStatusPill.is-open{color:#c9dde6;background:rgba(28,54,76,.56);border-color:rgba(200,224,234,.28)}
+.lsBiomePill{
+  font:600 12.5px/1 var(--sans);font-style:normal;padding:4px 9px;border-radius:999px
+}
+.lsBiomePill[data-biome=forest]{color:#d2f8a8;background:rgba(34,76,36,.68);border:1px solid rgba(139,216,88,.48)}
+.lsBiomePill[data-biome=desert]{color:#ffe2a8;background:rgba(82,52,22,.68);border:1px solid rgba(239,180,91,.5)}
+
+.lsStageTitle{
+  margin:0;font:700 28px/1.15 var(--serif);letter-spacing:3px;color:#fff8e6;
+  text-shadow:0 2px 12px rgba(0,0,0,.6)
+}
+.lsUnlockBadge{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
+  padding:6px 12px;border-radius:8px;max-width:100%;
+  background:rgba(248,223,171,.08);border:1px solid rgba(248,223,171,.24);
+  font:500 13.5px/1.25 var(--sans);color:#efe4c6
+}
+.lsUnlockLead{color:#b6ccd4;font-size:12.5px;letter-spacing:.6px;padding-right:4px;border-right:1px solid rgba(248,223,171,.24)}
+.lsUnlockItem{display:inline-flex;align-items:center;gap:5px}
+.lsUnlockItem b{color:#ffe6a8;font-weight:700}
+.lsUnlockItem.is-guard svg{width:15px;height:15px;color:#ffd982}
+.lsUnlockItem.is-guard small{font-size:12px;color:#c9dce2}
+.lsUnlockSep{color:rgba(248,223,171,.48)}
+
+/* Stats Grid */
+.lsStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex-shrink:0}
+.lsStats > div{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:9px 6px;border-radius:6px 14px 6px 10px;
+  background:rgba(14,34,52,.66);border:1px solid rgba(248,223,171,.2)
+}
+.lsStats small{font:500 12px/1 var(--sans);color:#aac2cb;letter-spacing:.6px}
+.lsStats b{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font:700 17.5px/1.1 var(--figures);color:#fff8e6;white-space:nowrap
+}
+.lsStats b svg{width:16px;height:16px;color:#8be8ff}
+.lsStatSub{
+  display:inline-block;padding:1px 5px;border-radius:4px;margin-left:2px;
+  font:600 10.5px/1.2 var(--sans);color:#ffe29b;
+  background:rgba(180,126,38,.28);border:1px solid rgba(248,214,132,.38)
+}
+
+/* Scrollable Intel Section */
+.lsDrawerScroll{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;gap:12px;padding-right:2px;
+  scrollbar-width:thin;scrollbar-color:rgba(248,223,171,.34) transparent;
+  touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch
+}
+.lsSection{display:flex;flex-direction:column;gap:7px}
+.lsSecHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lsSecHead h4{margin:0;font:600 13.5px/1 var(--sans);letter-spacing:1.4px;color:var(--gold)}
+.lsEnemyCount{font:500 12px/1 var(--sans);color:#9eb7c0}
+
+.lsEnemyChips{display:flex;flex-wrap:wrap;gap:6px}
+.lsEnemyChip{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  font:500 12.5px/1.15 var(--sans);color:#deedf2;
+  background:rgba(16,39,58,.78);border:1px solid rgba(180,210,224,.24);white-space:nowrap
+}
+.lsEnemyChip.is-air{color:#ebd8ff;background:rgba(68,40,104,.58);border-color:rgba(196,154,255,.46)}
+.lsEnemyChip.is-air svg{width:13px;height:13px;color:#d6b6ff}
+.lsEnemyChip.is-immune{border-color:rgba(116,198,255,.48)}
+.lsEnemyChip.is-more{color:var(--gold);background:rgba(46,38,20,.64);border-color:rgba(248,223,171,.36)}
+.lsElDot{width:7px;height:7px;border-radius:50%;background:var(--el-color,#6cc2ff);box-shadow:0 0 6px var(--el-color,#6cc2ff);flex-shrink:0}
+.lsNewDot{
+  padding:1px 4px;border-radius:4px;font:700 10px/1 var(--sans);font-style:normal;
+  color:#241a06;background:#f7d588
+}
+
+.lsTactic{
+  margin:0;padding:10px 13px;border-radius:6px 14px 6px 12px;
+  background:rgba(12,32,48,.7);border:1px solid color-mix(in srgb,var(--nation) 32%,rgba(248,223,171,.16));
+  border-left:3px solid var(--nation);
+  font:500 14px/1.55 var(--sans);color:#dce9ee
+}
+
+/* Sticky Drawer Footer */
+.lsDrawerFoot{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding-top:4px}
+.lsShell .switchAlert{
+  margin:0;padding:7px 12px;border-radius:8px;text-align:center;
+  font:600 13.5px/1.2 var(--sans);letter-spacing:.6px;
+  color:#ffd6bf;background:rgba(138,48,36,.52);border:1px solid rgba(255,148,118,.52)
+}
+.lsStartBtn{
+  position:relative;overflow:hidden;height:62px;width:100%;padding:0 20px 0 24px;
+  justify-content:space-between;border-radius:10px 22px 10px 22px;
+  color:#2b1e0e;border:1.5px solid #fff6d9;
+  background:linear-gradient(125deg,#fff8de 0%,#f3cf86 54%,#dda852 100%);
+  box-shadow:inset 0 0 0 3px rgba(255,244,210,.72),inset 0 0 0 4px rgba(176,131,58,.68),0 14px 30px rgba(3,10,18,.56),0 0 22px rgba(248,212,130,.22)
+}
+.lsStartBtn:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.55) 48%,transparent 76%);
+  transform:translateX(-120%);transition:transform .58s ease
+}
+.lsStartBtn:hover:after{transform:translateX(120%)}
+.lsStartBtn:hover{filter:brightness(1.06);transform:translateY(-2px)}
+.lsStartBtn svg{width:24px;height:24px;color:#5a3b18;margin-right:10px}
+.lsStartBtn span{flex:1;text-align:left;font:700 22px/1 var(--serif);letter-spacing:4px}
+.lsStartBtn small{
+  padding:5px 11px;border-radius:999px;font:600 16px/1 var(--figures);letter-spacing:.6px;
+  color:#fff3d0;background:rgba(46,32,14,.84);border:1px solid rgba(255,232,174,.5)
+}
+
+/* Pad Tier (iPad 1024×768 / 1180×820 — k ≈ 0.67~0.77) */
+:where(body[data-tier=pad]) #modal[data-mode=levels] > footer{top:16px;right:20px}
+:where(body[data-tier=pad]) #modal[data-mode=levels] > footer button{height:52px;min-width:112px;font-size:18px}
+:where(body[data-tier=pad]) .lsTopBar{height:84px;gap:14px;padding:0 20px}
+:where(body[data-tier=pad]) .lsBrand strong{font-size:23px}
+:where(body[data-tier=pad]) .lsBrand small{font-size:14.5px}
+:where(body[data-tier=pad]) .lsShell .tabs button{height:50px;padding:0 12px;font-size:16.5px}
+:where(body[data-tier=pad]) .lsShell .tabs button:after{font-size:13px}
+:where(body[data-tier=pad]) .lsBackSpacer{width:124px}
+:where(body[data-tier=pad]) .lsShell .choice{width:126px;height:198px}
+:where(body[data-tier=pad]) .lsAvatarWrap{height:90px}
+:where(body[data-tier=pad]) .lsAvatarBox{width:72px;height:72px}
+:where(body[data-tier=pad]) .lsShell .choice.is-boss .lsAvatarBox{width:80px;height:80px}
+:where(body[data-tier=pad]) .lsMeta{height:90px}
+:where(body[data-tier=pad]) .lsShell .choice strong{font-size:15.5px;padding:3px 10px}
+:where(body[data-tier=pad]) .lsShell .choice strong b{font-size:15.5px}
+:where(body[data-tier=pad]) .lsShell .choice span,
+:where(body[data-tier=pad]) .lsShell .choice small{font-size:13.5px}
+:where(body[data-tier=pad]) .lsDrawer{width:468px;padding:18px 22px 20px}
+:where(body[data-tier=pad]) .lsHeroOrb{width:186px;height:186px}
+:where(body[data-tier=pad]) .lsStageTitle{font-size:30px}
+:where(body[data-tier=pad]) .lsUnlockBadge{font-size:15.5px}
+:where(body[data-tier=pad]) .lsStats small{font-size:14px}
+:where(body[data-tier=pad]) .lsStats b{font-size:20px}
+:where(body[data-tier=pad]) .lsEnemyChip{font-size:14.5px;padding:5px 10px}
+:where(body[data-tier=pad]) .lsTactic{font-size:16px}
+:where(body[data-tier=pad]) .lsShell .switchAlert{font-size:15.5px}
+:where(body[data-tier=pad]) .lsStartBtn{height:68px}
+:where(body[data-tier=pad]) .lsStartBtn span{font-size:24px}
+
+/* Narrow Tier (Phone Landscape — k ≈ 0.43~0.51, 2-row 5+4 serpentine path) */
+:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer{top:13px;right:16px}
+:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer button{height:76px;min-width:120px;font-size:22px;padding:0 18px}
+:where(body[data-hud=narrow]) .lsTopBar{height:102px;gap:14px;padding:0 18px}
+:where(body[data-hud=narrow]) .lsBrand{padding-right:14px}
+:where(body[data-hud=narrow]) .lsBrandIcon{width:46px;height:46px}
+:where(body[data-hud=narrow]) .lsBrand strong{font-size:25px;letter-spacing:2px}
+:where(body[data-hud=narrow]) .lsBrand small{display:none}
+:where(body[data-hud=narrow]) .lsShell .tabs{
+  justify-content:flex-start;gap:10px;padding:0 18px;
+  mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)
+}
+:where(body[data-hud=narrow]) .lsShell .tabs button{height:76px;padding:0 18px;font-size:22px;gap:9px}
+:where(body[data-hud=narrow]) .lsShell .tabs button:before{width:10px;height:10px}
+:where(body[data-hud=narrow]) .lsShell .tabs button:after{font-size:17px;padding:4px 9px}
+:where(body[data-hud=narrow]) .lsBackSpacer{width:134px}
+
+:where(body[data-hud=narrow]) .lsMapPane{padding:14px 20px 14px}
+:where(body[data-hud=narrow]) .lsChapterTitle h3{font-size:38px;letter-spacing:4px}
+:where(body[data-hud=narrow]) .lsChapterTitle > span{font-size:18px;padding:5px 12px}
+:where(body[data-hud=narrow]) .lsChapterQuote{display:none}
+:where(body[data-hud=narrow]) .lsChapterProg span{font-size:19px}
+:where(body[data-hud=narrow]) .lsChapterProg span b{font-size:22px}
+:where(body[data-hud=narrow]) .lsChapterProg > i{width:170px;height:7px}
+:where(body[data-hud=narrow]) .lsZoneLabels{top:68px;padding:0 4%}
+:where(body[data-hud=narrow]) .lsZoneLabels span{font-size:17px;padding:5px 13px}
+
+:where(body[data-hud=narrow]) .lsShell .choice{width:154px;height:212px}
+:where(body[data-hud=narrow]) .lsAvatarWrap{height:96px;padding-bottom:6px}
+:where(body[data-hud=narrow]) .lsAvatarBox{width:82px;height:82px;border-width:2.5px}
+:where(body[data-hud=narrow]) .lsShell .choice.is-boss .lsAvatarBox{width:88px;height:88px}
+:where(body[data-hud=narrow]) .lsClearedMark{width:28px;height:28px;font-size:16px;right:-4px;bottom:-4px}
+:where(body[data-hud=narrow]) .lsCurPill{font-size:15px;padding:3px 9px;top:-19px}
+:where(body[data-hud=narrow]) .lsStar{width:18px;height:18px}
+:where(body[data-hud=narrow]) .lsShell .choice.is-boss .lsStar{width:22px;height:22px}
+:where(body[data-hud=narrow]) .lsMeta{height:96px;padding-top:8px;gap:3px}
+:where(body[data-hud=narrow]) .lsShell .choice strong{font-size:20px;padding:4px 11px;gap:6px}
+:where(body[data-hud=narrow]) .lsShell .choice strong b{font-size:20px}
+:where(body[data-hud=narrow]) .lsShell .choice span{font-size:15.5px}
+:where(body[data-hud=narrow]) .lsShell .choice small{font-size:16px}
+
+:where(body[data-hud=narrow]) .lsDrawer{width:516px;padding:18px 22px 18px;gap:12px}
+:where(body[data-hud=narrow]) .lsDrawerHero{flex-direction:row;text-align:left;gap:16px;align-items:center}
+:where(body[data-hud=narrow]) .lsHeroOrb{width:126px;height:126px}
+:where(body[data-hud=narrow]) .lsHeroInfo{align-items:flex-start;min-width:0;flex:1}
+:where(body[data-hud=narrow]) .lsStageTag{justify-content:flex-start}
+:where(body[data-hud=narrow]) .lsCodePill{font-size:19px;padding:5px 12px}
+:where(body[data-hud=narrow]) .lsStatusPill,:where(body[data-hud=narrow]) .lsBiomePill{font-size:17px;padding:5px 11px}
+:where(body[data-hud=narrow]) .lsStageTitle{font-size:31px;letter-spacing:2px}
+:where(body[data-hud=narrow]) .lsUnlockBadge{justify-content:flex-start;font-size:18px;padding:6px 11px}
+:where(body[data-hud=narrow]) .lsUnlockLead{font-size:16px}
+:where(body[data-hud=narrow]) .lsUnlockItem.is-guard small{font-size:16px}
+:where(body[data-hud=narrow]) .lsStats{gap:9px}
+:where(body[data-hud=narrow]) .lsStats > div{padding:10px 6px}
+:where(body[data-hud=narrow]) .lsStats small{font-size:16.5px}
+:where(body[data-hud=narrow]) .lsStats b{font-size:23px}
+:where(body[data-hud=narrow]) .lsStats b svg{width:20px;height:20px}
+:where(body[data-hud=narrow]) .lsStatSub{font-size:14px}
+:where(body[data-hud=narrow]) .lsSecHead h4{font-size:19px}
+:where(body[data-hud=narrow]) .lsEnemyCount{font-size:16.5px}
+:where(body[data-hud=narrow]) .lsEnemyChip{font-size:18px;padding:6px 12px;gap:6px}
+:where(body[data-hud=narrow]) .lsEnemyChip.is-air svg{width:17px;height:17px}
+:where(body[data-hud=narrow]) .lsNewDot{font-size:14px;padding:2px 6px}
+:where(body[data-hud=narrow]) .lsTactic{font-size:20px;line-height:1.5;padding:12px 14px}
+:where(body[data-hud=narrow]) .lsShell .switchAlert{font-size:18.5px;padding:9px 14px}
+:where(body[data-hud=narrow]) .lsStartBtn{height:90px;padding:0 22px 0 26px}
+:where(body[data-hud=narrow]) .lsStartBtn svg{width:30px;height:30px}
+:where(body[data-hud=narrow]) .lsStartBtn span{font-size:28px;letter-spacing:4px}
+:where(body[data-hud=narrow]) .lsStartBtn small{font-size:21px;padding:7px 14px}
+
+@media (prefers-reduced-motion: reduce){
+  .lsAstrolabeBg,.lsOrbRing,.lsReticle,.lsSeg.seg-next,.lsShell .choice.is-target .lsAvatarBox:after{animation:none!important}
+  .lsStartBtn:after{display:none}
+}
 .stageName{letter-spacing:2px;font-size:21px;color:#716043}
 .summary{display:flex;justify-content:space-evenly;margin:22px auto 10px;padding:26px 0;border-block:1px solid #cbbd9d}
 .summary div{flex:1;color:#52666e;font-size:18px;letter-spacing:1px}
@@ -706,11 +1268,8 @@ body.team-select .card.just-landed{animation:dockLand .34s cubic-bezier(.2,1.25,
 :where(body[data-hud=narrow]) #cancelFab{right:20px;bottom:166px;height:80px;padding:0 26px;font-size:24px}
 :where(body[data-hud=narrow]) #cancelFab svg{width:28px;height:28px}
 
-body[data-region=natlan]:before,body[data-region=natlan] #game{background-image:url(assets/runtime/natlan/canyon.webp)}
-.choices[data-region=natlan] .choice:not(.current){border-color:#d19b63;background:linear-gradient(108deg,#fffcf0 22%,#ffdcad 68%,#ef9962)}
 #cards:has(:nth-child(9)) .card{width:98px}
 #cards:has(:nth-child(9)){gap:7px}
-[data-mode=levels] .tabs button{padding-inline:12px;min-width:136px}
 
 /* Portrait Orientation Blocker (Fixed Landscape Mode) */
 #rotateMask{
