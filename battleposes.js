@@ -10,7 +10,9 @@
       case 'approval':return '点赞'
       case 'natlan':return data.action==='霜脉'?null:data.action
       case 'sumeruAttack':case 'fontaineAttack':return data
-      case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
+      case 'shoot':
+        if(u.kind==='venti'&&data?.ultimate)return '演奏'
+        return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
       case 'slash':
         if(data.step)return ['一段斩','二段斩','三段斩'][data.step-1]
         if(data.sweep)return '强化横扫'
@@ -49,6 +51,7 @@
     if(!action||elapsed>=.75)return null
     if(kind==='hutao')return action==='安神秘法'?(elapsed<.72?'安神秘法':null):(elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null)
     if(kind==='ayato'&&action!=='三段斩')return elapsed<.2?action:null
+    if(kind==='venti'&&action==='演奏')return elapsed<.72?'演奏':null
     if(elapsed<.18)return action
     if(kind==='venti'&&elapsed>=.36)return '演奏'
     return elapsed<.4?'收势':null

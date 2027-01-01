@@ -310,6 +310,20 @@
       g.emit('income',u,amount)
     },
     shot(g,u,h,targets){
+      if(u.kind==='venti'){
+        if(!targets.length||g.time+epsilon<u.next)return
+        const step=u.shotStep||0
+        const empowered=step===3
+        u.shotStep=(step+1)%4
+        u.next=g.time+(empowered?(h.period-3*h.shotGap):h.shotGap)
+        const scale=(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
+        const damage=(empowered?h.empoweredDamage:h.damage)*scale
+        const amount=(step===0||empowered)?h.amount:0
+        const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
+        g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX:aim.x,row:u.row,kind:'venti',source:u,damage,amount,empowered,pierceRow:empowered,hitIds:empowered?new Set():null,scale:1})
+        g.emit('shoot',u,{step,empowered})
+        return
+      }
       if(!targets.length){u.charge=null;return}
       if(u.charge==null){
         if(g.time+epsilon<u.next-h.windup)return
@@ -484,7 +498,19 @@
     reduceCooldown(kind,seconds){
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
+    launchVentiUlt(u){
+      const h=heroes.venti
+      const scale=(1+(u.windBuff||0))*ft.buffScale(this,u,h.element)
+      const stopX=Math.max(u.x,this.stage.cols-h.ultStopOffset)
+      this.arrows.push({id:++this.id,x:u.x,origin:u.x,row:u.row,kind:'venti',source:u,ultimate:true,stopX,speed:h.ultSpeed,scale})
+      this.emit('shoot',u,{ultimate:true})
+    }
     exitSkill(u){
+      if(u.kind==='venti'&&this.state==='running'&&!u.bursted){
+        u.bursted=true
+        this.launchVentiUlt(u)
+        return true
+      }
       if(u.kind==='skirk'&&this.state==='running'&&!u.bursted){
         u.bursted=true
         nt.starfall(this,u)
@@ -553,6 +579,7 @@
         else ft.returningTide(this,existing,h)
         return
       }
+      const sameCellUlt=kind==='venti'&&existing&&u===existing&&this.state==='running'
       if(existing){
         existing.hp=0
         iz.detach(existing)
@@ -562,6 +589,7 @@
       this.add(kind,row,col)
       const placed=this.units.at(-1)
       this.emit('deploy',placed)
+      if(sameCellUlt)this.launchVentiUlt(placed)
       if(kind==='iansan'&&this.state==='running'){
         nt.actions.iansan(this,placed,h)
         this.units.pop()
@@ -850,15 +878,44 @@
       }
       return true
     }
-    vortex(center,h){
-      const targets=this.area(center,h.width).filter(m=>this.entered(m))
-      const {row,x}=center
-      for(const m of targets){
-        if(m.rooted||m.kind==='geo'&&m.armor)continue
-        this.move(m,x,row,.32)
-        m.heldUntil=this.time+h.duration
+    inEllipse(m,center,radius=2){
+      const dx=(m.x-center.x)/radius,dy=(m.row-center.row)/radius
+      return dx*dx+dy*dy<=1+epsilon
+    }
+    pullVortex(v){
+      for(const m of this.mobs){
+        if(m.dead||!(this.entered(m)||v.h.allowUnentered)||!this.inEllipse(m,v,v.h.radius))continue
+        if(m.rooted||(m.armor||0)>epsilon||(m.ward||0)>epsilon||(m.vortexKnockUntil||0)>this.time+epsilon)continue
+        if(Math.abs(m.x-v.x)>epsilon||m.row!==v.row)this.move(m,v.x,v.row,.32)
+        m.heldUntil=Math.max(m.heldUntil,v.start+v.h.duration)
       }
-      this.vortices.push({row,x,targets,h,start:this.time,pulses:0})
+    }
+    vortex(center,h){
+      const vh={
+        ...h,
+        damage:(h.ultDamage??h.damage)*(h.ultScale??1),
+        amount:h.ultAmount??h.amount??1,
+        icd:h.ultIcd??3,
+        pulses:h.ultPulses??h.pulses??12,
+        interval:h.interval??.4,
+        duration:h.ultDuration??h.duration??4.8,
+        radius:h.ultRadius??2,
+        knockback:h.ultKnockback??.5,
+        element:h.element??'wind',
+        weapon:h.weapon??'bow',
+        antiAir:true,
+        allowUnentered:true
+      }
+      const {row,x}=center
+      for(const m of this.mobs){
+        if(!m.dead&&m.row===row&&Math.abs(m.x-x)<=.5+epsilon){
+          this.knockback(m,vh.knockback)
+          m.vortexKnockUntil=this.time+.24
+        }
+      }
+      const v={row,x,h:vh,start:this.time,pulses:0,ellipse2:true}
+      this.vortices.push(v)
+      this.pullVortex(v)
     }
     rested(u){
       return this.time+epsilon>=u.lastAttack+heroes[u.kind].rest
@@ -913,12 +970,37 @@
     updateProjectiles(dt){
       if(this.snow.length)iz.advanceSnow(this,dt)
       this.arrows=this.arrows.filter(a=>{
-        const h=heroes[a.kind],end=a.x+h.speed*dt
+        const h=heroes[a.kind]
+        if(a.ultimate){
+          const speed=a.speed||h.ultSpeed||h.speed
+          const end=a.x+speed*dt
+          const m=this.mobs.filter(m=>!m.dead&&iz.canHit(m,{weapon:'bow',antiAir:true})&&m.row===a.row&&m.x>=a.x-.22&&m.x<=Math.min(end+.2,a.stopX+.2)).sort((p,q)=>p.x-q.x)[0]
+          a.x=end
+          if(m){
+            this.vortex({row:a.row,x:m.x},{...h,ultScale:a.scale})
+            return false
+          }
+          if(end>=a.stopX-epsilon){
+            this.vortex({row:a.row,x:a.stopX},{...h,ultScale:a.scale})
+            return false
+          }
+          return true
+        }
+        const end=a.x+h.speed*dt
+        if(a.pierceRow){
+          const list=this.mobs.filter(m=>!m.dead&&!a.hitIds.has(m.id)&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)
+          for(const m of list){
+            a.hitIds.add(m.id)
+            this.hit(m,{...h,damage:a.damage,amount:a.amount,areaHit:true})
+          }
+          a.x=end
+          return end<this.stage.cols
+        }
         const m=this.mobs.filter(m=>!m.dead&&m!==a.passed&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)[0]
         if(h.element==='fire')sm.touch(this,'fire',p=>p.row===a.row&&p.x>=a.x-.2&&p.x<=end+.2)
         a.x=end
         if(m){
-          const hit={...h,amount:a.amount??h.amount,damage:h.damage*(a.scale||1)}
+          const hit={...h,amount:a.amount??h.amount,damage:a.damage??h.damage*(a.scale||1)}
           if(h.duration)this.vortex({row:m.row,x:Math.min(this.stage.cols,m.x+(h.behind||0))},hit)
           else if(h.splash){
             const origin={x:m.x,row:m.row}
@@ -973,15 +1055,24 @@
         return true
       })
       this.vortices=this.vortices.filter(v=>{
-        const {h,targets}=v
+        const {h}=v
         const elapsed=this.time-v.start
         const maxPulses=h.pulses??Math.ceil(h.duration/h.interval)
+        if(elapsed+epsilon<h.duration)this.pullVortex(v)
         while(v.pulses<maxPulses && elapsed+epsilon>=v.pulses*h.interval){
-          const hit={...h,amount:v.pulses===0?h.amount:0}
-          for(const m of targets)this.hit(m,hit)
+          const icd=h.icd||3
+          const hit={...h,amount:v.pulses%icd===0?h.amount:0,areaHit:true}
+          for(const m of this.mobs){
+            if(m.dead||!(this.entered(m)||h.allowUnentered)||!iz.canHit(m,hit)||!this.inEllipse(m,v,h.radius))continue
+            this.hit(m,hit)
+          }
           v.pulses++
         }
-        return elapsed+epsilon<h.duration
+        if(elapsed+epsilon<h.duration){
+          this.pullVortex(v)
+          return true
+        }
+        return false
       })
     }
     tick(dt){

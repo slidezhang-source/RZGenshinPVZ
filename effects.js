@@ -708,90 +708,134 @@ const VentiVortex=(()=>{
     [116,35,-72,-.09,6.4,10.5,5.7]
   ]
 
-  function arrow(x,y,clock,travelled){
+  function arrow(x,y,clock,travelled,mode='ultimate'){
     ctx.save()
     ctx.translate(x,y)
+    if(mode==='normal'){
+      ctx.beginPath()
+      ctx.rect(-Math.max(0,travelled-12),-28,travelled+56,56)
+      ctx.clip()
+      // Dead-straight aerodynamic backing + vivid emerald shaft + blazing white core
+      const bg=ctx.createLinearGradient(-84,0,20,0)
+      bg.addColorStop(0,'rgba(4,62,68,0)')
+      bg.addColorStop(.62,'rgba(4,62,68,.48)')
+      bg.addColorStop(1,'rgba(4,62,68,.18)')
+      polygon([-84,-.4,12,-4.6,22,0,12,4.6,-84,.4],bg)
+      const shaft=ctx.createLinearGradient(-84,0,20,0)
+      shaft.addColorStop(0,'rgba(44,235,196,0)')
+      shaft.addColorStop(.52,'rgba(56,236,198,.68)')
+      shaft.addColorStop(1,'#f2fffb')
+      polygon([-84,-.2,12,-2.6,22,0,12,2.6,-84,.2],shaft)
+      ray(18,0,Math.PI,82,1.2,'#ffffff')
+      // Two razor-straight parallel wind-shear streaks
+      for(const sy of [-5.5,5.5]){
+        const sg=ctx.createLinearGradient(-72,sy,6,sy)
+        sg.addColorStop(0,'rgba(182,255,236,0)')
+        sg.addColorStop(1,'rgba(220,255,246,.78)')
+        ctx.beginPath();ctx.moveTo(-72,sy);ctx.lineTo(6,sy)
+        stroke(sg,1.0)
+      }
+      // Crisp swept-back sonic wind chevron
+      ctx.beginPath()
+      ctx.moveTo(-14,-10.5);ctx.lineTo(8,0);ctx.lineTo(-14,10.5)
+      stroke('rgba(5,72,78,.52)',3.0)
+      stroke('rgba(168,255,233,.92)',1.4)
+      // Acute swept-back razor arrowhead
+      glow(6,0,14,'#2ee5be')
+      polygon([24,0,-2,-6.4,5.5,0,-2,6.4],'#b6ffec','#ffffff',1.15)
+      polygon([22,0,3,-2.6,8,0,3,2.6],'#ffffff')
+      ctx.restore()
+      return
+    }
+    const isUlt=mode==='ultimate'
+    if(isUlt)ctx.scale(1.15,1.15)
     ctx.beginPath()
-    ctx.rect(-Math.max(0,travelled-14),-52,travelled+86,104)
+    ctx.rect(-Math.max(0,travelled-14),-50,travelled+94,100)
     ctx.clip()
 
-    // 1. Wide deep-teal-to-mint slipstream plume anchoring the gale shot on bright grass.
-    const trail=ctx.createLinearGradient(-122,0,16,0)
-    trail.addColorStop(0,'rgba(5,58,64,0)')
-    trail.addColorStop(.45,'rgba(11,135,126,.34)')
-    trail.addColorStop(.82,'rgba(44,235,196,.68)')
-    trail.addColorStop(1,'rgba(255,255,255,.94)')
-    ctx.beginPath()
-    ctx.moveTo(-122,-1.5)
-    ctx.lineTo(16,-7.5)
-    ctx.lineTo(16,7.5)
-    ctx.lineTo(-122,1.5)
-    ctx.closePath()
-    ctx.fillStyle=trail
-    ctx.fill()
+    // 1. High-velocity piercing wind-lance core (dead-straight, zero wave)
+    const backGrad=ctx.createLinearGradient(-144,0,34,0)
+    backGrad.addColorStop(0,'rgba(3,52,58,0)')
+    backGrad.addColorStop(.52,'rgba(3,52,58,.60)')
+    backGrad.addColorStop(1,'rgba(3,52,58,.24)')
+    polygon([-144,-1.0,16,-9.5,34,0,16,9.5,-144,1.0],backGrad)
+    const coreGrad=ctx.createLinearGradient(-144,0,34,0)
+    coreGrad.addColorStop(0,'rgba(34,229,189,0)')
+    coreGrad.addColorStop(.44,'rgba(34,229,189,.58)')
+    coreGrad.addColorStop(.82,'rgba(182,255,236,.90)')
+    coreGrad.addColorStop(1,'#ffffff')
+    polygon([-144,-.4,18,-4.8,32,0,18,4.8,-144,.4],coreGrad)
+    ray(32,0,Math.PI,140,1.9,'#ffffff')
 
-    // 2. Double-helix sinusoidal Anemo wind ribbons with deep-teal backing for contrast.
-    for(let h=0;h<2;h++){
-      const sign=h?1:-1
-      const phase=clock*22+h*Math.PI
-      const buildHelix=()=>{
-        ctx.beginPath()
-        for(let i=0;i<=18;i++){
-          const p=i/18
-          const hx=-114+118*p
-          const env=Math.sin(p*Math.PI)
-          const hy=sign*Math.sin(p*7.5-phase)*(15*env+2)
-          if(i===0)ctx.moveTo(hx,hy);else ctx.lineTo(hx,hy)
-        }
-      }
-      buildHelix();stroke('rgba(5,66,72,.44)',9.5)
-      buildHelix();stroke('rgba(20,208,172,.60)',6.2)
-      buildHelix();stroke(h?'#6efbe0':'#28e5be',3.2)
-      buildHelix();stroke('#f4fffb',1.3)
+    // 2. Four dead-straight high-speed wind-shear razor lines
+    for(const [sy,len,lw,a] of [[-7.5,138,1.5,.88],[7.5,138,1.5,.88],[-14.5,112,1.15,.62],[14.5,112,1.15,.62]]){
+      const g=ctx.createLinearGradient(12-len,sy,12,sy)
+      g.addColorStop(0,'rgba(168,255,233,0)')
+      g.addColorStop(.75,'rgba(110,251,224,'+a+')')
+      g.addColorStop(1,'rgba(248,255,253,'+a+')')
+      ctx.beginPath();ctx.moveTo(12-len,sy);ctx.lineTo(12,sy)
+      stroke(g,lw)
     }
 
-    // 3. Sonic wind slip-rings drifting backward along the arrow shaft.
-    for(let i=0;i<2;i++){
-      const p=((clock*3.4+i*.5)%1)
-      const rxOff=-16-p*62
-      const scale=1+p*.46
+    // 3. Three swept-back supersonic hurricane Mach-cone chevrons racing backward
+    for(let i=0;i<3;i++){
+      const p=((clock*5.2+i/3)%1)
+      const cx=22-p*84
+      const dx=-34-p*18
+      const dy=14+p*15
+      const alpha=Math.sin(p*Math.PI)*.96
       ctx.save()
-      ctx.globalAlpha=Math.sin(p*Math.PI)*.88
-      ctx.translate(rxOff,0)
-      ctx.rotate(-.16)
-      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(6,84,88,.48)',3.4)
-      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(86,247,210,.62)',2.0)
-      arc(0,0,7*scale,16.5*scale,-1.1,2.2,'#ebfff9',1.25)
+      ctx.globalAlpha*=alpha
+      const drawCone=()=>{
+        ctx.beginPath()
+        ctx.moveTo(cx+dx,-dy)
+        ctx.lineTo(cx,0)
+        ctx.lineTo(cx+dx,dy)
+      }
+      drawCone();stroke('rgba(4,64,70,.58)',5.0)
+      drawCone();stroke('#36f2cb',2.6)
+      drawCone();stroke('#f6fffd',1.2)
       ctx.restore()
     }
 
-    // 4. Sleek wind-lance arrowhead + compressed miniature Stormeye singularity orb.
-    glow(2,0,30,'#17c9a8')
-    polygon([27,0,2,-10.5,9,0,2,10.5],'#a8ffe9','#ffffff',1.4)
-    polygon([26,0,7,-4.6,11,0],'#ffffff')
-    const orb=ctx.createRadialGradient(2,0,0,2,0,12)
-    orb.addColorStop(0,'#ffffff')
-    orb.addColorStop(.26,'#7cffdf')
-    orb.addColorStop(.58,'#064950')
-    orb.addColorStop(.82,'#032a30')
-    orb.addColorStop(1,'rgba(4,42,48,0)')
-    oval(2,0,12,12,orb)
-    arc(2,0,10.5,10.5,clock*14,2.3,'#56ffd8',1.8,-.35)
-    arc(2,0,12.5,6.8,-clock*12+1.2,2.5,'#ffffff',1.15,.28)
-    star(2,0,7,'#ffffff')
-
-    // 5. Spiraling Anemo leaves and dandelion sparks in the wake.
-    for(let i=0;i<3;i++){
-      const p=((clock*2.2+i/3)%1)
-      const lx=-14-p*92
-      const ly=Math.sin(clock*13+i*2.1)*(12+p*10)
-      leaf(lx,ly,-clock*5+i,6.2*(1-p*.32),i%2?'#b6ffea':'#4ef2cc')
-    }
+    // 4. Straight-streaking sharp wind-blade slivers & emerald leaves
     for(let i=0;i<4;i++){
-      const p=((clock*2.8+i*.25)%1)
-      const sx=-10-p*100
-      const sy=Math.cos(clock*15+i*1.9)*(11+p*11)
-      star(sx,sy,3.8*(1-p*.4),i%3?'#e8fff8':'#fff1b2')
+      const p=((clock*4.4+i*.25)%1)
+      const sx=-14-p*114
+      const sy=(i%2?-1:1)*(7+(i<2?6:13))
+      const sl=(18-p*6)*(i<2?1:.8)
+      ctx.save()
+      ctx.globalAlpha*=1-p*.82
+      polygon([sx+sl*.5,sy,sx-sl*.5,sy-1.6,sx-sl*.5,sy+1.6],i%2?'#ebfff9':'#6efbe0')
+      ctx.restore()
+    }
+    for(let i=0;i<2;i++){
+      const p=((clock*3.6+i*.5)%1)
+      const lx=-16-p*102
+      const ly=(i?1:-1)*(11+p*7)
+      leaf(lx,ly,0,5.8*(1-p*.3),i?'#b6ffea':'#4ef2cc')
+    }
+
+    // 5. Razor piercing spearhead (with swept wing-blades & faceted diamond core for ultimate)
+    glow(6,0,isUlt?26:24,'#18d9b4')
+    if(isUlt){
+      // Twin swept-back razor side wing-blades
+      polygon([14,-6,-18,-20,-2,-4],'#064952','#7affdf',1.3)
+      polygon([14,6,-18,20,-2,4],'#064952','#7affdf',1.3)
+      // Longer, sharper double-barbed spearhead
+      polygon([44,0,2,-13.5,14,0,2,13.5],'#8effe4','#ffffff',1.6)
+      polygon([42,0,10,-4.8,17,0,10,4.8],'#ffffff')
+      // Faceted sharp 4-point dark-teal diamond singularity (replaces round orb)
+      polygon([21,0,9.5,-3.2,6,-13,2.5,-3.2,-13,0,2.5,3.2,6,13,9.5,3.2],'#04343b','#7cffdf',1.4)
+      // Piercing white needle-flare cross slicing through center
+      polygon([32,0,6,-2.0,-14,0,6,2.0],'#ffffff')
+      polygon([6,-17,8,0,6,17,4,0],'#f2fffc')
+    }else{
+      polygon([36,0,-2,-11.5,11,0,-2,11.5],'#b8ffee','#ffffff',1.5)
+      polygon([34,0,5,-4.6,13,0,5,4.6],'#ffffff')
+      // Sharp horizontal/vertical tip glint
+      polygon([22,0,10,-2.0,-2,0,10,2.0],'#ffffff')
+      polygon([10,-9.5,11.6,0,10,9.5,8.4,0],'#f2fffc')
     }
     ctx.restore()
   }
@@ -801,8 +845,8 @@ const VentiVortex=(()=>{
     const alpha=clamp(fade*(.25+.75*open))
     if(alpha<=.01)return
     const cx=X(v.x),cy=Y(v.row)
-    const rx=cw*(v.h.width||1.5)/2
-    const ry=ch*1.5
+    const rx=cw*(v.ellipse2?(v.h.radius||2):(v.h.width||1.5)/2)
+    const ry=ch*(v.ellipse2?(v.h.radius||2):1.5)
     ctx.save()
     ctx.beginPath()
     ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
@@ -873,7 +917,7 @@ const VentiVortex=(()=>{
       const alpha=clamp(fade*(.25+.75*open))
       if(alpha<=.01)continue
       const diss=t>.80?(t-.80)/.20:0
-      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.10)
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.10)*(v.ellipse2?1.18:1)
       ctx.save()
       ctx.translate(X(v.x),Y(v.row)-14)
       ctx.scale(s,s)
@@ -913,35 +957,58 @@ const VentiVortex=(()=>{
           null,yOff+4,'back')
       }
 
-      // 3. Elevated Celestial Stormeye singularity orb hovering just above the crowd
-      // so enemies' faces, HP bars, and aura badges stay completely unobstructed.
+      // 3. Elevated razor-sharp Anemo Cyclone Star-Core hovering above the crowd
+      // (replaces rounded sphere with scythe wind-blades, shuriken pinwheel & faceted needle star).
       const eyeY=-56
-      const eyeGlow=ctx.createRadialGradient(0,eyeY,4,0,eyeY,62+pulseFlash*12)
-      eyeGlow.addColorStop(0,'rgba(110,255,222,.56)')
-      eyeGlow.addColorStop(.45,'rgba(14,160,144,.28)')
-      eyeGlow.addColorStop(.78,'rgba(6,64,72,.12)')
+      const eyeGlow=ctx.createRadialGradient(0,eyeY,2,0,eyeY,46+pulseFlash*10)
+      eyeGlow.addColorStop(0,'rgba(116,255,226,.48)')
+      eyeGlow.addColorStop(.5,'rgba(12,158,142,.20)')
       eyeGlow.addColorStop(1,'rgba(6,73,82,0)')
-      oval(0,eyeY,62+pulseFlash*12,48+pulseFlash*9,eyeGlow)
+      oval(0,eyeY,46+pulseFlash*10,34+pulseFlash*7,eyeGlow)
 
-      const coreR=26+pulseFlash*4
-      const core=ctx.createRadialGradient(0,eyeY,1,0,eyeY,coreR)
-      core.addColorStop(0,'rgba(255,255,255,.98)')
-      core.addColorStop(.20,'rgba(184,255,240,.92)')
-      core.addColorStop(.38,'rgba(44,218,186,.82)')
-      core.addColorStop(.64,'rgba(6,92,94,.82)')
-      core.addColorStop(.86,'rgba(3,40,46,.68)')
-      core.addColorStop(1,'rgba(3,40,46,0)')
-      oval(0,eyeY,coreR,coreR*.86,core)
-
-      arc(0,eyeY,28+pulseFlash*3,16+pulseFlash*2,age*9.5,2.4,'#b8fff2',2.2,-.20)
-      arc(0,eyeY,36+pulseFlash*4,18+pulseFlash*2,-age*8.0+2.1,2.0,'#ffffff',1.45,.18)
-      arc(0,eyeY,46+pulseFlash*3,16+pulseFlash*2,age*6.2+4.2,1.6,'rgba(92,250,212,.72)',1.3,-.10)
-
+      // Four fast-spinning tapered scythe wind-blades orbiting closely around the core
       ctx.save()
       ctx.translate(0,eyeY)
-      ctx.rotate(age*3.0)
-      const sr=11+5*pulseFlash
-      polygon([0,-sr,sr*.22,-sr*.22,sr,0,sr*.22,sr*.22,0,sr,-sr*.22,sr*.22,-sr,0,-sr*.22,-sr*.22],'#ffffff')
+      for(const [rx,ry,tilt,spd,span,w,col,edge] of [
+        [30,14,-.24,8.6,1.65,4.2,'rgba(5,72,80,.82)','rgba(116,255,228,.92)'],
+        [36,16,.28,-7.4,1.55,3.8,'rgba(40,236,196,.78)','rgba(244,255,253,.95)'],
+        [42,17,-.10,6.6,1.45,3.4,'rgba(5,72,80,.72)','rgba(92,250,212,.88)'],
+        [28,13,.42,-9.2,1.50,4.6,'rgba(40,236,196,.72)','#f4fffd']
+      ]){
+        const a=age*spd
+        windRibbon(rx,ry,tilt,a,span,w,col,0,12)
+        windRibbon(rx,ry,tilt,a+.10,span*.76,Math.max(1.2,w*.36),edge,0,10)
+      }
+
+      // Spinning 4-blade dark-teal shuriken/pinwheel singularity
+      ctx.save()
+      ctx.rotate(age*6.2)
+      const br=22+pulseFlash*4
+      for(let i=0;i<4;i++){
+        ctx.save()
+        ctx.rotate(i*Math.PI/2)
+        polygon([0,0,br*.28,-br*.34,br,-br*.06,br*.42,br*.14],'#04353d','#68ffdf',1.2)
+        ctx.restore()
+      }
+      ctx.restore()
+
+      // Counter-rotating diagonal emerald-white 4-point needle star
+      ctx.save()
+      ctx.rotate(-age*3.8)
+      const dr=17+5*pulseFlash,dw=dr*.14
+      polygon([0,-dr,dw,-dw,dr,0,dw,dw,0,dr,-dw,dw,-dr,0,-dw,-dw],'#9effe7','#eafff9',.8)
+      ctx.restore()
+
+      // Primary blazing pure-white 4-point needle flare
+      ctx.save()
+      ctx.rotate(age*2.4)
+      const sr=24+9*pulseFlash,sw=sr*.12
+      polygon([0,-sr,sw,-sw,sr,0,sw,sw,0,sr,-sw,sw,-sr,0,-sw,-sw],'#ffffff')
+      ctx.restore()
+
+      // Crisp horizontal/vertical micro-glint
+      polygon([12,0,0,-1.4,-12,0,0,1.4],'#ffffff')
+      polygon([0,-12,1.4,0,0,12,-1.4,0],'#ffffff')
       ctx.restore()
 
       ctx.restore()
@@ -954,7 +1021,7 @@ const VentiVortex=(()=>{
       const alpha=clamp(fade*(.25+.75*open))
       if(alpha<=.01)continue
       const diss=t>.80?(t-.80)/.20:0
-      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.14)
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.14)*(v.ellipse2?1.18:1)
       ctx.save()
       ctx.translate(X(v.x),Y(v.row)-14)
       ctx.scale(s,s)
@@ -1269,7 +1336,8 @@ function projectile(a,clock){
   const [handX,handY]=blend?castPoint(a.kind,motionOf(a.source).action||'普攻'):[0,0]
   const x=X(a.x)+13+(handX-13)*blend,y=Y(a.row)-9+(handY+2)*blend
   if(a.kind==='venti'){
-    VentiVortex.arrow(x,y,clock,travelled)
+    const mode=a.ultimate?'ultimate':a.empowered?'empowered':'normal'
+    VentiVortex.arrow(x,y,clock,travelled,mode)
     return
   }
   if(bowArrowStyles[a.kind]){
@@ -4543,7 +4611,7 @@ function sumeruEffects(g){
     if(k==='domain'||k==='mirror'){
       SumeruFX.fieldClip(X(f.x),Y(f.row))
       if(k==='domain')SumeruFX.domain(t)
-      else SumeruFX.reflection(f.step,t)
+      else SumeruFX.reflection(f.step,t,f.start)
     }else if(k==='seedBurst'){
       seal(0,0,12+40*r,'#eaff8a',t*5,.88)
       burst(t,51,'#b7ff53',12)

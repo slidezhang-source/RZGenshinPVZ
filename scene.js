@@ -288,6 +288,10 @@ function board(g,selected,hover){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
       label('强化 +25%',x+cw/2,y+18,16,'#fff1a5')
     }
+    if(g.state==='running'&&selected==='venti'&&existing?.kind==='venti'&&existing.col===c&&existing.row===r){
+      box(x+2,y+2,cw-4,ch-4,8,'#35e0a855','#caffea',3)
+      label('高天之歌',x+cw/2,y+18,16,'#caffea')
+    }
     if(active){
       const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
       const occupied=upgrade&&upgrade!==existing||existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
@@ -311,6 +315,25 @@ function board(g,selected,hover){
     ctx.fillStyle=isMav?'#ff651742':'#ff385042'
     ctx.fill()
     ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
+  }
+  const ventiUltPreview=g.state==='running'&&(removing?.kind==='venti'?removing:(selected==='venti'&&hover&&g.at(hover.row,hover.col)?.kind==='venti'?g.at(hover.row,hover.col):null))
+  if(ventiUltPreview){
+    const vx=Math.max(ventiUltPreview.x,stage.cols-heroes.venti.ultStopOffset)
+    const vy=Y(ventiUltPreview.row)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.fillStyle='#59e9a524'
+    ctx.fillRect(X(ventiUltPreview.x),vy-ch*.5,X(vx)-X(ventiUltPreview.x),ch)
+    ctx.beginPath()
+    ctx.ellipse(X(vx),vy,2*cw,2*ch,0,0,tau)
+    ctx.fillStyle='#59e9a538'
+    ctx.fill()
+    ctx.strokeStyle='#a8ffe0'
     ctx.lineWidth=2.4
     ctx.stroke()
     ctx.restore()

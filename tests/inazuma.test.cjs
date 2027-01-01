@@ -91,14 +91,20 @@ test('天星可对空伤害并石化，命中范围内未入场目标并保留�
   assert.equal(unenteredAir.hp,100)
   assert.ok(Math.abs(unenteredAir.stoneUntil-9)<1e-6)
 })
-test('温迪能以飘浮灵为目标并牵引相邻行飞行目标，旋风命中五次',()=>{
+test('温迪能以飘浮灵为目标，终结技牵引无盾相邻行飞行目标并造成 12 次风伤',()=>{
   const g=battle()
-  unit(g,'venti')
-  const air=mob(g,'hydro',5),side=mob(g,'cryo',5.5,1)
-  advance(g,3.2)
+  const v=unit(g,'venti')
+  const air=mob(g,'hydro',5);air.hp=200
+  const side=mob(g,'cryo',5.5,1);side.hp=200
+  advance(g,1.5)
+  assert.ok(air.hp<200,'gale arrow hits flyer')
+  g.arrows.length=0
+  air.hp=200;side.hp=200
+  assert.equal(g.place('remove',v.row,v.col),undefined)
+  advance(g,6.0)
   assert.equal(side.row,air.row)
   assert.equal(side.x,air.x)
-  assert.deepEqual([air.hp,side.hp],[70,90])
+  assert.deepEqual([air.hp,side.hp],[80,80])
 })
 test('超载和感电继承触发者的对空资格',()=>{
   const g=battle()
@@ -198,15 +204,16 @@ test('宵宫基础 10 火伤，第四箭追加 40 烟花，换目标重置；岩
   advance(g,1)
   a.dead=true
   const b=mob(g,'geo')
+  const bx0=b.x
   g.vortex(b,heroes.venti)
-  assert.equal(b.heldUntil,0)
+  assert.ok(Math.abs(b.x-(bx0+.5))<1e-6,'impact-tile enemy knocked back 0.5')
   advance(g,1.1)
   assert.equal(u.streak,1)
   assert.equal(b.armor,40)
   assert.equal(b.aura,null)
   advance(g,1)
   assert.equal(b.armor,0)
-  assert.equal(b.hp,100)
+  assert.equal(b.hp,90)
   assert.ok(b.heldUntil>g.time)
 })
 test('球形雪暴以 2.25 格/秒推进，遇敌停驻并定身至击杀，每 0.2 秒 80 冰伤共 20 次，每 3 击附冰 0.5',()=>{
@@ -751,6 +758,7 @@ test('歼击者扎根免牵引，甘雨单箭打断；贯穿光束在残盾上�
   assert.deepEqual([a.armor,a.hp],[0,380])
   g.vortex({x:6.5,row:1},heroes.venti)
   assert.deepEqual([a.x,a.row],[6,2])
+  g.vortices.length=0
   const b=mob(g,'destroyer',7,2,1)
   cast(g,b)
   advance(g,3)

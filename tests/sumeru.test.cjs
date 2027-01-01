@@ -563,19 +563,19 @@ test('4-7 奖励多莉，4-8 起可选，坎蒂丝仅保留原始资料',()=>{
   assert.equal(g.chooseTeam(g.pool.slice(0,8)),undefined)
   assert.equal(g.place('dori',2,2),'本局未选择此角色')
   assert.equal(g.chooseTeam(g.stage.recommended),undefined)
-  g.money=99
+  g.money=124
   assert.equal(g.place('dori',2,2),'原石不足')
   assert.doesNotMatch(heroes.dori.description+heroes.dori.tip,/紧张|压力|敌人|战局|概率/)
 })
 
-test('多莉备战部署扣 100，开战后每 12 秒结算，战中补位另起计时，移除或阵亡即停',()=>{
+test('多莉备战部署扣 125，开战后每 12 秒结算，战中补位另起计时，移除或阵亡即停',()=>{
   const received=[]
   const g=new Game((type,u,value)=>{
     if(type==='income'&&u)received.push([Math.round(g.time*60),u.row,value])
   },()=>.5,chapter[7])
   assert.equal(g.chooseTeam(g.stage.recommended),undefined)
   assert.equal(g.place('dori',2,2),undefined)
-  assert.equal(g.money,g.stage.budget-100)
+  assert.equal(g.money,g.stage.budget-125)
   assert.equal(g.at(2,2).hp,300)
   tick(g,720)
   assert.equal(g.time,0)
@@ -635,7 +635,7 @@ test('神灯每轮只抽一次，友军减少、敌人增多、敌人逼近均�
   assert.deepEqual(payouts(),[1500,3500,5000])
 })
 
-test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实际 3×3 范围',()=>{
+test('艾尔海森镜域为 3D 六边形棱柱，每次打击随机取三顶点成透明激光玻璃三角面且不越界',()=>{
   const fs=require('node:fs')
   const path=require('node:path')
   const vm=require('node:vm')
@@ -644,6 +644,7 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
   const calls={ovals:[],arcs:[],lines:[],ellipses:[],polygons:[]}
   let lastMove=null
   const ctx={
+    globalAlpha:1,fillStyle:'',strokeStyle:'',lineWidth:1,
     save(){},restore(){},translate(){},rotate(){},scale(){},rect(){},clip(){},
     beginPath(){lastMove=null},closePath(){},fill(){},stroke(){},
     moveTo(x,y){lastMove=[x,y]},
@@ -664,27 +665,36 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
   const source=fs.readFileSync(path.join(__dirname,'../sumerufx.js'),'utf8')
   const SumeruFX=vm.runInNewContext(source+'\nSumeruFX',sandbox)
   SumeruFX.domain(0.4)
-  assert.ok(calls.ovals.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.ok(calls.arcs.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.ok(calls.ellipses.some(([x,y,a,b])=>x===0&&y===0&&a===rx&&b===ry))
-  assert.equal(calls.polygons.filter(pts=>pts.length===16).length,0)
+  // 3D hexagonal column floor + inner ring (12 coords) + 6 vertical glass wall panes (8 coords)
+  assert.ok(calls.polygons.filter(pts=>pts.length===12).length>=2,'hexagonal column floor and inner ring')
+  assert.ok(calls.polygons.filter(pts=>pts.length===8).length>=12,'6 prism glass walls and faceted vertex nodes')
   for(const pts of calls.polygons){
     for(let i=0;i<pts.length;i+=2){
       const d=(pts[i]/rx)**2+(pts[i+1]/ry)**2
       assert.ok(d<=1.06,'polygon vertex outside ellipse: '+d)
     }
   }
+  // Each of the 12 strikes forms a triangular glass-laser plane between 3 prism vertices
+  const seenTriangles=new Set()
   for(let step=1;step<=12;step++){
     calls.lines.length=0
-    SumeruFX.reflection(step,0.8)
-    assert.ok(calls.lines.length>0,'step '+step)
+    calls.polygons.length=0
+    SumeruFX.reflection(step,0.4,1.2)
+    const tris=calls.polygons.filter(pts=>pts.length===6)
+    assert.ok(tris.length>=3,'triangular glass plane and internal refraction facets for step '+step)
+    seenTriangles.add(tris[0].map(v=>Math.round(v)).join(','))
+    assert.ok(calls.lines.length>=3,'perimeter laser edges for step '+step)
     for(const [x1,y1,x2,y2] of calls.lines){
       const d1=(x1/rx)**2+(y1/ry)**2
       const d2=(x2/rx)**2+(y2/ry)**2
-      assert.ok(d1<=1+1e-6&&d2<=1+1e-6,`step ${step} endpoint outside ellipse: ${d1}, ${d2}`)
-      assert.ok(d1>=0.9**2,`step ${step} start too far inside ellipse: ${d1}`)
+      assert.ok(d1<=1.06&&d2<=1.06,`step ${step} endpoint outside ellipse: ${d1}, ${d2}`)
     }
   }
+  assert.ok(seenTriangles.size>=10,'distinct pseudo-random 3-vertex triangles across 12 strikes')
+  // Casting hexagonal column projection renders cleanly
+  calls.polygons.length=0
+  SumeruFX.casting({x:4.5,row:2,next:0.4},0.1)
+  assert.ok(calls.polygons.filter(pts=>pts.length===12).length>=2,'casting renders hexagonal seal')
 })
 test('草原核与丰穰之核（Pro 版）渲染冒烟且丰穰之核层次更华丽',()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')

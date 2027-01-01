@@ -18,9 +18,14 @@
     rest:7.5, pullTo:.75, pullDuration:.34, push:1.75, color:'#82ecd8'
   }
   heroes.venti = {
-    name:'温迪', type:'shot', price:300, hp:heroes.ember.hp, cooldown:50, limit:2,
-    period:8, windup:0, speed:5, damage:10, element:'wind', amount:1, range:Infinity,
-    duration:2, width:1.5, interval:0.4, pulses:5, behind:0.2, color:'#59e9a5'
+    name:'温迪', type:'shot', tags:['终结技'], limit:1, price:300, hp:heroes.ember.hp, cooldown:50,
+    first:1.2, period:2, shotGap:1/3, windup:0, speed:13, range:Infinity,
+    damage:15, empoweredDamage:40, element:'wind', amount:.5,
+    ultSpeed:9, ultDamage:10, ultAmount:1, ultIcd:3, ultPulses:12, interval:.4,
+    ultDuration:4.8, ultRadius:2, ultKnockback:.5, ultStopOffset:2.5, color:'#59e9a5',
+    title:'高天之歌',
+    description:'限 1 名（终结技）。每 2 秒一循环：前 1 秒直线连射 3 支飓风箭矢，每箭 15 单体风伤（仅首箭附风 0.5）；后 1 秒直线射出 1 支强化箭，40 风伤贯穿一整行（附风 0.5），均可对空。离场、牺牲或原地重复部署时释放终结技「高天之歌」：向前直线射出强力飓风，在首个敌人或战场尽头前 3 格处展开横纵半径各 2 格的椭圆飓风（可对空、可命中未入场敌人）。展开时击退命中格所有敌人 0.5 格，随后持续牵引范围内无物理护甲且无元素/深渊盾的敌人；每 0.4 秒造成 10 点风伤，共 12 次（第 1、4、7、10 次附风 1）。',
+    tip:'3 箭连射 + 1 支贯穿强化箭循环输出；原地再部署、移除或牺牲时释放椭圆飓风聚怪并持续挂风。'
   }
   heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1200,shield:1200,first:30,period:30,cooldown:30,color:'#ffd88a'}
   const ranged={type:'shot',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,range:Infinity,speed:6,amount:.5}
@@ -70,7 +75,7 @@
       title:'藤引花箭',description:'同路向右至场边，蓄力 1.2 秒，每 4.5 秒发一箭，弹速 6。主箭命中首敌造成 40 草伤、附草 1，随后依次分裂出 4 支细箭飞向天空，沿问号形弧线绕行 0.6 秒后再锁定落点周围 3×3 内敌人（优先分散）。每支 8 草伤、附草 0.5，同轮对同一目标仅首支全伤，后续每支 4 草伤。主副箭均可对空。',tip:'单敌可吃满四支藤箭，共 20 点额外草伤。敌群越密，越容易打出四次全额伤害。'},
     nilou:{name:'妮露',sumeru:true,color:'#53bbff',price:150,hp:1200,cooldown:30,type:'dance',bountiful:{duration:1,damage:20},period:.8,range:1.5,weapon:'melee',damage:8,element:'water',amount:.5,reset:3,
       title:'莲步三拍',description:'自身 3×3 内生成的草原核变为丰穰之核，1 秒后在 1×1 内造成 20 点伤害，雷、草无法触发。每 0.8 秒一步，前两步斩击本路前方 1.5 格内最近的地面敌人，第三步以自身为中心攻击 3×3 内所有地面敌人。每步 8 水伤、附水 0.5，停手 3 秒重置，每路限 1 名。',tip:'将水草反应留在妮露周围 3×3 内，丰穰之核 1 秒后爆炸，雷击不会带走它。'},
-    dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:100,hp:300,cooldown:8,type:'mint',tags:['原石'],first:12,period:12,yield:25,
+    dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:125,hp:300,cooldown:8,type:'mint',tags:['原石'],first:12,period:12,yield:25,
       fortune:{allies:10,enemies:10,allyWeight:.3,enemyWeight:.3,advanceWeight:.4,bonus:[.20,.85],jackpot:[.02,.50]},
       get payouts(){return [this.yield,this.yield*2,this.yield*3]},
       title:'神灯百货',get description(){return '每 '+this.period+' 秒，灯灵随机送来 '+this.payouts[0]+'、'+this.payouts[1]+' 或 '+this.payouts[2]+' 原石。多莉不攻击，每名多莉独立计时。'},
@@ -112,16 +117,16 @@
       title:'数码龙息',description:'登场 4.5 秒后召唤阿乔，立即向本路前方首敌吐息。以命中点为中心，半径 1.5 格内所有地面敌人各受 40 草伤，附草 1。每 4.5 秒吐息一次，无目标时等待。第 4 次后退场，再过 4.5 秒重新召唤。'},
     kachina:{name:'卡齐娜',price:100,hp:1200,cooldown:8,color:'#ffbf38',element:'geo',weapon:'polearm',first:4.5,period:4.5,damage:20,amount:.5,icd:3,armorFactor:2,range:.5,
       title:'冲天转转',description:'乘上冲天转转，每 4.5 秒震击所在格（同路前后各 0.5 格），对全部地面敌人造成 20 岩伤，对普通物理护甲伤害翻倍。第 1、4、7… 次震击附岩 0.5。'},
-    mualani:{name:'玛拉妮',price:200,hp:750,cooldown:30,color:'#37cbff',element:'water',weapon:'catalyst',first:0,damage:1200,extraTarget:.5,amount:0,speed:4,width:1.5,once:true,
+    mualani:{name:'玛拉妮',price:100,hp:750,cooldown:30,color:'#37cbff',element:'water',weapon:'catalyst',first:0,damage:1200,extraTarget:.5,amount:0,speed:3.2,width:1.5,once:true,
       title:'鲨鲨冲浪板',description:'开战后沿本路向前冲浪，撞到首敌时，攻击碰撞点前后各 0.75 格内的同路敌人。基础水伤 1200，每多命中一人增加 600 总伤害，再均分给所有命中目标，不附水。撞击或驶出战场后退场，建议等敌人靠近再部署。'},
-    xilonen:{name:'希诺宁',price:100,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
-      title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。'},
+    xilonen:{name:'希诺宁',price:125,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
+      title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。若前方三格无角色且本路角色生命值均满，则必定生产 50 原石。'},
     mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,bikeAmount:.5,radius:1,turn:1,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
       title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围横纵半径各 2 格的椭圆区域，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒打击本路及相邻两路首敌，20 火伤。其余列驰轮车追击这三路前方 2 格内的敌人，半径 1 格，每秒 1 圈，碰撞 30 火伤。两者每击附火 0.5。原格再部署增伤 25%，最多两次。移除或牺牲时骑车持剑后撤一格，冲天砸回本格。横半径 2 格、竖半径 2 格的椭圆形区域，900 火伤，附火 2，可对空。'},
-    ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:4.5,period:4.5,damage:20,amount:.5,bounces:4,bounceGap:.16,
-      title:'雷电球',description:'每 4.5 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 20 雷伤，附雷 0.5。'},
-    citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:10,amount:1,reach:2,
-      title:'白曜护盾',description:'最多 2 名。每 15 秒为本路和相邻两路最前方友方各施加 300 点白曜护盾。每路最多一面，转移时替换旧盾。普通盾和玉璋盾优先承伤。白曜盾存在时，每秒对持盾者本格及同路前后各两格的敌人造成 10 冰伤，附冰 1。'},
+    ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:2,period:2,damage:10,amount:.5,bounces:4,bounceGap:.16,
+      title:'雷电球',description:'每 2 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 10 雷伤，附雷 0.5。'},
+    citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:5,amount:1,reach:2,
+      title:'白曜护盾',description:'最多 2 名。每 15 秒为本路和相邻两路最前方友方各施加 300 点白曜护盾。每路最多一面，转移时替换旧盾。普通盾和玉璋盾优先承伤。白曜盾存在时，每秒对持盾者本格及同路前后各两格的敌人造成 5 冰伤，附冰 1。'},
     iansan:{name:'伊安珊',price:100,hp:750,cooldown:30,color:'#c083ff',element:'electro',weapon:'polearm',first:0,once:true,buff:.5,buffDuration:12,
       title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
     chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
