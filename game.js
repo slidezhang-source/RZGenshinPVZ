@@ -103,8 +103,12 @@ function onBattleEvent(type,u,data){
   if(type==='sumeruAttack'||type==='fontaineAttack')tone(u.kind==='dehya'||u.kind==='navia'?200:u.kind==='neuvillette'?420:640,.16,130,.04)
   if(type==='clorindeShot')tone(1120,.14,220,.06)
   if(type==='clorindePierce'){tone(1680,.18,180,.08);tone(320,.34,65,.10)}
+  if(type==='approval'){tone(660,.22,990);tone(990,.14,1320,.035)}
+  if(type==='mapleRise')tone(260,.32,820)
+  if(type==='mapleLand')tone(520,.21,90)
   if(type==='fontaineBuff')tone(760,.18,1180,.05)
   if(type==='firework')tone(980,.26,240,.08)
+  if(type==='soother'){tone(520,.34,110,.09);tone(940,.22,1360,.05)}
   if(type==='natlan'&&data.action==='汲取'){const shift=(data.slashIndex||0)*140;tone(980+shift,.16,260+shift*.3,.06);tone(1480+shift,.12,720+shift*.4,.04)}
   if(type==='natlanStrike')tone(data.heal?570:320,.16,data.heal?980:85,.035)
   if(type==='alert')tone(480,.22,760,.035)
@@ -159,16 +163,22 @@ function showTip(id){
   const tip=$('cardTip'),el=heroElement(id)
   tip.dataset.element=el
   const tags=h.tags?.length?h.tags.map(t=>'<span class="tipTag">'+t+'</span>').join(''):''
-  const extra=id==='mavuika'?'':h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
+  const extra=id==='mavuika'?'':id==='venti'?'<p class="tipFinisher">终结技：原地再次部署立即释放「高天之歌」并刷新满状态；移至其他空地静默移位；移除或牺牲时释放「高天之歌」。</p>':h.tags?.includes('终结技')?'<p class="tipFinisher">终结技：在场时花费相同原石可再次部署，静默移至空地或当前格并刷新为全新状态。</p>':''
   tip.innerHTML='<strong>'+h.name+tags+'</strong><p>'+(fieldHints[id]||h.tip||skill(h))+'</p>'+extra
   tip.hidden=false
 }
 function hideInspector(){inspectedUnit=null;$('unitInspector').hidden=true}
 function salonStatus(u){
   const remaining=end=>(Math.ceil((end-game.time-1e-8)*10)/10).toFixed(1)+' 秒'
+  const fanfare='气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap
+  if(u.form==='pneuma'){
+    const singer=game.singers.find(s=>s.owner===u)
+    const heal=singer?'众水的歌者　'+remaining(singer.nextHeal)+'后治疗':'众水的歌者　准备中'
+    return ['白芙 · 众水的歌者',fanfare,heal].join('\n')
+  }
   const next=u.next>game.time+1e-8?'下次召唤　'+remaining(u.next):'召唤就绪，等待目标'
   const members=game.salons.filter(s=>s.owner===u)
-  return ['气氛值 '+Math.floor(u.fanfare)+' / '+heroes.furina.fanfareCap,next,
+  return ['黑芙 · 孤心沙龙',fanfare,next,
     ...members.map(s=>s.def.name+'　剩 '+remaining(s.expires))].join('\n')
 }
 function riftStatus(u){
@@ -178,6 +188,11 @@ function riftStatus(u){
 function lampStatus(u){
   return '下次产石 '+Math.max(0,u.next-game.time).toFixed(1)+' 秒'
 }
+function hutaoStatus(u){
+  const h=heroes.hutao,maxHp=u.maxHp??h.hp
+  const bonus=Math.round(((Math.max(0,(maxHp-u.hp)/maxHp)/h.lossStep)*h.lossDamage)*10)/10
+  return '低血增伤 +'+bonus+' · 安神秘法 '+(u.sootherUsed?'已释放':'待命')
+}
 function showInspector(u){
   if(!u||u.dead||!game.units.includes(u))return hideInspector()
   inspectedUnit=u
@@ -186,6 +201,7 @@ function showInspector(u){
   const stats=[]
   if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
   if(u.kind==='arlecchino')stats.push('生命之契 '+Math.round(u.bond||0))
+  if(u.kind==='hutao')stats.push('<span id="hutaoStatus">'+hutaoStatus(u)+'</span>')
   if(u.kind==='dori')stats.push('<span id="lampStatus">'+lampStatus(u)+'</span>')
   if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
   if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
@@ -203,7 +219,7 @@ function showInspector(u){
 }
 function reset(index=levelIndex,options={}){
   levelIndex=index
-  stage=Rules.levels[index]
+  stage=index==='trial'?Rules.trial:Rules.levels[index]
   game=new Engine.Game(onBattleEvent,Math.random,stage)
   document.body.dataset.region=stage.region
   document.body.dataset.scene=stage.scene||''
@@ -265,7 +281,7 @@ function select(k){
 }
 function skill(h){
   if(h.description)return h.description.replace(/。$/,'')
-  if(h===heroes.hutao)return '每 '+h.period+' 秒持枪冲刺，攻击同路前方 '+h.range+' 格内所有敌人，造成 '+h.damage+' 火伤并返回原位'
+  if(h===heroes.hutao)return '每 '+h.period+' 秒扣当前生命 '+Math.round(h.selfLoss*100)+'% 冲刺攻击同路前方 '+h.range+' 格，基础 '+h.damage+' 火伤（每损 '+Math.round(h.lossStep*100)+'% 生命 +'+h.lossDamage+'）；首达 '+Math.round(h.burstThreshold*100)+'% 血以下释放「安神秘法」，造成 '+h.burstDamage+'（享增伤）2 单位火伤并回复 '+Math.round(h.burstHeal*100)+'% 生命'
   if(h.type==='crane')return '首鹤 '+h.first+' 秒，之后每 '+h.period+' 秒蓄 1 鹤，最多 '+h.capacity+' 只。本行及相邻行遇敌间隔 '+h.releaseGap+' 秒依次发射，优先攻击不同目标。每只 '+h.damage+' 风伤，仅首鹤附风，同轮重复命中减半'
   if(h.type==='heal')return '每 '+h.period+' 秒治疗一次，优先回复同路生命最低者；生命全满时为最前排加 '+h.barrier+' 普通护盾（上限 '+h.barrierCap+'）；均满则不触发'
   if(h.type==='combo')return '每 '+h.period+' 秒攻击三路前方 '+h.range+' 格内最近一名敌人，造成 '+h.damage+' 雷伤。每第 '+h.every+' 击对范围内全体追加 '+h.bonus+' 雷伤（无附着）'
@@ -467,7 +483,7 @@ function reactionTable(){
 function rulePages(){
   const air=stage.waves.some(w=>w.some(e=>enemies[e[2]].air))
   const extra=[
-    '<p><b>终结技标签</b>　带有「终结技」标签的角色（钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技。</p>',
+    '<p><b>终结技标签</b>　带有「终结技」标签的角色（温迪、钟离、纳西妲、雷电影、阿蕾奇诺）在场且冷却结束后，花费相同原石可再次部署至空地或自身当前格，静默移位并以全新满状态登场（不触发旧位置的终结技）。仅主动移除或战斗阵亡时触发终结技；温迪原地再部署时额外释放「高天之歌」。</p>',
     '<p><b>纳塔</b>　玛薇卡只能原格再部署，保留生命，每次强化 25%，最多两次。白曜护盾每路仅一面，普通盾与玉璋盾先承伤。希诺宁与伊安珊的增伤可同时生效。</p>',
     '<p><b>枫丹机制</b>　希格雯泡泡结束产出源水之滴（上限 6），那维莱特每次蓄力最多吸收 3 枚，每枚缩短 2 秒并回血 20%。再次部署时原地释放「潮水啊，我已归来！」，攻击周围 3×3 敌人并召唤 6 枚源水之滴。阿蕾奇诺拒接治疗并持有生命之契，离场释放横纵半径各 2 格椭圆范围的厄月火爆。芙宁娜周围 3×3 内友方生命每变动 2%（受击/自扣/治疗）叠加 1 点气氛值，满 100 释放万众狂欢（+75% 伤 10 秒）。夏沃蕾超载触发 3×3 火雷 +30% 增伤（5 秒）。</p>',
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
@@ -496,7 +512,7 @@ function rulePages(){
   const reactions='<p><b>元素消耗</b>　每 1 单位新附着（行）消耗表中数值的底元素（列）。横线表示不消耗。</p>'+
     reactionTable()+
     '<p><b>冰草共存</b>　先消耗冰，再用剩余的攻击元素量与草反应。每种附着上限 3，各自每秒衰减 0.2。零附着量不改变附着，草雷直击仍享受激化增伤，雷火直击也能触发普通草原核。</p>'+
-    '<p><b>冻结</b>　水冰等量消耗，首次定身 1 秒，此后每次 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
+    '<p><b>冻结</b>　水冰等量消耗，首次定身 3 秒，同一单位每次重复冻结减少 0.5 秒，最低 0.5 秒。带元素量的火伤会立即融化解冻，伤害翻倍。</p>'+
     '<p><b>感电</b>　水雷等量消耗，每次反应独立造成 3 次伤害，每秒 10 点。</p>'+
     '<p><b>蒸发</b>　水打火造成 2 倍伤害，1 水消耗 2 火。火打水造成 1.5 倍伤害，1 火消耗 0.5 水。</p>'+
     '<p><b>融化</b>　冰打火造成 1.5 倍伤害，消耗 0.5 火。火打冰造成 2 倍伤害，消耗 2 冰。</p>'+extra
@@ -715,11 +731,11 @@ function openModal(mode,arg){
   if(game.state!=='ready')$('content').insertAdjacentHTML('beforeend','<div class="summary">'+
     '<div>击败敌人<b>'+game.kills+'</b></div><div>元素反应<b>'+game.reactionCount+'</b></div>'+
     '<div>战斗用时<b>'+Math.floor(game.time/60)+' : '+String(Math.floor(game.time%60)).padStart(2,'0')+'</b></div></div>')
-  if(mode==='won'&&!cleared.has(stage.code)){
+  if(mode==='won'&&stage!==Rules.trial&&!cleared.has(stage.code)){
     cleared.add(stage.code)
     let saved=true
     try{localStorage.setItem(saveKey,JSON.stringify([...cleared]))}catch{saved=false}
-    const message=stage.reward?'已解锁 · '+unitName(stage.reward):stage.code+' 已通关'
+    const message=stage.rewards.length?'已解锁 · '+stage.rewards.map(unitName).join('、'):stage.code+' 已通关'
     const done=Rules.levels.every(l=>l.chapter!==stage.chapter||cleared.has(l.code))
     const completion=cleared.size===Rules.levels.length?' · 全部关卡通关':done?' · '+Rules.chapters[stage.chapter].name+'全章通关':''
     $('content').insertAdjacentHTML('beforeend','<p class="reward">'+message+completion+'</p>')
@@ -744,11 +760,12 @@ function openModal(mode,arg){
   }
   if(mode==='levels'){
     chapterMenu(typeof arg==='number'?arg:stage.chapter)
+    button('测试关 · '+Rules.trial.name,()=>reset('trial'),'secondary')
     button('返回',closeModal)
     return
   }
   button(end?'再来一局':'重新开始',()=>reset(),end?'':'secondary')
-  if(mode==='won'&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
+  if(mode==='won'&&stage!==Rules.trial&&levelIndex+1<Rules.levels.length)button('进入下一关',()=>reset(levelIndex+1))
   if(end)button('选择关卡',()=>openModal('levels'),'secondary')
   if(!end&&game.state==='ready'&&!game.units.length&&(stage.guardians.length||game.pool.length>stage.teamSize)){
     button('调整阵容',()=>{draft=keys.slice();guardChoice=game.guardian;openModal('team')},'secondary')
@@ -1156,6 +1173,7 @@ function write(id,value){
   if(node.textContent!==String(value))node.textContent=value
 }
 function endgameHint(){
+  if(stage===Rules.trial&&game.state==='ready')return '班尼特前后放爱可菲，万叶放进敌群'
   if(game.wave!==stage.waves.length||game.spawned!==stage.waves.at(-1).length)return ''
   const rooted=game.mobs.find(m=>m.rooted)
   if(rooted)return (rooted.row+1)+'路 歼击者扎根（弓箭可打断蓄力）'
@@ -1191,6 +1209,7 @@ function update(){
     if($('opalStatus'))write('opalStatus',inspectedUnit.opal?'白曜盾 '+Math.ceil(inspectedUnit.opal):'')
     if(inspectedUnit.kind==='skirk')write('riftStatus',riftStatus(inspectedUnit))
     if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
+    if(inspectedUnit.kind==='hutao')write('hutaoStatus',hutaoStatus(inspectedUnit))
     if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }
   write('money',game.money)
@@ -1215,12 +1234,13 @@ function update(){
     const redeployReady=!maxed&&!!(isFin||recast)&&onField&&remain<=1e-8
     b.classList.toggle('redeploy',redeployReady)
     const tagEl=b.querySelector('.cardTag')
+    const furinaOnField=k==='furina'?game.units.find(u=>u.kind==='furina'&&u.hp>0):null
     if(tagEl){
-      const label=maxed?'已满':k==='mavuika'&&onField?'强化':recast&&onField?'归来':redeployReady?'移位':''
+      const label=maxed?'已满':k==='mavuika'&&onField?'强化':furinaOnField?(furinaOnField.form==='pneuma'?'黑芙':'白芙'):recast&&onField?'归来':redeployReady?'移位':''
       tagEl.hidden=!label
       tagEl.classList.toggle('forceShow',!!label)
       if(tagEl.textContent!==label)tagEl.textContent=label
-      if(recast)b.title=heroes[k].name+' · '+(onField?recast.name:cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
+      if(recast)b.title=heroes[k].name+' · '+(onField?(furinaOnField?(furinaOnField.form==='pneuma'?'切换黑芙':'切换白芙'):recast.name):cardRole(heroes[k]))+' · '+heroes[k].cooldown+' 秒冷却'
     }
     const full=!isFin && !recast && heroes[k].limit && game.units.filter(u=>u.kind===k).length>=heroes[k].limit
     const text=full?'已满':remain>1e-8?(Math.ceil(remain*10)/10).toFixed(1)+'s':''

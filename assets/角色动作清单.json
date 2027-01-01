@@ -3380,6 +3380,36 @@
           "footOffset": 45,
           "release": null,
           "holdSeconds": 0.3
+        },
+        {
+          "order": 10,
+          "action": "安神秘法",
+          "file": "source/poses/胡桃/胡桃_安神秘法.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            181,
+            46,
+            407,
+            408
+          ],
+          "sourceRect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [
+            560,
+            218
+          ],
+          "holdSeconds": 0.72
         }
       ],
       "region": "璃月",
@@ -7379,74 +7409,119 @@
           ],
           "file": "source/poses/芙宁娜/芙宁娜_待机.png",
           "bounds": [
-            216,
+            262,
             53,
-            316,
+            244,
             414
-          ],
-          "sourceRect": [
-            892,
-            12,
-            307,
-            402
           ],
           "eyes": [
-            377,
-            235
+            376,
+            208
           ]
         },
         {
-          "release": null,
           "action": "起手",
+          "order": 2,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
           "rect": [
             0,
             0,
             768,
             512
           ],
-          "order": 2,
           "file": "source/poses/芙宁娜/芙宁娜_起手.png",
-          "pivot": 0.5,
-          "footOffset": 45,
-          "holdSeconds": 0.26,
           "bounds": [
-            225,
+            233,
             53,
-            307,
+            301,
             414
-          ],
-          "sourceRect": [
-            895,
-            22,
-            287,
-            387
           ]
         },
         {
-          "file": "source/poses/芙宁娜/芙宁娜_狂欢.png",
-          "holdSeconds": 0.26,
+          "action": "狂欢",
           "order": 3,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
           "rect": [
             0,
             0,
             768,
             512
           ],
-          "pivot": 0.5,
+          "file": "source/poses/芙宁娜/芙宁娜_狂欢.png",
+          "bounds": [
+            237,
+            53,
+            294,
+            414
+          ]
+        },
+        {
+          "action": "白待机",
+          "order": 4,
           "footOffset": 45,
           "release": null,
-          "action": "狂欢",
-          "bounds": [
-            223,
-            53,
-            308,
-            414
+          "pivot": 0.5,
+          "holdSeconds": 3,
+          "rect": [
+            0,
+            0,
+            768,
+            512
           ],
-          "sourceRect": [
-            885,
-            14,
-            295,
-            397
+          "file": "source/poses/芙宁娜/芙宁娜_白待机.png",
+          "bounds": [
+            227,
+            53,
+            314,
+            414
+          ]
+        },
+        {
+          "action": "白起手",
+          "order": 5,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "file": "source/poses/芙宁娜/芙宁娜_白起手.png",
+          "bounds": [
+            191,
+            53,
+            386,
+            414
+          ]
+        },
+        {
+          "action": "白狂欢",
+          "order": 6,
+          "footOffset": 45,
+          "release": null,
+          "pivot": 0.5,
+          "holdSeconds": 0.26,
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "file": "source/poses/芙宁娜/芙宁娜_白狂欢.png",
+          "bounds": [
+            226,
+            53,
+            315,
+            414
           ]
         }
       ],
@@ -8940,6 +9015,300 @@
       ],
       "region": "其他",
       "regionKey": "other",
+      "status": "current"
+    },
+    {
+      "id": "bennett",
+      "name": "班尼特",
+      "frames": [
+        {
+          "order": 1,
+          "action": "待机",
+          "file": "source/poses/班尼特/班尼特_待机.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            256,
+            50,
+            227,
+            424
+          ],
+          "sourceRect": [
+            110,
+            0,
+            270,
+            505
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 2,
+          "eyes": [
+            413,
+            165
+          ]
+        },
+        {
+          "order": 2,
+          "action": "蓄势",
+          "file": "source/poses/班尼特/班尼特_蓄势.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            256,
+            132,
+            286,
+            344
+          ],
+          "sourceRect": [
+            600,
+            85,
+            340,
+            409
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.55
+        },
+        {
+          "order": 3,
+          "action": "点赞",
+          "file": "source/poses/班尼特/班尼特_点赞.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            255,
+            50,
+            307,
+            424
+          ],
+          "sourceRect": [
+            1090,
+            0,
+            365,
+            505
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [
+            513,
+            162
+          ],
+          "holdSeconds": 0.65
+        }
+      ],
+      "code": "1-5",
+      "region": "蒙德",
+      "regionKey": "mond",
+      "status": "current"
+    },
+    {
+      "id": "escoffier",
+      "name": "爱可菲",
+      "frames": [
+        {
+          "order": 1,
+          "action": "待机",
+          "file": "source/poses/爱可菲/爱可菲_待机.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            210,
+            54,
+            325,
+            421
+          ],
+          "sourceRect": [
+            32,
+            410,
+            325,
+            421
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 3,
+          "eyes": [
+            400,
+            234
+          ]
+        },
+        {
+          "order": 2,
+          "action": "起手",
+          "file": "source/poses/爱可菲/爱可菲_起手.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            218,
+            57,
+            369,
+            421
+          ],
+          "sourceRect": [
+            397,
+            410,
+            369,
+            421
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.32
+        },
+        {
+          "order": 3,
+          "action": "普攻",
+          "file": "source/poses/爱可菲/爱可菲_普攻.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            221,
+            56,
+            488,
+            421
+          ],
+          "sourceRect": [
+            766,
+            410,
+            488,
+            421
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [
+            560,
+            260
+          ],
+          "holdSeconds": 0.34
+        }
+      ],
+      "code": "5-3",
+      "region": "枫丹",
+      "regionKey": "fontaine",
+      "status": "current"
+    },
+    {
+      "id": "kazuha",
+      "name": "枫原万叶",
+      "frames": [
+        {
+          "order": 1,
+          "action": "待机",
+          "file": "source/poses/枫原万叶/枫原万叶_待机.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            179,
+            112,
+            377,
+            367
+          ],
+          "sourceRect": [
+            32,
+            625,
+            410,
+            399
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 2,
+          "eyes": [
+            472,
+            266
+          ]
+        },
+        {
+          "order": 2,
+          "action": "跃起",
+          "file": "source/poses/枫原万叶/枫原万叶_跃起.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            193,
+            41,
+            346,
+            439
+          ],
+          "sourceRect": [
+            520,
+            510,
+            376,
+            477
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": null,
+          "holdSeconds": 0.55
+        },
+        {
+          "order": 3,
+          "action": "下落斩",
+          "file": "source/poses/枫原万叶/枫原万叶_下落斩.png",
+          "rect": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "bounds": [
+            187,
+            87,
+            381,
+            392
+          ],
+          "sourceRect": [
+            1040,
+            598,
+            414,
+            426
+          ],
+          "pivot": 0.5,
+          "footOffset": 45,
+          "release": [
+            530,
+            467
+          ],
+          "holdSeconds": 0.65
+        }
+      ],
+      "code": "3-5",
+      "region": "稻妻",
+      "regionKey": "inazuma",
       "status": "current"
     }
   ]

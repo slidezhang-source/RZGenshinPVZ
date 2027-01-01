@@ -18,9 +18,14 @@
     rest:7.5, pullTo:.75, pullDuration:.34, push:1.75, color:'#82ecd8'
   }
   heroes.venti = {
-    name:'温迪', type:'shot', price:300, hp:heroes.ember.hp, cooldown:50, limit:2,
-    period:8, windup:0, speed:5, damage:10, element:'wind', amount:1, range:Infinity,
-    duration:2, width:1.5, interval:0.4, pulses:5, behind:0.2, color:'#59e9a5'
+    name:'温迪', type:'shot', tags:['终结技'], limit:1, price:300, hp:heroes.ember.hp, cooldown:50,
+    first:1.2, period:2, shotGap:1/3, windup:0, speed:13, range:Infinity,
+    damage:15, empoweredDamage:40, element:'wind', amount:.5,
+    ultSpeed:9, ultDamage:10, ultAmount:1, ultIcd:3, ultPulses:12, interval:.4,
+    ultDuration:4.8, ultRadius:2, ultKnockback:.5, ultStopOffset:2.5, color:'#59e9a5',
+    title:'高天之歌',
+    description:'限 1 名（终结技）。每 2 秒一循环：前 1 秒直线连射 3 支飓风箭矢，每箭 15 单体风伤（仅首箭附风 0.5）；后 1 秒直线射出 1 支强化箭，40 风伤贯穿一整行（附风 0.5），均可对空。离场、牺牲或原地重复部署时释放终结技「高天之歌」：向前直线射出强力飓风，在首个敌人或战场尽头前 3 格处展开横纵半径各 2 格的椭圆飓风（可对空、可命中未入场敌人）。展开时击退命中格所有敌人 0.5 格，随后持续牵引范围内无物理护甲且无元素/深渊盾的敌人；每 0.4 秒造成 10 点风伤，共 12 次（第 1、4、7、10 次附风 1）。',
+    tip:'3 箭连射 + 1 支贯穿强化箭循环输出；原地再部署、移除或牺牲时释放椭圆飓风聚怪并持续挂风。'
   }
   heroes.noelle={name:'诺艾尔',type:'shield',price:75,hp:1200,shield:1200,first:30,period:30,cooldown:30,color:'#ffd88a'}
   const ranged={type:'shot',hp:heroes.ember.hp,cooldown:heroes.ember.cooldown,range:Infinity,speed:6,amount:.5}
@@ -33,7 +38,8 @@
     baizhu:{name:'白术',price:150,type:'heal',hp:300,cooldown:30,period:4,first:4,heal:50,barrier:50,barrierCap:150,color:'#71efae'},
     keqing:{name:'刻晴',price:150,type:'combo',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,period:2,range:2,damage:20,element:'electro',amount:.5,every:4,bonus:60,color:'#d09aff'},
     hutao:{name:'胡桃',price:150,type:'cleave',hp:heroes.frost.hp,cooldown:heroes.frost.cooldown,
-      period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b'},
+      period:heroes.frost.period,range:2,damage:40,element:'fire',amount:1,color:'#ff704b',
+      selfLoss:.08,lossStep:.02,lossDamage:1,burstThreshold:.3,burstDamage:40,burstAmount:2,burstHeal:.3},
     xianyun:{name:'闲云',price:300,type:'crane',hp:heroes.ember.hp,cooldown:30,period:2.2,releaseGap:.2,capacity:3,rowRange:1,speed:7,damage:20,element:'wind',amount:.5,range:Infinity,color:'#5be9c8'}
   }
   Object.assign(heroes,liyue)
@@ -69,7 +75,7 @@
       title:'藤引花箭',description:'同路向右至场边，蓄力 1.2 秒，每 4.5 秒发一箭，弹速 6。主箭命中首敌造成 40 草伤、附草 1，随后依次分裂出 4 支细箭飞向天空，沿问号形弧线绕行 0.6 秒后再锁定落点周围 3×3 内敌人（优先分散）。每支 8 草伤、附草 0.5，同轮对同一目标仅首支全伤，后续每支 4 草伤。主副箭均可对空。',tip:'单敌可吃满四支藤箭，共 20 点额外草伤。敌群越密，越容易打出四次全额伤害。'},
     nilou:{name:'妮露',sumeru:true,color:'#53bbff',price:150,hp:1200,cooldown:30,type:'dance',bountiful:{duration:1,damage:20},period:.8,range:1.5,weapon:'melee',damage:8,element:'water',amount:.5,reset:3,
       title:'莲步三拍',description:'自身 3×3 内生成的草原核变为丰穰之核，1 秒后在 1×1 内造成 20 点伤害，雷、草无法触发。每 0.8 秒一步，前两步斩击本路前方 1.5 格内最近的地面敌人，第三步以自身为中心攻击 3×3 内所有地面敌人。每步 8 水伤、附水 0.5，停手 3 秒重置，每路限 1 名。',tip:'将水草反应留在妮露周围 3×3 内，丰穰之核 1 秒后爆炸，雷击不会带走它。'},
-    dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:100,hp:300,cooldown:8,type:'mint',tags:['原石'],first:12,period:12,yield:25,
+    dori:{name:'多莉',sumeru:true,color:'#df8dfb',price:125,hp:300,cooldown:8,type:'mint',tags:['原石'],first:12,period:12,yield:25,
       fortune:{allies:10,enemies:10,allyWeight:.3,enemyWeight:.3,advanceWeight:.4,bonus:[.20,.85],jackpot:[.02,.50]},
       get payouts(){return [this.yield,this.yield*2,this.yield*3]},
       title:'神灯百货',get description(){return '每 '+this.period+' 秒，灯灵随机送来 '+this.payouts[0]+'、'+this.payouts[1]+' 或 '+this.payouts[2]+' 原石。多莉不攻击，每名多莉独立计时。'},
@@ -90,37 +96,37 @@
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,
       title:'隐具魔术箭',description:'休息 3 秒后蓄力 1.5 秒射出（周期 4.5 秒），命中同路前方首名敌人造成 60 点基础火伤，附着 0.5 单位火，可对空。每次攻击损失 25% 最大生命（最低降至 50%），实际伤害为：基础伤害 × (1 + 已损生命值百分比)。',tip:'满血射出后先扣至 75%（增伤 25%），再射扣至 50%（增伤 50%），配治疗可将血线拉高反复压榨伤害。'},
-    charlotte:{name:'夏洛蒂',fontaine:true,color:'#7be4ff',price:150,hp:300,cooldown:30,type:'snapshot',weapon:'catalyst',first:.6,once:true,limit:1,damage:40,element:'ice',amount:2,heal:200,
+    charlotte:{name:'夏洛蒂',fontaine:true,color:'#7be4ff',price:50,hp:300,cooldown:30,type:'snapshot',weapon:'catalyst',first:.6,once:true,limit:1,damage:40,element:'ice',amount:2,heal:200,
       title:'广角确证',description:'一次性角色。部署 0.6 秒后对以自身为中心的 3×3 范围敌人（含对空）造成 40 点冰伤并附着 2 单位冰，同时为范围内所有受伤常驻友军（跳过阿蕾奇诺）回复 200 点生命，随后退场。',tip:'兼顾救场群疗与 3×3 强挂冰，可配合水队瞬间冻结敌群。'},
-    sigewinne:{name:'希格雯',fontaine:true,color:'#7bc8ff',price:150,hp:300,cooldown:30,type:'bubble',weapon:'bow',first:1.2,period:6,limit:2,range:Infinity,element:'water',amount:.5,bounces:[5,10,15,20],bounceInterval:.45,heal:50,droplets:2,dropletCap:6,dropletLife:15,
-      title:'弹跳激愈水球',description:'每 6 秒发射抛物线水泡泡，在敌人附近 3×3 范围内缓慢弹射 4 次（间隔 0.45 秒），依次造成 5、10、15、20 点水伤（可对空），首次与末次附着 0.5 单位水，末次造成 1×1 范围伤害。每次命中治疗本行及上下两行生命最低的受伤友军 50 点生命（跳过阿蕾奇诺）。结束时生成 2 枚源水之滴（场上上限 6 枚）。',tip:'兼顾挂水、群疗与为那维莱特生产源水之滴。'},
+    sigewinne:{name:'希格雯',fontaine:true,color:'#7bc8ff',price:150,hp:300,cooldown:30,type:'bubble',weapon:'bow',first:1.2,period:6,limit:2,range:Infinity,element:'water',amount:.5,bounces:[5,5,5,20],bounceInterval:.45,heal:20,droplets:2,dropletCap:6,dropletLife:15,
+      title:'弹跳激愈水球',description:'每 6 秒发射抛物线水泡泡，在敌人附近 3×3 范围内缓慢弹射 4 次（间隔 0.45 秒），前三次各造成 5 点水伤、末次造成 20 点水伤（可对空），首次与末次附着 0.5 单位水，末次造成 1×1 范围伤害。每次命中治疗本行及上下两行生命最低的受伤友军 20 点生命（跳过阿蕾奇诺）。结束时生成 2 枚源水之滴（场上上限 6 枚）。',tip:'兼顾挂水、群疗与为那维莱特生产源水之滴。'},
     chevreuse:{name:'夏沃蕾',fontaine:true,color:'#d94b54',price:150,hp:300,cooldown:30,type:'shot',weapon:'musket',antiAir:true,first:1.2,period:4.5,windup:0,speed:8,range:Infinity,damage:40,element:'fire',amount:1,limit:2,buff:.3,buffDuration:5,
       title:'超载特巡',description:'使用铳枪攻击，填充 4.5 秒，单体造成 40 点火伤并附着 1 单位火（可对空）。全场任意位置触发超载时，自身 3×3 范围内友方角色的火、雷直接伤害提高 30%，持续 5 秒，同名增益不叠加。',tip:'站在火雷主力附近，由队友触发超载即可维持光环。'},
-    navia:{name:'娜维娅',fontaine:true,color:'#f3c14b',price:100,hp:1200,cooldown:30,type:'navia',weapon:'melee',damage:80,element:'geo',amount:1,armorFactor:2,lossStep:600,range:1.5,
-      title:'玫瑰礼花',description:'不主动普攻。生命值每减少 600 点以及战斗牺牲时，召唤玫瑰礼花打击身前 1×1（前方 1.5 格内）所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
-    furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:200,hp:300,cooldown:30,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryDuration:10,
-      title:'孤心沙龙',description:'首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命（受击扣血、自扣血或受到治疗），均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢（无需等待当前召唤物结束）：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%，持续 10 秒。',tip:'搭配林尼、希格雯、夏洛蒂、那维莱特等生命波动或治疗角色，可迅速攒满 100 气氛值开启万众狂欢。'},
+    navia:{name:'娜维娅',fontaine:true,color:'#f3c14b',price:100,hp:1200,cooldown:30,type:'navia',weapon:'melee',damage:80,element:'geo',amount:1,armorFactor:2,lossStep:300,range:1.5,
+      title:'玫瑰礼花',description:'不主动普攻。生命值每减少 300 点以及战斗牺牲时，从后方召唤玫瑰礼花炮击身前 1.5 格区域内所有地面敌人，造成 80 点岩伤并附岩 1，对实体物理护甲造成双倍伤害。',tip:'极低价高血量前排反击盾位，擅长应对棍棒与岩盾丘丘人。'},
+    furina:{name:'芙宁娜',fontaine:true,color:'#4e9bff',price:250,hp:300,cooldown:8,type:'salon',weapon:'sword',antiAir:true,first:1.2,interval:4,duration:12,limit:1,element:'water',fanfareCap:100,revelryCost:100,revelryDelay:.6,revelryBuff:.75,revelryHealBuff:.3,revelryDuration:10,singerPeriod:2,singerHeal:20,singerTargets:3,recast:{name:'切换形态'},
+      title:'孤心沙龙',description:'以黑芙（荒性）登场，首次召唤需 1.2 秒。有敌人入场时，从尚未在场的成员中随机召唤 1 位，随即开始 4 秒冷却。三位可同时在场，各自持续 12 秒，独立索敌、攻击，可对空。海薇玛夫人每秒 10 水伤（第 1、4、7…击附水 0.5），乌瑟勋爵每 2 秒 20 水伤（第 1、4、7…击附水 1），谢贝蕾妲小姐每 4.5 秒造成 1×1 范围 40 水伤并附水 1。每次攻击扣减芙宁娜 3×3 友方 2% 最大生命（最低至 50%）。冷却结束后可原格再部署支付原价切换为白芙（芒性），撤回孤心沙龙并召唤「众水的歌者」，每 2 秒治疗全场生命最低的 3 名受伤友方 20 点生命（跳过阿蕾奇诺）；再次原格部署切回黑芙。周围 3×3 内友方角色（含自身）生命值每变动 2% 最大生命，均为芙宁娜提供 1 点气氛值（上限 100）。气氛值满 100 后 0.6 秒立即释放万众狂欢：消耗 100 点气氛值，令 3×3 友方（含自身召唤物）直伤提高 75%、受到治疗效果提高 30%，持续 10 秒。',tip:'黑芙召唤孤心沙龙输出压血，原格再部署切换白芙召唤众水的歌者群疗。搭配林尼、希格雯、夏洛蒂、那维莱特等迅速攒满气氛值开启万众狂欢。'},
     arlecchino:{name:'阿蕾奇诺',tags:['终结技'],fontaine:true,color:'#d83244',price:225,hp:750,cooldown:50,attackRefund:1,type:'bondSlash',weapon:'melee',first:1.2,period:2,range:2,damage:40,element:'fire',amount:.5,icd:2,limit:1,startBond:100,bondConsumeRate:.1,bondDmgPerPoint:5,exitBase:200,exitPerBond:10,
       title:'赤月血契',description:'攻击前方 2 格地面敌人，基础 40 点火伤（第 1、3、5…斩附火 0.5）。每次普攻使部署冷却缩短 1 秒。登场自带 100 点生命之契，每次普攻消耗当前契约的 10% 并追加「5 × 消耗点数」伤害。无法接受任何友方治疗，本体每损失 1% 生命增加 1 点生命之契。战斗中移除或牺牲时，时停展开终结技「如月长存」，对自身为中心横半径 2 格、竖半径 2 格的椭圆形区域（可对空）敌人造成「200 + 生命之契点数 × 10」火伤并附火 1。',tip:'压血攒契后撤下或牺牲可打出极高范围火爆。'},
-    neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:300,hp:750,cooldown:50,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
+    neuvillette:{name:'那维莱特',fontaine:true,color:'#3898ff',price:300,hp:750,cooldown:50,type:'judge',weapon:'catalyst',antiAir:true,first:0,chargeTime:7,maxDroplets:3,dropletReduce:2,dropletHeal:.2,revelryDropletExtend:1,beamDuration:3.2,beamInterval:.4,beamDamage:30,beamAmount:1,beamHpCost:.08,beamHalfWidth:.45,turnPeriod:.3,rowRange:2,colRange:2.5,rest:1.5,limit:1,element:'water',
       recast:{name:'潮水啊，我已归来！',damage:200,amount:1,droplets:6,eyesAt:.22,surgeAt:.45,duration:1.3},
-      title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有敌时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的敌人并连线喷涌，攻击 5×5 范围内连线上的所有地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5。再次部署改为原地释放「潮水啊，我已归来！」，周围 3×3 造成 200 水伤、附水 1，召唤 6 枚源水之滴。'}
+      title:'衡平推裁',description:'全场限 1 名。在场时再次部署，改为原地释放「潮水啊，我已归来！」。对周围 3×3 内所有非水免疫敌人造成 200 点水伤、附水 1，再在身前召唤 6 枚源水之滴。以自身为中心的 5×5 范围内有非水免疫敌人时开始蓄力 7 秒，期间自动吸收场上最多 3 枚源水之滴，每枚缩短 2 秒蓄力并回复自身 20% 最大生命。蓄力完成发射持续 3.2 秒的高压水柱：锁定 5×5 范围内生命最低的非水免疫敌人并连线喷涌（不会攻击水免疫敌人），攻击连线上的非水免疫地面与飞行敌人，每 0.4 秒造成 30 点水伤并附水 1；目标击杀或离开范围后，水柱以 0.3 秒/一圈的角速度平滑转向 5×5 内另一名最低血敌人。处于芙宁娜「万众狂欢」状态下，高压水柱期间可持续吸收场上源水之滴，每吸收 1 滴延长 1 秒喷射时长并回复生命。每段攻击扣减自身 8% 最大生命（最低至 50%），喷涌后休整 1.5 秒。',tip:'衡平推裁覆盖 5×5 且跳过水免疫敌人。万众狂欢期间高压水柱可持续吸收源水之滴，每滴延长 1 秒喷射时长。'}
   })
   const natlanHeroes={
     kinich:{name:'基尼奇',price:200,hp:300,cooldown:8,color:'#9ce844',element:'grass',weapon:'claymore',first:4.5,period:4.5,damage:40,amount:1,breaths:4,radius:1.5,
       title:'数码龙息',description:'登场 4.5 秒后召唤阿乔，立即向本路前方首敌吐息。以命中点为中心，半径 1.5 格内所有地面敌人各受 40 草伤，附草 1。每 4.5 秒吐息一次，无目标时等待。第 4 次后退场，再过 4.5 秒重新召唤。'},
     kachina:{name:'卡齐娜',price:100,hp:1200,cooldown:8,color:'#ffbf38',element:'geo',weapon:'polearm',first:4.5,period:4.5,damage:20,amount:.5,icd:3,armorFactor:2,range:.5,
       title:'冲天转转',description:'乘上冲天转转，每 4.5 秒震击所在格（同路前后各 0.5 格），对全部地面敌人造成 20 岩伤，对普通物理护甲伤害翻倍。第 1、4、7… 次震击附岩 0.5。'},
-    mualani:{name:'玛拉妮',price:200,hp:750,cooldown:30,color:'#37cbff',element:'water',weapon:'catalyst',first:0,damage:1200,extraTarget:.5,amount:0,speed:4,width:1.5,once:true,
+    mualani:{name:'玛拉妮',price:100,hp:750,cooldown:30,color:'#37cbff',element:'water',weapon:'catalyst',first:0,damage:1200,extraTarget:.5,amount:0,speed:3.2,width:1.5,once:true,
       title:'鲨鲨冲浪板',description:'开战后沿本路向前冲浪，撞到首敌时，攻击碰撞点前后各 0.75 格内的同路敌人。基础水伤 1200，每多命中一人增加 600 总伤害，再均分给所有命中目标，不附水。撞击或驶出战场后退场，建议等敌人靠近再部署。'},
-    xilonen:{name:'希诺宁',price:100,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
-      title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。'},
+    xilonen:{name:'希诺宁',price:125,hp:300,cooldown:8,color:'#ffd256',element:'geo',weapon:'sword',first:15,period:15,tags:['原石'],production:50,buff:.3,buffDuration:12,heal:50,healGap:1,range:3,
+      title:'节拍混音',description:'每 15 秒等概率随机播放一段。① 生产 50 原石。② 本路前方三格友方直伤 +30%，持续 12 秒，同类增益只刷新时间。③ 对本路当前生命值最低的受伤友方治疗 50 点，1 秒后再治疗该角色 50 点。若前方三格无角色且本路角色生命值均满，则必定生产 50 原石。'},
     mavuika:{name:'玛薇卡',price:350,hp:750,cooldown:50,color:'#ff652b',element:'fire',weapon:'claymore',first:2,period:2,damage:20,amount:.5,limit:1,tags:['终结技'],rear:4,range:2,bikeDamage:30,bikeAmount:.5,radius:1,turn:1,drive:6,contact:.52,exitDamage:900,exitAmount:2,impactDelay:1.8,upgrade:.25,maxUpgrades:2,
       title:'恭听太阳的轰鸣',tip:'左四列天火 20，其余列骑车碰撞 30。原格强化每次 +25%，最多两次。离场重砸原格周围横纵半径各 2 格的椭圆区域，900 火伤，可对空。',description:'限 1 名。左四列焚曜之环每 2 秒打击本路及相邻两路首敌，20 火伤。其余列驰轮车追击这三路前方 2 格内的敌人，半径 1 格，每秒 1 圈，碰撞 30 火伤。两者每击附火 0.5。原格再部署增伤 25%，最多两次。移除或牺牲时骑车持剑后撤一格，冲天砸回本格。横半径 2 格、竖半径 2 格的椭圆形区域，900 火伤，附火 2，可对空。'},
-    ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:4.5,period:4.5,damage:20,amount:.5,bounces:4,bounceGap:.16,
-      title:'雷电球',description:'每 4.5 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 20 雷伤，附雷 0.5。'},
-    citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:10,amount:1,reach:2,
-      title:'白曜护盾',description:'最多 2 名。每 15 秒为本路和相邻两路最前方友方各施加 300 点白曜护盾。每路最多一面，转移时替换旧盾。普通盾和玉璋盾优先承伤。白曜盾存在时，每秒对持盾者本格及同路前后各两格的敌人造成 10 冰伤，附冰 1。'},
+    ororon:{name:'欧洛伦',price:150,hp:300,cooldown:8,color:'#907bff',element:'electro',weapon:'bow',first:2,period:2,damage:10,amount:.5,bounces:4,bounceGap:.16,
+      title:'雷电球',description:'每 2 秒向本路前方首敌释放雷电球，命中后在当前落点的 3×3 内向其他敌人弹射，最多再弹 4 次。优先未命中的近敌，每击造成 10 雷伤，附雷 0.5。'},
+    citlali:{name:'茜特菈莉',price:250,hp:300,cooldown:30,color:'#a8eaff',element:'ice',weapon:'catalyst',first:15,period:15,limit:2,wardHp:300,pulse:1,pulseDamage:5,amount:1,reach:2,
+      title:'白曜护盾',description:'最多 2 名。每 15 秒为本路和相邻两路最前方友方各施加 300 点白曜护盾。每路最多一面，转移时替换旧盾。普通盾和玉璋盾优先承伤。白曜盾存在时，每秒对持盾者本格及同路前后各两格的敌人造成 5 冰伤，附冰 1。'},
     iansan:{name:'伊安珊',price:100,hp:750,cooldown:30,color:'#c083ff',element:'electro',weapon:'polearm',first:0,once:true,buff:.5,buffDuration:12,
       title:'斗志激发',description:'登场立即激励自身及周围 3×3 内的友方，直伤 +50%，持续 12 秒，随后自己退场。备战部署在开战时触发。'},
     chasca:{name:'恰斯卡',price:200,hp:300,cooldown:8,color:'#47dec3',element:'wind',weapon:'bow',first:4.5,period:4.5,windup:4.5,damage:10,amount:1,shots:6,infused:4,shotGap:.12,perAlly:5,
@@ -130,6 +136,18 @@
       title:'群星寂灭',description:'限 1 名。每 0.8 秒横斩本路前方 2 格地面敌人，16 冰伤，附冰 0.5。触发冻结、超导或自身冰被扩散时生成虚境裂隙，最多 3 枚。每 12 秒吸收全部裂隙，每枚 +25% 冰伤（持续 12 秒），并按裂隙数连斩等次裂隙斩击，每次对本路及上下相邻路前方 2 格地面敌人造成 40 冰伤。移除或牺牲时立刻吸收，退后一格再前冲释放「群星寂灭」，对后 1 前 2 三路连斩 5 段 × 150 冰伤，可对空。',tip:'每 0.8 秒 16 冰伤；每 12 秒吸裂隙增伤并按裂隙数连斩三路前 2 格（每次 40 冰伤）。离场后撤前冲释放 4×3 五段 150 冰伤。'}
   }
   for(const [id,h] of Object.entries(natlanHeroes))heroes[id]={type:id,natlan:true,natlanKit:true,range:Infinity,...h}
+  const trialHeroes={
+    bennett:{name:'班尼特',skillName:'班尼特的肯定',type:'approval',region:'mond',role:'点赞增伤',price:150,hp:750,cooldown:30,
+      first:20,period:20,element:'fire',color:'#ff8245',buff:.2,buffDuration:12,pulse:4,restore:50,
+      description:'班尼特的肯定 · 不攻击。每 20 秒为同路前后各一格的角色增加 20% 直伤，持续 12 秒。自身及这两格的角色在第 4、8、12 秒各回复 50 生命。同类效果刷新，不叠加。'},
+    escoffier:{type:'iceShard',weapon:'melee',windup:.35,name:'爱可菲',skillName:'霜糖碎冰',region:'fontaine',role:'冰晶溅射',ranged:true,price:175,hp:300,cooldown:8,range:Infinity,
+      period:3,damage:40,element:'ice',amount:.5,color:'#72dfff',radius:.85,splashDamage:20,
+      description:'霜糖碎冰 · 每 3 秒对同路前方最近的已入场地面敌人造成 40 冰伤，同路距其不超过 0.85 格的其他已入场地面敌人受到 20 冰伤。每个目标附冰 0.5。'},
+    kazuha:{name:'枫原万叶',skillName:'千早振',type:'mapleDive',region:'inazuma',role:'风眼聚怪',price:125,hp:650,cooldown:30,
+      once:true,first:.7,flight:.65,weapon:'melee',antiAir:true,damage:40,element:'wind',amount:2,color:'#55e2bd',
+      description:'千早振 · 一次性。0.7 秒后跃起，脚下 3×3 风眼造成 40 风伤、附风 2，吸引无实体护甲且无元素盾的敌人。0.65 秒后下落再造成 40 伤害，取最近敌人可扩散的火、水、雷、冰附着染色，未染色为风，均不附着。两段均可对空，有盾也会被命中。'}
+  }
+  Object.assign(heroes,trialHeroes)
   const firstAttackDelay=1.2
   for(const h of Object.values(heroes)){
     if(h.damage&&h.period&&h.first==null)h.first=firstAttackDelay
@@ -399,7 +417,7 @@
   const burn={name:'燃烧',consume:1,effect:'burn',duration:2,interval:.25,damage:2}
   const bloom={name:'绽放',consume:1,effect:'bloom',duration:5,limit:5,damage:10,fire:20,electro:30,flight:.45}
   const quicken={name:'激化',consume:1,effect:'quicken',duration:5,damage:20,bonus:10}
-  const freeze={name:'冻结',effect:'freeze',consume:1,duration:1}
+  const freeze={name:'冻结',effect:'freeze',consume:1,duration:3,decay:.5,minDuration:.5}
   const shock={name:'感电',effect:'shock',consume:1,damage:10,count:3,interval:1}
   // Rows are incoming elements. consume is aura (or ward) spent per incoming unit.
   const reactions = {
@@ -778,26 +796,28 @@
       'g3m4o1v5s2 h2v3q4a1i5 t4w5v1d3b2 e1p3o2m5v4 f2y4h5s3q1 i3v2t1d4o5',
       'p1t3b5d4s2 f1w2g3e4i5 q4m3v2k5o1 h3v1a4t2b5 e2v4o5w3d1 i1q3h4v5k2 g5a2v3f4m1 o2k1q5b3d4']]
   ].map(([name,budget,tip,lines])=>[name,budget,lines.map(natlanWave),tip])
+  const companions={klee:'bennett',yae:'kazuha',furina:'escoffier'}
+  const unlockGroup=id=>companions[id]?[id,companions[id]]:[id]
   const chapters=[
     {name:'蒙德',region:'mond',stages:campaign,
-      unlocks:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
+      featured:['ember','gold','frost','lisa','klee','diluc','noelle','jean','venti']},
     {name:'璃月',region:'liyue',stages:harbor,
-      unlocks:['ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli']},
+      featured:['ningguang','xingqiu','ganyu','baizhu','keqing','xiao','hutao','xianyun','zhongli']},
     {name:'稻妻',region:'inazuma',stages:islands,
-      unlocks:['thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi']},
+      featured:['thoma','yoimiya','ayaka','ayato','yae','itto','sara','raiden','kokomi']},
     {name:'须弥',region:'sumeru',stages:sumeru,
-      unlocks:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
+      featured:['tighnari','nilou','nahida','wanderer','cyno','faruzan','alhaitham','dori','dehya']},
     {name:'枫丹',region:'fontaine',stages:fontaine,
-      unlocks:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
+      featured:['charlotte','lyney','furina','navia','chevreuse','arlecchino','clorinde','sigewinne','neuvillette']},
     {name:'纳塔',region:'natlan',stages:natlan,
-      unlocks:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
-  ]
+      featured:['kinich','mualani','ororon','chasca','mavuika','citlali','xilonen','iansan','skirk']}
+  ].map(c=>({...c,unlocks:c.featured.flatMap(unlockGroup)}))
   const factions=[...chapters.map(({name,region})=>({name,region})),{name:'其他',region:'other'}]
   const chapterRegion=Object.fromEntries(chapters.flatMap(c=>c.unlocks.map(id=>[id,c.region])))
   function unitRegion(id){
     return (heroes[id]||guardians[id])?.region||chapterRegion[id]||'mond'
   }
-  const levels=chapters.flatMap(({region,stages,unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
+  const levels=chapters.flatMap(({region,stages,featured:unlocks},chapter)=>stages.map(([name,budget,waves,tip],index)=>{
     const levelPacing=region==='natlan'?natlanPacing:chapter>=1?latePacing:pacing
     return {
     name,budget,region,chapter,pacing:levelPacing,teamSize:chapter>=3?8:chapter>=2?7:6,
@@ -813,14 +833,16 @@
     waves:waves.map((w,i)=>stagger(w,i===0||(chapter===0&&index<2),levelPacing)),
     code:(chapter+1)+'-'+(index+1),
     unlock:unlocks[index],
-    unlocks:index===stages.length-1?unlocks.slice(index):[unlocks[index]],
-    reward:index<stages.length-1?unlocks[index+1]:chapters[chapter+1]?.unlocks[0],decay:.2,
+    unlocks:unlockGroup(unlocks[index]),
+    decay:.2,
     rows:5,cols:9,firstWaveDelay:chapter>=1?28:24,lives:3,cap:3,income:25,incomePeriod:8,waveBonus:100
   }}))
   // Free selection and campaign progression use the same cumulative lineup.
   const available=[]
   const guards=[]
-  for(const level of levels){
+  for(const [i,level] of levels.entries()){
+    level.rewards=levels[i+1]?.unlocks.slice()??[]
+    level.reward=level.rewards[0]
     for(const id of level.unlocks){
       if(heroes[id]&&!available.includes(id))available.push(id)
       if(guardians[id]&&!guards.includes(id))guards.push(id)
@@ -832,6 +854,11 @@
     }
     level.guardians=guards.slice()
   }
+  // A replayable sandbox, outside the campaign reward and save sequence.
+  const trial={...levels[0],code:'T-1',name:'枫火霜宴',budget:1000,firstWaveDelay:6,
+    unlock:null,unlocks:[],reward:null,rewards:[],roster:Object.keys(trialHeroes),teamSize:3,guardians:[],
+    waves:['s2s4 g3','s2s4 g3','s2s4 r3 s2s4'].map(group=>stagger(rush(6,group,kinds),false,latePacing)),
+    pacing:latePacing,tip:'班尼特前后各放一名爱可菲。敌人靠拢时，把万叶放在敌群中央。'}
   function unlockCondition(id){
     const first=levels.find(level=>level.unlocks.includes(id))
     return first&&first!==levels[0]?'从 '+first.code+' 起可用':'初始角色'
@@ -839,7 +866,7 @@
   const auraCooldown=2.5
   const auraElements=['fire','water','electro','ice','grass']
   const stage=levels[0]
-  const rules={natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
+  const rules={trial,natlanArt,revenge,firstAttackDelay,auraCooldown,auraElements,heroes,guardians,breachX,enemies,reactions,elements,stage,levels,chapters,factions,unitRegion,phoenix,
     unlockCondition}
   if(typeof module!=='undefined') module.exports=rules
   else root.Rules=rules

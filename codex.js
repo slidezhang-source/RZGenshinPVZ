@@ -56,13 +56,16 @@ function codexEntry(key){
     delete stats['首击 / 间隔']
     Object.assign(stats,{伤害:'天火 '+h.damage+' / 碰撞 '+h.bikeDamage,元素:'火 · 终结技可对空','天火 / 驰轮车':h.period+' 秒/次 · '+h.turn+' 秒/圈'})
   }
+  if(key==='venti'){
+    Object.assign(stats,{'普攻 / 强化':h.damage+' × 3 / '+h.empoweredDamage+' 贯穿',终结技:h.ultDamage+' × '+h.ultPulses+'（2×2 椭圆）',元素:'风 · 可对空'})
+  }
   const descriptions={
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',
     ganyu:()=> '每次攻击先休息 '+Number((h.period-h.windup).toFixed(1))+' 秒、再蓄力 '+h.windup+' 秒射出霜华箭。命中同路首名敌人立即造成 '+h.damage+' 点冰伤，'+h.bloomDelay+' 秒后升空绽放，再对命中点 1.5×1 区域（同路前后各 '+h.splash+' 格）造成 '+h.bloomDamage+' 点范围冰伤。',
     baizhu:()=> '每 '+h.period+' 秒治疗一次。优先回复同路生命比例最低者（比例相同选最前排）；本行生命全满时，改为为本行最前排添加 '+h.barrier+' 点普通护盾（上限 '+h.barrierCap+' 点）；若生命与前排护盾均满则不触发治疗。',
     keqing:()=> '普攻只斩击本路及上下相邻路前方 '+h.range+' 格内最近的一名敌人。每第 '+h.every+' 击对范围内所有敌人追加 '+h.bonus+' 点雷伤，不附雷、不触发反应。',
-    hutao:()=> '挥动护魔长枪，向前冲刺并返回原位。攻击同路前方 '+h.range+' 格内所有敌人，每个目标受到 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。',
+    hutao:()=> '挥动护魔长枪向前冲刺并返回原位，攻击同路前方 '+h.range+' 格内所有敌人，造成基础 '+h.damage+' 点火伤并附着 '+h.amount+' 单位火。胡桃每损失 '+Math.round(h.lossStep*100)+'% 最大生命增加 '+h.lossDamage+' 点基础伤害；每次攻击前扣除自身 '+Math.round(h.selfLoss*100)+'% 当前生命。生命值首次降至 '+Math.round(h.burstThreshold*100)+'% 及以下时，释放一次「安神秘法」，挥动炽热魂灵对攻击范围内造成基础 '+h.burstDamage+' 点（同样享受低血增伤）、'+h.burstAmount+' 单位火元素伤害，并回复自身 '+Math.round(h.burstHeal*100)+'% 最大生命。',
     xianyun:()=> '首个鹤形机关在 '+h.first+' 秒后就绪，后续每 '+h.period+' 秒生成 1 个，最多 '+h.capacity+' 个。本行及上下相邻行遇敌时以 '+h.releaseGap+' 秒间隔依次发射，优先攻击不同目标。仅首个机关附风。同轮冲击波对每个目标首次造成 '+h.damage+' 点风伤，后续每次 '+h.damage/2+' 点，随后化为鹤形仙气消散。',
     ember:()=>`蓄力 ${h.windup} 秒射出火箭，命中前方同路的首名敌人。箭速每秒 ${h.speed} 格。`,
     gold:()=>`首次生产需要 ${h.first} 秒，再过 ${h.second} 秒生产第二次，此后每 ${h.period} 秒生产一次。在蒙德每次独立判定双倍产出。`,
@@ -75,6 +78,8 @@ function codexEntry(key){
     diluc:()=> '敌人抵达左边界时，迪卢克斩出火凤凰。从身后 1 格起攻击该路所有敌人，随后退场。幸存者再前进 1 格才会突破。',
     xiao:()=> `魈不占格。敌人抵线时跃起下落，攻击同路身后 1 格至前方 ${h.range} 格内的敌人，击退 ${h.push} 格后返回原位。冷却结束且有敌人抵线才再次出手，第 ${h.uses} 次后退场。`
   }
+  if(key==='bennett')Object.assign(stats,{直伤增益:'+20%',持续:'12 秒',释放间隔:'20 秒',治疗:'50 × 3'})
+  if(key==='kazuha')Object.assign(stats,{伤害:'40 + 40',元素:'风 2 / 染色 0',范围:'3×3 · 可对空'})
   if(h.heal)Object.assign(stats,{治疗:h.heal,...(h.barrier?{普通护盾:h.barrier+' / 上限 '+h.barrierCap}:{}),...(h.period?{治疗间隔:h.period+' 秒'}:{})})
   if(h.shield)Object.assign(stats,{普通护盾:h.shield,刷新间隔:key==='candace'?'不刷新':h.period+' 秒'})
   if(h.jade)Object.assign(stats,{玉璋护盾:h.jade,...(h.jadePeriod?{护盾刷新:h.jadePeriod+' 秒'}:{})})

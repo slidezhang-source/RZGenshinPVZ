@@ -103,7 +103,7 @@ test('常驻攻击角色预先布阵和战中补位均按首击前摇出手，�
     for(const ready of [true,false]){
       const frames=[]
       const g=new Game((event,u,data)=>{
-        if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射','霜斩'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind)frames.push(Math.round((g.time-deployed)*60))
+        if((attacks.has(event)||event==='natlan'&&['吐息','震地','焚曜','弹射','霜斩'].includes(data.action)||event==='natlan'&&data.index===0)&&u.kind===kind&&(kind!=='venti'||data?.step===0))frames.push(Math.round((g.time-deployed)*60))
       },()=>.5,['candace','kachina'].includes(kind)?{...levels.at(-1),roster:[...levels.at(-1).roster,kind]}:levels.at(-1))
       g.chooseTeam([...new Set([kind,...core,...g.pool])].slice(0,g.stage.teamSize))
       if(!ready){g.start();advance(g,3)}
@@ -271,17 +271,18 @@ function target(g,row,x,kind='scout',aura=null,stacks=0){
 const wind={element:'wind',amount:1,damage:5}
 const electro={element:'electro',amount:1,damage:20}
 
-test('最终关角色、两名温迪上限和部署冷却',()=>{
+test('最终关角色、温迪全场唯一终结技与部署冷却',()=>{
   assert.equal(new Game().place('lisa',0,0),'本关未开放此角色')
   const g=encounter()
-  // Keep both units alive for two cooldowns, independent of the first wave matchup.
   g.stage={...g.stage,firstWaveDelay:120}
-  assert.equal(levels[8].roster.length,8)
+  assert.equal(levels[8].roster.length,9)
   assert.equal(heroes.lisa.hp,fire.hp)
   assert.equal(heroes.lisa.period,fire.period)
   assert.equal(heroes.jean.hp,ice.hp)
   assert.equal(heroes.jean.period,ice.period)
   assert.equal(heroes.venti.hp,fire.hp)
+  assert.equal(heroes.venti.limit,1)
+  assert.ok(heroes.venti.tags.includes('终结技'))
   assert.equal(heroes.klee.hp,750)
   assert.equal(g.place('venti',0,0),undefined)
   assert.equal(g.money,200)
@@ -292,14 +293,25 @@ test('最终关角色、两名温迪上限和部署冷却',()=>{
   advance(g,1/60)
   g.money=299
   assert.equal(g.place('venti',1,1),'原石不足')
+  // Deploying to another empty cell silently moves Venti without firing ultimate.
   g.money=500
   assert.equal(g.place('venti',1,1),undefined)
+  assert.equal(g.units.filter(u=>u.kind==='venti').length,1)
+  assert.equal(g.at(0,0),undefined)
+  assert.ok(g.at(1,1))
+  assert.equal(g.arrows.length,0)
+  // Redeploying on the same cell refreshes Venti and triggers 【高天之歌】.
   g.money=500
   advance(g,50)
-  assert.equal(g.units.filter(u=>u.kind==='venti').length,2)
-  assert.match(g.place('venti',2,2),/最多/)
-  g.place('remove',0,0)
-  assert.equal(g.place('venti',2,2),undefined)
+  g.at(1,1).hp=123
+  assert.equal(g.place('venti',1,1),undefined)
+  assert.equal(g.at(1,1).hp,300)
+  assert.equal(g.arrows.filter(a=>a.ultimate).length,1)
+  g.arrows.length=0
+  // Removing Venti triggers 【高天之歌】.
+  g.place('remove',1,1)
+  assert.equal(g.at(1,1),undefined)
+  assert.equal(g.arrows.filter(a=>a.ultimate).length,1)
 })
 test('每秒衰减 0.2，零量不反应、不覆盖，风不附着',()=>{
   const g=encounter()
@@ -438,35 +450,80 @@ test('琴普攻不消耗元素盾，只有蓄力攻击削盾并击退；风压�
     assert.ok(ops>15,`jeanGaleBlade renders at t=${t}`)
   }
 })
-test('温迪每 8 秒一发，在命中点身后 0.2 格聚怪 2 秒，每 0.4 秒 10 伤共 5 段',()=>{
-  const g=encounter()
+test('温迪普攻 3+1 直线飓风箭矢：前三箭 15 单体首箭附风 0.5，第四箭 40 贯穿整行附风 0.5，2 秒循环',()=>{
+  const shots=[]
+  const g=encounter((type,u,data)=>{if(type==='shoot'&&u.kind==='venti')shots.push([Math.round(g.time*60),data.step,!!data.empowered])})
   g.place('venti',2,0)
-  const a=target(g,2,3.5)
-  const b=target(g,3,4.45)
-  const wide=target(g,1,4.451)
-  const outer=target(g,4,3.5)
-  advance(g,1.2)
-  assert.equal(g.arrows.length,1)
-  advance(g,33/60)
-  assert.ok(Math.abs(a.x-3.7)<1e-8)
-  assert.ok(Math.abs(b.x-3.7)<1e-8&&b.row===a.row)
-  assert.equal(a.hp,260)
-  b.aura='water';b.stacks=1
-  advance(g,23/60)
-  assert.equal(a.hp,260)
-  advance(g,1/60)
-  assert.equal(a.hp,250)
-  advance(g,1.2)
-  assert.equal(a.hp,220)
-  assert.equal(b.hp,220)
-  assert.equal(wide.hp,270)
-  assert.equal(b.aura,'water')
-  assert.equal(outer.hp,270)
-  advance(g,23/60)
+  const front=target(g,2,3.5,'scout',null,0);front.hp=500
+  const back=target(g,2,5.5,'scout',null,0);back.hp=500
+  // Cycle 1: shots at 1.2s (72), 1.533s (92), 1.867s (112), 2.2s (132).
+  // At speed 13, empowered arrow from tick 132 clears x=5.5 by t=2.7s (before cycle 2 arrow 0 at t=3.2s).
+  advance(g,2.7)
+  assert.deepEqual(shots,[[72,0,false],[92,1,false],[112,2,false],[132,3,true]])
+  assert.equal(front.hp,500-15*3-40)
+  assert.equal(back.hp,500-40)
+  advance(g,0.51)
+  assert.deepEqual(shots,[[72,0,false],[92,1,false],[112,2,false],[132,3,true],[192,0,false]])
+  // Check wind amount only on 1st normal arrow and 4th empowered arrow
+  const g2=encounter()
+  g2.place('venti',2,0)
+  const m1=target(g2,2,1.5,'scout','water',2);m1.hp=500
+  const m2=target(g2,2,4.5,'scout','water',2);m2.hp=500
+  let swirlCount=0
+  g2.emit=(type,u,data)=>{if(type==='hit'&&data.reaction?.name==='扩散')swirlCount++}
+  advance(g2,1.35);assert.equal(swirlCount,1,'only 1st normal arrow applies 0.5 wind')
+  advance(g2,0.75);assert.equal(swirlCount,1,'2nd and 3rd normal arrows carry 0 wind')
+  advance(g2,0.75);assert.equal(swirlCount,3,'4th empowered arrow swirls both front and back enemies')
+})
+test('温迪终结技【高天之歌】：离场/牺牲触发，空路在尽头前 3 格展开，击退 0.5、牵引无盾、12×10 风伤仅 1/4/7/10 附风 1',()=>{
+  // 1. Empty lane expands at cols - 2.5 = 6.5 (战场尽头前 3 格)
+  const empty=encounter()
+  empty.place('venti',2,0)
+  empty.place('remove',2,0)
+  advance(empty,1.5)
+  assert.equal(empty.vortices.length,1)
+  assert.ok(Math.abs(empty.vortices[0].x-6.5)<1e-6)
+  // 2. Impact knockback 0.5, ellipse pull only unshielded, 12x10 wind dmg, wind 1 on pulses 1/4/7/10
+  const g=encounter()
+  const hitAmounts=[]
+  const origHit=g.hit.bind(g)
+  g.hit=(m,h,ranged)=>{if(h.element==='wind'&&m===main)hitAmounts.push(h.amount);return origHit(m,h,ranged)}
+  g.place('venti',2,0)
+  const main=target(g,2,4.0,'scout',null,0);main.hp=500
+  const adjFree=target(g,1,4.8,'scout',null,0);adjFree.hp=500
+  const armored=target(g,3,4.0,'scout',null,0);armored.hp=500;armored.armor=20
+  const warded=target(g,1,4.0,'hammer',null,0);warded.hp=500;warded.wardOpened=true;warded.ward=50
+  const far=target(g,2,6.1,'scout',null,0);far.hp=500
+  // Kill Venti (sacrifice) to trigger 【高天之歌】
+  g.damageHero(g.at(2,0),999)
+  assert.equal(g.at(2,0).hp,0)
+  assert.equal(g.arrows.filter(a=>a.ultimate).length,1)
+  // Let projectile travel from x=0.5 to x=4.0 at ultSpeed 9 (~0.389s)
+  advance(g,0.42)
+  assert.equal(g.at(2,0),undefined)
   assert.equal(g.vortices.length,1)
-  advance(g,1/60)
+  assert.ok(Math.abs(g.vortices[0].x-4.0)<1e-6)
+  // Impact-tile knockback 0.5 cells
+  assert.ok(Math.abs(main.x-4.5)<1e-6,'impact-tile enemy knocked back 0.5')
+  // Unshielded adjacent enemy pulled in immediately; armored/warded NOT pulled
+  assert.ok(Math.abs(adjFree.x-4.0)<1e-6&&adjFree.row===2,'unshielded enemy pulled to eye')
+  assert.equal(armored.row,3,'armored enemy NOT pulled while armor > 0')
+  assert.equal(warded.row,1,'warded enemy NOT pulled while ward > 0')
+  assert.equal(far.hp,500,'outside ellipse radius 2 unaffected')
+  // After knockback finishes (0.24s), main is pulled back into eye
+  advance(g,0.28)
+  assert.ok(Math.abs(main.x-4.0)<1e-6,'unshielded impact enemy pulled back into eye')
+  // After pulse 2 (0.8s elapsed -> 3rd hit = 30 dmg breaks armored's 20 armor), armored gets pulled!
+  advance(g,0.65)
+  assert.equal(armored.armor,0)
+  assert.equal(armored.row,2,'armored enemy pulled immediately once armor breaks')
+  // Finish remaining duration past 4.8s
+  advance(g,4.2)
   assert.equal(g.vortices.length,0)
-  assert.equal(a.hp,220)
+  assert.equal(main.hp,500-120)
+  assert.equal(adjFree.hp,500-120)
+  assert.equal(hitAmounts.length,12)
+  assert.deepEqual(hitAmounts,[1,0,0,1,0,0,1,0,0,1,0,0])
 })
 test('双向超载，额外伤害不重复触发，火雷等量抵消',()=>{
   for(const [aura,hit] of [['fire',electro],['electro',fire]]){
@@ -521,7 +578,10 @@ test('直接进入任意关卡，阵容累计到本关，守护独立于角色�
     if(id==='diluc'||id==='xiao'||id==='sara'||id==='cyno'||id==='clorinde')guards.push(id)
     else roster.push(id)
     assert.equal(level.unlock,id)
-    assert.deepEqual(level.unlocks,[id])
+    const companion={klee:'bennett',yae:'kazuha',furina:'escoffier'}[id]
+    if(companion)roster.push(companion)
+    assert.deepEqual(level.unlocks,companion?[id,companion]:[id])
+    assert.deepEqual(level.rewards,levels[i+1]?.unlocks??[])
     if(i<order.length-1)assert.equal(level.reward,order[i+1])
     else assert.equal(level.reward,undefined)
     assert.equal(unlockCondition(id),i?'从 '+level.code+' 起可用':'初始角色')
@@ -831,17 +891,17 @@ test('行秋每 3 击附水 0.5，甘雨每次歇 3 秒蓄力 1.5 秒射出霜�
   for(const t of [.1,.35,.65])swordSweep(t,'hutao',{range:2,element:'fire'})
   assert.ok(calls.bezier>=8,'Hu Tao thrust renders flame butterfly wings')
 })
-test('冻结停止行动，火融化立即解冻，重复冻结减半且不解除石化',()=>{
+test('冻结停止行动，火融化立即解冻，重复冻结每次减 0.5 秒至 0.5 秒且不解除石化',()=>{
   const g=encounter()
   const m=target(g,1,5,'scout','water',.5)
   m.speed=.2
   g.hit(m,heroes.ganyu)
-  assert.equal(m.frozenUntil,1)
+  assert.equal(m.frozenUntil,3)
   assert.equal(m.aura,null)
   advance(g,.6)
   assert.equal(m.x,5)
   g.hit(m,{...fire,amount:0})
-  assert.equal(m.frozenUntil,1)
+  assert.equal(m.frozenUntil,3)
   g.hit(m,fire)
   assert.equal(m.hp,190)
   assert.equal(m.frozenUntil,0)
@@ -849,7 +909,7 @@ test('冻结停止行动，火融化立即解冻，重复冻结减半且不解�
   assert.ok(m.x<5)
   m.aura='ice';m.stacks=.5
   g.hit(m,heroes.xingqiu)
-  assert.equal(m.frozenUntil,g.time+.5)
+  assert.equal(m.frozenUntil,g.time+2.5)
   m.stoneUntil=4
   const pos=m.x
   g.hit(m,fire)
@@ -1261,25 +1321,106 @@ test('魈每路独立冷却 1 秒，第三次触发后退场，第四只正常�
   assert.equal(g.lives,2)
   assert.equal(casts.length,4)
 })
-test('胡桃从 2-7 起可用，150 原石，前方 2 格逐个造成 40 火伤并附火 1',()=>{
+test('胡桃从 2-7 起可用，150 原石，攻击前扣 8% 当前生命，每损 2% 生命 +1 基础伤害',()=>{
   assert.ok(!levels[14].roster.includes('hutao'))
-  const g=new Game(undefined,()=>.5,levels[15])
+  const losses=[]
+  const g=new Game((type,u,data)=>{if(type==='selfLoss'&&u.kind==='hutao')losses.push(data.loss)},()=>.5,levels[15])
   assert.equal(g.chooseTeam(['hutao','ember','gold','ganyu','lisa','noelle']),undefined)
   g.start()
   assert.equal(g.place('hutao',2,2),undefined)
   assert.equal(g.money,g.stage.budget-150)
   const u=g.at(2,2)
   assert.deepEqual([u.hp,g.cool.hutao],[ice.hp,ice.cooldown])
-  const targets=[target(g,2,2.5),target(g,2,4.5)]
+  const targets=[target(g,2,3.2),target(g,2,4.5)]
   const others=[target(g,1,3),target(g,2,4.51),target(g,2,2.49)]
   advance(g,1.2)
-  for(const m of targets)assert.deepEqual([m.hp,m.aura,m.stacks],[230,'fire',1])
+  // 1st hit: 750 * 0.08 = 60 loss -> 690 HP (8% lost -> +4 base dmg) -> 44 fire dmg.
+  assert.equal(u.hp,690)
+  assert.deepEqual(losses,[60])
+  for(const m of targets)assert.deepEqual([m.hp,m.aura,m.stacks],[226,'fire',1])
   for(const m of others)assert.equal(m.hp,270)
   advance(g,ice.period-1/60)
-  assert.equal(targets[1].hp,230)
+  assert.equal(targets[1].hp,226)
   advance(g,1/60)
-  assert.equal(targets[1].hp,190)
+  // 2nd hit: 690 * 0.08 = 55.2 loss -> 634.8 HP (15.36% lost -> +7.68 base dmg) -> 47.68 fire dmg.
+  assert.ok(Math.abs(u.hp-634.8)<1e-6)
+  assert.ok(Math.abs(targets[1].hp-(226-47.68))<1e-6)
+  // Exact front-cell edge (x=2.5) is also included in range.
+  const edge=target(g,2,2.5)
+  advance(g,ice.period)
+  assert.ok(edge.hp<270)
   assert.equal(g.at(2,2).x,2.5)
+})
+test('胡桃受击首次降至 30% 及以下释放安神秘法（享低血增伤与增益，触核，回 30% 生命，仅一次）',()=>{
+  const events=[]
+  const g=new Game((type,u,data)=>{if(u?.kind==='hutao'&&['soother','heal'].includes(type))events.push([type,data])},()=>.5,levels.at(-1))
+  g.chooseTeam(['hutao','furina','ember','gold','ganyu','lisa','noelle','zhongli','dehya'])
+  g.start()
+  assert.equal(g.place('hutao',2,2),undefined)
+  assert.equal(g.place('furina',2,1),undefined)
+  const u=g.at(2,2),f=g.at(2,1)
+  f.revelryUntil=g.time+10
+  const m=target(g,2,3.5)
+  const out=target(g,2,4.6)
+  m.hp=500;out.hp=500
+  // Drop Hu Tao to exactly 30% (225 HP -> 70% lost -> +35 base dmg -> 75 * 1.75 = 131.25).
+  g.damageHero(u,525)
+  assert.equal(u.sootherUsed,true)
+  assert.ok(Math.abs(u.hp-450)<1e-6)
+  assert.ok(Math.abs(m.hp-(500-75*1.75))<1e-6)
+  assert.deepEqual([m.aura,m.stacks],['fire',2])
+  assert.equal(out.hp,500)
+  assert.deepEqual(events.map(e=>e[0]),['soother','heal'])
+  assert.ok(Math.abs(events[1][1].restored-225)<1e-6)
+  // Dropping <= 30% again must not trigger a second time.
+  g.damageHero(u,300)
+  assert.equal(events.filter(e=>e[0]==='soother').length,1)
+  assert.ok(Math.abs(u.hp-150)<1e-6)
+})
+test('胡桃自扣血触发安神秘法、致命伤害不触发、空目标仍回血、适配迪希雅加血上限',()=>{
+  const events=[]
+  const g=new Game((type,u)=>{if(u?.kind==='hutao'&&type==='soother')events.push(g.time)},()=>.5,levels.at(-1))
+  g.chooseTeam(['hutao','dehya','ember','gold','ganyu','lisa','noelle','zhongli','venti'])
+  g.start()
+  assert.equal(g.place('hutao',2,2),undefined)
+  const u=g.at(2,2)
+  // Lethal hit must NOT trigger soother.
+  g.damageHero(u,750)
+  assert.equal(events.length,0)
+  assert.equal(u.sootherUsed,undefined)
+
+  // With Dehya (+10% max HP -> 825 max HP), threshold is 247.5, heal is 247.5.
+  const ev2=[]
+  const g2=new Game((type,unit,data)=>{if(unit?.kind==='hutao'&&['soother','heal'].includes(type))ev2.push([type,data])},()=>.5,levels.at(-1))
+  g2.chooseTeam(['hutao','dehya','ember','gold','ganyu','lisa','noelle','zhongli','venti'])
+  g2.start()
+  assert.equal(g2.place('hutao',2,2),undefined)
+  assert.equal(g2.place('dehya',2,1),undefined)
+  const u2=g2.at(2,2)
+  assert.ok(Math.abs(u2.maxHp-825)<1e-6)
+  // No enemies: drop to 247.5 HP -> still casts soother and heals 247.5.
+  g2.damageHero(u2,825-247.5)
+  assert.equal(ev2.filter(e=>e[0]==='soother').length,1)
+  assert.ok(Math.abs(u2.hp-495)<1e-6)
+
+  // Self-loss crossing 30% on normal attack triggers soother right after the attack lands.
+  const ev3=[]
+  const g3=new Game((type,unit)=>{if(unit?.kind==='hutao'&&['slash','soother','heal'].includes(type))ev3.push(type)},()=>.5,levels[15])
+  g3.chooseTeam(['hutao','ember','gold','ganyu','lisa','noelle'])
+  g3.start()
+  assert.equal(g3.place('hutao',2,2),undefined)
+  const u3=g3.at(2,2)
+  // Set HP just above 30% so 8% self-loss crosses <= 225.
+  u3.hp=240
+  const m3=target(g3,2,3.5);m3.hp=500
+  advance(g3,1.2)
+  assert.deepEqual(ev3,['slash','soother','heal'])
+  assert.equal(u3.sootherUsed,true)
+  assert.ok(Math.abs(u3.hp-(240*.92+225))<1e-6)
+  // Normal attack hit: 40 + (1 - 220.8/750)/0.02 = 75.28; Soother hit: 40 + 35.28 = 75.28.
+  // Same-tick fire attachment respects the global 2.5s per-element aura cooldown (remains 1U fire).
+  assert.ok(Math.abs(m3.hp-(500-75.28*2))<1e-6)
+  assert.deepEqual([m3.aura,m3.stacks],['fire',1])
 })
 test('阵容与守护校验，守护独立且可不选，战斗锁定阵容',()=>{
   const level={...levels.find(l=>l.code==='5-9'),guardians:['xiao']}

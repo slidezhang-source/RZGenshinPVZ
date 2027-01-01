@@ -137,6 +137,8 @@ if(otherHs.length){
 }
 p('<a id="candace"></a><a id="kachina"></a>')
 p('')
+p('测试关「枫火霜宴」可提前试用班尼特、枫原万叶与爱可菲。[立绘来源与动作设计](art/prompts.md#trio)')
+p('')
 p('## 留档角色')
 p('')
 p(`坎蒂丝（\`candace\`）与卡齐娜（\`kachina\`）只在原始设计、动作清单和原画中保留（代码实现仍在仓库），\`levels[].unlocks\` 不含她们。4-8 的现行角色是[多莉（\`dori\`）](${actionPage}#dori)。`)

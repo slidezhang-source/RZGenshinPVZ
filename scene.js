@@ -54,6 +54,7 @@ for(const [key,path] of Object.entries({
   natlanMobs:'assets/runtime/natlan/enemies.webp',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
   salon:'assets/runtime/fontaine/salon-members.png',
+  singer:'assets/runtime/fontaine/singer.png',
   'nobushi':'assets/runtime/inazuma-enemies/nobushi.png',
   'kairagi':'assets/runtime/inazuma-enemies/kairagi.png',
   'sentinels':'assets/runtime/inazuma-enemies/sentinels.png',
@@ -266,14 +267,15 @@ function board(g,selected,hover){
     const x=X(c),y=Y(r)-ch/2
     const active=hover?.row===r&&hover.col===c&&selected
     const hero=heroes[selected]
-    const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
+    const melee=hero&&(hero.type==='iceShard'||['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type))
     const offset=hover?c-hover.col:0
     const range=selected!=='furina'&&!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
-      : ['bomb','meteor','mirrors','snapshot'].includes(hero.type)
+      : ['bomb','meteor','mirrors','snapshot','mapleDive'].includes(hero.type)
       ? Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1
+      : hero.type==='approval'?hover.row===r&&Math.abs(offset)<=1
       : hero.type==='heal'?hover.row===r
       : Math.abs(r-hover.row)<=(hero.type==='combo'?1:0)&&
         (melee?offset>=0&&offset<hero.range+.5:offset>0&&offset<=hero.range))
@@ -301,6 +303,10 @@ function board(g,selected,hover){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
       label('强化 +25%',x+cw/2,y+18,16,'#fff1a5')
     }
+    if(g.state==='running'&&selected==='venti'&&existing?.kind==='venti'&&existing.col===c&&existing.row===r){
+      box(x+2,y+2,cw-4,ch-4,8,'#35e0a855','#caffea',3)
+      label('高天之歌',x+cw/2,y+18,16,'#caffea')
+    }
     if(active){
       const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
       const occupied=upgrade&&upgrade!==existing||existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
@@ -312,7 +318,7 @@ function board(g,selected,hover){
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
   }
-  if(hover&&selected==='furina')FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
+  if(hover&&selected==='furina'&&!caster)FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
   if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
     const isMav=removing.kind==='mavuika'
     ctx.save()
@@ -324,6 +330,25 @@ function board(g,selected,hover){
     ctx.fillStyle=isMav?'#ff651742':'#ff385042'
     ctx.fill()
     ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
+  }
+  const ventiUltPreview=g.state==='running'&&(removing?.kind==='venti'?removing:(selected==='venti'&&hover&&g.at(hover.row,hover.col)?.kind==='venti'?g.at(hover.row,hover.col):null))
+  if(ventiUltPreview){
+    const vx=Math.max(ventiUltPreview.x,stage.cols-heroes.venti.ultStopOffset)
+    const vy=Y(ventiUltPreview.row)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.fillStyle='#59e9a524'
+    ctx.fillRect(X(ventiUltPreview.x),vy-ch*.5,X(vx)-X(ventiUltPreview.x),ch)
+    ctx.beginPath()
+    ctx.ellipse(X(vx),vy,2*cw,2*ch,0,0,tau)
+    ctx.fillStyle='#59e9a538'
+    ctx.fill()
+    ctx.strokeStyle='#a8ffe0'
     ctx.lineWidth=2.4
     ctx.stroke()
     ctx.restore()
@@ -462,10 +487,11 @@ function drawHero(u,g,poseTime){
   const close=['cleave','club','resolve'].includes(h.type)
   const impulse=Math.sin(Math.PI*clamp(elapsed/.29))
   const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
-  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
+  const sootherLift=u.kind==='hutao'&&action==='安神秘法'?18*Math.sin(Math.PI*clamp(elapsed/.72)):0
+  const lift=sootherLift+jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
   let lunge=close?impulse*13:0
   const jeanGale=u.kind==='jean'&&motion.action==='技能释放'&&elapsed<.86
-  if(u.kind==='hutao'&&elapsed<.49){
+  if(u.kind==='hutao'&&motion.action==='普攻'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
     const travel=h.range*cw/unitScale-tip
     lunge=travel*ease(Math.min(elapsed/.115,(.49-elapsed)/.28))
@@ -474,6 +500,10 @@ function drawHero(u,g,poseTime){
   }
   groundShadow(lift,45)
   heroCircle(h,poseTime,charge,follow)
+  if(u.kind==='bennett'&&u.approvalHeal){
+    seal(0,38,55,'#ffba38',poseTime,.38)
+    approvalThumb(30,34,31)
+  }
   if(u.jade)jadeCylinderBack(poseTime,hurt)
   ctx.save()
   if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
@@ -579,6 +609,10 @@ function drawHero(u,g,poseTime){
   const infested=u.bud?.until>g.time&&!u.bud.source.dead
   if(locked)label('封攻',infested?-23:0,-62,18,'#bdefff')
   if(infested)label('寄生',locked?23:0,-62,18,'#d9ff90')
+  if(u.approvedUntil>g.time+1e-8){
+    approvalThumb(44,-51,32)
+    arc(44,-51,17,17,-Math.PI/2,tau*(u.approvedUntil-g.time)/heroes.bennett.buffDuration,'#fff3a3',2.4)
+  }
   NatlanFX.status(u,g)
   if(u.windBuff)SumeruFX.blessing(g.time)
   if(u.jade||u.shield)ward(u,poseTime,hurt)
@@ -586,6 +620,7 @@ function drawHero(u,g,poseTime){
   if(u.shield)bar(36,u.shield/Math.max(h.shield||0,heroes.baizhu.barrierCap,u.shieldMax||0),'#6df6ed')
   if(u.hp<(u.maxHp||h.hp))bar(45,u.hp/(u.maxHp||h.hp),'#6cffa4')
   else if(h.damage&&h.period&&h.type!=='crane'&&g.state==='running'&&g.time<u.firstAt)bar(45,1-(u.firstAt-g.time)/h.first,h.color)
+  else if(h.type==='approval'&&g.state==='running'&&!u.approvalHeal)bar(45,1-(u.next-g.time)/h.period,h.color)
   else if(h.type==='mint'&&g.state==='running')bar(45,1-(u.next-g.time)/u.cycle,'#ffdb53')
 }
 

@@ -7,9 +7,12 @@
 
   function release(type,u,data){
     switch(type){
+      case 'approval':return '点赞'
       case 'natlan':return data.action==='霜脉'?null:data.action
       case 'sumeruAttack':case 'fontaineAttack':return data
-      case 'shoot':return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
+      case 'shoot':
+        if(u.kind==='venti'&&data?.ultimate)return '演奏'
+        return u.kind==='yoimiya'&&u.streak&&u.focus&&!u.focus.dead?'连射':'普攻'
       case 'slash':
         if(data.step)return ['一段斩','二段斩','三段斩'][data.step-1]
         if(data.sweep)return '强化横扫'
@@ -17,7 +20,8 @@
       case 'combo':return data.burst?'技能释放':'普攻'
       case 'bolt':return u.kind==='lisa'?'普攻':null
       case 'income':return '产石'
-      case 'heal':return data?.fromJelly||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
+      case 'soother':return '安神秘法'
+      case 'heal':return data?.source?.kind==='bennett'||data?.fromJelly||data?.source?.kind==='hutao'||heroes[data?.source?.kind]?.fontaine||heroes[data?.source?.kind]?.natlanKit?null:'治疗'
       case 'refresh':return '护盾刷新'
       case 'crane':return '机关齐射'
       case 'jelly':case 'plant':case 'tenko':return '召唤'
@@ -45,8 +49,9 @@
   function recovering(kind,action,elapsed){
     if(kind==='keqing'&&action==='技能释放')return elapsed<5*dashStep?'技能释放':elapsed<7*dashStep?'技能收势':null
     if(!action||elapsed>=.75)return null
-    if(kind==='hutao')return elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null
+    if(kind==='hutao')return action==='安神秘法'?(elapsed<.72?'安神秘法':null):(elapsed<.18?'普攻':elapsed<.31?'收势':elapsed<.49?'折返':null)
     if(kind==='ayato'&&action!=='三段斩')return elapsed<.2?action:null
+    if(kind==='venti'&&action==='演奏')return elapsed<.72?'演奏':null
     if(elapsed<.18)return action
     if(kind==='venti'&&elapsed>=.36)return '演奏'
     return elapsed<.4?'收势':null
@@ -103,6 +108,15 @@
   function hero(g,u,m,now,frames){
     const age=now-m.cast
     const h=heroes[u.kind]
+    if(h.type==='approval'){
+      if(m.action==='点赞'&&age<.88)return '点赞'
+      return g.state==='running'&&u.next-g.time<.55?'蓄势':'待机'
+    }
+    if(h.type==='mapleDive')return '待机'
+    if(h.type==='iceShard'){
+      if(m.action==='普攻'&&age<.34)return '普攻'
+      return u.charge!=null?'起手':'待机'
+    }
     if(h.natlanKit){
       if(u.kind==='mavuika'&&now-m.entry<.22)return '待机'
       if(g.state==='ready')return u.kind==='mavuika'?(u.col<h.rear?'焚曜':'驰轮'):'待机'
@@ -130,7 +144,11 @@
         if(u.chargeState==='beam')return '推裁'
         if(u.chargeState==='charge')return '起手'
       }
-      if(u.kind==='furina'&&u.revelryUntil>g.time)return '狂欢'
+      if(u.kind==='furina'){
+        const white=u.form==='pneuma'
+        if(u.revelryUntil>g.time)return white?'白狂欢':'狂欢'
+        return white?'白待机':'待机'
+      }
       if(u.kind==='lyney'&&u.charge!=null)return '起手'
       if(g.state!=='running'||!frames.起手)return '待机'
       if(u.kind==='navia'&&u.hpLossAccum>=h.lossStep*.75)return '起手'
@@ -149,7 +167,7 @@
     }
     const recovery=recovering(u.kind,m.action,age)
     // Always show the release event, even if the last target died this tick.
-    if(recovery&&age<.18)return recovery
+    if(recovery&&(age<.18||recovery==='安神秘法'))return recovery
     if(now-m.entry<.21&&frames.部署)return '部署'
     if(now-m.hit<.2&&frames.受击)return u.kind==='noelle'&&u.shield?'格挡':'受击'
     if(recovery)return recovery
