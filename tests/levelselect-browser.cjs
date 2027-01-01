@@ -31,7 +31,8 @@ async function checkLayout(page,label,{isPhone=false}={}){
     const mapPane=document.querySelector('.lsMapPane').getBoundingClientRect()
     const drawer=document.querySelector('.lsDrawer').getBoundingClientRect()
     const cta=document.querySelector('.lsStartBtn').getBoundingClientRect()
-    const back=document.querySelector('#modal[data-mode=levels] > footer button').getBoundingClientRect()
+    const footer=document.querySelector('#modal[data-mode=levels] > footer').getBoundingClientRect()
+    const back=document.querySelector('#modal[data-mode=levels] > footer button:last-child').getBoundingClientRect()
     const nodes=[...document.querySelectorAll('.lsShell .choice')].map(el=>{
       const r=el.getBoundingClientRect()
       const avatar=el.querySelector('.lsAvatarBox').getBoundingClientRect()
@@ -69,6 +70,7 @@ async function checkLayout(page,label,{isPhone=false}={}){
       mapPane:{left:mapPane.left,right:mapPane.right,top:mapPane.top,bottom:mapPane.bottom},
       drawer:{left:drawer.left,right:drawer.right,top:drawer.top,bottom:drawer.bottom},
       cta:{left:cta.left,right:cta.right,top:cta.top,bottom:cta.bottom,width:cta.width,height:cta.height},
+      footer:{left:footer.left,right:footer.right,top:footer.top,bottom:footer.bottom},
       back:{left:back.left,right:back.right,top:back.top,bottom:back.bottom,width:back.width,height:back.height},
       tabsRect:{left:tabsRect.left,right:tabsRect.right,top:tabsRect.top,bottom:tabsRect.bottom},
       nodes,
@@ -95,7 +97,8 @@ async function checkLayout(page,label,{isPhone=false}={}){
   // CTA and back button strictly inside #modal
   assert.ok(report.cta.left>=report.mr.left-1&&report.cta.right<=report.mr.right+1&&report.cta.bottom<=report.mr.bottom+1,`${label}: CTA clipped`)
   assert.ok(report.back.left>=report.mr.left-1&&report.back.right<=report.mr.right+1&&report.back.top>=report.mr.top-1,`${label}: back button clipped`)
-  assert.ok(report.tabsRect.right<=report.back.left+1,`${label}: tabs overlap back button`)
+  assert.ok(report.footer.left>=report.mr.left-1&&report.footer.right<=report.mr.right+1&&report.footer.top>=report.mr.top-1,`${label}: footer buttons clipped`)
+  assert.ok(report.tabsRect.right<=report.footer.left+1,`${label}: tabs overlap footer buttons (${report.tabsRect.right.toFixed(1)} vs ${report.footer.left.toFixed(1)})`)
 
   // Every node rendered, inside map pane, diamond star centered vertically, zero overlap
   for(const n of report.nodes){

@@ -343,14 +343,21 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
   touch-action:pan-y;overscroll-behavior:contain
 }
 #modal[data-mode=levels] > footer{
-  position:absolute;top:15px;right:22px;margin:0;z-index:25;gap:0
+  position:absolute;top:15px;right:18px;margin:0;z-index:25;gap:8px;flex-wrap:nowrap
 }
 #modal[data-mode=levels] > footer button{
-  height:46px;min-width:104px;padding:0 18px;font:600 16.5px/1 var(--sans);letter-spacing:1.6px;
-  color:#f5ebd2;border-radius:6px 14px 6px 14px;
+  height:46px;min-width:0;padding:0 14px;font:600 14.5px/1 var(--sans);letter-spacing:.8px;
+  color:#f5ebd2;border-radius:6px 14px 6px 14px;white-space:nowrap;
   background:rgba(10,28,44,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border:1px solid rgba(248,223,171,.42);
   box-shadow:0 8px 22px rgba(3,10,18,.48),inset 0 1px 0 rgba(255,248,224,.18)
+}
+#modal[data-mode=levels] > footer button.secondary{
+  color:#ffe5a8;border-color:rgba(255,190,118,.46);
+  background:rgba(56,34,18,.68)
+}
+#modal[data-mode=levels] > footer button.secondary:hover:not(:disabled){
+  border-color:#ffd798;background:rgba(82,48,24,.86);color:#fff6de
 }
 #modal[data-mode=levels] > footer button:hover:not(:disabled){
   transform:translateY(-1px);filter:none;border-color:var(--gold);
@@ -404,25 +411,25 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 /* Top Bar */
 .lsTopBar{
   position:relative;z-index:10;height:76px;flex-shrink:0;
-  display:flex;align-items:center;gap:18px;padding:0 22px;
+  display:flex;align-items:center;gap:12px;padding:0 18px;
   background:linear-gradient(180deg,rgba(7,20,32,.90),rgba(8,24,38,.72));
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-bottom:1px solid rgba(248,223,171,.24)
 }
-.lsBrand{display:flex;align-items:center;gap:11px;flex-shrink:0;padding-right:16px;border-right:1px solid rgba(248,223,171,.2)}
+.lsBrand{display:flex;align-items:center;gap:10px;flex-shrink:0;padding-right:12px;border-right:1px solid rgba(248,223,171,.2)}
 .lsBrandIcon{width:38px;height:38px;color:var(--gold);filter:drop-shadow(0 0 10px rgba(248,223,171,.36))}
 .lsBrand strong{display:block;font:700 22px/1.1 var(--serif);letter-spacing:3px;color:#fff6de;white-space:nowrap}
 .lsBrand small{display:block;font:500 13px/1.15 var(--sans);letter-spacing:.8px;color:#b8cfd6;margin-top:3px;white-space:nowrap}
 
 .lsShell .tabs{
-  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
   margin:0;border:0;padding:0;
   overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain
 }
 .lsShell .tabs::-webkit-scrollbar{display:none}
 .lsShell .tabs button{
-  position:relative;flex-shrink:0;min-width:0;height:44px;padding:0 13px;gap:8px;
-  border-radius:6px 14px 6px 14px;font:600 15.5px/1 var(--sans);letter-spacing:.4px;
+  position:relative;flex-shrink:0;min-width:0;height:44px;padding:0 10px;gap:6px;
+  border-radius:6px 14px 6px 14px;font:600 14.5px/1 var(--sans);letter-spacing:.2px;
   color:rgba(220,234,240,.80);white-space:nowrap;
   border:1px solid rgba(248,223,171,.18);
   background:rgba(10,27,42,.58)
@@ -455,7 +462,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 .lsShell .tabs button.current:after{color:#fff;border-color:rgba(248,223,171,.36);background:rgba(248,223,171,.16)}
 .lsShell .tabs button[data-complete=true]:after{color:#ffe6a2;border-color:rgba(248,223,171,.42)}
 
-.lsBackSpacer{width:118px;flex-shrink:0}
+.lsBackSpacer{width:264px;flex-shrink:0}
 
 /* Main Split Body */
 .lsBody{position:relative;z-index:5;flex:1;min-height:0;display:flex;overflow:hidden}
@@ -797,14 +804,14 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 }
 
 /* Pad Tier (iPad 1024×768 / 1180×820 — k ≈ 0.67~0.77) */
-:where(body[data-tier=pad]) #modal[data-mode=levels] > footer{top:16px;right:20px}
-:where(body[data-tier=pad]) #modal[data-mode=levels] > footer button{height:52px;min-width:112px;font-size:18px}
-:where(body[data-tier=pad]) .lsTopBar{height:84px;gap:14px;padding:0 20px}
-:where(body[data-tier=pad]) .lsBrand strong{font-size:23px}
-:where(body[data-tier=pad]) .lsBrand small{font-size:14.5px}
-:where(body[data-tier=pad]) .lsShell .tabs button{height:50px;padding:0 12px;font-size:16.5px}
-:where(body[data-tier=pad]) .lsShell .tabs button:after{font-size:13px}
-:where(body[data-tier=pad]) .lsBackSpacer{width:124px}
+:where(body[data-tier=pad]) #modal[data-mode=levels] > footer{top:16px;right:18px;gap:8px}
+:where(body[data-tier=pad]) #modal[data-mode=levels] > footer button{height:52px;min-width:0;padding:0 14px;font-size:15.5px}
+:where(body[data-tier=pad]) .lsTopBar{height:84px;gap:12px;padding:0 18px}
+:where(body[data-tier=pad]) .lsBrand strong{font-size:22px}
+:where(body[data-tier=pad]) .lsBrand small{font-size:14px}
+:where(body[data-tier=pad]) .lsShell .tabs button{height:50px;padding:0 9px;font-size:15px}
+:where(body[data-tier=pad]) .lsShell .tabs button:after{font-size:12px;padding:2px 5px}
+:where(body[data-tier=pad]) .lsBackSpacer{width:280px}
 :where(body[data-tier=pad]) .lsShell .choice{width:126px;height:198px}
 :where(body[data-tier=pad]) .lsAvatarWrap{height:90px}
 :where(body[data-tier=pad]) .lsAvatarBox{width:72px;height:72px}
@@ -827,12 +834,12 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-tier=pad]) .lsStartBtn span{font-size:24px}
 
 /* Narrow Tier (Phone Landscape — k ≈ 0.43~0.51, 2-row 5+4 serpentine path) */
-:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer{top:13px;right:16px}
-:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer button{height:76px;min-width:120px;font-size:22px;padding:0 18px}
-:where(body[data-hud=narrow]) .lsTopBar{height:102px;gap:14px;padding:0 18px}
-:where(body[data-hud=narrow]) .lsBrand{padding-right:14px}
+:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer{top:13px;right:14px;gap:8px}
+:where(body[data-hud=narrow]) #modal[data-mode=levels] > footer button{height:76px;min-width:0;font-size:20px;padding:0 16px}
+:where(body[data-hud=narrow]) .lsTopBar{height:102px;gap:12px;padding:0 16px}
+:where(body[data-hud=narrow]) .lsBrand{padding-right:12px}
 :where(body[data-hud=narrow]) .lsBrandIcon{width:46px;height:46px}
-:where(body[data-hud=narrow]) .lsBrand strong{font-size:25px;letter-spacing:2px}
+:where(body[data-hud=narrow]) .lsBrand strong{font-size:24px;letter-spacing:2px}
 :where(body[data-hud=narrow]) .lsBrand small{display:none}
 :where(body[data-hud=narrow]) .lsShell .tabs{
   justify-content:flex-start;gap:10px;padding:0 18px;
@@ -842,7 +849,7 @@ footer button:disabled{opacity:.52;filter:saturate(.25)}
 :where(body[data-hud=narrow]) .lsShell .tabs button{height:76px;padding:0 18px;font-size:22px;gap:9px}
 :where(body[data-hud=narrow]) .lsShell .tabs button:before{width:10px;height:10px}
 :where(body[data-hud=narrow]) .lsShell .tabs button:after{font-size:17px;padding:4px 9px}
-:where(body[data-hud=narrow]) .lsBackSpacer{width:134px}
+:where(body[data-hud=narrow]) .lsBackSpacer{width:316px}
 
 :where(body[data-hud=narrow]) .lsMapPane{padding:14px 20px 14px}
 :where(body[data-hud=narrow]) .lsChapterTitle h3{font-size:38px;letter-spacing:4px}
