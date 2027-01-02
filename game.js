@@ -53,7 +53,10 @@ function resize(){
   const k=Math.min(vw/1536,vh/864)
   $('game').style.transform='scale('+k+') translate(-50%,-50%)'
   // HUD 分两档：舞台实际显示宽度不足 800px 用窄屏（手机），否则宽屏（PC / Pad）。
-  document.body.dataset.hud=1536*k<800-1e-6?'narrow':'wide'
+  const stageW=1536*k
+  document.body.dataset.hud=stageW<800-1e-6?'narrow':'wide'
+  document.body.dataset.tier=stageW<800-1e-6?'phone':stageW<1200-1e-6?'pad':'desktop'
+  if(modal==='levels'&&typeof LevelSelect!=='undefined')LevelSelect.syncLayout()
 }
 function onViewportChange(){
   resize()
@@ -230,6 +233,7 @@ function reset(index=levelIndex,options={}){
   buildCards()
   buildTrack()
   selected=modal=hover=pendingRemove=null;lastLives=game.lives;until=acc=0;speed=1;fx.length=0
+  LevelSelect.cleanup()
   hideTip();hideInspector()
   $('dragGhost').hidden=true
   document.body.classList.remove('musou','balemoon','team-select')
@@ -426,12 +430,12 @@ function paintTitle(){
   const state=TitleMenu.describeState(cleared,Rules.levels,Rules.chapters,heroes,Rules.guardians)
   if(state.featuredId&&$('titleHeroCanvas'))portrait($('titleHeroCanvas'),state.featuredId)
 }
-portraitSheet.onload=()=>{paintCards();paintTitle()}
+portraitSheet.onload=()=>{paintCards();paintTitle();if(modal==='levels')LevelSelect.repaint()}
 window.addEventListener('load',()=>{
   if(modal==='team')paintTeam()
   paintCards()
   paintTitle()
-  if(modal==='levels')for(const canvas of document.querySelectorAll('.choice canvas'))portrait(canvas,canvas.dataset.art)
+  if(modal==='levels')LevelSelect.repaint()
 })
 $('remove').onclick=()=>select('remove')
 $('cancelFab').onclick=()=>{selected=null;pendingRemove=null;until=0;hideTip()}
@@ -545,6 +549,7 @@ function renderTitle(){
   paintTitle()
 }
 function openTitle(){
+  LevelSelect.cleanup()
   const next=Rules.levels.findIndex(l=>!cleared.has(l.code))
   levelIndex=next<0?Rules.levels.length-1:next
   inTitle=true
@@ -580,6 +585,7 @@ function enterGame(){
   draw(game,selected,hover,0,idle)
 }
 function closeModal(){
+  LevelSelect.cleanup()
   if(inTitle){
     $('overlay').hidden=true
     modal='title'
@@ -599,35 +605,25 @@ function invaders(level){
   return [...kinds].map(k=>enemies[k].name).filter(n=>n.startsWith('愚人众')).map(n=>n.slice(3))
 }
 function chapterMenu(initialChapter=stage.chapter){
-  $('content').innerHTML='<div class="tabs"></div><div class="choices"></div>'
-  const [tabs,choices]=$('content').children
-  for(const [chapter,map] of Rules.chapters.entries()){
-    const tab=document.createElement('button')
-    tab.textContent='第'+(chapter+1)+'章 · '+map.name
-    tab.onclick=()=>{
-      tabs.querySelector('.current')?.classList.remove('current')
-      tab.classList.add('current')
-      choices.replaceChildren()
-      choices.dataset.region=map.region
-      for(const [i,level] of Rules.levels.entries()){
-        if(level.chapter!==chapter)continue
-        const entry=document.createElement('button')
-        entry.className='choice'+(i===levelIndex?' current':'')
-        const status=cleared.has(level.code)?'已通关 · ':''
-        const hint=levelUnlockHint(level)
-        entry.title=invaders(level).join(' · ')
-        entry.dataset.cleared=String(cleared.has(level.code))
-        entry.innerHTML='<strong><b>'+level.code+'</b>'+level.name+'</strong><span>'+status+(level.scene?(level.scene==="forest"?"雨林 · ":"沙漠 · "):"")+level.waves.length+' 波</span><small>'+hint+'</small><canvas width="270" height="200"></canvas>'
-        entry.lastChild.dataset.art=level.unlock
-        portrait(entry.lastChild,level.unlock)
-        entry.onclick=()=>inTitle?reset(i):(i===levelIndex&&!['won','lost'].includes(game.state)?closeModal():reset(i))
-        choices.append(entry)
-      }
-    }
-    tabs.append(tab)
-  }
-  tabs.children[Math.max(0,Math.min(Rules.chapters.length-1,initialChapter))].click()
-  if(!inTitle&&(game.time||game.units.length))$('content').insertAdjacentHTML('beforeend','<p class="switchAlert">切换关卡会重置本局进度</p>')
+  LevelSelect.render({
+    container:$('content'),
+    initialChapter,
+    levelIndex,
+    cleared,
+    inTitle,
+    inProgress:!inTitle&&!!(game.time||game.units.length),
+    stageState:game.state,
+    stageBackgroundUrl,
+    levelUnlockHint,
+    invaders,
+    portrait,
+    portraitFull,
+    heroElement,
+    codexEntry,
+    icons:teamIcons,
+    onEnter:i=>inTitle?reset(i):(i===levelIndex&&!['won','lost'].includes(game.state)?closeModal():reset(i)),
+    onClose:closeModal
+  })
 }
 function showIntel(){
   $('modalTitle').textContent=stage.code+' · '+stage.name
@@ -712,6 +708,7 @@ function showTeamWarn(onProceed,onAdjust){
 }
 function openModal(mode,arg){
   hideTip();hideInspector();hideTeamWarn()
+  if(mode!=='levels')LevelSelect.cleanup()
   if(mode==='team'){
     inTitle=false
     document.body.classList.remove('title-screen')
@@ -1146,6 +1143,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Tab'&&!modal){e.preventDefault();$('speed').click();return}
   if(modal&&e.code==='Space'&&e.target.closest('#overlay button'))return
+  if(modal==='levels'&&LevelSelect.handleKey(e))return
   if(e.code==='Space'||e.key==='Escape'){
     e.preventDefault()
     if(modal){
