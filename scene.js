@@ -751,6 +751,7 @@ function drawEnemy(m,g){
   if(!stopped&&!airborne&&!casting&&(e.rifle||e.summon))enemyTell(m,e,phase)
   if(stopped)crystalPrison(stone,phase)
   if(m.seedUntil>g.time)SumeruFX.seed(m.seedUntil-g.time)
+  else if(m.nahidaMark)SumeruFX.mark(g.time)
   if(m.armor)bar(35,m.armor/e.armor,m.armorBonus?'#d692ff':'#ffc64a')
   if(flying){
     ctx.save();ctx.scale(.55,1);bar(27,m.hp/e.hp,'#ff695b');ctx.restore()
@@ -881,6 +882,7 @@ function draw(g,selected,hover,dt,idle){
   paintGroundEffects(g)
   FontaineFX.tideBehind(g)
   FontaineFX.revelryBehind(g)
+  SumeruFX.shrineBehind(g)
   islandField(g)
   const cut=Musou.active()
   if(cut?.type==='starfall')NatlanFX.starGround(cut)
@@ -907,6 +909,7 @@ function draw(g,selected,hover,dt,idle){
     label('所闻遍计 · '+targets.length+' 名',X(hover.col+.5),Y(hover.row)-46,18,'#efffc7')
   }
   sumeruEffects(g)
+  SumeruFX.shrineFront(g)
   FontaineFX.draw(g)
   paintEffects()
   if(cut&&cut.age<Musou.hitAt(cut))return

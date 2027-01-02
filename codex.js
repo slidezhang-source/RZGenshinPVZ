@@ -56,6 +56,9 @@ function codexEntry(key){
     delete stats['首击 / 间隔']
     Object.assign(stats,{伤害:'天火 '+h.damage+' / 碰撞 '+h.bikeDamage,元素:'火 · 终结技可对空','天火 / 驰轮车':h.period+' 秒/次 · '+h.turn+' 秒/圈'})
   }
+  if(key==='nahida'){
+    Object.assign(stats,{摩耶之殿:'全场 '+h.shrineDuration+' 秒 · 反应 +'+Math.round(h.shrineBonus*100)+'%',标记暴击:Math.round(h.critRate*100)+'% 暴率 / '+Math.round(h.critDamage*100)+'% 暴伤'})
+  }
   if(key==='venti'){
     Object.assign(stats,{'普攻 / 强化':h.damage+' × 3 / '+h.empoweredDamage+' 贯穿',终结技:h.ultDamage+' × '+h.ultPulses+'（2×2 椭圆）',元素:'风 · 可对空'})
   }

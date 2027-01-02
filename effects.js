@@ -56,7 +56,7 @@ function effect(type,u,data){
     state.hit=animationTime+(data.plunge?plungeDelay:0)
     // Include the splash damage of a reaction in its number, but keep
     // distinct reactions produced within the same frame visible.
-    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.immune===data.immune&&!data.plunge&&f.data.columnCut===data.columnCut)
+    const previous=fx.find(f=>f.type==='hit'&&f.id===u.id&&f.age===0&&f.data.immune===data.immune&&!data.plunge&&f.data.columnCut===data.columnCut&&!!f.data.crit===!!data.crit)
     if(data.starHit==null&&previous&&(!data.reaction||!previous.data.reaction)){
       previous.data.damage+=data.damage
       if(data.reaction)Object.assign(previous.data,{reaction:data.reaction,extraReaction:data.extraReaction,aura:data.aura,element:data.element})
@@ -101,7 +101,7 @@ function layoutDamage(){
     if(f.labelX!=null)continue
     const {damage,reaction,element}=f.data
     const shown=f.data.immune?'免疫':roundDisplay(damage)
-    const key=[f.x,f.y,shown,element,f.data.immune,reaction?.name,f.data.extraReaction?.name].join('/')
+    const key=[f.x,f.y,shown,element,f.data.immune,reaction?.name,f.data.extraReaction?.name,!!f.data.crit].join('/')
     const first=groups.get(key)
     if(first){
       first.count++
@@ -113,7 +113,7 @@ function layoutDamage(){
   }
   for(const f of groups.values()){
     const digits=String(f.data.immune?'免疫':roundDisplay(f.data.damage)).length
-    f.width=Math.max(f.data.extraReaction?112:f.data.reaction?60:40,digits*15+(f.count>1?44:4))
+    f.width=Math.max(f.data.extraReaction?112:f.data.reaction?60:f.data.crit?68:40,digits*15+(f.count>1?44:4))
     f.labelX=f.x+54
     f.offsetY=0
     for(const dx of [54,-54,116,-116,0]){
@@ -4026,6 +4026,12 @@ function paintEffects(){
           star(0,0,38*(1-p),'#fff')
           burst(p,39,color,6)
         }
+        if(data.crit&&t<.7){
+          const p=t/.7
+          glow(0,0,46*(1-p),'#ffe45e')
+          star(0,0,42*(1-p),'#fff5a0')
+          burst(p,62,'#ffe45e',10)
+        }
         if(data.reaction && t<.8)reactionBurst(data,t/.8)
         break
       }
@@ -4167,8 +4173,9 @@ function paintLabels(){
         label(data.enhanced||data.extraReaction.name,25,-23,20,reactionColors[data.extraReaction.name])
       }else if(data.enhanced)label(data.enhanced,0,-23,21,'#ceff88')
       else if(reaction)label(reaction.name,0,-23,21,color)
+      else if(data.crit)label('★ 暴击',0,-23,21,'#ffe978')
       const suffix=f.count>1?' ×'+f.count:''
-      label((data.immune?'免疫':roundDisplay(data.damage))+suffix,0,0,reaction?25:20,reaction?'#fff7d6':color)
+      label((data.immune?'免疫':roundDisplay(data.damage))+suffix,0,0,data.crit?26:reaction?25:20,data.crit?'#fff07a':reaction?'#fff7d6':color)
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){

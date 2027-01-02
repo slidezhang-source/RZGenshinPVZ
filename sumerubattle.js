@@ -79,11 +79,20 @@
       if(g.cores.length>bloom.limit)explode(g,g.cores.shift(),false)
     }
   }
+  const shrineActive=g=>g.units.some(u=>u.kind==='nahida'&&u.hp>0&&u.shrineUntil>g.time+eps)
+  const isMarked=(g,m)=>Boolean(m.nahidaMark||m.seedUntil>g.time+eps)
+  function reactionHit(g,m,base){
+    const h=heroes.nahida
+    let damage=shrineActive(g)?base*(1+h.shrineBonus):base
+    const crit=isMarked(g,m)&&g.rng()<h.critRate
+    if(crit)damage*=1+h.critDamage
+    return {damage,antiAir:true,indirect:true,crit}
+  }
   function explode(g,p,fire){
     const damage=fire?bloom.fire:p.bountiful?heroes.nilou.bountiful.damage:bloom.damage
     at(g,p,fire?'烈绽放':p.bountiful?'丰穰之核':'绽放')
     for(const t of g.area(p).filter(t=>g.entered(t)&&within(t,p,.5,0))){
-      g.hit(t,{damage,antiAir:true,indirect:true})
+      g.hit(t,reactionHit(g,t,damage))
     }
   }
   // Remove each core before resolving the hit. Secondary damage never triggers cores.
@@ -126,7 +135,7 @@
     for(const m of g.mobs){
       while(!m.dead&&m.nextBurn<=g.time+eps&&m.nextBurn<=m.burnUntil+eps){
         m.nextBurn+=burn.interval
-        g.hit(m,{damage:burn.damage,antiAir:true,indirect:true})
+        g.hit(m,reactionHit(g,m,burn.damage))
       }
     }
     for(const p of g.cores.slice())if(p.expires<=g.time+eps){
@@ -165,7 +174,7 @@
       if(!t||t.dead||t.hp<=0)continue
       if(f.hostile){
         if(g.units.includes(t))g.damageHero(t,bloom.electro)
-      }else if(f.core)g.hit(t,{damage:bloom.electro,antiAir:true,indirect:true})
+      }else if(f.core)g.hit(t,reactionHit(g,t,bloom.electro))
       else g.hit(t,{damage:f.damage,weapon:'bow',element:'grass',amount:.5},true)
       if(f.core)at(g,t,'超绽放')
     }
@@ -255,6 +264,7 @@
       for(const m of chosen)if(!m.dead){
         at(g,m,'leaf')
         g.hit(m,h)
+        if(!m.dead)m.nahidaMark=true
       }
     }
   }
@@ -430,7 +440,7 @@
     g.emit('alert',m)
     return true
   }
-  const api={lampIncome,buffs,direct,reaction,touch,split,collapse,tickFields,claws,wave,markAll,actions,breakArmor,interrupt,advance}
+  const api={lampIncome,buffs,direct,reaction,touch,split,collapse,tickFields,claws,wave,markAll,actions,breakArmor,interrupt,advance,shrineActive,isMarked}
   if(typeof module!=='undefined')module.exports=api
   else root.SumeruBattle=api
 })(globalThis)
