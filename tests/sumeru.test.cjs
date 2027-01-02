@@ -620,3 +620,161 @@ test('艾尔海森镜域与折射特效绘制在 1.5×1.5 椭圆内，不改实�
     }
   }
 })
+
+test('摩耶之殿全场维持 20 秒并提高四类草反应 20% 伤害，离场或阵亡即结束',()=>{
+  const level=chapter.at(-1)
+  const make=(rng=()=>.5)=>{
+    const g=new Game(()=>{},rng,level)
+    assert.equal(g.chooseTeam(['nahida','nilou','tighnari','lisa','dehya','xingqiu','ember','dori'],'cyno'),undefined)
+    return g
+  }
+  // 1) 备战阶段部署，开战后完整持续 20 秒
+  const gPre=make()
+  assert.equal(gPre.place('nahida',2,1),undefined)
+  assert.equal(gPre.at(2,1).shrineStart,0)
+  assert.equal(gPre.at(2,1).shrineUntil,20)
+  gPre.start()
+  assert.equal(sumeruBattle.shrineActive(gPre),true)
+  tick(gPre,1199)
+  assert.equal(sumeruBattle.shrineActive(gPre),true)
+  tick(gPre,1)
+  assert.equal(sumeruBattle.shrineActive(gPre),false)
+  // 2) 战中登场提升燃烧 / 绽放 / 丰穰之核 / 烈绽放 / 超绽放 20%，不提升激化/直击/敌方超绽放
+  const g=make(()=>.5)
+  g.start()
+  const u=mob(g,5,2)
+  g.place('nahida',2,1)
+  assert.equal(sumeruBattle.shrineActive(g),true)
+  // 燃烧：2 * 1.2 = 2.4
+  const b=mob(g,6,0),bHp=b.hp
+  apply(g,b,'grass');apply(g,b,'fire')
+  tick(g,15)
+  near(bHp-b.hp,2.4)
+  // 激化启动伤害不受摩耶之殿加成（仍为 20）
+  const q=mob(g,6,4),qHp=q.hp
+  apply(g,q,'electro');apply(g,q,'grass',1,5)
+  near(qHp-q.hp,25)
+  // 普通绽放：10 * 1.2 = 12
+  const bl=mob(g,4,3),blHp=bl.hp
+  core(g,bl)
+  tick(g,300)
+  near(blHp-bl.hp,12)
+  // 丰穰之核：20 * 1.2 = 24
+  g.add('nilou',1,4)
+  const bo=mob(g,4,1),boHp=bo.hp
+  core(g,bo)
+  tick(g,60)
+  near(boHp-bo.hp,24)
+  // 烈绽放：20 * 1.2 = 24
+  const bu=mob(g,7,2),buHp=bu.hp
+  core(g,bu)
+  g.touchCores('fire',p=>p.row===2&&Math.abs(p.x-7)<=.5)
+  near(buHp-bu.hp,24)
+  // 我方超绽放：30 * 1.2 = 36
+  const hy=mob(g,7,3),hyHp=hy.hp
+  core(g,hy)
+  g.touchCores('electro',p=>p.row===3&&Math.abs(p.x-7)<=.5)
+  tick(g,27)
+  near(hyHp-hy.hp,36)
+  // 敌方超绽放打我方不受加成（仍为 30），放在妮露 3×3 外避免生成丰穰之核
+  const host=mob(g,5,4)
+  g.add('gold',4,2)
+  const gold=g.at(4,2),goldHp=gold.hp
+  core(g,host)
+  sumeruBattle.touch(g,'electro',()=>true,true)
+  tick(g,27)
+  near(goldHp-gold.hp,30)
+  // 3) 移除立即结束摩耶之殿，阵亡同样立即结束，冷却完成后再部署重新展开 20 秒
+  g.place('remove',2,1)
+  assert.equal(sumeruBattle.shrineActive(g),false)
+  const normal=mob(g,4,4),normalHp=normal.hp
+  core(g,normal)
+  tick(g,300)
+  near(normalHp-normal.hp,10)
+  g.cool.nahida=0
+  assert.equal(g.place('nahida',2,1),undefined)
+  assert.equal(sumeruBattle.shrineActive(g),true)
+  near(g.at(2,1).shrineUntil,g.time+20)
+  g.damageHero(g.at(2,1),750)
+  assert.equal(sumeruBattle.shrineActive(g),false)
+})
+
+test('纳西妲普攻留常驻标记不引爆且穿盾，终结技草之印仅 5 秒有效，四类反应可暴击',()=>{
+  const events=[]
+  let roll=0.199
+  const level=chapter.at(-1)
+  const g=new Game((type,m,data)=>{if(type==='hit')events.push({id:m.id,damage:data.damage,crit:!!data.crit})},()=>roll,level)
+  assert.equal(g.chooseTeam(['nahida','nilou','tighnari','lisa','dehya','xingqiu','ember','dori'],'cyno'),undefined)
+  g.start()
+  // 1) 普攻穿盾留 nahidaMark，不留 seedUntil，5 秒后不引爆
+  const shielded=mob(g,4,2,'hammer')
+  shielded.ward=8
+  assert.equal(g.place('nahida',2,1),undefined)
+  tick(g,360)
+  assert.equal(shielded.nahidaMark,true)
+  assert.equal(shielded.seedUntil,undefined)
+  const wardAfter=shielded.ward
+  tick(g,300)
+  assert.equal(shielded.ward,wardAfter)
+  // 2) 未标记敌人即使 rng < 0.2 也不暴击（20 * 1.2 = 24）
+  const unmarked=mob(g,7,0),unHp=unmarked.hp
+  roll=0.05
+  events.length=0
+  core(g,unmarked)
+  g.touchCores('fire',p=>p.row===0&&Math.abs(p.x-7)<=.5)
+  near(unHp-unmarked.hp,24)
+  assert.equal(events.some(e=>e.id===unmarked.id&&e.crit),false)
+  // 3) 有 nahidaMark + 摩耶之殿生效：rng=0.199 暴击（10 * 1.2 * 2 = 24），rng=0.2 不暴击（12）
+  const nahida=g.at(2,1)
+  nahida.next=999
+  const marked=mob(g,7,1)
+  marked.nahidaMark=true
+  let hp=marked.hp
+  roll=0.199
+  events.length=0
+  core(g,marked)
+  tick(g,300)
+  near(hp-marked.hp,24)
+  assert.ok(events.some(e=>e.id===marked.id&&e.crit&&Math.abs(e.damage-24)<1e-6))
+  // 超绽放暴击：30 * 1.2 * 2 = 72
+  hp=marked.hp
+  core(g,marked)
+  g.touchCores('electro',p=>p.row===1&&Math.abs(p.x-7)<=.5)
+  tick(g,27)
+  near(hp-marked.hp,72)
+  // 烈绽放暴击：20 * 1.2 * 2 = 48
+  hp=marked.hp
+  core(g,marked)
+  g.touchCores('fire',p=>p.row===1&&Math.abs(p.x-7)<=.5)
+  near(hp-marked.hp,48)
+  // rng=0.2 恰好不暴击（20 * 1.2 = 24）
+  hp=marked.hp
+  roll=0.2
+  core(g,marked)
+  g.touchCores('fire',p=>p.row===1&&Math.abs(p.x-7)<=.5)
+  near(hp-marked.hp,24)
+  // 燃烧暴击：2 * 1.2 * 2 = 4.8
+  const burnM=mob(g,7,4),burnHp=burnM.hp
+  burnM.nahidaMark=true
+  roll=0.1
+  apply(g,burnM,'grass');apply(g,burnM,'fire')
+  tick(g,15)
+  near(burnHp-burnM.hp,4.8)
+  // 4) 终结技草之印：5 秒期间可暴击（离场后无摩耶之殿：20 * 2 = 40），引爆到期后恢复不可暴击（20）
+  const seedTarget=mob(g,6,3)
+  g.place('remove',2,1)
+  assert.equal(sumeruBattle.shrineActive(g),false)
+  assert.equal(sumeruBattle.isMarked(g,seedTarget),true)
+  let sHp=seedTarget.hp
+  roll=0.1
+  core(g,seedTarget)
+  g.touchCores('fire',p=>p.row===3&&Math.abs(p.x-6)<=.5)
+  near(sHp-seedTarget.hp,40)
+  tick(g,300)
+  assert.equal(sumeruBattle.isMarked(g,seedTarget),false)
+  sHp=seedTarget.hp
+  roll=0.1
+  core(g,seedTarget)
+  g.touchCores('fire',p=>p.row===3&&Math.abs(p.x-6)<=.5)
+  near(sHp-seedTarget.hp,20)
+})

@@ -80,7 +80,8 @@ test('先消耗冰，按剩余攻击量与草反应，单次命中只结算一�
     assert.deepEqual(pools(partial),['ice',3-rate,2])
     const excess=mixed(.25*rate,.25,reverse)
     resolve(excess,hit(element))
-    assert.deepEqual(pools(excess),[element,.5,0])
+    assert.deepEqual(pools(excess),[null,0,0])
+    assert.equal(excess.auraUntil[element],-Infinity)
   }
 })
 test('风、岩只消耗冰，草不参与扩散或结晶',()=>{
@@ -169,4 +170,35 @@ test('每只怪物自带火水雷冰草五个 2.5 秒附着计时器，冷却内
   const g=new Game(undefined,()=>.5,levels[0])
   const spawned=g.spawn(0,'scout')
   assert.deepEqual(Object.keys(spawned.auraUntil).sort(),['electro','fire','grass','ice','water'])
+})
+test('草元素相关反应超量消耗后，后手元素不残留且不进入附着冷却',()=>{
+  for(const [element,name] of [['fire','燃烧'],['water','绽放'],['electro','激化']]){
+    // 1) 草底不足（0.5）被火/水/雷（1）超量消耗：清空且后手不残留、不触发冷却
+    const onGrass=target()
+    resolve(onGrass,hit('grass',.5),0)
+    const r1=resolve(onGrass,hit(element,1),0)
+    assert.equal(r1.reaction.name,name)
+    assert.deepEqual(pools(onGrass),[null,0,0])
+    assert.equal(onGrass.auraUntil[element],-Infinity)
+    resolve(onGrass,hit(element,1),0)
+    assert.deepEqual(pools(onGrass),[element,1,0])
+    // 2) 火/水/雷底不足（0.5）被草（1）超量消耗：清空且草不残留、不触发冷却
+    const onOther=target()
+    resolve(onOther,hit(element,.5),0)
+    const r2=resolve(onOther,hit('grass',1),0)
+    assert.equal(r2.reaction.name,name)
+    assert.deepEqual(pools(onOther),[null,0,0])
+    assert.equal(onOther.auraUntil.grass,-Infinity)
+    resolve(onOther,hit('grass',1),0)
+    assert.deepEqual(pools(onOther),['grass',1,0])
+    // 3) 底元素充足（2）被后手（1）消耗时，正常保留剩余 1 单位底元素（双向）
+    const g2=target()
+    resolve(g2,hit('grass',2),0)
+    assert.equal(resolve(g2,hit(element,1),0).reaction.name,name)
+    assert.deepEqual(pools(g2),['grass',1,0])
+    const o2=target()
+    resolve(o2,hit(element,2),0)
+    assert.equal(resolve(o2,hit('grass',1),0).reaction.name,name)
+    assert.deepEqual(pools(o2),[element,1,0])
+  }
 })

@@ -84,8 +84,8 @@
       title:'炽砂护域',description:'部署即立领域。以自身为中心的 3×3 内，其他常驻角色生命上限提高基础值的 10%，保持生命比例，不叠加。每 3 秒向同路前方 1.5 格打出炎拳，范围内地面敌人各受 24 火伤、附火 1。拳路中的草原核可被引爆。',tip:'在两名前排之间插剑，让相邻三路多扛一轮。'},
     alhaitham:{name:'艾尔海森',sumeru:true,color:'#9cde59',price:200,hp:750,cooldown:30,type:'mirrors',first:.8,once:true,limit:1,weapon:'melee',antiAir:true,damage:60,element:'grass',amount:1,interval:.2,count:12,
       title:'裁叶镜域',description:'以部署格为中心固定 3×3，含斜角。0.8 秒成域并释放占格，随后镜域独立存在。第 1 斩在成域当刻，此后每 0.2 秒一斩，共 12 斩。每斩对域内地面和飞行敌人（含未入场目标）造成 60 草伤，第 1、4、7、10 斩各附草 1。',tip:'瞄准地面敌群和漂浮怪物重叠的位置，镜域可连续斩击 12 次。'},
-    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
-      title:'所闻遍计',description:'全场限 1 名。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下草之印。护盾无法阻止留印。5 秒后印记引爆，再造成 10 点草伤、附草 2。可对空。'}
+    nahida:{name:'纳西妲',sumeru:true,color:'#9cde59',price:150,hp:750,cooldown:50,type:'mark',tags:['终结技'],markDelay:5,shrineDuration:20,shrineBonus:.2,critRate:.2,critDamage:1,first:6,period:6,range:Infinity,maxTargets:3,limit:1,weapon:'catalyst',damage:10,element:'grass',amount:2,
+      title:'所闻遍计',description:'全场限 1 名。登场后展开「摩耶之殿」领域，全场覆盖并维持 20 秒（离场或阵亡时立即结束），提高燃烧、绽放（含丰穰之核）、超绽放、烈绽放反应伤害 20%。每 6 秒随机攻击全场最多 3 名已入场敌人，各造成 10 点草伤、附草 2 并留下标记（护盾无法阻止，不引爆）。战斗中牺牲或移除时，对所有敌人（含未入场目标）造成 10 点草伤、附草 2，留下 5 秒草之印（护盾无法阻止），5 秒后印记引爆再造成 10 点草伤、附草 2。被纳西妲标记或带草之印的敌人受到燃烧、绽放（含丰穰之核）、超绽放、烈绽放反应伤害时可暴击，暴击率固定 20%，暴击伤害固定 100%。可对空。',tip:'搭配水、火、雷队伍，在摩耶之殿期间叠加 +20% 反应增伤与标记暴击爆发。'}
   })
   Object.assign(heroes,{
     lyney:{name:'林尼',fontaine:true,color:'#e85a68',price:200,hp:300,cooldown:8,type:'shot',weapon:'bow',first:4.5,period:4.5,windup:1.5,speed:6,range:Infinity,damage:60,element:'fire',amount:.5,selfLoss:.25,

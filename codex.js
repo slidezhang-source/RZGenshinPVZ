@@ -56,6 +56,9 @@ function codexEntry(key){
     delete stats['首击 / 间隔']
     Object.assign(stats,{伤害:'天火 '+h.damage+' / 碰撞 '+h.bikeDamage,元素:'火 · 终结技可对空','天火 / 驰轮车':h.period+' 秒/次 · '+h.turn+' 秒/圈'})
   }
+  if(key==='nahida'){
+    Object.assign(stats,{摩耶之殿:'全场 '+h.shrineDuration+' 秒 · 反应 +'+Math.round(h.shrineBonus*100)+'%',标记暴击:Math.round(h.critRate*100)+'% 暴率 / '+Math.round(h.critDamage*100)+'% 暴伤'})
+  }
   const descriptions={
     ningguang:()=> '登场 '+h.first+' 秒后首次产出，之后每 '+h.period+' 秒产出一次。在璃月放在最左两列，后续生产速度提高 '+Math.round((h.rearRate-1)*100)+'%，间隔缩短至 '+Number((h.period/h.rearRate).toFixed(2))+' 秒。',
     xingqiu:()=> '驭使水帘剑直线攻击前方同路的首名敌人，第 1、4、7…次攻击附着 '+h.amount+' 单位水。可配合冰、雷、火触发冻结、感电和蒸发。',

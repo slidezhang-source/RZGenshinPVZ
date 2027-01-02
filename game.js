@@ -175,6 +175,10 @@ function riftStatus(u){
 function lampStatus(u){
   return '下次产石 '+Math.max(0,u.next-game.time).toFixed(1)+' 秒'
 }
+function shrineStatus(u){
+  const left=u.shrineUntil-game.time
+  return left>1e-8?'摩耶之殿 剩 '+(Math.ceil((left-1e-8)*10)/10).toFixed(1)+' 秒':'摩耶之殿 已结束'
+}
 function showInspector(u){
   if(!u||u.dead||!game.units.includes(u))return hideInspector()
   inspectedUnit=u
@@ -184,6 +188,7 @@ function showInspector(u){
   if(u.kind==='raiden')stats.push('愿力 '+(u.wishes||0)+' / '+h.capacity)
   if(u.kind==='arlecchino')stats.push('生命之契 '+Math.round(u.bond||0))
   if(u.kind==='dori')stats.push('<span id="lampStatus">'+lampStatus(u)+'</span>')
+  if(u.kind==='nahida')stats.push('<span id="shrineStatus">'+shrineStatus(u)+'</span>')
   if(u.kind==='furina')stats.push('<span id="salonStatus">'+salonStatus(u)+'</span>')
   if(u.kind==='chevreuse'&&u.overloadUntil>game.time)stats.push('超载光环 +30%')
   if(u.kind==='neuvillette')stats.push('源水之滴 '+(game.droplets?.length||0)+' / '+heroes.sigewinne.dropletCap)
@@ -469,7 +474,7 @@ function rulePages(){
     '<p><b>超载</b>　火雷相遇等量抵消，目标和周围一格内的敌人额外受到 20 伤害。</p>',
     '<p><b>超导</b>　冰雷相遇，目标和周围一格内的敌人受到的护甲伤害提高 10%，持续到破甲，不叠加。</p>',
     '<p><b>扩散</b>　1 单位风消耗 0.5 单位火、水、雷或冰，目标额外受到 20 伤害。周围一格内的其他敌人受到 20 点对应元素伤害并附着 1 单位，可继续触发反应。</p>',
-    '<p><b>结晶与草反应</b>　岩与风的消耗量相同，均不残留。草与火、水、雷分别触发燃烧、绽放、激化，双向等量消耗。结晶只消耗元素。</p>',
+    '<p><b>结晶与草反应</b>　岩与风的消耗量相同，均不残留。草与火、水、雷分别触发燃烧、绽放、激化，双向等量消耗，后手元素不残留。结晶只消耗元素。</p>',
     '<p><b>燃烧</b>　持续 2 秒，每 0.25 秒造成 2 点伤害。每单位草延长 1 秒，每单位水缩短 2 秒。</p>',
     '<p><b>激化</b>　触发时额外造成 20 点伤害。随后 5 秒内的草、雷直击分别触发蔓激化、超激化，每击增加 10 点伤害。</p>',
     '<p><b>绽放</b>　落下草原核，场上至多 5 枚。5 秒后或超过上限时，最早的核在 1×1 内造成 10 点伤害。</p>',
@@ -1193,6 +1198,7 @@ function update(){
     if($('opalStatus'))write('opalStatus',inspectedUnit.opal?'白曜盾 '+Math.ceil(inspectedUnit.opal):'')
     if(inspectedUnit.kind==='skirk')write('riftStatus',riftStatus(inspectedUnit))
     if(inspectedUnit.kind==='dori')write('lampStatus',lampStatus(inspectedUnit))
+    if(inspectedUnit.kind==='nahida')write('shrineStatus',shrineStatus(inspectedUnit))
     if(inspectedUnit.kind==='furina')write('salonStatus',salonStatus(inspectedUnit))
   }
   write('money',game.money)

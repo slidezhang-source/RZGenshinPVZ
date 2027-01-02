@@ -93,16 +93,12 @@
           if(surplus>epsilon&&grassRule){
             extraReaction=grassRule
             const grass=target.grassStacks-surplus*grassRule.consume
-            if(grass<0){
-              if(attachable){
-                setAura(target,element,-grass/grassRule.consume)
-                markAttached(target,element,now,hit)
-              }else setAura(target,null,0)
-            }else setAura(target,'grass',grass)
+            setAura(target,'grass',grass)
           }else setIceGrass(target,ice,target.grassStacks)
         }else if(pair){
           const remaining=target.stacks-amount*pair.consume
-          const carry=pair.effect==='overload'||element==='water'||aura==='water'||element==='grass'||aura==='grass'
+          const grassReaction=element==='grass'||aura==='grass'
+          const carry=!grassReaction&&(pair.effect==='overload'||element==='water'||aura==='water')
           if(remaining<0&&persistent&&carry){
             if(attachable){
               setAura(target,element,-remaining/pair.consume)
@@ -345,6 +341,7 @@
       const firstAt=this.time+h.first
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
       if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
+      if(kind==='nahida')Object.assign(unit,{shrineStart:this.time,shrineUntil:this.time+h.shrineDuration})
       if(h.type==='crane')unit.stored=0
       this.units.push(unit)
       sm.buffs(this)
@@ -689,7 +686,7 @@
       const {reaction,aura}=result
       if(armor&&!m.armor)this.breakArmor(m,impact)
       if(h.enhanced)result.enhanced=h.element==='grass'?'蔓激化':'超激化'
-      this.emit('hit',m,{...result,element:h.element})
+      this.emit('hit',m,{...result,element:h.element,...(h.crit?{crit:true}:{})})
       if(m.hp<enemies[m.kind].critical){
         m.dead=true;this.kills++;this.emit('death',m,impact)
       }
