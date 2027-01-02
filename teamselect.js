@@ -10,16 +10,16 @@
     frost:['凛霜剑舞','每 4.5 秒挥斩本行前方 2 格全部地面敌人，造成 40 点冰伤并附冰 1。'],
     lisa:['苍雷引','每 2.0 秒雷击最近敌人造成 20 雷伤，每 3 击附雷 0.5，并传导 1 名邻近敌人。'],
     klee:['蹦蹦炸弹','部署 0.8 秒后在 3×3 范围（1.5×1.5 椭圆特效）造成 900 点火伤并附火 2，随后退场。'],
-    jean:['风压剑','每 4.5 秒挥斩前方 2 格。蓄满 7.5 秒后变为 80 风伤并击退 0.5 格。'],
-    venti:['风神之诗','每 8 秒射出飓风，命中后聚怪 2 秒，每 0.4 秒造成 10 风伤并扩散元素。'],
+    jean:['风压剑','每 4.5 秒挥斩前方 2 格。蓄满 7.5 秒先吸引范围内敌人至身前，再向上击飞击退 1.75 格并造成 80 风伤。'],
+    venti:['高天之歌','3 箭连射 + 1 支贯穿强化箭；离场、牺牲或原地再部署释放椭圆飓风聚怪挂风。'],
     noelle:['护心铠','1200 生命前排盾位，入场自带 1200 普通护盾，每 30 秒重新刷新护盾。'],
     ningguang:['天权产石','首次 6 秒、每 24 秒产 25 原石；璃月最左两列后续产石速度提高 75%。'],
     xingqiu:['古华剑雨','每秒射出水剑造成 10 点水伤，第 1、4、7… 击附水 0.5，可对空。'],
-    ganyu:['霜华箭','歇 3 秒蓄力 1.5 秒射出冰箭，造成 60 冰伤并溅射前后 0.5 格，可对空。'],
+    ganyu:['霜华箭','歇 3 秒蓄力 1.5 秒射出冰箭，命中造成 20 冰伤，升空绽放再对前后 0.75 格造成 50 范围冰伤，可对空。'],
     baizhu:['灵脉疗愈','每 4 秒优先治疗受伤友军 50 点；满血时为前排叠加 50 点护盾（上限 150）。'],
     keqing:['星斗归位','每 2 秒斩击前方 2 格最近敌人 20 雷伤；第 4 击追加三路连斩 60 雷伤。'],
-    hutao:['蝶引来生','每 4.5 秒横扫前方 2 格全部地面敌人，造成 40 点火伤并附火 1。'],
-    xianyun:['机关巧鹤','每 3.3 秒蓄 1 枚鹤形机关（最多 4 枚），覆盖三路齐射，每鹤 30 风伤。'],
+    hutao:['蝶引来生 · 安神秘法','每 4.5 秒扣 8% 当前生命横扫前方 2 格（每损 2% 生命 +1 伤害）；首达 30% 血释放安神秘法造成 2 单位火伤并回血 30%。'],
+    xianyun:['机关巧鹤','每 2.2 秒蓄 1 枚鹤形机关（最多 3 枚），遇敌间隔 0.2 秒依次发射，每鹤 20 风伤。'],
     diluc:['黎明火凤','守护 · 敌人抵线时沿整行飞出火凤，造成 900 火伤并附火 1，每路 1 次。'],
     xiao:['靖妖傩舞','守护 · 敌人抵线时对身后 1 至前方 3 格造成 400 风伤并击退 3 格，每路 3 次。']
   }
@@ -87,6 +87,18 @@
       subHit:(dr,dc)=>(dc/2)**2+(dr/2)**2<=1+1e-6,
       ellipse:ellipseBox(2,2,2,2)
     }
+    if(id==='bennett')return {
+      title:'同路前后各一格',sub:'邻格直伤 +20%，自己和邻格每 4 秒恢复 50 生命',
+      self:[2,2],hit:(dr,dc)=>dr===0&&Math.abs(dc)<=1
+    }
+    if(id==='escoffier')return {
+      title:'本行远程 · 冰晶溅射',sub:'命中点前后 0.85 格，限同路地面敌人',
+      self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
+    }
+    if(id==='kazuha')return {
+      title:'3×3 风眼 · 两段范围伤害',sub:'可对空，有盾敌人不受牵引',
+      self:[2,2],hit:(dr,dc)=>Math.abs(dr)<=1&&Math.abs(dc)<=1
+    }
     if(id==='alhaitham'||id==='klee')return {
       title:'3×3 范围 · 椭圆特效',sub:'实际 3×3 判定 / 1.5×1.5 椭圆绘制',
       self:[2,2],
@@ -123,8 +135,11 @@
       subHit:(dr,dc)=>Math.abs(dr)<=1&&dc>=0&&dc<=2
     }
     if(id==='venti')return {
-      title:'本行远程 · 三路聚怪',sub:'命中点聚怪覆盖三路 × 1.5 格',
-      self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
+      title:'本行直击 · 终结技 2×2 椭圆',sub:'3 箭 + 贯穿强化箭 · 高天之歌牵引无盾敌人',
+      self:[2,0],
+      hit:(dr,dc)=>dr===0&&dc>0,
+      subHit:(dr,dc)=>((dc-2)/2)**2+(dr/2)**2<=1+1e-6,
+      ellipse:ellipseBox(2,2,2,2)
     }
     if(id==='baizhu')return {
       title:'本行友方治疗 / 护盾',sub:'优先回血，满血为同路前排加盾',
@@ -143,15 +158,16 @@
       self:[2,1],hit:dr=>Math.abs(dr)<=1
     }
     if(id==='kokomi')return {
-      title:'本行游鱼 · 三路化海月/治疗',sub:'主攻本行，化海月 3×3 且三路治疗',
-      self:[2,0],hit:(dr,dc)=>dr===0&&dc>0,subHit:(dr,dc)=>Math.abs(dr)<=1&&dc>0
+      title:'本行游鱼 · 三路化海月/治疗',sub:'主攻本行，化海月 3×3（1.5×1.5 椭圆示意）且三路治疗',
+      self:[2,0],hit:(dr,dc)=>dr===0&&dc>0,subHit:(dr,dc)=>Math.abs(dr)<=1&&dc>0,
+      ellipse:ellipseBox(2.5,2,1.5,1.5)
     }
     if(id==='sigewinne')return {
       title:'本行水球 · 三路治疗',sub:'命中周围 3×3 弹射，并治疗三路友军',
       self:[2,0],hit:(dr,dc)=>dr===0&&dc>0,subHit:(dr,dc)=>Math.abs(dr)<=1&&dc>0
     }
     if(id==='faruzan')return {
-      title:'本行远程 · 3×3 风伤光环',sub:'周围 3×3 最多 2 名风系直伤 +35%',
+      title:'3×3 风四面体爆开 · 光环',sub:'周围 3×3 最多 3 名风系直伤 +10% · 箭矢 1.5s 后爆开并挂风弱 +15%',
       self:[2,1],hit:(dr,dc)=>dr===0&&dc>0,subHit:(dr,dc)=>Math.abs(dr)<=1&&Math.abs(dc)<=1
     }
     if(id==='chevreuse')return {
@@ -203,11 +219,11 @@
       self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
     }
     if(id==='tighnari')return {
-      title:'本行远程 · 3×3 分裂藤箭',sub:'落点周围 3×3 内分出 4 支藤箭',
+      title:'本行远程 · 问号弧分裂细箭',sub:'命中后 4 支细箭先后画问号升空，展开后锁定 3×3',
       self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
     }
     if(id==='ganyu')return {
-      title:'本行远程 · 溅射 0.5 格',sub:'霜华箭溅射命中点前后 0.5 格',
+      title:'本行远程 · 溅射 0.75 格',sub:'霜华箭溅射命中点前后 0.75 格（1.5×1）',
       self:[2,0],hit:(dr,dc)=>dr===0&&dc>0
     }
     if(id==='mualani')return {
@@ -278,7 +294,7 @@
     const faction=factions.find(f=>f.region===unitRegion(id))?.name||'其他'
     el.dataset.element=elem
     const fb=FALLBACK_DESC[id]
-    const skillName=h.title||(fb?fb[0]:'专属招式')
+    const skillName=h.skillName||h.title||(fb?fb[0]:'专属招式')
     const desc=h.description||(fb?fb[1]:'提供稳定的元素与防线支持。')
     const tip=h.tip||''
     const canAir=isG||canHitAir(h)

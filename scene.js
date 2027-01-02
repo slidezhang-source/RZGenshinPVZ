@@ -54,6 +54,7 @@ for(const [key,path] of Object.entries({
   natlanMobs:'assets/runtime/natlan/enemies.webp',
   fontaineMobs:'assets/runtime/fontaine/enemies.webp',
   salon:'assets/runtime/fontaine/salon-members.png',
+  singer:'assets/runtime/fontaine/singer.png',
   'nobushi':'assets/runtime/inazuma-enemies/nobushi.png',
   'kairagi':'assets/runtime/inazuma-enemies/kairagi.png',
   'sentinels':'assets/runtime/inazuma-enemies/sentinels.png',
@@ -166,6 +167,21 @@ function portrait(canvas,key){
   const scale=Math.min(174/h,70/ey)
   c.drawImage(portraitSheet,sx,sy,w,h,width/2+5-ex*scale,Math.max(2,63-ey*scale),w*scale,h*scale)
 }
+function portraitFull(canvas,key){
+  const c=canvas.getContext('2d')
+  const cw=canvas.width,ch=canvas.height
+  c.setTransform(1,0,0,1,0,0)
+  c.clearRect(0,0,cw,ch)
+  if(!portraitSheet.naturalWidth)return
+  const frame=poseAtlas.portraits.frames[key]
+  if(!frame)return
+  const [sx,sy,w,h]=frame
+  const scale=Math.min((cw*.90)/w,(ch*.92)/h)
+  const dw=w*scale,dh=h*scale
+  const dx=(cw-dw)/2
+  const dy=Math.max(ch*.04,ch-dh-ch*.03)
+  c.drawImage(portraitSheet,sx,sy,w,h,dx,dy,dw,dh)
+}
 function oval(x,y,w,h,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,tau);ctx.fill()
 }
@@ -251,14 +267,15 @@ function board(g,selected,hover){
     const x=X(c),y=Y(r)-ch/2
     const active=hover?.row===r&&hover.col===c&&selected
     const hero=heroes[selected]
-    const melee=hero&&['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type)
+    const melee=hero&&(hero.type==='iceShard'||['combo','cleave','club','torrent','resolve','snow','dance','spear','punch','bondSlash','navia'].includes(hero.type))
     const offset=hover?c-hover.col:0
     const range=selected!=='furina'&&!upgrade&&!caster&&hover&&hero&&(hero.natlanKit?NatlanFX.range(selected,hover,r,offset):hero.type==='mark'?true:hero.type==='shrine'||hero.type==='judge'?Math.abs(r-hover.row)<=1
       : hero.type==='flame'?r===hover.row
       : hero.type==='crane'
       ? Math.abs(r-hover.row)<=hero.rowRange
-      : ['bomb','meteor','mirrors','snapshot'].includes(hero.type)
+      : ['bomb','meteor','mirrors','snapshot','mapleDive'].includes(hero.type)
       ? Math.abs(r-hover.row)<=1&&Math.abs(offset)<=1
+      : hero.type==='approval'?hover.row===r&&Math.abs(offset)<=1
       : hero.type==='heal'?hover.row===r
       : Math.abs(r-hover.row)<=(hero.type==='combo'?1:0)&&
         (melee?offset>=0&&offset<hero.range+.5:offset>0&&offset<=hero.range))
@@ -286,6 +303,10 @@ function board(g,selected,hover){
       box(x+2,y+2,cw-4,ch-4,8,'#ff832855','#fff088',3)
       label('强化 +25%',x+cw/2,y+18,16,'#fff1a5')
     }
+    if(g.state==='running'&&selected==='venti'&&existing?.kind==='venti'&&existing.col===c&&existing.row===r){
+      box(x+2,y+2,cw-4,ch-4,8,'#35e0a855','#caffea',3)
+      label('高天之歌',x+cw/2,y+18,16,'#caffea')
+    }
     if(active){
       const existing=hero&&hero.type!=='bomb'&&g.at(r,c)
       const occupied=upgrade&&upgrade!==existing||existing&&existing!==caster&&!(hero.tags?.includes('终结技')&&existing.kind===selected)
@@ -297,7 +318,7 @@ function board(g,selected,hover){
     if(burst&&r===hover.row)box(x+2,y+2,cw-4,ch-4,8,'#c08aff77','#fff1ff',2)
     if(r&&c)diamond(x,y,2.8,theme.star)
   }
-  if(hover&&selected==='furina')FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
+  if(hover&&selected==='furina'&&!caster)FontaineFX.revelryField(X(hover.col+.5),Y(hover.row),0,null,.8)
   if(g.state==='running'&&(removing?.kind==='mavuika'||removing?.kind==='arlecchino')){
     const isMav=removing.kind==='mavuika'
     ctx.save()
@@ -309,6 +330,25 @@ function board(g,selected,hover){
     ctx.fillStyle=isMav?'#ff651742':'#ff385042'
     ctx.fill()
     ctx.strokeStyle=isMav?'#ffcd76':'#ff9ea8'
+    ctx.lineWidth=2.4
+    ctx.stroke()
+    ctx.restore()
+  }
+  const ventiUltPreview=g.state==='running'&&(removing?.kind==='venti'?removing:(selected==='venti'&&hover&&g.at(hover.row,hover.col)?.kind==='venti'?g.at(hover.row,hover.col):null))
+  if(ventiUltPreview){
+    const vx=Math.max(ventiUltPreview.x,stage.cols-heroes.venti.ultStopOffset)
+    const vy=Y(ventiUltPreview.row)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(left,topY,right-left,bottom-topY)
+    ctx.clip()
+    ctx.fillStyle='#59e9a524'
+    ctx.fillRect(X(ventiUltPreview.x),vy-ch*.5,X(vx)-X(ventiUltPreview.x),ch)
+    ctx.beginPath()
+    ctx.ellipse(X(vx),vy,2*cw,2*ch,0,0,tau)
+    ctx.fillStyle='#59e9a538'
+    ctx.fill()
+    ctx.strokeStyle='#a8ffe0'
     ctx.lineWidth=2.4
     ctx.stroke()
     ctx.restore()
@@ -444,18 +484,27 @@ function drawHero(u,g,poseTime){
   const frames=poseAtlas.sheets[u.kind].frames
   const action=BattlePoses.hero(g,u,motion,animationTime,frames)
   const follow=clamp(1-elapsed/.43)
-  const close=['cleave','club','torrent','resolve'].includes(h.type)
+  const close=['cleave','club','resolve'].includes(h.type)
   const impulse=Math.sin(Math.PI*clamp(elapsed/.29))
   const jump=u.kind==='kachina'&&action==='腾跃'?22*Math.abs(Math.sin(Math.PI*(u.next-g.time)/1.5)):0
-  const lift=jump+entering*entering*25+Math.max(0,breath)*1.35+impulse*(close?3:1)
+  const sootherLift=u.kind==='hutao'&&action==='安神秘法'?18*Math.sin(Math.PI*clamp(elapsed/.72)):0
+  const lift=sootherLift+jump+entering*entering*25+Math.max(0,breath)*1.35+(u.kind==='ayato'?0:impulse*(close?3:1))
   let lunge=close?impulse*13:0
-  if(u.kind==='hutao'&&elapsed<.49){
+  const jeanGale=u.kind==='jean'&&motion.action==='技能释放'&&elapsed<.86
+  if(u.kind==='hutao'&&motion.action==='普攻'&&elapsed<.49){
     const [tip]=releaseOffset('hutao','普攻')
     const travel=h.range*cw/unitScale-tip
     lunge=travel*ease(Math.min(elapsed/.115,(.49-elapsed)/.28))
+  }else if(jeanGale){
+    lunge=elapsed<.30?4*ease(elapsed/.12):14*ease((elapsed-.30)/.10)*clamp((.64-elapsed)/.18)
   }
   groundShadow(lift,45)
   heroCircle(h,poseTime,charge,follow)
+  if(u.kind==='bennett'&&u.approvalHeal){
+    seal(0,38,55,'#ffba38',poseTime,.38)
+    approvalThumb(30,34,31)
+  }
+  if(u.jade)jadeCylinderBack(poseTime,hurt)
   ctx.save()
   if(u.bike||u.surfX!=null)NatlanFX.rider(u,g)
   const dash=motion.path&&BattlePoses.keqingDash(motion.path,elapsed)
@@ -471,9 +520,12 @@ function drawHero(u,g,poseTime){
     ctx.translate(dx*progress,dy*progress)
   }
   ctx.translate(lunge-hurt*5,41-lift)
-  ctx.rotate(.012*breath+.04*hurt)
+  const galeTilt=jeanGale&&elapsed>=.30&&elapsed<.64?-.08*Math.sin(Math.PI*clamp((elapsed-.30)/.34)):0
+  ctx.rotate(.012*breath+.04*hurt+galeTilt)
   if(entering)ctx.globalAlpha=1-.55*entering
-  battlePose(u.kind,action)
+  const bodyAction=u.kind==='ayato'&&(action==='起手'||action==='一段斩'||action==='二段斩'||action==='三段斩')?'警戒':
+    jeanGale?(elapsed<.30?'警戒':elapsed<.64?'普攻':'收势'):action
+  battlePose(u.kind,bodyAction)
   if(charging&&action!=='受击')chargeEffect(u.kind,h.color,charge,poseTime,action)
   ctx.restore()
   if(u.kind==='klee'&&g.state==='running'&&u.next-g.time<.32){
@@ -499,16 +551,17 @@ function drawHero(u,g,poseTime){
       else if(i===u.stored)diamond(x,16,6*progress,h.color)
     }
   }
-  if(u.kind==='ayato'&&u.strikes>0){
-    // Shimmering water illusion clone accompanying Ayato's active strike sequence.
-    const ripple=Math.sin(poseTime*7)
+  if(u.kind==='ayato'&&(u.strikes>0||elapsed<.62)){
+    // Real body remains poised in place over a calm mirror-water ripple ring.
+    const launch=clamp(1-elapsed/.25)
+    const pulse=.5+.5*Math.sin(poseTime*3.6)
     ctx.save()
-    ctx.translate(-34+ripple*2,41-lift+Math.cos(poseTime*5)*2)
-    ctx.globalAlpha=.46
-    seal(0,-4,44,'#53c6ff',poseTime*2.4,.3)
-    battlePose('ayato',action==='收势'?'警戒':action,108)
+    ctx.translate(0,39)
+    ctx.globalAlpha*=.34+.16*pulse+launch*.26
+    arc(0,0,46+launch*12,11+launch*3,poseTime*.9,tau*.78,'#6ad9ff',1.8+launch*.9)
+    arc(0,0,34+pulse*4,8+pulse*1.2,-poseTime*1.2,tau*.62,'#dffbff',1.2)
     ctx.restore()
-    bar(27,u.strikes/h.maxStrikes,'#58cfff')
+    if(u.strikes>0)bar(27,u.strikes/h.maxStrikes,'#58cfff')
   }
   if(u.kind==='yae'&&u.chargeStart!=null){
     const pct=clamp((g.time-u.chargeStart)/h.charge)
@@ -556,6 +609,10 @@ function drawHero(u,g,poseTime){
   const infested=u.bud?.until>g.time&&!u.bud.source.dead
   if(locked)label('封攻',infested?-23:0,-62,18,'#bdefff')
   if(infested)label('寄生',locked?23:0,-62,18,'#d9ff90')
+  if(u.approvedUntil>g.time+1e-8){
+    approvalThumb(44,-51,32)
+    arc(44,-51,17,17,-Math.PI/2,tau*(u.approvedUntil-g.time)/heroes.bennett.buffDuration,'#fff3a3',2.4)
+  }
   NatlanFX.status(u,g)
   if(u.windBuff)SumeruFX.blessing(g.time)
   if(u.jade||u.shield)ward(u,poseTime,hurt)
@@ -563,6 +620,7 @@ function drawHero(u,g,poseTime){
   if(u.shield)bar(36,u.shield/Math.max(h.shield||0,heroes.baizhu.barrierCap,u.shieldMax||0),'#6df6ed')
   if(u.hp<(u.maxHp||h.hp))bar(45,u.hp/(u.maxHp||h.hp),'#6cffa4')
   else if(h.damage&&h.period&&h.type!=='crane'&&g.state==='running'&&g.time<u.firstAt)bar(45,1-(u.firstAt-g.time)/h.first,h.color)
+  else if(h.type==='approval'&&g.state==='running'&&!u.approvalHeal)bar(45,1-(u.next-g.time)/h.period,h.color)
   else if(h.type==='mint'&&g.state==='running')bar(45,1-(u.next-g.time)/u.cycle,'#ffdb53')
 }
 
@@ -660,6 +718,19 @@ function drawEnemy(m,g){
     else if(m.hasteUntil>g.time||m.galeUntil>g.time||m.huntUntil>g.time)seal(0,31,37,'#9cffed',-phase*2,.35)
   }
   if(m.quickUntil>g.time)seal(0,29,41,'#d0ff72',phase,.35)
+  if(m.windVulnUntil>g.time){
+    ctx.save()
+    ctx.translate(0,31);ctx.scale(1,.32);ctx.rotate(phase*1.6)
+    ctx.beginPath()
+    for(let i=0;i<3;i++){
+      const a=i*tau/3-Math.PI/2
+      const px=Math.cos(a)*44,py=Math.sin(a)*44
+      if(!i)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+    }
+    ctx.closePath();stroke('#68ebc9',3)
+    ctx.restore()
+    label('风弱',m.aura?-38:0,-56,14,'#a8fff0')
+  }
   if(m.burnUntil>g.time)for(let i=0;i<5;i++){
     const t=(phase*.3+i*.2)%1
     ray(-30+15*i,27-30*t,-1.55,10*(1-t),5,'#ff9025')
@@ -792,7 +863,7 @@ function actors(g){
         const remaining=clamp(1-(g.time-m.motion.start-delay)/m.motion.duration)**2
         x+=(X(m.motion.x)-x)*remaining
         y+=(Y(m.motion.row)-y)*remaining
-        if(m.motion.jump)y-=58*Math.sin(Math.PI*remaining)
+        if(m.motion.jump)y-=(typeof m.motion.jump==='number'?m.motion.jump:58)*Math.sin(Math.PI*remaining)
       }
       ctx.save()
       ctx.translate(x+offset,y+Math.abs(offset)*.14)

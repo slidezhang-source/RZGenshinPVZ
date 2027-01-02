@@ -4,16 +4,18 @@
 // effects never consume the combat RNG.
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=t=>1-(1-clamp(t))**3
+const roundDisplay=n=>Math.round(n+1e-9)||0
 const fx=[]
 const durations={
+  approval:.94,mapleRise:Rules.heroes.kazuha.flight,mapleLand:.62,
   natlanStrike:.48,  natlan:.62,starfall:2.48,solar:2.66,sumeruAttack:.4,fontaineAttack:.4,fontaineBuff:.45,clorindeShot:.25,clorindePierce:.45,deploy:.52,removed:.37,fallen:.65,death:.58,contact:.23,hit:.78,
-  shoot:.28,bolt:.31,slash:.47,combo:.43,cut:.57,bloom:.61,
+  shoot:.28,bolt:.42,slash:.47,combo:.43,cut:.57,bloom:.84,
   blast:.79,meteor:1.04,phoenix:1.04,heal:.95,refresh:.84,jade:.64,
   break:.74,breach:.74,push:.51,income:1.22,
   rifle:.43,summon:.79,wardUp:.65,wardHit:.67,
-  crane:.42,windDrop:.56,xiaoDash:.76,
-  flame:.6,flare:.44,plant:.55,firework:.64,snow:.5,thunder:.95,tenko:.82,musou:Musou.duration,balemoon:Musou.balemoonDuration,jelly:.58,ripple:.84,
-  cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48
+  crane:.42,windDrop:1.0,xiaoDash:.76,
+  flame:.6,flare:.44,plant:.55,firework:.54,lyneyTrick:.82,snow:.5,thunder:.95,tenko:1.0,musou:Musou.duration,balemoon:Musou.balemoonDuration,jelly:.58,ripple:.84,
+  cancel:.75,parry:.4,restore:.62,impact:.4,beam:.48,selfLoss:.45,soother:.88
 }
 const plungeAt=.38
 const plungeDelay=durations.xiaoDash*plungeAt
@@ -70,6 +72,7 @@ function effect(type,u,data){
     if(type==='push')state.plungeMotion=u.motion
   }
   if(type==='death')f.form=u.kind==='brute'&&u.enraged?'rage':enemies[u.kind].broken||u.kind
+  if(type==='lyneyTrick')f.variant=Math.floor(Math.random()*3)
   fx.push(f)
 }
 function advanceEffects(dt){
@@ -78,7 +81,8 @@ function advanceEffects(dt){
   let count=0
   for(const f of fx){
     f.age+=f===cut?dt:dt-hold
-    f.t=Math.max(0,f.age/durations[f.type])
+    const dur=f.type==='slash'&&f.kind==='frost'?.72:f.type==='slash'&&f.kind==='jean'&&f.data?.gale?.86:f.type==='slash'&&f.kind==='ayato'?(f.data?.final||f.data?.step===3?.68:.60):durations[f.type]
+    f.t=Math.max(0,f.age/dur)
     if(f.t<1)fx[count++]=f
   }
   fx.length=count
@@ -96,7 +100,8 @@ function layoutDamage(){
   for(const f of numbers){
     if(f.labelX!=null)continue
     const {damage,reaction,element}=f.data
-    const key=[f.x,f.y,damage,element,f.data.immune,reaction?.name,f.data.extraReaction?.name,!!f.data.crit].join('/')
+    const shown=f.data.immune?'免疫':roundDisplay(damage)
+    const key=[f.x,f.y,shown,element,f.data.immune,reaction?.name,f.data.extraReaction?.name,!!f.data.crit].join('/')
     const first=groups.get(key)
     if(first){
       first.count++
@@ -107,7 +112,7 @@ function layoutDamage(){
     }
   }
   for(const f of groups.values()){
-    const digits=String(Number(f.data.damage.toFixed(1))).length
+    const digits=String(f.data.immune?'免疫':roundDisplay(f.data.damage)).length
     f.width=Math.max(f.data.extraReaction?112:f.data.reaction?60:f.data.crit?68:40,digits*15+(f.count>1?44:4))
     f.labelX=f.x+54
     f.offsetY=0
@@ -277,16 +282,227 @@ function musicNotes(elapsed){
   ctx.restore()
 }
 
-function ward(u,phase,hit){
-  if(u.jade){
-    const a=phase*1.8
-    polygon([0,-78,49,-55,54,15,0,43,-54,15,-49,-55],'#ffbb2919','#ffbd31',3)
-    for(let i=0;i<4;i++){
-      const x=Math.cos(a+i*Math.PI/2)*55
-      const y=Math.sin(a+i*Math.PI/2)*14+8
-      gemShard(x,y,10,0,'#ffc340')
-    }
+function jadeRune(x,y,scaleX,size,alpha=1){
+  if(Math.abs(scaleX)<.06||alpha<=.02)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(Math.abs(scaleX),1)
+  ctx.globalAlpha*=alpha
+  // Pure glowing Geo energy crystal diamond (no dark frame/outline).
+  glow(0,0,size*1.65,'#ffbf47')
+  polygon([0,-size*1.22,size*.74,0,0,size*1.22,-size*.74,0],'#f2a832cc','#fff2b899',.8)
+  polygon([0,-size*.72,size*.42,0,0,size*.72,-size*.42,0],'#ffd96e')
+  polygon([0,-size*.72,0,0,-size*.42,0],'#fffbe0dd')
+  ctx.restore()
+}
+function jadeCylinderGeom(hit=0){
+  return {rx:46+hit*3.5,ry:12+hit*1,topY:-74,botY:39}
+}
+function jadeCylinderBack(phase,hit=0){
+  const {rx,ry,topY,botY}=jadeCylinderGeom(hit)
+  ctx.save()
+  // Soft translucent rear Geo energy membrane.
+  const backGrad=ctx.createLinearGradient(-rx,0,rx,0)
+  backGrad.addColorStop(0,'rgba(168,98,22,0.34)')
+  backGrad.addColorStop(.24,'rgba(218,146,44,0.18)')
+  backGrad.addColorStop(.5,'rgba(248,194,88,0.12)')
+  backGrad.addColorStop(.76,'rgba(218,146,44,0.18)')
+  backGrad.addColorStop(1,'rgba(168,98,22,0.34)')
+  ctx.beginPath()
+  ctx.ellipse(0,topY,rx,ry,0,Math.PI,tau)
+  ctx.lineTo(rx,botY)
+  ctx.ellipse(0,botY,rx,ry,0,0,Math.PI,true)
+  ctx.closePath()
+  ctx.fillStyle=backGrad
+  ctx.fill()
+  // Soft amber-gold top cap glow (no hard dark lid rim).
+  const capGrad=ctx.createRadialGradient(0,topY,4,0,topY,rx)
+  capGrad.addColorStop(0,'rgba(255,232,162,0.22)')
+  capGrad.addColorStop(.7,'rgba(222,150,48,0.16)')
+  capGrad.addColorStop(1,'rgba(196,120,28,0.02)')
+  ctx.beginPath()
+  ctx.ellipse(0,topY,rx,ry,0,0,tau)
+  ctx.fillStyle=capGrad
+  ctx.fill()
+  // Delicate glowing rear energy arcs at top & base.
+  ctx.beginPath();ctx.ellipse(0,topY,rx,ry,0,Math.PI,tau)
+  stroke('rgba(255,220,128,0.42)',1.8)
+  ctx.beginPath();ctx.ellipse(0,botY,rx,ry,0,Math.PI,tau)
+  stroke('rgba(232,162,56,0.38)',2.0)
+  // Soft ascending warm-gold energy motes behind the hero.
+  for(let i=0;i<3;i++){
+    const mt=(phase*.36+i/3)%1
+    const mx=Math.sin(i*2.6+phase*.7)*rx*.68
+    const my=botY-mt*(botY-topY)
+    star(mx,my,4.6*Math.sin(mt*Math.PI),'#ffe9a8')
   }
+  // Back-half orbiting luminous Geo crystal diamonds (sin < 0).
+  const a=phase*1.15
+  for(let i=0;i<4;i++){
+    const ang=a+i*Math.PI/2
+    if(Math.sin(ang)>=0)continue
+    const rxPos=Math.cos(ang)*(rx+1)
+    const ryPos=-18+Math.sin(ang)*10+Math.sin(phase*2.2+i)*3
+    jadeRune(rxPos,ryPos,Math.sin(ang),7.8,.62)
+  }
+  ctx.restore()
+}
+function jadeCylinderFront(phase,hit=0){
+  const {rx,ry,topY,botY}=jadeCylinderGeom(hit)
+  ctx.save()
+  // Clipped translucent front energy membrane with Fresnel amber-gold sheen.
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(-rx,topY)
+  ctx.ellipse(0,topY,rx,ry,0,Math.PI,0,true)
+  ctx.lineTo(rx,botY)
+  ctx.ellipse(0,botY,rx,ry,0,0,Math.PI,false)
+  ctx.closePath()
+  ctx.clip()
+  const frontGrad=ctx.createLinearGradient(-rx,0,rx,0)
+  frontGrad.addColorStop(0,'rgba(248,188,66,0.56)')
+  frontGrad.addColorStop(.14,'rgba(206,128,30,0.28)')
+  frontGrad.addColorStop(.32,'rgba(255,214,118,0.08)')
+  frontGrad.addColorStop(.68,'rgba(255,214,118,0.08)')
+  frontGrad.addColorStop(.86,'rgba(206,128,30,0.28)')
+  frontGrad.addColorStop(1,'rgba(248,188,66,0.56)')
+  ctx.fillStyle=frontGrad
+  ctx.fillRect(-rx-2,topY-ry-2,(rx+2)*2,botY-topY+ry*2+4)
+  // Soft vertical-gradient fade near top/bottom inside edge curtains.
+  const vGrad=ctx.createLinearGradient(0,topY-ry,0,botY+ry)
+  vGrad.addColorStop(0,'rgba(255,232,160,0.28)')
+  vGrad.addColorStop(.16,'rgba(255,214,110,0.02)')
+  vGrad.addColorStop(.84,'rgba(255,214,110,0.02)')
+  vGrad.addColorStop(1,'rgba(232,152,38,0.24)')
+  ctx.fillStyle=vGrad
+  ctx.fillRect(-rx-2,topY-ry-2,(rx+2)*2,botY-topY+ry*2+4)
+  // Subtle translucent crystalline Geo lattice on the curved left & right flanks.
+  const drift=(phase*14)%26
+  for(const side of [-1,1]){
+    ctx.save()
+    ctx.globalAlpha*=.34
+    for(let row=-1;row<5;row++){
+      const cy=botY-row*26-drift
+      const cx=side*(rx-11)
+      ctx.beginPath()
+      ctx.moveTo(cx,cy-12)
+      ctx.lineTo(cx+7.5,cy)
+      ctx.lineTo(cx,cy+12)
+      ctx.lineTo(cx-7.5,cy)
+      ctx.closePath()
+      stroke('#ffe9a6',1.0)
+    }
+    ctx.restore()
+  }
+  // Curved-glass ivory-gold specular reflection streak.
+  const specX=-rx*.46
+  const specGrad=ctx.createLinearGradient(specX-10,0,specX+10,0)
+  specGrad.addColorStop(0,'rgba(255,245,204,0)')
+  specGrad.addColorStop(.5,'rgba(255,245,204,0.24)')
+  specGrad.addColorStop(1,'rgba(255,245,204,0)')
+  ctx.fillStyle=specGrad
+  ctx.fillRect(specX-10,topY-ry,20,botY-topY+ry*2)
+  // Soft upward-gliding translucent energy band inside the barrier.
+  const scanT=(phase*.34)%1
+  const scanY=botY-scanT*(botY-topY)
+  ctx.save()
+  ctx.globalAlpha*=.46*Math.sin(scanT*Math.PI)
+  ctx.beginPath();ctx.ellipse(0,scanY,rx,ry,0,0,Math.PI)
+  stroke('rgba(255,240,180,0.85)',4.2)
+  stroke('#fffbe6',1.5)
+  ctx.restore()
+  ctx.restore()
+  // Soft glowing vertical Fresnel energy edges (no solid cage bars!).
+  for(const side of [-1,1]){
+    const ex=side*rx
+    const edgeFade=ctx.createLinearGradient(0,topY,0,botY)
+    edgeFade.addColorStop(0,'rgba(255,224,132,0.18)')
+    edgeFade.addColorStop(.2,'rgba(255,206,92,0.52)')
+    edgeFade.addColorStop(.8,'rgba(255,206,92,0.52)')
+    edgeFade.addColorStop(1,'rgba(232,158,48,0.22)')
+    ctx.beginPath();ctx.moveTo(ex,topY);ctx.lineTo(ex,botY)
+    stroke(edgeFade,4.8)
+    const coreFade=ctx.createLinearGradient(0,topY,0,botY)
+    coreFade.addColorStop(0,'rgba(255,248,214,0.15)')
+    coreFade.addColorStop(.25,'rgba(255,244,196,0.72)')
+    coreFade.addColorStop(.75,'rgba(255,244,196,0.72)')
+    coreFade.addColorStop(1,'rgba(255,240,186,0.22)')
+    ctx.beginPath();ctx.moveTo(ex,topY);ctx.lineTo(ex,botY)
+    stroke(coreFade,1.4)
+  }
+  // Luminous soft top & bottom energy rings (no dark bolted hoops).
+  ctx.beginPath();ctx.ellipse(0,topY,rx,ry,0,0,Math.PI)
+  stroke('rgba(255,224,132,0.58)',3.2)
+  ctx.beginPath();ctx.ellipse(0,topY,rx,ry,0,.22,Math.PI-.22)
+  stroke('rgba(255,248,218,0.82)',1.3)
+  ctx.beginPath();ctx.ellipse(0,botY,rx,ry,0,0,Math.PI)
+  stroke('rgba(224,146,36,0.56)',4.2)
+  ctx.beginPath();ctx.ellipse(0,botY,rx,ry,0,.18,Math.PI-.18)
+  stroke('rgba(255,232,152,0.82)',1.6)
+  // Tiny luminous amber wisps rising softly off the barrier crown.
+  for(let i=0;i<3;i++){
+    const wt=(phase*.48+i/3)%1
+    const wx=Math.cos(phase*.9+i*2.1)*rx*.58
+    const wy=topY-wt*14
+    star(wx,wy,3.2*Math.sin(wt*Math.PI),'#fff2be')
+  }
+  // Hit impact radiant golden barrier shockwave.
+  if(hit>0){
+    ctx.save()
+    ctx.globalAlpha*=clamp(hit*1.2)
+    ctx.beginPath()
+    ctx.ellipse(0,-18,rx+hit*6,ry+hit*3,0,0,Math.PI)
+    stroke('rgba(255,216,96,0.72)',5.2*hit+1.2)
+    stroke('#fffbe0',1.8*hit+.4)
+    ctx.restore()
+  }
+  // Front-half orbiting luminous Geo crystal diamonds (sin >= 0).
+  const a=phase*1.15
+  for(let i=0;i<4;i++){
+    const ang=a+i*Math.PI/2
+    if(Math.sin(ang)<0)continue
+    const rxPos=Math.cos(ang)*(rx+1)
+    const ryPos=-18+Math.sin(ang)*10+Math.sin(phase*2.2+i)*3
+    jadeRune(rxPos,ryPos,Math.sin(ang),8.4,.92)
+  }
+  ctx.restore()
+}
+function jadeApplyBurst(t){
+  const fade=clamp((1-t)*1.8)
+  const open=ease(clamp(t*2.4))
+  const rx=46*(.72+.34*open)
+  const ry=12*(.72+.34*open)
+  const topY=-74+7,botY=39+7
+  const curTop=botY-(botY-topY)*open
+  ctx.save()
+  ctx.globalAlpha*=fade
+  // Rising luminous translucent amber-gold energy curtain.
+  const sg=ctx.createLinearGradient(-rx,0,rx,0)
+  sg.addColorStop(0,'rgba(255,214,108,0.54)')
+  sg.addColorStop(.5,'rgba(232,162,56,0.12)')
+  sg.addColorStop(1,'rgba(255,214,108,0.54)')
+  ctx.beginPath()
+  ctx.ellipse(0,curTop,rx,ry,0,Math.PI,tau)
+  ctx.lineTo(rx,botY)
+  ctx.ellipse(0,botY,rx,ry,0,0,Math.PI,false)
+  ctx.closePath()
+  ctx.fillStyle=sg
+  ctx.fill()
+  // Soft glowing expanding imperial-gold energy rings (no dark stroke).
+  ctx.beginPath();ctx.ellipse(0,curTop,rx,ry,0,0,tau)
+  stroke('rgba(255,218,118,0.72)',4.2);stroke('#fff8d6',1.6)
+  ctx.beginPath();ctx.ellipse(0,botY,rx*1.12,ry*1.12,0,0,tau)
+  stroke('rgba(248,184,68,0.68)',2.8)
+  // 6 gilded Geo diamond shards orbiting outward as the barrier coalesces.
+  for(let i=0;i<6;i++){
+    const ang=i*tau/6+t*2.8
+    const d=rx+10+ease(t)*18
+    gemShard(Math.cos(ang)*d,-16+Math.sin(ang)*22-t*14,8.2*(1-t*.35),ang,'#ffd25e')
+  }
+  ctx.restore()
+}
+function ward(u,phase,hit){
+  if(u.jade)jadeCylinderFront(phase,hit)
   if(u.shield){
     const color=u.kind==='noelle'?'#ffe082':'#7fffd1'
     const radius=57+hit*6+Math.sin(phase*2)*1.5
@@ -492,90 +708,134 @@ const VentiVortex=(()=>{
     [116,35,-72,-.09,6.4,10.5,5.7]
   ]
 
-  function arrow(x,y,clock,travelled){
+  function arrow(x,y,clock,travelled,mode='ultimate'){
     ctx.save()
     ctx.translate(x,y)
+    if(mode==='normal'){
+      ctx.beginPath()
+      ctx.rect(-Math.max(0,travelled-12),-28,travelled+56,56)
+      ctx.clip()
+      // Dead-straight aerodynamic backing + vivid emerald shaft + blazing white core
+      const bg=ctx.createLinearGradient(-84,0,20,0)
+      bg.addColorStop(0,'rgba(4,62,68,0)')
+      bg.addColorStop(.62,'rgba(4,62,68,.48)')
+      bg.addColorStop(1,'rgba(4,62,68,.18)')
+      polygon([-84,-.4,12,-4.6,22,0,12,4.6,-84,.4],bg)
+      const shaft=ctx.createLinearGradient(-84,0,20,0)
+      shaft.addColorStop(0,'rgba(44,235,196,0)')
+      shaft.addColorStop(.52,'rgba(56,236,198,.68)')
+      shaft.addColorStop(1,'#f2fffb')
+      polygon([-84,-.2,12,-2.6,22,0,12,2.6,-84,.2],shaft)
+      ray(18,0,Math.PI,82,1.2,'#ffffff')
+      // Two razor-straight parallel wind-shear streaks
+      for(const sy of [-5.5,5.5]){
+        const sg=ctx.createLinearGradient(-72,sy,6,sy)
+        sg.addColorStop(0,'rgba(182,255,236,0)')
+        sg.addColorStop(1,'rgba(220,255,246,.78)')
+        ctx.beginPath();ctx.moveTo(-72,sy);ctx.lineTo(6,sy)
+        stroke(sg,1.0)
+      }
+      // Crisp swept-back sonic wind chevron
+      ctx.beginPath()
+      ctx.moveTo(-14,-10.5);ctx.lineTo(8,0);ctx.lineTo(-14,10.5)
+      stroke('rgba(5,72,78,.52)',3.0)
+      stroke('rgba(168,255,233,.92)',1.4)
+      // Acute swept-back razor arrowhead
+      glow(6,0,14,'#2ee5be')
+      polygon([24,0,-2,-6.4,5.5,0,-2,6.4],'#b6ffec','#ffffff',1.15)
+      polygon([22,0,3,-2.6,8,0,3,2.6],'#ffffff')
+      ctx.restore()
+      return
+    }
+    const isUlt=mode==='ultimate'
+    if(isUlt)ctx.scale(1.15,1.15)
     ctx.beginPath()
-    ctx.rect(-Math.max(0,travelled-14),-52,travelled+86,104)
+    ctx.rect(-Math.max(0,travelled-14),-50,travelled+94,100)
     ctx.clip()
 
-    // 1. Wide deep-teal-to-mint slipstream plume anchoring the gale shot on bright grass.
-    const trail=ctx.createLinearGradient(-122,0,16,0)
-    trail.addColorStop(0,'rgba(5,58,64,0)')
-    trail.addColorStop(.45,'rgba(11,135,126,.34)')
-    trail.addColorStop(.82,'rgba(44,235,196,.68)')
-    trail.addColorStop(1,'rgba(255,255,255,.94)')
-    ctx.beginPath()
-    ctx.moveTo(-122,-1.5)
-    ctx.lineTo(16,-7.5)
-    ctx.lineTo(16,7.5)
-    ctx.lineTo(-122,1.5)
-    ctx.closePath()
-    ctx.fillStyle=trail
-    ctx.fill()
+    // 1. High-velocity piercing wind-lance core (dead-straight, zero wave)
+    const backGrad=ctx.createLinearGradient(-144,0,34,0)
+    backGrad.addColorStop(0,'rgba(3,52,58,0)')
+    backGrad.addColorStop(.52,'rgba(3,52,58,.60)')
+    backGrad.addColorStop(1,'rgba(3,52,58,.24)')
+    polygon([-144,-1.0,16,-9.5,34,0,16,9.5,-144,1.0],backGrad)
+    const coreGrad=ctx.createLinearGradient(-144,0,34,0)
+    coreGrad.addColorStop(0,'rgba(34,229,189,0)')
+    coreGrad.addColorStop(.44,'rgba(34,229,189,.58)')
+    coreGrad.addColorStop(.82,'rgba(182,255,236,.90)')
+    coreGrad.addColorStop(1,'#ffffff')
+    polygon([-144,-.4,18,-4.8,32,0,18,4.8,-144,.4],coreGrad)
+    ray(32,0,Math.PI,140,1.9,'#ffffff')
 
-    // 2. Double-helix sinusoidal Anemo wind ribbons with deep-teal backing for contrast.
-    for(let h=0;h<2;h++){
-      const sign=h?1:-1
-      const phase=clock*22+h*Math.PI
-      const buildHelix=()=>{
-        ctx.beginPath()
-        for(let i=0;i<=18;i++){
-          const p=i/18
-          const hx=-114+118*p
-          const env=Math.sin(p*Math.PI)
-          const hy=sign*Math.sin(p*7.5-phase)*(15*env+2)
-          if(i===0)ctx.moveTo(hx,hy);else ctx.lineTo(hx,hy)
-        }
-      }
-      buildHelix();stroke('rgba(5,66,72,.44)',9.5)
-      buildHelix();stroke('rgba(20,208,172,.60)',6.2)
-      buildHelix();stroke(h?'#6efbe0':'#28e5be',3.2)
-      buildHelix();stroke('#f4fffb',1.3)
+    // 2. Four dead-straight high-speed wind-shear razor lines
+    for(const [sy,len,lw,a] of [[-7.5,138,1.5,.88],[7.5,138,1.5,.88],[-14.5,112,1.15,.62],[14.5,112,1.15,.62]]){
+      const g=ctx.createLinearGradient(12-len,sy,12,sy)
+      g.addColorStop(0,'rgba(168,255,233,0)')
+      g.addColorStop(.75,'rgba(110,251,224,'+a+')')
+      g.addColorStop(1,'rgba(248,255,253,'+a+')')
+      ctx.beginPath();ctx.moveTo(12-len,sy);ctx.lineTo(12,sy)
+      stroke(g,lw)
     }
 
-    // 3. Sonic wind slip-rings drifting backward along the arrow shaft.
-    for(let i=0;i<2;i++){
-      const p=((clock*3.4+i*.5)%1)
-      const rxOff=-16-p*62
-      const scale=1+p*.46
+    // 3. Three swept-back supersonic hurricane Mach-cone chevrons racing backward
+    for(let i=0;i<3;i++){
+      const p=((clock*5.2+i/3)%1)
+      const cx=22-p*84
+      const dx=-34-p*18
+      const dy=14+p*15
+      const alpha=Math.sin(p*Math.PI)*.96
       ctx.save()
-      ctx.globalAlpha=Math.sin(p*Math.PI)*.88
-      ctx.translate(rxOff,0)
-      ctx.rotate(-.16)
-      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(6,84,88,.48)',3.4)
-      arc(0,0,7*scale,16.5*scale,0,tau,'rgba(86,247,210,.62)',2.0)
-      arc(0,0,7*scale,16.5*scale,-1.1,2.2,'#ebfff9',1.25)
+      ctx.globalAlpha*=alpha
+      const drawCone=()=>{
+        ctx.beginPath()
+        ctx.moveTo(cx+dx,-dy)
+        ctx.lineTo(cx,0)
+        ctx.lineTo(cx+dx,dy)
+      }
+      drawCone();stroke('rgba(4,64,70,.58)',5.0)
+      drawCone();stroke('#36f2cb',2.6)
+      drawCone();stroke('#f6fffd',1.2)
       ctx.restore()
     }
 
-    // 4. Sleek wind-lance arrowhead + compressed miniature Stormeye singularity orb.
-    glow(2,0,30,'#17c9a8')
-    polygon([27,0,2,-10.5,9,0,2,10.5],'#a8ffe9','#ffffff',1.4)
-    polygon([26,0,7,-4.6,11,0],'#ffffff')
-    const orb=ctx.createRadialGradient(2,0,0,2,0,12)
-    orb.addColorStop(0,'#ffffff')
-    orb.addColorStop(.26,'#7cffdf')
-    orb.addColorStop(.58,'#064950')
-    orb.addColorStop(.82,'#032a30')
-    orb.addColorStop(1,'rgba(4,42,48,0)')
-    oval(2,0,12,12,orb)
-    arc(2,0,10.5,10.5,clock*14,2.3,'#56ffd8',1.8,-.35)
-    arc(2,0,12.5,6.8,-clock*12+1.2,2.5,'#ffffff',1.15,.28)
-    star(2,0,7,'#ffffff')
-
-    // 5. Spiraling Anemo leaves and dandelion sparks in the wake.
-    for(let i=0;i<3;i++){
-      const p=((clock*2.2+i/3)%1)
-      const lx=-14-p*92
-      const ly=Math.sin(clock*13+i*2.1)*(12+p*10)
-      leaf(lx,ly,-clock*5+i,6.2*(1-p*.32),i%2?'#b6ffea':'#4ef2cc')
-    }
+    // 4. Straight-streaking sharp wind-blade slivers & emerald leaves
     for(let i=0;i<4;i++){
-      const p=((clock*2.8+i*.25)%1)
-      const sx=-10-p*100
-      const sy=Math.cos(clock*15+i*1.9)*(11+p*11)
-      star(sx,sy,3.8*(1-p*.4),i%3?'#e8fff8':'#fff1b2')
+      const p=((clock*4.4+i*.25)%1)
+      const sx=-14-p*114
+      const sy=(i%2?-1:1)*(7+(i<2?6:13))
+      const sl=(18-p*6)*(i<2?1:.8)
+      ctx.save()
+      ctx.globalAlpha*=1-p*.82
+      polygon([sx+sl*.5,sy,sx-sl*.5,sy-1.6,sx-sl*.5,sy+1.6],i%2?'#ebfff9':'#6efbe0')
+      ctx.restore()
+    }
+    for(let i=0;i<2;i++){
+      const p=((clock*3.6+i*.5)%1)
+      const lx=-16-p*102
+      const ly=(i?1:-1)*(11+p*7)
+      leaf(lx,ly,0,5.8*(1-p*.3),i?'#b6ffea':'#4ef2cc')
+    }
+
+    // 5. Razor piercing spearhead (with swept wing-blades & faceted diamond core for ultimate)
+    glow(6,0,isUlt?26:24,'#18d9b4')
+    if(isUlt){
+      // Twin swept-back razor side wing-blades
+      polygon([14,-6,-18,-20,-2,-4],'#064952','#7affdf',1.3)
+      polygon([14,6,-18,20,-2,4],'#064952','#7affdf',1.3)
+      // Longer, sharper double-barbed spearhead
+      polygon([44,0,2,-13.5,14,0,2,13.5],'#8effe4','#ffffff',1.6)
+      polygon([42,0,10,-4.8,17,0,10,4.8],'#ffffff')
+      // Faceted sharp 4-point dark-teal diamond singularity (replaces round orb)
+      polygon([21,0,9.5,-3.2,6,-13,2.5,-3.2,-13,0,2.5,3.2,6,13,9.5,3.2],'#04343b','#7cffdf',1.4)
+      // Piercing white needle-flare cross slicing through center
+      polygon([32,0,6,-2.0,-14,0,6,2.0],'#ffffff')
+      polygon([6,-17,8,0,6,17,4,0],'#f2fffc')
+    }else{
+      polygon([36,0,-2,-11.5,11,0,-2,11.5],'#b8ffee','#ffffff',1.5)
+      polygon([34,0,5,-4.6,13,0,5,4.6],'#ffffff')
+      // Sharp horizontal/vertical tip glint
+      polygon([22,0,10,-2.0,-2,0,10,2.0],'#ffffff')
+      polygon([10,-9.5,11.6,0,10,9.5,8.4,0],'#f2fffc')
     }
     ctx.restore()
   }
@@ -585,8 +845,8 @@ const VentiVortex=(()=>{
     const alpha=clamp(fade*(.25+.75*open))
     if(alpha<=.01)return
     const cx=X(v.x),cy=Y(v.row)
-    const rx=cw*(v.h.width||1.5)/2
-    const ry=ch*1.5
+    const rx=cw*(v.ellipse2?(v.h.radius||2):(v.h.width||1.5)/2)
+    const ry=ch*(v.ellipse2?(v.h.radius||2):1.5)
     ctx.save()
     ctx.beginPath()
     ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
@@ -657,7 +917,7 @@ const VentiVortex=(()=>{
       const alpha=clamp(fade*(.25+.75*open))
       if(alpha<=.01)continue
       const diss=t>.80?(t-.80)/.20:0
-      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.10)
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.10)*(v.ellipse2?1.18:1)
       ctx.save()
       ctx.translate(X(v.x),Y(v.row)-14)
       ctx.scale(s,s)
@@ -697,35 +957,58 @@ const VentiVortex=(()=>{
           null,yOff+4,'back')
       }
 
-      // 3. Elevated Celestial Stormeye singularity orb hovering just above the crowd
-      // so enemies' faces, HP bars, and aura badges stay completely unobstructed.
+      // 3. Elevated razor-sharp Anemo Cyclone Star-Core hovering above the crowd
+      // (replaces rounded sphere with scythe wind-blades, shuriken pinwheel & faceted needle star).
       const eyeY=-56
-      const eyeGlow=ctx.createRadialGradient(0,eyeY,4,0,eyeY,62+pulseFlash*12)
-      eyeGlow.addColorStop(0,'rgba(110,255,222,.56)')
-      eyeGlow.addColorStop(.45,'rgba(14,160,144,.28)')
-      eyeGlow.addColorStop(.78,'rgba(6,64,72,.12)')
+      const eyeGlow=ctx.createRadialGradient(0,eyeY,2,0,eyeY,46+pulseFlash*10)
+      eyeGlow.addColorStop(0,'rgba(116,255,226,.48)')
+      eyeGlow.addColorStop(.5,'rgba(12,158,142,.20)')
       eyeGlow.addColorStop(1,'rgba(6,73,82,0)')
-      oval(0,eyeY,62+pulseFlash*12,48+pulseFlash*9,eyeGlow)
+      oval(0,eyeY,46+pulseFlash*10,34+pulseFlash*7,eyeGlow)
 
-      const coreR=26+pulseFlash*4
-      const core=ctx.createRadialGradient(0,eyeY,1,0,eyeY,coreR)
-      core.addColorStop(0,'rgba(255,255,255,.98)')
-      core.addColorStop(.20,'rgba(184,255,240,.92)')
-      core.addColorStop(.38,'rgba(44,218,186,.82)')
-      core.addColorStop(.64,'rgba(6,92,94,.82)')
-      core.addColorStop(.86,'rgba(3,40,46,.68)')
-      core.addColorStop(1,'rgba(3,40,46,0)')
-      oval(0,eyeY,coreR,coreR*.86,core)
-
-      arc(0,eyeY,28+pulseFlash*3,16+pulseFlash*2,age*9.5,2.4,'#b8fff2',2.2,-.20)
-      arc(0,eyeY,36+pulseFlash*4,18+pulseFlash*2,-age*8.0+2.1,2.0,'#ffffff',1.45,.18)
-      arc(0,eyeY,46+pulseFlash*3,16+pulseFlash*2,age*6.2+4.2,1.6,'rgba(92,250,212,.72)',1.3,-.10)
-
+      // Four fast-spinning tapered scythe wind-blades orbiting closely around the core
       ctx.save()
       ctx.translate(0,eyeY)
-      ctx.rotate(age*3.0)
-      const sr=11+5*pulseFlash
-      polygon([0,-sr,sr*.22,-sr*.22,sr,0,sr*.22,sr*.22,0,sr,-sr*.22,sr*.22,-sr,0,-sr*.22,-sr*.22],'#ffffff')
+      for(const [rx,ry,tilt,spd,span,w,col,edge] of [
+        [30,14,-.24,8.6,1.65,4.2,'rgba(5,72,80,.82)','rgba(116,255,228,.92)'],
+        [36,16,.28,-7.4,1.55,3.8,'rgba(40,236,196,.78)','rgba(244,255,253,.95)'],
+        [42,17,-.10,6.6,1.45,3.4,'rgba(5,72,80,.72)','rgba(92,250,212,.88)'],
+        [28,13,.42,-9.2,1.50,4.6,'rgba(40,236,196,.72)','#f4fffd']
+      ]){
+        const a=age*spd
+        windRibbon(rx,ry,tilt,a,span,w,col,0,12)
+        windRibbon(rx,ry,tilt,a+.10,span*.76,Math.max(1.2,w*.36),edge,0,10)
+      }
+
+      // Spinning 4-blade dark-teal shuriken/pinwheel singularity
+      ctx.save()
+      ctx.rotate(age*6.2)
+      const br=22+pulseFlash*4
+      for(let i=0;i<4;i++){
+        ctx.save()
+        ctx.rotate(i*Math.PI/2)
+        polygon([0,0,br*.28,-br*.34,br,-br*.06,br*.42,br*.14],'#04353d','#68ffdf',1.2)
+        ctx.restore()
+      }
+      ctx.restore()
+
+      // Counter-rotating diagonal emerald-white 4-point needle star
+      ctx.save()
+      ctx.rotate(-age*3.8)
+      const dr=17+5*pulseFlash,dw=dr*.14
+      polygon([0,-dr,dw,-dw,dr,0,dw,dw,0,dr,-dw,dw,-dr,0,-dw,-dw],'#9effe7','#eafff9',.8)
+      ctx.restore()
+
+      // Primary blazing pure-white 4-point needle flare
+      ctx.save()
+      ctx.rotate(age*2.4)
+      const sr=24+9*pulseFlash,sw=sr*.12
+      polygon([0,-sr,sw,-sw,sr,0,sw,sw,0,sr,-sw,sw,-sr,0,-sw,-sw],'#ffffff')
+      ctx.restore()
+
+      // Crisp horizontal/vertical micro-glint
+      polygon([12,0,0,-1.4,-12,0,0,1.4],'#ffffff')
+      polygon([0,-12,1.4,0,0,12,-1.4,0],'#ffffff')
       ctx.restore()
 
       ctx.restore()
@@ -738,7 +1021,7 @@ const VentiVortex=(()=>{
       const alpha=clamp(fade*(.25+.75*open))
       if(alpha<=.01)continue
       const diss=t>.80?(t-.80)/.20:0
-      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.14)
+      const s=(.35+.65*open)*(1+.08*(1-fade))*(1+.04*pulseFlash)*(1+diss*.14)*(v.ellipse2?1.18:1)
       ctx.save()
       ctx.translate(X(v.x),Y(v.row)-14)
       ctx.scale(s,s)
@@ -897,7 +1180,155 @@ function drawBolt(dx,dy,t){
   glow(length,0,32,'#b75aff')
   ctx.restore()
 }
+function xingqiuRainSword(a,clock){
+  const startX=X(a.origin)+6,startY=Y(a.row)-68
+  const aimX=a.aimX??(a.origin+3.5)
+  const endX=X(aimX),endY=Y(a.row)-5
+  const dx=endX-startX,dy=endY-startY
+  const dist=Math.max(1,Math.hypot(dx,dy)),angle=Math.atan2(dy,dx)
+  const p=clamp((a.x-a.origin)/Math.max(.15,aimX-a.origin))
+  let hx,hy,rot,d
+  if(a.x<=aimX){
+    const tipStart=Math.min(28,dist*.35)
+    d=tipStart+(dist-tipStart)*p
+    hx=startX+Math.cos(angle)*d
+    hy=startY+Math.sin(angle)*d
+    rot=angle
+  }else{
+    hx=X(a.x);hy=endY;rot=0
+    d=dist+(a.x-aimX)*cw
+  }
+  const pop=clamp(.65+(a.x-a.origin)*1.4)
+  ctx.save()
+  ctx.translate(hx,hy)
+  ctx.rotate(rot)
+  ctx.scale(pop,.82+.18*pop)
+  ctx.globalAlpha*=clamp(.55+(a.x-a.origin)*2.2)
+  // Clipped slender liquid wake behind the fusiform water column.
+  ctx.save()
+  ctx.beginPath();ctx.rect(-d,-24,d+14,48);ctx.clip()
+  const wake=ctx.createLinearGradient(-108,0,-12,0)
+  wake.addColorStop(0,'#1d8cff00')
+  wake.addColorStop(.55,'#4cc8ffbb')
+  wake.addColorStop(1,'#e6fdff')
+  ctx.beginPath()
+  ctx.moveTo(-108,0)
+  ctx.quadraticCurveTo(-56,Math.sin(clock*22)*2.6,-14,-2.4)
+  ctx.lineTo(-14,2.4)
+  ctx.quadraticCurveTo(-56,-Math.sin(clock*22)*2.6,-108,0)
+  ctx.closePath()
+  ctx.fillStyle=wake;ctx.fill()
+  for(let i=0;i<4;i++){
+    const tx=-26-i*19-((clock*110)%14)
+    const ty=Math.sin(clock*20+i*2.1)*(2.8+i*.7)
+    oval(tx,ty,2.8-i*.35,1.5-i*.15,'#d9f9ffcc')
+  }
+  ctx.restore()
+  glow(-20,0,22,'#22a6ff')
+  // Outer fusiform water column: arrow-like thickness (half-width 5.6px), sharp tips.
+  const bodyGrad=ctx.createLinearGradient(-70,0,0,0)
+  bodyGrad.addColorStop(0,'#1265d6cc')
+  bodyGrad.addColorStop(.58,'#2ab4ffee')
+  bodyGrad.addColorStop(1,'#d4fbff')
+  ctx.beginPath()
+  ctx.moveTo(0,0)
+  ctx.bezierCurveTo(-10,-5.2,-20,-5.8,-26,-5.6)
+  ctx.bezierCurveTo(-44,-5.0,-58,-2.4,-70,0)
+  ctx.bezierCurveTo(-58,2.4,-44,5.0,-26,5.6)
+  ctx.bezierCurveTo(-20,5.8,-10,5.2,0,0)
+  ctx.closePath()
+  ctx.fillStyle=bodyGrad;ctx.fill()
+  stroke('#e4fdffbb',1.1)
+  // Inner crystalline Hydro core.
+  const coreGrad=ctx.createLinearGradient(-58,0,-4,0)
+  coreGrad.addColorStop(0,'#7aefff')
+  coreGrad.addColorStop(.72,'#d9fcff')
+  coreGrad.addColorStop(1,'#ffffff')
+  ctx.beginPath()
+  ctx.moveTo(-4,0)
+  ctx.bezierCurveTo(-12,-2.6,-20,-2.9,-26,-2.8)
+  ctx.bezierCurveTo(-40,-2.4,-50,-1.2,-58,0)
+  ctx.bezierCurveTo(-50,1.2,-40,2.4,-26,2.8)
+  ctx.bezierCurveTo(-20,2.9,-12,2.6,-4,0)
+  ctx.closePath()
+  ctx.fillStyle=coreGrad;ctx.fill()
+  // Two gossamer spiraling water filaments wrapping along the spindle.
+  for(const s of [-1,1]){
+    ctx.beginPath()
+    for(let i=0;i<=12;i++){
+      const q=i/12,px=-8-q*56
+      const py=Math.sin(q*Math.PI*2.2+clock*18+(s>0?0:Math.PI))*4.2*Math.sin(q*Math.PI)
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+    }
+    stroke(s>0?'#d8fbffbb':'#68d4ffaa',1.25)
+  }
+  // Upper-front specular gleam and sharp tip sparkle.
+  ctx.beginPath()
+  ctx.moveTo(-6,-1.1)
+  ctx.quadraticCurveTo(-19,-3.3,-34,-2.4)
+  stroke('#ffffffdd',1.35)
+  diamond(-6,0,2.6,'#ffffff')
+  ctx.restore()
+}
+function yoimiyaArrow(a,x,y,clock){
+  parabolicArrow(a,x,y,clock)
+}
+const bowArrowStyles={
+  yoimiya:{glow:'#ff8c30',trailNear:'#ffe788cc',trailFar:'#ff7e2899',shaft:'#ff8e2b',core:'#fff6c8',head:'#ffe066',headEdge:'#fffdf0',fletch:'#ff5938',fletchEdge:'#ffd888',spark:'#fff3a8'},
+  ember:{glow:'#ff6b2b',trailNear:'#ffd87acc',trailFar:'#ff5b2499',shaft:'#ff6c2c',core:'#fff4cc',head:'#ffca52',headEdge:'#fffdf2',fletch:'#e83e2c',fletchEdge:'#ffc570',spark:'#ffe690'},
+  ganyu:{glow:'#6ee2ff',trailNear:'#e8fcffcc',trailFar:'#5ccfff99',shaft:'#66d8ff',core:'#f6feff',head:'#bdf4ff',headEdge:'#ffffff',fletch:'#3ca6f2',fletchEdge:'#d4f8ff',spark:'#ffffff'},
+  tighnari:{glow:'#8ee044',trailNear:'#e2ff9acc',trailFar:'#6ac93899',shaft:'#82dc42',core:'#f4ffdb',head:'#c6ff6b',headEdge:'#fbfff0',fletch:'#3c9e36',fletchEdge:'#b8f572',spark:'#eeffaa'},
+  faruzan:{glow:'#52e6c4',trailNear:'#d6fff4cc',trailFar:'#3cc8b499',shaft:'#50e2c0',core:'#f2fffc',head:'#a6ffea',headEdge:'#ffffff',fletch:'#28a89a',fletchEdge:'#b8fff0',spark:'#e6fff8'},
+  lyney:{glow:'#ff5474',trailNear:'#ffcfd8cc',trailFar:'#e8446499',shaft:'#eb4d6a',core:'#fff0f4',head:'#ff96aa',headEdge:'#fff8fa',fletch:'#b82246',fletchEdge:'#ffb8c8',spark:'#ffe0e8'}
+}
+function drawSlimArrow(x,y,pitch,style,scale=1,clock=0){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(pitch)
+  if(scale!==1)ctx.scale(scale,scale)
+  glow(0,0,10,style.glow)
+  // Short, slim arrow shaft, crisp arrowhead, and tiny fletching.
+  ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(12,0)
+  ctx.strokeStyle=style.shaft;ctx.lineWidth=3.0;ctx.lineCap='round';ctx.stroke()
+  ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(12,0)
+  ctx.strokeStyle=style.core;ctx.lineWidth=1.5;ctx.stroke()
+  polygon([17,0,6,-4.2,9,0,6,4.2],style.head,style.headEdge,.8)
+  polygon([-22,0,-27,-4.2,-18,-1.2,-18,1.2,-27,4.2],style.fletch,style.fletchEdge,.6)
+  star(-8,Math.sin(clock*28)*4,2.8,style.spark)
+  ctx.restore()
+}
+function parabolicArrow(a,x,y,clock){
+  const style=bowArrowStyles[a.kind]||bowArrowStyles.yoimiya
+  const span=Math.max(1.2,Math.min(8.5,(a.aimX??(a.origin+4))-a.origin))
+  const spanPx=span*cw
+  const p=clamp((a.x-a.origin)/span)
+  const arcH=Math.min(44,14+span*5.2)
+  const arcYAt=u=>-4*arcH*u*(1-u)
+  const curY=y+arcYAt(p)
+  const pitch=Math.atan2(-4*arcH*(1-2*p),spanPx)
+  ctx.save()
+  // Curved glowing trail following the parabola.
+  for(let k=1;k<=7;k++){
+    const u=p-k*.042
+    if(u<0)break
+    const v=p-(k-1)*.042
+    const px=X(a.origin+u*span)+13
+    const py=Y(a.row)-9+arcYAt(u)
+    const qx=X(a.origin+v*span)+13
+    const qy=Y(a.row)-9+arcYAt(v)
+    const aFade=1-k/8
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(qx,qy)
+    ctx.strokeStyle=k<3?style.trailNear:style.trailFar
+    ctx.lineWidth=2.6*aFade+.3
+    ctx.lineCap='round'
+    ctx.stroke()
+    if(k%2===0)star(px,py,2.2*aFade,style.spark)
+  }
+  ctx.restore()
+  drawSlimArrow(x,curY,pitch,style,1,clock)
+}
 function projectile(a,clock){
+  if(a.kind==='xingqiu'){xingqiuRainSword(a,clock);return}
   const travelled=(a.x-a.origin)*cw
   // Ease the visual launch point into the existing trajectory. Collision always
   // uses the projectile's unmodified world position.
@@ -905,7 +1336,12 @@ function projectile(a,clock){
   const [handX,handY]=blend?castPoint(a.kind,motionOf(a.source).action||'普攻'):[0,0]
   const x=X(a.x)+13+(handX-13)*blend,y=Y(a.row)-9+(handY+2)*blend
   if(a.kind==='venti'){
-    VentiVortex.arrow(x,y,clock,travelled)
+    const mode=a.ultimate?'ultimate':a.empowered?'empowered':'normal'
+    VentiVortex.arrow(x,y,clock,travelled,mode)
+    return
+  }
+  if(bowArrowStyles[a.kind]){
+    parabolicArrow(a,x,y,clock)
     return
   }
   ctx.save()
@@ -919,7 +1355,7 @@ function projectile(a,clock){
     return
   }
   const fish=a.kind==='kokomi'
-  const water=fish||a.kind==='xingqiu'
+  const water=fish
   const ice=a.kind==='ganyu'
   const tint=heroes[a.kind]?.sumeru?heroes[a.kind].color:water?'#29a5ff':ice?'#74eaff':'#ff5710'
   const trail=ctx.createLinearGradient(-111,0,4,0)
@@ -943,13 +1379,6 @@ function projectile(a,clock){
     oval(8,-2,2.4,2.4,'#2858ac')
     star(-4,-1,5,'#fff')
     for(let i=0;i<4;i++)arc(-40-i*16,10*Math.sin(i*4+clock*15),3,3,0,tau,'#b5faff',1.4)
-  }else if(water){
-    polygon([-44,-6,0,-6,23,0,0,6,-44,6],'#79e5ff','#fff')
-    ray(-44,0,0,60,3,'#2787ec')
-    box(-61,-2,19,4,2,'#c6ffff')
-    polygon([-46,0,-51,-13,-40,-6,-40,6,-51,13],'#4abff9','#fff')
-    diamond(-43,0,5,'#ffffd7')
-    for(let i=1;i<=4;i++)oval(-18*i,Math.sin(clock*22+i*4)*11,4-i*.4,2,'#e6faff')
   }else{
     ray(10,0,Math.PI,91,4,'#fff8cb')
     polygon([18,0,-10,-10,-4,0,-10,10],a.kind==='tighnari'?'#b5ff56':ice?'#adfdff':'#ffad32','#fff')
@@ -962,6 +1391,112 @@ function projectile(a,clock){
   ctx.restore()
 }
 
+function frostflakeBloom(t){
+  const riseEnd=.24/.84 // synchronized with heroes.ganyu.bloomDelay (0.24s)
+  const hitY=-6,apexY=-94,groundY=38
+  const halfW=.75*cw
+  ctx.save()
+  if(t<riseEnd){
+    // Phase 1: rising cryo frost-lance rushing straight up from impact point.
+    const rt=clamp(t/riseEnd)
+    const curY=hitY+(apexY-hitY)*ease(rt)
+    // Brief impact flash at the arrow hit point.
+    if(rt<.45){
+      const fp=rt/.45
+      glow(0,hitY,26*(1-fp),'#8be8ff')
+      star(0,hitY,18*(1-fp),'#ffffff')
+    }
+    // Translucent upward vapor ribbon from hitY -> curY.
+    const tg=ctx.createLinearGradient(0,hitY,0,curY)
+    tg.addColorStop(0,'rgba(124,228,255,0.08)')
+    tg.addColorStop(.55,'rgba(130,234,255,0.48)')
+    tg.addColorStop(1,'rgba(244,253,255,0.92)')
+    polygon([-6,hitY,-2.5,curY,2.5,curY,6,hitY],tg)
+    // Crisp glowing frost needle spearhead riding upward.
+    polygon([0,curY-14,4.5,curY+2,0,curY+12,-4.5,curY+2],'#e8fcff','#5cd2ff',1.0)
+    glow(0,curY,18,'#7ce8ff')
+    star(0,curY-2,10,'#ffffff')
+    for(let i=0;i<4;i++){
+      const p=clamp(rt*1.35-i*.18)
+      if(p<=0)continue
+      const sy=hitY+(curY-hitY)*(i/4+.12*p)
+      const sx=Math.sin(i*3.7+rt*10)*(4+i*1.8)
+      star(sx,sy,3.2*(1-rt*.3),'#e6faff')
+    }
+    ctx.restore()
+    return
+  }
+
+  // Phase 2: understated snow-crystal flower accent + downward triangular blast.
+  const bt=clamp((t-riseEnd)/(1-riseEnd))
+  const spread=ease(clamp(bt*2.6))
+  const fade=clamp((1-bt)*2.05)
+  ctx.globalAlpha*=fade
+  // Quickly fade residual vertical stem.
+  if(bt<.22){
+    const sa=1-bt/.22
+    ctx.save();ctx.globalAlpha*=sa*.65
+    ray(0,apexY,Math.PI/2,hitY-apexY,2.2*sa,'#c8f4ff')
+    ctx.restore()
+  }
+  // Downward-radiating glacial triangle covering [-0.75*cw, +0.75*cw] across 1 lane.
+  const lx=-halfW*spread,rx=halfW*spread
+  const cone=ctx.createLinearGradient(0,apexY,0,groundY)
+  cone.addColorStop(0,'#eefcffcc')
+  cone.addColorStop(.52,'#6ce0ff55')
+  cone.addColorStop(1,'#9cf0ff22')
+  ctx.beginPath()
+  ctx.moveTo(0,apexY);ctx.lineTo(rx,groundY);ctx.lineTo(lx,groundY);ctx.closePath()
+  ctx.fillStyle=cone
+  ctx.fill()
+  // Crisp outer boundary rays framing the triangular blast zone.
+  for(const sx of [lx,rx]){
+    ctx.beginPath();ctx.moveTo(0,apexY);ctx.lineTo(sx,groundY)
+    ctx.strokeStyle='#5cd2ffbb';ctx.lineWidth=3.6*(1-bt*.5)+.8;ctx.stroke()
+    ctx.strokeStyle='#f2fdff';ctx.lineWidth=1.4;ctx.stroke()
+  }
+  // Five radiating downward ice-needle shafts fanning evenly across the triangle.
+  for(let i=-2;i<=2;i++){
+    const tx=i*.36*halfW*spread
+    const a=Math.atan2(groundY-apexY,tx)
+    const len=Math.hypot(tx,groundY-apexY)*clamp(bt*3.2)
+    ray(0,apexY,a,len,i===0?3.4*(1-bt*.5)+.8:2.1*(1-bt*.5)+.4,i===0?'#ffffff':'#b8f4ff')
+  }
+  // 1.5-cell ground frost footprint & shimmering rim sparks.
+  oval(0,groundY,halfW*spread,13*spread,'#a8f0ff55')
+  arc(0,groundY,halfW*spread,13*spread,0,tau,'#e8fcff',2.2*(1-bt)+.5)
+  for(let i=0;i<5;i++){
+    const gx=(-0.72+i*.36)*halfW*spread
+    star(gx,groundY+Math.sin(i*2.1)*3,4.2*(1-bt*.5),'#f2fdff')
+  }
+  // Understated delicate snow-crystal flower accent blooming softly at the apex.
+  ctx.save()
+  ctx.translate(0,apexY)
+  glow(0,0,28*(1-bt*.55),'#8ceaff')
+  const fR=16*ease(clamp(bt*3.2))*(1-bt*.28)
+  ctx.save()
+  ctx.globalAlpha*=.68
+  ctx.rotate(bt*.55)
+  for(let i=0;i<6;i++){
+    ctx.rotate(tau/6)
+    polygon([0,-1,fR*.52,-3.4,fR,0,fR*.52,3.4,0,1],'#9ceaff88','#f0fdffcc',.7)
+  }
+  ctx.restore()
+  if(bt<.24)star(0,0,18*(1-bt/.24),'#ffffff')
+  frostFlake(0,0,13*ease(clamp(bt*3.0))*(1-bt*.32),bt*1.4)
+  ctx.restore()
+  // Falling micro-snowflakes and ice shards inside the radiating triangle.
+  for(let i=0;i<7;i++){
+    const u=clamp((bt-i*.04)/.72)
+    if(u<=0||u>=1)continue
+    const frac=(i/6-.5)*1.4
+    const py=apexY+(groundY-apexY)*ease(u)
+    const px=frac*halfW*u*spread
+    if(i%2===0)frostFlake(px,py,5.0*(1-u*.35),u*4+i)
+    else gemShard(px,py,5.2*(1-u*.4),u*5+i,i%3===1?'#ffffff':'#7de6ff')
+  }
+  ctx.restore()
+}
 function iceFlower(t,r){
   const scale=.25+.75*ease(t*2)
   ctx.save()
@@ -1507,20 +2042,196 @@ function craneFlight(c,clock){
   sprite(ctx,'crane',0,29,58,leftDir)
   ctx.restore()
 }
-function windDropBurst(t){
-  const r=66*ease(t*1.9)
-  const drop=1-clamp(t*3.2)
+function drawAdeptalCrane(flap,dissolve,isLead){
+  // Luminous jade-cyan and gilded adeptal crane spirit rising from the wind impact.
+  const backLift=flap*.92-.16
+  const frontLift=flap
+  const streak=dissolve*18
+  const aura=ctx.createRadialGradient(2,-4,2,2,-4,48)
+  aura.addColorStop(0,isLead?'#b8fff0cc':'#8effe8a6')
+  aura.addColorStop(.45,'#42e6c455')
+  aura.addColorStop(1,'#2ad0b400')
+  oval(2,-4,48,34,aura)
+  // Back wing (farther from viewer, slightly phase-offset and cooler teal).
+  ctx.save()
+  ctx.translate(-2,-6)
+  ctx.rotate(-.38-backLift*.48)
+  ctx.beginPath()
+  ctx.moveTo(4,2)
+  ctx.bezierCurveTo(-12,-18,-28,-32,-48-streak*.45,-34+backLift*8)
+  ctx.quadraticCurveTo(-36,-18,-42-streak*.35,-18+backLift*6)
+  ctx.quadraticCurveTo(-28,-8,-34,-6+backLift*4)
+  ctx.quadraticCurveTo(-18,0,-6,5)
+  ctx.closePath()
+  ctx.fillStyle='#52e8cca8'
+  ctx.fill()
+  ctx.restore()
+  // Three trailing adeptal tail plumes unraveling into mist.
+  ctx.save()
+  ctx.lineCap='round'
+  for(const [off,len,amp] of [[-4,40,-9],[0,52+streak,2],[4,42,10]]){
+    const tailGrad=ctx.createLinearGradient(-12,4,-12-len,off+amp)
+    tailGrad.addColorStop(0,'#e8fff9e6')
+    tailGrad.addColorStop(.5,'#57efd0bb')
+    tailGrad.addColorStop(1,'#4becc800')
+    ctx.beginPath()
+    ctx.moveTo(-12,4+off*.35)
+    ctx.bezierCurveTo(-24,6+off+flap*3,-34,off+amp-flap*4,-12-len,off+amp*.85-flap*6)
+    ctx.strokeStyle=tailGrad
+    ctx.lineWidth=Math.max(1.2,(off===0?3.4:2.2)*(1-dissolve*.55))
+    ctx.stroke()
+  }
+  ctx.restore()
+  // Slender S-curved crane body, neck, head, twin swept plumes, and gilded beak.
+  const bodyGrad=ctx.createLinearGradient(-18,8,28,-20)
+  bodyGrad.addColorStop(0,'#4be8c8d8')
+  bodyGrad.addColorStop(.55,'#a6ffec')
+  bodyGrad.addColorStop(1,'#f4fffc')
+  ctx.beginPath()
+  ctx.moveTo(-16,6)
+  ctx.bezierCurveTo(-10,-3,2,-6,12,-4)
+  ctx.bezierCurveTo(20,-4,22,-14,26,-20)
+  ctx.quadraticCurveTo(30,-25,35,-21)
+  ctx.lineTo(44,-18)
+  ctx.lineTo(35,-16)
+  ctx.bezierCurveTo(30,-11,26,-2,20,4)
+  ctx.bezierCurveTo(10,12,-6,12,-16,6)
+  ctx.closePath()
+  ctx.fillStyle=bodyGrad
+  ctx.fill()
+  // Twin jade head-crest plumes & flowing mist ribbon echoing Xianyun's crane motif.
+  ctx.beginPath()
+  ctx.moveTo(28,-22)
+  ctx.quadraticCurveTo(19,-32,12-streak*.4,-31)
+  ctx.quadraticCurveTo(18,-25,26,-19)
+  ctx.closePath()
+  ctx.fillStyle='#c9fff3'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(26,-20)
+  ctx.quadraticCurveTo(14,-23,2-streak*.6,-18+flap*4)
+  ctx.strokeStyle='#ffe7a6cc'
+  ctx.lineWidth=1.5
+  ctx.stroke()
+  // Gilded beak accent.
+  ctx.beginPath()
+  ctx.moveTo(35,-20.5);ctx.lineTo(44.5,-18);ctx.lineTo(35,-16.5);ctx.closePath()
+  ctx.fillStyle='#ffeaad'
+  ctx.fill()
+  // Front wing with 5 tapered primary feather tips and delicate adeptal gold filigree.
+  ctx.save()
+  ctx.translate(2,-2)
+  ctx.rotate(-.16-frontLift*.58)
+  const wingGrad=ctx.createLinearGradient(8,4,-52-streak*.5,-40)
+  wingGrad.addColorStop(0,'#f6fffcf2')
+  wingGrad.addColorStop(.42,'#8cffeaee')
+  wingGrad.addColorStop(.82,'#34dcb9cc')
+  wingGrad.addColorStop(1,'#34dcb928')
+  ctx.beginPath()
+  ctx.moveTo(10,1)
+  ctx.bezierCurveTo(-2,-22,-22,-38,-48-streak*.55,-42+frontLift*9)
+  ctx.quadraticCurveTo(-33,-26,-45-streak*.45,-26+frontLift*7)
+  ctx.quadraticCurveTo(-30,-17,-40-streak*.35,-14+frontLift*5)
+  ctx.quadraticCurveTo(-25,-8,-33-streak*.22,-3+frontLift*3)
+  ctx.quadraticCurveTo(-18,-1,-24,5)
+  ctx.quadraticCurveTo(-6,7,10,1)
+  ctx.closePath()
+  ctx.fillStyle=wingGrad
+  ctx.fill()
+  ctx.strokeStyle='#e8fff9cc'
+  ctx.lineWidth=1.1
+  ctx.stroke()
+  // Gilded filigree curves inspired by the mechanical crane's bronze-gold markings.
+  ctx.beginPath()
+  ctx.moveTo(6,-1)
+  ctx.quadraticCurveTo(-12,-14,-28-streak*.25,-22+frontLift*4)
+  ctx.moveTo(0,2)
+  ctx.quadraticCurveTo(-14,-6,-26-streak*.18,-9+frontLift*2)
+  ctx.strokeStyle='#ffe39acc'
+  ctx.lineWidth=1.4
+  ctx.stroke()
+  ctx.restore()
+  star(29.5,-19.5,2.2,'#fffce6')
+}
+function windDropBurst(t,data){
+  const dir=(data?.vx||1)<0?-1:1
+  const isLead=(data?.slot??0)===0
+  // Phase 1: Crisp downward wind drop & expanding jade shockwave.
+  const dropT=clamp(t/.36)
+  const drop=1-clamp(t*4.5)
   if(drop>0){
     ctx.save()
-    ctx.translate(0,-64*drop)
-    glow(0,0,34*drop,'#5cf7d2')
-    ray(0,-42*drop,Math.PI/2,64,9*drop,'#cffff4')
+    ctx.translate(0,-58*drop)
+    glow(0,0,30*drop,'#5cf7d2')
+    ray(0,-38*drop,Math.PI/2,58,7*drop,'#d8fff6')
     ctx.restore()
   }
-  arc(0,22,r,r*.42,0,tau,'#2fdca9c8',8*(1-t))
-  arc(0,22,r*.78,r*.33,t*5,4.2,'#d9fff7',3*(1-t))
-  petals(t,64,'#5cf2ca')
-  burst(t,52,'#7effdf',8)
+  if(dropT<1){
+    const r=68*ease(dropT)
+    const waveA=1-dropT
+    ctx.save()
+    ctx.globalAlpha*=waveA
+    arc(0,20,r,r*.40,0,tau,'#2fdca9d8',7*waveA+1)
+    arc(0,20,r*.80,r*.32,dropT*5.5,4.2,'#e6fff9',3*waveA+.5)
+    arc(0,20,r*.58,r*.24,-dropT*4.5+1.8,2.6,'#ffe59cbb',2*waveA)
+    ctx.restore()
+  }
+  if(t<.56){
+    const pt=clamp(t/.56)
+    petals(pt,62,'#5cf2ca')
+    burst(pt,48,'#8effe3',8)
+  }
+  // Phase 2: Swirling adeptal cloud-mist ribbons trailing the ascending crane spirit.
+  if(t>=.12){
+    const p=clamp((t-.12)/.88),pe=ease(p)
+    const spiritAlpha=clamp(p*5)*((1-clamp((p-.34)/.66))**1.35)
+    const cx=dir*(6+48*pe)
+    const cy=4-80*pe-10*Math.sin(p*Math.PI)
+    const dissolve=clamp((p-.28)/.72)
+    ctx.save()
+    ctx.lineCap='round'
+    for(const [off,col,w] of [[-5,'#9dfff0',2.8],[6,'#ffe7a8',1.6]]){
+      const g=ctx.createLinearGradient(0,18,cx,cy)
+      g.addColorStop(0,'#4becc800')
+      g.addColorStop(.55,col+(off<0?'b0':'88'))
+      g.addColorStop(1,'#f2fffce6')
+      ctx.beginPath()
+      ctx.moveTo(dir*(-4+off),18)
+      for(let i=1;i<=10;i++){
+        const u=i/10
+        const rx=dir*(-4+off)+(cx-dir*(-4+off))*u+Math.sin(u*Math.PI*2-p*5)*(7+off*.8)
+        const ry=18+(cy-18)*u+Math.cos(u*Math.PI*2-p*5)*4
+        ctx.lineTo(rx,ry)
+      }
+      ctx.globalAlpha*=spiritAlpha*.85
+      ctx.strokeStyle=g
+      ctx.lineWidth=w*(1-dissolve*.55)
+      ctx.stroke()
+    }
+    ctx.restore()
+    // Ascending jade crane spirit silhouette with flapping wings.
+    ctx.save()
+    ctx.globalAlpha*=spiritAlpha
+    ctx.translate(cx,cy)
+    ctx.scale(dir*(.62+.50*pe),.62+.50*pe)
+    ctx.rotate(-.24+.12*p)
+    const flap=Math.sin(p*Math.PI*2.8-.4)
+    drawAdeptalCrane(flap,dissolve,isLead)
+    ctx.restore()
+    // Drifting jade feather wisps and tiny gilded adeptal starlight motes.
+    for(let i=0;i<7;i++){
+      const u=clamp(p-.06*i)
+      if(u<=0||u>=1)continue
+      const fa=(1-u)*spiritAlpha
+      const fx=cx*u+dir*(-12+Math.sin(i*3.4+p*4)*22)+dir*(i%2?-1:1)*u*14
+      const fy=14+(cy-14)*u-8*u+Math.cos(i*2.7+p*3)*10
+      ctx.save()
+      ctx.globalAlpha*=fa
+      if(i%3===0)star(fx,fy,3.2*(1-u*.45),'#ffe8a3')
+      else leaf(fx,fy,dir*(-.5+i*.7+p*2.5),6.5*(1-u*.35),i%2?'#c9fff4':'#5df2ce')
+      ctx.restore()
+    }
+  }
 }
 function jadeLance(x,y,height,lean,phase){
   if(phase<=0||phase>=1)return
@@ -1653,20 +2364,683 @@ function phoenixFlight(t){
   sprite(ctx,'phoenix',0,80,173)
 }
 
-function swordSweep(t,kind,{range,element,step,sweep}){
+function drawIcePeak(x,groundY,halfW,height,lean,alpha,glint){
+  if(height<2||alpha<=.01)return
+  const tipX=x+height*lean,tipY=groundY-height
+  const ridgeX=x+height*lean*.22,ridgeY=groundY
+  const sideH=height*.52,sideW=halfW*.62
+  const sideTipX=x-halfW*.68-sideH*.22,sideTipY=groundY-sideH
+  ctx.save()
+  ctx.globalAlpha*=alpha
+  // Ground rime shadow ring anchoring the peak to the lane floor.
+  oval(x+halfW*.06,groundY,halfW*1.18,5.5,'#c6f6ff80')
+  oval(x,groundY,halfW*.85,3.5,'#1e5f9c44')
+  // Satellite angled secondary crystal shard jutting from the rear base.
+  const subGrad=ctx.createLinearGradient(x-halfW*.4,groundY,sideTipX,sideTipY)
+  subGrad.addColorStop(0,'#1a5da0')
+  subGrad.addColorStop(.55,'#57c8ff')
+  subGrad.addColorStop(1,'#e2fbff')
+  ctx.beginPath()
+  ctx.moveTo(x-halfW*.95,groundY+1)
+  ctx.lineTo(sideTipX,sideTipY)
+  ctx.lineTo(x-halfW*.18,groundY-sideH*.36)
+  ctx.lineTo(x-halfW*.12,groundY+1)
+  ctx.closePath()
+  ctx.fillStyle=subGrad
+  ctx.fill()
+  ctx.strokeStyle='#c9f6ffcc'
+  ctx.lineWidth=.9
+  ctx.stroke()
+  // Main 3D spire — left shadow facet (deep cobalt to glacial blue).
+  const leftGrad=ctx.createLinearGradient(x-halfW,groundY,tipX,tipY)
+  leftGrad.addColorStop(0,'#154e8c')
+  leftGrad.addColorStop(.52,'#2d8fe0')
+  leftGrad.addColorStop(1,'#7be6ff')
+  ctx.beginPath()
+  ctx.moveTo(x-halfW,groundY+1)
+  ctx.lineTo(x-halfW*.46,groundY-height*.36)
+  ctx.lineTo(tipX,tipY)
+  ctx.lineTo(ridgeX,ridgeY+2)
+  ctx.closePath()
+  ctx.fillStyle=leftGrad
+  ctx.fill()
+  // Main 3D spire — right lit facet (glacial cyan to pure white).
+  const rightGrad=ctx.createLinearGradient(ridgeX,groundY,tipX+halfW*.4,tipY)
+  rightGrad.addColorStop(0,'#5fd4ff')
+  rightGrad.addColorStop(.52,'#baf5ff')
+  rightGrad.addColorStop(1,'#ffffff')
+  ctx.beginPath()
+  ctx.moveTo(ridgeX,ridgeY+2)
+  ctx.lineTo(tipX,tipY)
+  ctx.lineTo(x+halfW*.82,groundY-height*.32)
+  ctx.lineTo(x+halfW,groundY+1)
+  ctx.closePath()
+  ctx.fillStyle=rightGrad
+  ctx.fill()
+  // Crisp outer rim & pure white central crystal ridge.
+  ctx.beginPath()
+  ctx.moveTo(x-halfW,groundY+1)
+  ctx.lineTo(x-halfW*.46,groundY-height*.36)
+  ctx.lineTo(tipX,tipY)
+  ctx.lineTo(x+halfW*.82,groundY-height*.32)
+  ctx.lineTo(x+halfW,groundY+1)
+  ctx.strokeStyle='#d6f8ff'
+  ctx.lineWidth=1.1
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(ridgeX,ridgeY+1)
+  ctx.lineTo(tipX,tipY)
+  ctx.strokeStyle='#ffffff'
+  ctx.lineWidth=1.5
+  ctx.stroke()
+  // Small specular cross-star at the needle peak during gleaming hold.
+  if(glint>.05){
+    star(tipX,tipY,7*glint+1.5,'#ffffff')
+  }
+  ctx.restore()
+}
+function frostPeaks(t,range){
+  const w=cw*range
+  const groundY=36
+  // Layer 1: Tapered sword chill swing arc launching the frost wave.
+  if(t<.32){
+    const st=clamp(t/.32)
+    ctx.save()
+    ctx.globalAlpha*=clamp((1-st)*2.2)
+    const sa=ease(st)
+    ctx.beginPath()
+    ctx.moveTo(22,-28)
+    ctx.quadraticCurveTo(64*sa+24,-10,56*sa+14,groundY-2)
+    ctx.quadraticCurveTo(46*sa+14,4,22,-28)
+    ctx.closePath()
+    ctx.fillStyle='#a8f0ffcc'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(24,-24)
+    ctx.quadraticCurveTo(66*sa+26,-8,58*sa+16,groundY-2)
+    ctx.strokeStyle='#ffffff'
+    ctx.lineWidth=2.6*(1-st)+.6
+    ctx.stroke()
+    glow(30,groundY-2,28*(1-st),'#70e2ff')
+    ctx.restore()
+  }
+  // Layer 2: Frozen ground rime & jagged ice fissure surging across 2 cells.
+  const reach=22+(w-14)*ease(clamp(t*2.8))
+  if(t<.88){
+    const fAlpha=clamp((.88-t)*2.6)
+    ctx.save()
+    ctx.globalAlpha*=fAlpha
+    const rime=ctx.createLinearGradient(18,groundY,reach,groundY)
+    rime.addColorStop(0,'#c6f5ff00')
+    rime.addColorStop(.18,'#c6f5ff66')
+    rime.addColorStop(.82,'#8eeaff88')
+    rime.addColorStop(1,'#e6fcff00')
+    oval((18+reach)*.5,groundY,Math.max(12,(reach-18)*.54),10,rime)
+    // Jagged ice crack along the lane floor.
+    ctx.beginPath()
+    ctx.moveTo(22,groundY)
+    for(let i=1;i<=7;i++){
+      const u=i/7
+      ctx.lineTo(22+(reach-22)*u,groundY+Math.sin(i*3.1)*3.6)
+    }
+    ctx.strokeStyle='#2d9cf0';ctx.lineWidth=3.6;ctx.stroke()
+    ctx.strokeStyle='#f2fcff';ctx.lineWidth=1.4;ctx.stroke()
+    ctx.restore()
+  }
+  // Layer 3: Six escalating multi-faceted glacial peaks erupting sequentially.
+  const specs=[
+    [.18,36,14,.16],
+    [.34,52,17,.19],
+    [.50,68,20,.21],
+    [.66,82,22,.23],
+    [.82,92,24,.25],
+    [.96,70,19,.27]
+  ]
+  for(let i=0;i<specs.length;i++){
+    const [fx,maxH,hw,lean]=specs[i]
+    const delay=i*.042
+    if(t<=delay)continue
+    const u=clamp((t-delay)/(1-delay))
+    const rise=u<.24?ease(u/.24):1
+    const settle=u>.62?1-ease((u-.62)/.38):1
+    const h=maxH*rise*(.35+.65*settle)
+    const alpha=u>.62?clamp((1-u)/.38):clamp(u*7)
+    const glint=u>=.18&&u<=.65?Math.sin((u-.18)/.47*Math.PI):0
+    drawIcePeak(w*fx,groundY,hw*(.8+.2*rise),h,lean,alpha,glint)
+  }
+  // Layer 4: Hugging glacial mist, drifting 6-point snowflakes, and shatter shards.
+  const mistA=clamp(t*4)*clamp((1-t)*2.2)*.45
+  if(mistA>.01){
+    ctx.save()
+    ctx.globalAlpha*=mistA
+    for(let i=0;i<4;i++){
+      oval(w*(.22+i*.22),groundY-4-t*10,36,12,'#d4f9ff')
+    }
+    ctx.restore()
+  }
+  for(let i=0;i<5;i++){
+    const ft=clamp((t-.08-i*.05)/.72)
+    if(ft<=0||ft>=1)continue
+    ctx.save()
+    ctx.globalAlpha*=clamp(ft*4)*clamp((1-ft)*2.4)
+    frostFlake(w*(.24+i*.17)+Math.sin(i*3.2+ft*4)*10,groundY-26-i%2*16-ft*52,(6+i%3*2)*(1-ft*.3),ft*4+i)
+    ctx.restore()
+  }
+  if(t>.42){
+    const st=clamp((t-.42)/.58)
+    for(let i=0;i<14;i++){
+      const px=w*(.16+.82*((i*7)%13)/12)+Math.cos(i*2.1)*st*32
+      const py=groundY-18-(i%5)*14-Math.sin(st*Math.PI)*(24+i%4*12)+st*st*28
+      ctx.save()
+      ctx.globalAlpha*=clamp((1-st)*2.5)
+      gemShard(px,py,(5+i%4*1.8)*(1-st*.5),i*1.1+st*6,i%2?'#e2fbff':'#68d6ff')
+      ctx.restore()
+    }
+  }
+}
+function drawFlameButterfly(x,y,size,angle,flap,alpha){
+  if(alpha<=.01)return
+  const wingX=Math.max(.36,.42+.58*Math.abs(Math.cos(flap)))
+  ctx.save()
+  ctx.globalAlpha*=alpha
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  glow(0,0,size*1.1,'#ff561f')
+  for(const side of [-1,1]){
+    ctx.save()
+    ctx.scale(side*wingX,1)
+    const wg=ctx.createLinearGradient(0,-size*.2,size*1.1,size*.4)
+    wg.addColorStop(0,'#fff3b0')
+    wg.addColorStop(.45,'#ff942e')
+    wg.addColorStop(1,'#ff331a')
+    // Forewing & tapered swallowtail hindwing silhouette.
+    ctx.beginPath()
+    ctx.moveTo(0,-size*.15)
+    ctx.bezierCurveTo(size*.45,-size*.95,size*1.25,-size*.72,size*1.05,-size*.05)
+    ctx.bezierCurveTo(size*.90,size*.12,size*.42,size*.18,0,size*.08)
+    ctx.closePath()
+    ctx.fillStyle=wg;ctx.fill()
+    ctx.strokeStyle='#ffe28acc';ctx.lineWidth=.8;ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(0,size*.05)
+    ctx.bezierCurveTo(size*.55,size*.12,size*.82,size*.45,size*.42,size*.92)
+    ctx.quadraticCurveTo(size*.20,size*.46,0,size*.26)
+    ctx.closePath()
+    ctx.fillStyle=wg;ctx.fill()
+    ctx.restore()
+  }
+  oval(0,0,size*.13,size*.36,'#fff8d6')
+  ctx.restore()
+}
+let _ayatoCloneCanvas=null
+function drawWaterDrop(x,y,size,angle,color,alpha=1){
+  if(size<=.3||alpha<=.01)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.globalAlpha*=alpha
+  ctx.beginPath()
+  ctx.moveTo(0,-size*1.25)
+  ctx.bezierCurveTo(size*.85,-size*.1,size*.78,size*.95,0,size*.95)
+  ctx.bezierCurveTo(-size*.78,size*.95,-size*.85,-size*.1,0,-size*1.25)
+  ctx.closePath()
+  ctx.fillStyle=color
+  ctx.fill()
+  oval(-size*.22,size*.2,size*.18,size*.32,'#ffffffd9')
+  ctx.restore()
+}
+function drawWaterRipple(x,y,rx,ry,alpha,color='#7be6ff'){
+  if(rx<=1||ry<=.5||alpha<=.01)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalAlpha*=alpha
+  ctx.beginPath()
+  ctx.ellipse(0,0,rx,ry,0,0,tau)
+  stroke(color,1.9)
+  ctx.beginPath()
+  ctx.ellipse(0,0,rx,ry,0,-.55,1.25)
+  stroke('#f0ffff',1.4)
+  ctx.restore()
+}
+function drawHydroCamellia(x,y,r,rot,alpha){
+  if(r<=.8||alpha<=.01)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(rot)
+  ctx.globalAlpha*=alpha
+  for(let i=0;i<5;i++){
+    ctx.save()
+    ctx.rotate(i*tau/5)
+    const pg=ctx.createRadialGradient(0,-r*.38,r*.08,0,-r*.52,r*.66)
+    pg.addColorStop(0,'#f2ffff')
+    pg.addColorStop(.52,'#8ef0ff')
+    pg.addColorStop(1,'#38aef800')
+    ctx.beginPath()
+    ctx.moveTo(0,0)
+    ctx.bezierCurveTo(r*.52,-r*.18,r*.64,-r*.92,0,-r*1.02)
+    ctx.bezierCurveTo(-r*.64,-r*.92,-r*.52,-r*.18,0,0)
+    ctx.fillStyle=pg
+    ctx.fill()
+    ctx.restore()
+  }
+  glow(0,0,r*.38,'#e8ffff')
+  oval(0,0,r*.14,r*.14,'#ffffff')
+  ctx.restore()
+}
+function ayatoWaterPose(action,height,x,y,t,alpha){
+  if(alpha<=.01)return
+  if(typeof document==='undefined'||typeof battleImage!=='function'){
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    if(typeof battlePose==='function')battlePose('ayato',action,height,x,y)
+    ctx.restore()
+    return
+  }
+  const image=battleImage('ayato')
+  if(!image||!image.naturalWidth){
+    ctx.save()
+    ctx.globalAlpha*=alpha
+    battlePose('ayato',action,height,x,y)
+    ctx.restore()
+    return
+  }
+  const {width,height:frameHeight,pivot,sheets}=poseAtlas
+  const frames=sheets.ayato.frames
+  const [sx,sy]=frames[action]||frames.一段斩||frames.警戒||frames.待机
+  if(!_ayatoCloneCanvas){
+    _ayatoCloneCanvas=document.createElement('canvas')
+    _ayatoCloneCanvas.width=width
+    _ayatoCloneCanvas.height=frameHeight
+  }
+  const oc=_ayatoCloneCanvas.getContext('2d')
+  oc.save()
+  oc.globalCompositeOperation='source-over'
+  oc.clearRect(0,0,width,frameHeight)
+  oc.drawImage(image,sx,sy,width,frameHeight,0,0,width,frameHeight)
+  // Tint the silhouette into luminous translucent water while preserving crisp art linework.
+  oc.globalCompositeOperation='source-atop'
+  const tg=oc.createLinearGradient(0,22,0,frameHeight-16)
+  tg.addColorStop(0,'rgba(236,253,255,0.68)')
+  tg.addColorStop(.45,'rgba(94,220,255,0.62)')
+  tg.addColorStop(1,'rgba(20,110,208,0.68)')
+  oc.fillStyle=tg
+  oc.fillRect(0,0,width,frameHeight)
+  // Gentle rising diagonal caustic shimmer bands inside the water-illusion silhouette.
+  oc.fillStyle='rgba(234,255,255,0.32)'
+  for(let i=0;i<4;i++){
+    const drift=((t*180+i*68)%(frameHeight+90))-45
+    oc.beginPath()
+    oc.moveTo(0,frameHeight-drift+24)
+    oc.lineTo(width,frameHeight-drift-38)
+    oc.lineTo(width,frameHeight-drift-18)
+    oc.lineTo(0,frameHeight-drift+44)
+    oc.closePath()
+    oc.fill()
+  }
+  oc.restore()
+  const k=height/poseHeight
+  const dw=width*k,dh=frameHeight*k
+  const dx=x-pivot[0]*k,dy=y-pivot[1]*k
+  ctx.save()
+  ctx.globalAlpha*=alpha
+  // Soft outer aqua illumination halo around the water illusion.
+  const halo=ctx.createRadialGradient(x,y-height*.48,height*.08,x,y-height*.48,height*.62)
+  halo.addColorStop(0,'rgba(125,236,255,0.42)')
+  halo.addColorStop(.55,'rgba(52,175,248,0.18)')
+  halo.addColorStop(1,'rgba(20,110,208,0)')
+  ctx.fillStyle=halo
+  ctx.beginPath()
+  ctx.ellipse(x,y-height*.48,height*.54,height*.62,0,0,tau)
+  ctx.fill()
+  ctx.drawImage(_ayatoCloneCanvas,dx,dy,dw,dh)
+  ctx.restore()
+}
+function ayatoWaterSlash(t,{range=2,step=1,final=false,targetX}={}){
+  const isFinal=!!(final||step===3)
+  const maxReach=cw*range
+  const rawTarget=(targetX!=null?targetX:(isFinal?1.35:1.05))*cw
+  const cloneReach=isFinal
+    ?Math.max(cw*.88,Math.min(cw*1.28,rawTarget-22))
+    :Math.max(cw*.64,Math.min(cw*1.65,rawTarget-44))
+  const dashT=ease(t/.17)
+  const slide=t>.17?ease((t-.17)/.45)*(isFinal?22:12):0
+  const cloneX=cloneReach*dashT+slide
+  const footY=41*unitScale
+  const clonePose=t<.08?'起手':(['一段斩','二段斩','三段斩'][(step||1)-1]||'一段斩')
+  const dissolveT=clamp((t-.58)/.42)
+  const cloneAlpha=clamp(t/.10)*(1-dissolveT*dissolveT)*.88
+
+  // 1. Origin mirror-water ripple & launch camellia at Ayato's stationary feet.
+  if(t<.48){
+    const ot=clamp(t/.48)
+    drawWaterRipple(0,footY,24+ot*42,7+ot*10,(1-ot)*.82,'#7de8ff')
+    drawHydroCamellia(0,footY-2,16+ot*22,ot*1.1,(1-ot)*.52)
+  }
+
+  // 2. Hydro-wake stream & fading water afterimages bridging real body -> clone.
+  if(t<.54){
+    const wt=clamp(t/.54)
+    const wa=(1-wt)*(1-wt*.35)
+    const startX=10
+    const endX=Math.max(startX+12,cloneX-8)
+    const midX=(startX+endX)*.5
+    ctx.save()
+    ctx.globalAlpha*=wa
+    // Outer deep-aqua liquid ribbon tapering from origin to the clone's heels.
+    polygon([
+      startX,footY-2,
+      midX,footY-14*(1-wt*.45),
+      endX,footY-7,
+      endX,footY+4,
+      midX,footY+5,
+      startX,footY+3
+    ],'rgba(42,166,245,0.42)')
+    // Bright specular foam core streak.
+    polygon([
+      startX+6,footY-2,
+      midX,footY-6*(1-wt*.35),
+      endX-2,footY-3,
+      endX-2,footY+1,
+      midX,footY+1
+    ],'rgba(226,252,255,0.78)')
+    for(let i=0;i<4;i++){
+      const p=(i+.5)/4
+      const dx=startX+(endX-startX)*p
+      const dy=footY-8-Math.sin(p*Math.PI)*12-wt*14
+      drawWaterDrop(dx,dy,(4.2-wt*1.8),-.4+p*.5,'#9ef0ff',wa*.9)
+    }
+    ctx.restore()
+  }
+  if(t<.36){
+    const ef=1-clamp(t/.36)
+    for(const [frac,baseA] of [[.36,.24],[.68,.38]]){
+      const ex=cloneX*frac
+      if(ex>16)ayatoWaterPose(clonePose,116*unitScale,ex,footY-2,t,ef*baseA)
+    }
+  }
+
+  // 3. Clone ground water-mirror & curling ankle hydro veil.
+  const rt=clamp((t-.05)/.95)
+  drawWaterRipple(cloneX,footY,34+rt*34,9+rt*7,(1-rt*.72)*.82,'#5bd8ff')
+  drawWaterRipple(cloneX,footY,20+rt*48,5.5+rt*10,(1-rt)*.75,'#e2fbff')
+  if(cloneAlpha>.05){
+    ctx.save()
+    ctx.globalAlpha*=cloneAlpha*.72
+    for(const side of [-1,1]){
+      const lift=Math.sin(t*tau+side)*4
+      arc(cloneX+side*12,footY-14+lift,28+dissolveT*14,14+dissolveT*6,side>0?-.5:2.2,1.65,'#9cf2ff',2.4-dissolveT*1.2,side*.22)
+    }
+    ctx.restore()
+  }
+
+  // 4. Translucent water-illusion clone performing the slash pose.
+  const waveX=Math.sin(t*24)*1.4
+  const bobY=-Math.sin(t*Math.PI)*3-dissolveT*9
+  ayatoWaterPose(clonePose,116*unitScale,cloneX+waveX,footY+bobY,t,cloneAlpha)
+  if(dissolveT>0){
+    ctx.save()
+    ctx.globalAlpha*=(1-dissolveT)*.86
+    for(let i=0;i<5;i++){
+      const sy=footY-18-i*14-dissolveT*18
+      const sx=cloneX+(i%2?1:-1)*(10+dissolveT*28)
+      const len=22+i%3*10
+      polygon([sx-len,sy,sx,sy-2.4,sx+len,sy,sx,sy+2.4],'#d8faff')
+    }
+    for(let i=0;i<6;i++){
+      const a=-Math.PI*.15-i*.46
+      const d=16+dissolveT*(46+i*5)
+      drawWaterDrop(cloneX+Math.cos(a)*d,footY-34+Math.sin(a)*d*.75-dissolveT*16,4.5*(1-dissolveT*.55),a+Math.PI/2,'#a4f3ff',1-dissolveT)
+    }
+    ctx.restore()
+  }
+
+  // 5. Razor-tapered Shunsuiken hydro-blade crescent slash.
+  const slashT=clamp((t-.10)/(isFinal?.68:.52))
+  if(slashT>0&&slashT<1){
+    const sa=clamp(slashT*5)*clamp((1-slashT)*1.65)
+    const reachW=isFinal?Math.max(cw*.95,maxReach-cloneX+26):Math.min(cw*1.05,maxReach-cloneX+42)
+    ctx.save()
+    ctx.globalAlpha*=sa
+    if(isFinal){
+      const cx=cloneX+reachW*.42
+      const cy=4
+      // Sweeping twin-arc torrent wave spanning the full 2-cell AoE.
+      crescent(cx,cy+8,reachW*.72,44,-.20+slashT*.34,'#1466c8')
+      crescent(cx+8,cy-4,reachW*.64,34,-.28+slashT*.36,'#58ddff')
+      crescent(cx+14,cy-10,reachW*.52,22,-.34+slashT*.38,'#f4ffff')
+      // Surging ground wave crest rushing forward along the lane floor.
+      const waveEnd=cloneX+reachW*(.48+.52*ease(slashT*1.6))
+      polygon([
+        cloneX-18,footY+2,
+        cloneX+reachW*.35,footY-18*(1-slashT*.35),
+        waveEnd,footY-6,
+        waveEnd+18,footY+3,
+        cloneX-18,footY+5
+      ],'rgba(62,196,255,0.42)')
+      polygon([
+        cloneX-6,footY-1,
+        cloneX+reachW*.38,footY-10*(1-slashT*.35),
+        waveEnd+8,footY-2,
+        cloneX+reachW*.38,footY-4
+      ],'rgba(238,253,255,0.85)')
+      // Hydro-camellia crest & floating petals at the AoE wave front.
+      drawHydroCamellia(cloneX+reachW*.68,cy-14-slashT*14,26+slashT*16,slashT*1.4,clamp((1-slashT)*1.8))
+      for(let i=0;i<10;i++){
+        const p=i/9
+        const dx=cloneX-8+reachW*(.12+p*.95)+slashT*22
+        const dy=cy+Math.sin(i*2.7)*28-slashT*(26+i%3*12)+36*slashT*slashT
+        drawWaterDrop(dx,dy,(4.8+i%3*1.2)*(1-slashT*.55),-.8+p*1.1,i%2?'#e2fbff':'#68dbff',1-slashT*.7)
+      }
+      star(waveEnd,cy-12,24*(1-slashT),'#ffffff')
+    }else{
+      const cx=cloneX+reachW*.38
+      const cy=-4
+      ctx.save()
+      ctx.translate(cx,cy)
+      if(step===2){
+        ctx.scale(1,-1)
+        ctx.rotate(-.24)
+      }else{
+        ctx.rotate(-.06)
+      }
+      ctx.scale(.62+.38*ease(slashT*3),1)
+      crescent(0,0,reachW*.62,38,-.48+slashT*.74,'#1466c8')
+      crescent(6,-7,reachW*.52,27,-.60+slashT*.74,'#58ddff')
+      crescent(12,-11,reachW*.42,16,-.68+slashT*.74,'#f4ffff')
+      // Forward razor water lance accentuating thrust clarity.
+      const len=reachW*(.82+.24*ease(slashT*2.2))
+      polygon([-reachW*.28,0,len*.45,-6*(1-slashT*.6),len,0,len*.45,6*(1-slashT*.6)],'rgba(230,252,255,0.72)')
+      star(len,0,15*(1-slashT),'#ffffff')
+      ctx.restore()
+      for(let i=0;i<6;i++){
+        const p=i/5
+        const dx=cloneX+reachW*(.18+p*.78)+slashT*18
+        const dy=cy+(step===2?-1:1)*Math.sin(i*3.1)*20-slashT*(18+i%2*10)+28*slashT*slashT
+        drawWaterDrop(dx,dy,(4.0+i%2*1.1)*(1-slashT*.55),-.5+p*.9,i%2?'#eaffff':'#68dbff',1-slashT*.75)
+      }
+    }
+    ctx.restore()
+  }
+}
+function jeanGaleBlade(t,{range=2,pullTo=.75}={}){
+  const w=cw*range
+  const pullPx=pullTo*cw
+  const footY=41*unitScale+7
+  const split=.40 // ~0.34s pull & hilt->tip charge out of 0.86s total
+  const [rtX,rtY]=typeof releaseOffset==='function'?releaseOffset('jean','普攻',116*unitScale):[48,-60]
+  const tipOffX=rtX+12,tipOffY=footY+rtY-2
+  const hiltX=14,hiltY=footY-26
+  const swordDx=tipOffX-hiltX,swordDy=tipOffY-hiltY
+  const swordAng=Math.atan2(swordDy,swordDx)
+  const swordLen=Math.hypot(swordDx,swordDy)
+  if(t<split){
+    const pt=clamp(t/split)
+    // 1. Inward-spiraling suction wind streams pulling all enemies across 2 cells to pullPx.
+    ctx.save()
+    ctx.globalAlpha*=clamp(pt*3.2)*(.82+.18*Math.sin(pt*18))
+    for(let i=0;i<6;i++){
+      const phase=(pt*1.75+i/6)%1
+      const sx=pullPx+(w-pullPx+22)*(1-phase)
+      const laneY=(i-2.5)*14*(1-phase*.65)
+      const len=28+24*Math.sin(phase*Math.PI)
+      polygon([sx,laneY,sx+len,laneY-3.2,sx+len+6,laneY,sx+len,laneY+3.2],i%2?'rgba(98,248,216,0.72)':'rgba(232,255,248,0.82)')
+    }
+    // Ground swirling suction vortex ring around the gathering point.
+    ctx.save()
+    ctx.translate(pullPx,footY-4)
+    ctx.scale(1,.32)
+    arc(0,0,76*(1-pt*.35),76*(1-pt*.35),pt*9,2.3,'#58edd0',3.6)
+    arc(0,0,50*(1-pt*.25),50*(1-pt*.25),-pt*11,2.0,'#eafff9',2.4)
+    ctx.restore()
+    for(let i=0;i<5;i++){
+      const a=i*tau/5+pt*6.5
+      const r=cw*(.95-.65*ease(pt))
+      leaf(pullPx+Math.cos(a)*r,4+Math.sin(a)*r*.38,a+1.4,8.5*(.7+.3*pt),i%2?'#6dffcd':'#ecfff5')
+    }
+    ctx.restore()
+
+    // 2. Anemo energy streaming continuously from sword hilt -> sword tip.
+    ctx.save()
+    ctx.translate(hiltX,hiltY)
+    ctx.rotate(swordAng)
+    // Brightening blade sheath gradient (stronger toward the tip).
+    const bg=ctx.createLinearGradient(0,0,swordLen,0)
+    bg.addColorStop(0,'rgba(72,226,196,0.35)')
+    bg.addColorStop(.55,'rgba(124,255,224,0.72)')
+    bg.addColorStop(1,'rgba(244,255,252,0.96)')
+    polygon([0,-3,swordLen,-5.5,swordLen+8,0,swordLen,5.5,0,3],bg)
+    // Three helical energy ribbons surging from hilt (0) toward tip (swordLen).
+    for(let j=0;j<3;j++){
+      ctx.beginPath()
+      for(let s=0;s<=12;s++){
+        const u=s/12
+        const px=u*swordLen
+        const wave=Math.sin(u*8-pt*18+j*tau/3)*(9*(1-u*.55)+1.5)
+        if(!s)ctx.moveTo(px,wave);else ctx.lineTo(px,wave)
+      }
+      stroke(j===0?'#f0fffb':'#5cf2d2',j===0?2.0:2.8)
+    }
+    // Streaming energy motes traveling from hilt -> tip.
+    for(let i=0;i<7;i++){
+      const u=(pt*2.4+i/7)%1
+      const mx=u*swordLen
+      const my=Math.sin(u*10+i*2.1)*6*(1-u*.5)
+      star(mx,my,3.5+u*4.2,i%2?'#ffffff':'#82ffe0')
+    }
+    // Condensing wind-star orb at the sword tip.
+    const orbR=6+16*ease(pt)
+    glow(swordLen,0,orbR*1.6,'#6effdb')
+    arc(swordLen,0,orbR*.95,orbR*.48,pt*12,2.4,'#48e8c6',2.2,pt*2)
+    arc(swordLen,0,orbR*.75,orbR*.38,-pt*14,2.1,'#effffc',1.6,-pt*2)
+    star(swordLen,0,orbR*.9,'#ffffff')
+    ctx.restore()
+    return
+  }
+
+  // Phase 2: forward-and-upward Gale Blade eruption & launch shockwave!
+  const lt=clamp((t-split)/(1-split))
+  const fade=clamp((1-lt)*1.95)
+  const launchAng=-.48 // ~27.5 deg forward-and-upward
+  ctx.save()
+  ctx.globalAlpha*=fade
+  // Ground liftoff shockwave ring right under the gathered enemies.
+  ctx.save()
+  ctx.translate(pullPx,footY-2)
+  ctx.scale(1,.30)
+  const gr=28+ease(lt)*96
+  oval(0,0,gr,gr,'rgba(110,255,220,0.22)')
+  arc(0,0,gr,gr,0,tau,'#7cfce0',3.4*(1-lt)+.6)
+  ctx.restore()
+  // Upward wind-draft needles at the gathering point.
+  for(let i=0;i<5;i++){
+    const gx=pullPx+(i-2)*16
+    ray(gx,footY-6,-Math.PI/2+.16*(i-2),(46+i%2*24)*ease(clamp(lt*2.2))*(1-lt*.3),2.8*(1-lt)+.5,'#dffff6')
+  }
+  // Diagonal upward Gale Blast Cone erupting from the sword tip.
+  ctx.save()
+  ctx.translate(tipOffX-6,tipOffY+6)
+  ctx.rotate(launchAng)
+  const coneLen=w*.95*(.35+.65*ease(lt*1.8))
+  const cg=ctx.createLinearGradient(0,0,coneLen,0)
+  cg.addColorStop(0,'rgba(244,255,252,0.88)')
+  cg.addColorStop(.45,'rgba(88,242,208,0.52)')
+  cg.addColorStop(1,'rgba(16,178,144,0)')
+  polygon([0,-6,coneLen,-42*(1-lt*.25),coneLen+22,0,coneLen,42*(1-lt*.25),0,6],cg)
+  // Razor-tapered upward-sweeping Anemo crescents.
+  crescent(coneLen*.42,-4,coneLen*.54,36,-.24+lt*.42,'#10b290')
+  crescent(coneLen*.48,-8,coneLen*.46,24,-.30+lt*.42,'#66ffd8')
+  crescent(coneLen*.54,-11,coneLen*.36,14,-.36+lt*.42,'#f2fffb')
+  // 4 expanding helical wind rings spiraling forward & upward along the launch path.
+  for(let i=0;i<4;i++){
+    const p=clamp(lt*1.35-i*.16)
+    if(p<=0||p>=1)continue
+    const rx=12+p*36,ry=22+p*34
+    const ox=24+p*(coneLen*.82)
+    arc(ox,0,rx*.42,ry,p*8+i,tau*.78,i%2?'#eafffa':'#58f0d0',3.0*(1-p)+.5)
+  }
+  // Fluttering Anemo leaves & sharp wind shards riding the updraft.
+  for(let i=0;i<9;i++){
+    const d=(.12+.88*ease(lt))*coneLen*(.75+.25*Math.sin(i*4.3))
+    const spread=(i/8-.5)*58*(.5+lt*.5)
+    if(i%2===0)leaf(d,spread,lt*5+i,11*(1-lt*.45),i%4?'#6dffcd':'#eafff5')
+    else gemShard(d,spread,9*(1-lt*.4),lt*4+i,'#a8ffea')
+  }
+  star(0,0,28*(1-lt*.7),'#ffffff')
+  ctx.restore()
+  ctx.restore()
+}
+function swordSweep(t,kind,{range,element,step,sweep,final,targetX,gale,pullDuration,pullTo}){
   const wind=element==='wind'
   const color=elements[element]?.color||'#fff5b1'
   const w=cw*range
+  if(kind==='escoffier'){
+    const reach=w*ease(clamp(t*4))
+    ray(0,0,0,reach,4*(1-t),'#a1faff')
+    star(reach,0,14*(1-t),'#ffffff')
+    if(t>.2){
+      ctx.translate(w,0)
+      const spread=ease((t-.2)/.8)
+      for(let i=0;i<8;i++){
+        const a=i*tau/8
+        gemShard(Math.cos(a)*cw*heroes.escoffier.radius*spread,Math.sin(a)*36*spread,25*(1-t),a,color)
+      }
+    }
+    return
+  }
+  if(kind==='frost'){
+    frostPeaks(t,range)
+    return
+  }
+  if(kind==='jean'&&gale){
+    jeanGaleBlade(t,{range,pullDuration,pullTo})
+    return
+  }
+  if(kind==='ayato'){
+    ayatoWaterSlash(t,{range,step,final,targetX})
+    return
+  }
   if(kind==='hutao'){
     const start=releaseOffset(kind,'普攻')[0]*unitScale
     const tip=start+(w-start)*ease(t*durations.slash/.115)
-    ray(tip,14,Math.PI,tip,7*(1-t),'#fc4629bc')
-    ray(tip,14,Math.PI,tip*.8,3*(1-t),'#ffdf82')
+    ray(tip,14,Math.PI,tip,7.5*(1-t),'#fc4629bc')
+    ray(tip,14,Math.PI,tip*.82,3.2*(1-t),'#ffdf82')
     crescent(tip-24,0,26,37,.24-t,'#ff983f')
-    for(let i=0;i<6;i++){
-      const x=tip*(i+1)/7,y=9*Math.sin(i*2)-t*(24+i*5)
-      const size=(1-t)*9
-      for(const side of [-1,1])leaf(x,y,-1.5+side*(.8+.4*Math.sin(t*20)),size,i%2?'#ffac36':'#fff097')
+    // Four delicate crimson-gold flame butterflies fluttering off the thrust.
+    const butterflies=[
+      [tip*.28,4,8.5,-.38,0],
+      [tip*.56,-6,10.2,.24,.08],
+      [tip*.82,8,9.0,-.28,.14],
+      [tip*.98,-12,7.8,.42,.20]
+    ]
+    for(const [bx,by,sz,ang,dly] of butterflies){
+      const bt=clamp((t-dly)/(1-dly))
+      if(bt<=0)continue
+      const rise=bt*(26+sz*1.6)
+      const sway=Math.sin(bt*tau*1.4+dly*10)*8
+      drawFlameButterfly(bx+sway,by-rise,sz*(1-bt*.25),ang+Math.sin(bt*8)*.2,bt*16+dly*12,clamp(bt*6)*clamp((1-bt)*2.2))
+    }
+    for(let i=0;i<5;i++){
+      star(tip*(.2+i*.19),8+Math.sin(i*3.4)*10-t*(22+i*5),3.2*(1-t),'#ffe68a')
     }
     return
   }
@@ -1696,6 +3070,171 @@ function swordSweep(t,kind,{range,element,step,sweep}){
     else gemShard(x,y,17*(1-t),t+i*.19,color)
   }
   ctx.restore()
+}
+function spiritSoother(t,range){
+  const w=cw*range
+  const appear=ease(Math.min(1,t*3.2))
+  const fade=clamp((1-t)*3.2)
+  const sweep=ease(Math.min(1,t*1.55))
+  // Compact summoning seal under Hu Tao and forward lane glow starting in front of her.
+  ctx.save()
+  ctx.globalAlpha*=.82*fade
+  seal(0,34,46*appear,'#ff8836',t*2,.42)
+  const lane=ctx.createLinearGradient(16,0,w+24,0)
+  lane.addColorStop(0,'#ff5d2848')
+  lane.addColorStop(.55,'#ff943638')
+  lane.addColorStop(1,'#ffd86b00')
+  box(16,-34,w+8,72,28,lane)
+  ctx.restore()
+  // Soft emerald-gold healing motes rising around Hu Tao.
+  for(let i=0;i<6;i++){
+    const p=clamp((t-.06*i)/.72)
+    if(p<=0||p>=1)continue
+    const mx=Math.sin(i*2.4+t*3)*28,my=28-p*76
+    star(mx,my,5*Math.sin(p*Math.PI),i%2?'#b6ffc8':'#fff3a3')
+  }
+  // Tapered crimson-orange-gold flame crescent helper (sharp wispy tips, wide belly).
+  const flameArc=(cx,cy,rx,ry,a0,span,thick,color)=>{
+    const steps=26,outer=[],inner=[]
+    for(let i=0;i<=steps;i++){
+      const p=i/steps
+      const a=a0+span*p
+      const wave=1+.18*Math.sin(p*Math.PI*5-t*14)
+      const half=thick*Math.pow(Math.sin(p*Math.PI),.85)*wave
+      const c=Math.cos(a),s=Math.sin(a)
+      outer.push([cx+(rx+half)*c,cy+(ry+half)*s])
+      inner.push([cx+(rx-half*.65)*c,cy+(ry-half*.65)*s])
+    }
+    ctx.beginPath()
+    ctx.moveTo(outer[0][0],outer[0][1])
+    for(let i=1;i<=steps;i++)ctx.lineTo(outer[i][0],outer[i][1])
+    for(let i=steps;i>=0;i--)ctx.lineTo(inner[i][0],inner[i][1])
+    ctx.closePath()
+    ctx.fillStyle=color;ctx.fill()
+  }
+  // Sweeping crimson-gold strike crescent centered IN FRONT of Hu Tao across her 2-cell zone.
+  const cx=w*.54,cy=6
+  const rx=w*.46*(.65+.35*appear),ry=40*(.7+.3*appear)
+  const rot=-1.2+t*.45
+  ctx.save()
+  ctx.globalAlpha*=.95*fade
+  flameArc(cx,cy,rx+4,ry+4,rot,3.95*appear,13*(1-t*.35),'#a61910')
+  flameArc(cx,cy,rx,ry,rot+.15,3.6*appear,9.5*(1-t*.35),'#e83c1c')
+  flameArc(cx,cy,rx-4,ry-3,rot+.32,3.2*appear,6*(1-t*.35),'#ff7e24')
+  flameArc(cx,cy,rx-7,ry-5,rot+.48,2.75*appear,3.4*(1-t*.35),'#ffeb73')
+  // Secondary detached outer flame wisp sweeping across the forward strike edge.
+  flameArc(cx+4,cy-2,rx+12,ry+9,rot+.55,2.05*appear,5.5*(1-t*.4),'#ff5d28')
+  // Tapered flame ribbon whipping from Hu Tao's outstretched hand across the 2-cell zone.
+  const reach=46+(w*.90-46)*sweep
+  const ribbon=ctx.createLinearGradient(26,0,w+14,0)
+  ribbon.addColorStop(0,'#b51f1200')
+  ribbon.addColorStop(.28,'#e83c1ccc')
+  ribbon.addColorStop(.72,'#ff7a24ee')
+  ribbon.addColorStop(1,'#ffea6e')
+  ctx.beginPath()
+  ctx.moveTo(26,4)
+  ctx.quadraticCurveTo(26+(reach-26)*.45,-34*appear,reach,2-12*t)
+  ctx.quadraticCurveTo(26+(reach-26)*.52,16,26,24)
+  ctx.closePath()
+  ctx.fillStyle=ribbon;ctx.fill()
+  flameArc(26+(reach-26)*.52,6,Math.max(12,(reach-26)*.48),24*appear,-1.1+t*.2,2.1,4*(1-t*.35),'#fff3a3')
+  ctx.restore()
+  // Cute blazing ghost spirit (Boo Tao), nimbler scale sweeping in front of Hu Tao at lane height.
+  const gx=46+(w*.90-46)*sweep
+  const gy=4-18*Math.sin(sweep*Math.PI)
+  const gScale=(.44+.20*Math.sin(Math.min(1,t*2.8)*Math.PI*.65))*Math.min(1,fade*1.4)
+  ctx.save()
+  ctx.translate(gx,gy)
+  ctx.rotate(-.16+.28*sweep)
+  ctx.scale(gScale,gScale)
+  glow(0,0,36,'#ff6d2e')
+  // Ghost body: plump curved teardrop with wispy tail trailing back toward Hu Tao.
+  const body=ctx.createRadialGradient(-4,-10,4,0,6,48)
+  body.addColorStop(0,'#ffffff')
+  body.addColorStop(.62,'#ffece8')
+  body.addColorStop(1,'#ffd2ca')
+  ctx.beginPath()
+  ctx.moveTo(0,-34)
+  ctx.bezierCurveTo(26,-34,34,-12,26,12)
+  ctx.bezierCurveTo(18,32,-12,38,-38,44)
+  ctx.quadraticCurveTo(-24,26,-26,8)
+  ctx.bezierCurveTo(-30,-14,-20,-34,0,-34)
+  ctx.closePath()
+  ctx.fillStyle=body;ctx.fill()
+  stroke('#dc4b2f',2.8)
+  // Two stubby outstretched ghost arms.
+  for(const [ax,ay,rotA] of [[-24,-2,-.45],[25,-4,.35]]){
+    ctx.save();ctx.translate(ax,ay);ctx.rotate(rotA)
+    ctx.beginPath();ctx.moveTo(-7,-5);ctx.quadraticCurveTo(0,-13,8,-2);ctx.quadraticCurveTo(1,5,-7,3);ctx.closePath()
+    ctx.fillStyle='#fff3f0';ctx.fill();stroke('#dc4b2f',2.2)
+    ctx.restore()
+  }
+  // Cheeky vermilion expression: slanted happy eyes + joyful wide D-mouth.
+  ctx.lineCap='round'
+  for(const [ex,ey,ang] of [[-9,-11,-.24],[11,-13,.24]]){
+    ctx.save();ctx.translate(ex,ey);ctx.rotate(ang)
+    ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0)
+    stroke('#e34120',4)
+    ctx.restore()
+  }
+  ctx.beginPath()
+  ctx.moveTo(-7,-2);ctx.quadraticCurveTo(1,-4,9,-3)
+  ctx.bezierCurveTo(10,12,-6,13,-7,-2)
+  ctx.closePath()
+  ctx.fillStyle='#e34120';ctx.fill()
+  ctx.restore()
+  // Floating glowing '?' question mark scaled proportionally beside the ghost.
+  const qScale=ease(Math.min(1,t*4))*Math.min(1,fade*1.3)
+  if(qScale>0){
+    ctx.save()
+    ctx.translate(gx-22,gy-26-Math.sin(t*10)*3.5)
+    ctx.rotate(-.18)
+    ctx.scale(qScale,qScale)
+    glow(0,0,14,'#ff9247')
+    ctx.font='900 20px sans-serif'
+    ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#dc4d30'
+    ctx.strokeText('?',0,0)
+    ctx.fillStyle='#fff4ec';ctx.fillText('?',0,0)
+    ctx.restore()
+  }
+  // Luminous golden butterflies fluttering across the forward strike zone.
+  for(let i=0;i<9;i++){
+    const u=i/8
+    const bx=34+u*(w-18)*(.45+.55*sweep)+Math.sin(i*2.7+t*4)*10
+    const by=-36+Math.sin(i*2.1+t*2.5)*30+34*(.5+.5*Math.cos(i*1.9))-t*(10+i*1.8)
+    const clampedBy=Math.max(-42,Math.min(34,by))
+    const flap=.38+.62*Math.abs(Math.sin(t*24+i*1.7))
+    const sz=(6+(i%3)*2.2)*clamp((1-t)*2.6)
+    ctx.save()
+    ctx.translate(bx,clampedBy)
+    ctx.rotate(.3*Math.sin(t*8+i)-.15)
+    glow(0,0,sz*1.8,'#ff922b')
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side*flap,1)
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.quadraticCurveTo(sz*1.15,-sz*1.1,sz*1.25,-sz*.1)
+      ctx.quadraticCurveTo(sz*.72,sz*.25,0,0)
+      ctx.closePath()
+      ctx.fillStyle='#ffdf4d';ctx.fill();stroke('#ff922b',1.2)
+      ctx.beginPath()
+      ctx.moveTo(0,0)
+      ctx.quadraticCurveTo(sz*.78,sz*.15,sz*.65,sz*.85)
+      ctx.quadraticCurveTo(sz*.18,sz*.55,0,0)
+      ctx.closePath()
+      ctx.fillStyle='#fff8bf';ctx.fill()
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  // 4-pointed golden sparkles twinkling across the forward strike zone.
+  for(let i=0;i<7;i++){
+    const sx=34+i*(w-18)/6+Math.sin(i*3.1)*8
+    const sy=-36+Math.cos(i*2.3)*28+6-t*8
+    const sr=(6.5+i%3*3)*Math.sin(clamp((t-.05*i)/.8)*Math.PI)
+    star(sx,Math.max(-42,Math.min(34,sy)),sr,i%2?'#fffbd6':'#ffe46b')
+  }
 }
 function spaceCuts(path,elapsed,dash){
   const {dashStep,keqingDash}=BattlePoses
@@ -1750,11 +3289,16 @@ function lightningCuts(t,combo){
     ctx.restore()
   }
 }
-function healTrail(t,source,x,y){
-  const frames=poseAtlas.sheets[source.kind]?.frames||{}
-  const key=['治疗','普攻','闪拍','起手','待机'].find(k=>frames[k])||'待机'
-  const [sx,sy]=castPoint(source.kind,key)
-  const dx=X(source.x)-x+sx,dy=Y(source.row)-y+sy
+function healTrail(t,source,x,y,origin){
+  let dx,dy
+  if(origin){
+    dx=X(origin.x)-x;dy=Y(origin.row)-y-18
+  }else{
+    const frames=poseAtlas.sheets[source.kind]?.frames||{}
+    const key=['治疗','普攻','闪拍','起手','待机'].find(k=>frames[k])||'待机'
+    const [sx,sy]=castPoint(source.kind,key)
+    dx=X(source.x)-x+sx;dy=Y(source.row)-y+sy
+  }
   const cool=source.kind==='kokomi'||heroes[source.kind]?.fontaine
   if(t<.55){
     const p=clamp(t/.52)
@@ -1981,73 +3525,239 @@ function castPoint(kind,action){
   const [x,y]=releaseOffset(kind,action)
   return [x*unitScale,7+(41+y)*unitScale]
 }
-function drawYaeBolt(x0,y0,x1,y1,t,major=false){
-  const dx=x1-x0,dy=y1-y0
+function drawSakuraPetal(x,y,size,angle,fill='#ffc4f2',edge='#fff5fc'){
   ctx.save()
-  // Brief fox-fire link from the totem or caster
-  if(!major&&t<.45){
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  // Authentic V-notched cherry blossom petal tapering to a delicate base.
+  ctx.beginPath()
+  ctx.moveTo(0,size*.48)
+  ctx.bezierCurveTo(-size*.58,size*.24,-size*.72,-size*.44,-size*.20,-size*.78)
+  ctx.lineTo(0,-size*.46)
+  ctx.lineTo(size*.20,-size*.78)
+  ctx.bezierCurveTo(size*.72,-size*.44,size*.58,size*.24,0,size*.48)
+  ctx.closePath()
+  ctx.fillStyle=fill
+  ctx.fill()
+  if(edge){
+    ctx.strokeStyle=edge
+    ctx.lineWidth=Math.max(.7,size*.08)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+function drawSakuraBlossom(x,y,radius,rot,outerCol='#ff7ce0',innerCol='#fff4fc',edgeCol='#ffd8fa',stamenCol='#ffe692'){
+  if(radius<=1)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(rot)
+  const g=ctx.createRadialGradient(0,0,radius*.06,0,0,radius)
+  g.addColorStop(0,innerCol)
+  g.addColorStop(.58,outerCol)
+  g.addColorStop(1,outerCol)
+  for(let i=0;i<5;i++){
+    drawSakuraPetal(0,0,radius*.82,i*tau/5,g,edgeCol)
+  }
+  // Five-dot golden stamen ring framing a luminous core.
+  for(let i=0;i<5;i++){
+    const a=i*tau/5+Math.PI/5
+    oval(Math.cos(a)*radius*.20,Math.sin(a)*radius*.20,Math.max(1.2,radius*.055),Math.max(1.2,radius*.055),stamenCol)
+  }
+  oval(0,0,Math.max(1.6,radius*.095),Math.max(1.6,radius*.095),'#fffdf0')
+  ctx.restore()
+}
+function drawYaeFork(pts,outerCol,midCol,coreCol,outerW,coreW){
+  ctx.save()
+  ctx.lineCap='butt'
+  ctx.lineJoin='miter'
+  const trace=()=>{
+    ctx.beginPath()
+    ctx.moveTo(pts[0][0],pts[0][1])
+    for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])
+  }
+  trace();ctx.strokeStyle=outerCol;ctx.lineWidth=outerW;ctx.stroke()
+  if(midCol){trace();ctx.strokeStyle=midCol;ctx.lineWidth=outerW*.55;ctx.stroke()}
+  trace();ctx.strokeStyle=coreCol;ctx.lineWidth=coreW;ctx.stroke()
+  ctx.restore()
+}
+function drawYaeBolt(x0,y0,x1,y1,t,major=false){
+  const height=major?320:215
+  const flash=clamp(1-t*(major?1.1:1.3))
+  const fade=clamp((1-t)*2.6)
+  let seed=731+Math.floor(t*12)+(major?99:0)
+  const noise=()=>((seed=seed*16807%2147483647)/2147483647)
+  ctx.save()
+  // Small bolt: spirit tether arc from Sesshou Sakura trailing two notched petals.
+  if(!major&&t<.38){
+    const ta=clamp((.38-t)*3.2)*.82
+    const mx=(x0+x1)*.5,my=Math.min(y0,y1)-38
     ctx.save()
-    ctx.globalAlpha=clamp((.45-t)*3)*.7
-    ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo((x0+x1)/2,Math.min(y0,y1)-36,x1,y1-28)
+    ctx.globalAlpha*=ta
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(mx,my,x1,y1-28)
     stroke('#f59bff',3)
+    stroke('#fff2fc',1.1)
+    for(const u of [.32,.68]){
+      const bx=(1-u)*(1-u)*x0+2*(1-u)*u*mx+u*u*x1
+      const by=(1-u)*(1-u)*y0+2*(1-u)*u*my+u*u*(y1-28)
+      drawSakuraPetal(bx,by-Math.sin(t*12+u*4)*4,6.5,t*8+u*5,'#ffb8f2','#fff7fd')
+    }
     ctx.restore()
   }
   ctx.translate(x1,y1)
-  const height=major?340:230
-  const beamW=major?36:14
-  const flash=clamp(1-t*1.15)
-  // Descending sakura-lightning pillar (distinct from Lisa's horizontal chain arc)
-  const grad=ctx.createLinearGradient(0,-height,0,28)
-  grad.addColorStop(0,'#ff8cf400')
-  grad.addColorStop(.35,major?'#e962ffbb':'#f48cff99')
-  grad.addColorStop(1,'#fff4ff')
-  ctx.beginPath()
-  ctx.moveTo(-beamW*.4,-height);ctx.lineTo(beamW*.4,-height)
-  ctx.lineTo(beamW*.7*flash,24);ctx.lineTo(-beamW*.7*flash,24);ctx.closePath()
-  ctx.fillStyle=grad;ctx.fill()
-  // Crisp sakura-violet vertical core zigzag
-  let seed=731+Math.floor(t*10)+(major?99:0)
-  const noise=()=>((seed=seed*16807%2147483647)/2147483647)
-  ctx.beginPath()
-  ctx.moveTo(0,-height)
-  const steps=major?9:6
+  ctx.globalAlpha*=fade
+  // Sky sakura crest blooming open where lightning descends.
+  if(major){
+    const skyP=ease(clamp(t*2.4))
+    ctx.save()
+    ctx.translate(0,-height)
+    ctx.scale(1,.44)
+    ctx.globalAlpha*=clamp((1-t)*1.8)
+    glow(0,0,94*skyP,'#c84dff')
+    arc(0,0,86*skyP,86*skyP,t*2.2,tau,'#e68cff',4*flash+1)
+    arc(0,0,66*skyP,66*skyP,-t*3.0,tau,'#ffd2ff',2.2)
+    drawSakuraBlossom(0,0,68*skyP,t*1.2,'#ff7ce0','#fff5fc','#ffe0fb','#ffe692')
+    ctx.restore()
+  }else{
+    const skyP=ease(clamp(t*3.0))
+    ctx.save()
+    ctx.translate(0,-height)
+    ctx.globalAlpha*=clamp((1-t)*2.1)
+    glow(0,0,34*skyP,'#f180ff')
+    drawSakuraBlossom(0,0,22*skyP,t*2.0,'#ff8be6','#fff6fd','#ffe2fb','#ffe99a')
+    ctx.restore()
+  }
+  // Towering lightning shaft with dark shrine-violet backing for major Tenko strikes.
+  const beamW=major?46:15
+  if(flash>.02){
+    const pillarTop=-height,pillarBot=22
+    if(major){
+      const back=ctx.createLinearGradient(0,pillarTop,0,pillarBot)
+      back.addColorStop(0,'#360b6600')
+      back.addColorStop(.32,'#360b6699')
+      back.addColorStop(1,'#360b6600')
+      ctx.beginPath()
+      ctx.moveTo(-beamW*.9,pillarTop);ctx.lineTo(beamW*.9,pillarTop)
+      ctx.lineTo(beamW*1.15*flash,pillarBot);ctx.lineTo(-beamW*1.15*flash,pillarBot);ctx.closePath()
+      ctx.fillStyle=back;ctx.fill()
+    }
+    const grad=ctx.createLinearGradient(0,pillarTop,0,pillarBot)
+    grad.addColorStop(0,'#ff8cf400')
+    grad.addColorStop(.28,major?'#e962ffcc':'#f48cffaa')
+    grad.addColorStop(.82,'#ffd8f9ee')
+    grad.addColorStop(1,'#ffffff')
+    ctx.beginPath()
+    ctx.moveTo(-beamW*.38,pillarTop);ctx.lineTo(beamW*.38,pillarTop)
+    ctx.lineTo(beamW*.68*flash,pillarBot);ctx.lineTo(-beamW*.68*flash,pillarBot);ctx.closePath()
+    ctx.fillStyle=grad;ctx.fill()
+  }
+  // Main razor-sharp jagged electro core.
+  const steps=major?10:7
+  const mainPts=[[0,-height]]
   for(let i=1;i<steps;i++){
-    const py=-height+height*i/steps
-    const px=(noise()-.5)*(major?26:14)
-    ctx.lineTo(px,py)
+    const py=-height+(height+18)*i/steps
+    const px=(noise()-.5)*(major?30:16)
+    mainPts.push([px,py])
   }
-  ctx.lineTo(0,18)
-  stroke(major?'#c83bff':'#e166ff',major?11:5.5)
-  stroke('#fff5ff',major?4:2)
-  // Ground kitsune seal + sakura petals
-  const r=(major?72:36)*ease(t*1.8)
-  seal(0,20,r,major?'#ff8cf6':'#f0a0ff',t*4,.36)
-  arc(0,20,r*1.1,r*.4,0,tau,'#ffd2ff',major?5*(1-t):2.5*(1-t))
-  glow(0,12,major?78*(1-t*.5):36*(1-t*.5),'#f17bff')
-  for(let i=0;i<(major?12:6);i++){
-    const a=i*2.4+t*2.8
-    const d=(.2+.85*ease(t))*(major?82:42)
-    leaf(Math.cos(a)*d,14+Math.sin(a)*d*.45-t*(major?58:32),a+1.4,(major?12:7)*(1-t*.6),i%2?'#ffc4f9':'#e68cff')
+  mainPts.push([0,18])
+  drawYaeFork(mainPts,major?'#a83bff':'#c852ff',major?'#ff8cf2':'#f69bff','#fff7ff',major?13*flash+2:6.5*flash+1,major?4.4*flash+1:2.2*flash+.6)
+  // Secondary jagged mid-air forks (4 for major, 2 for small).
+  const forkCount=major?4:2
+  for(let f=0;f<forkCount;f++){
+    const idx=Math.max(1,Math.min(steps-2,Math.floor((steps-2)*(f+1)/(forkCount+1))))
+    const [sx,sy]=mainPts[idx]
+    const side=f%2?1:-1
+    const reach=major?34+f*8:18+f*5
+    const fPts=[[sx,sy],[sx+side*reach*.48,sy+20],[sx+side*reach*.32,sy+38],[sx+side*reach,sy+62]]
+    drawYaeFork(fPts,'#c24eff','#ff9df0','#fff8ff',major?4.5*flash+1:2.5*flash+.5,major?1.6*flash+.4:.9)
   }
-  if(major)burst(t,92,'#f27dff',16)
+  // Dual helical sakura-pink electro ribbons spiraling down the major Tenko bolt.
+  if(major&&t<.56){
+    const rFade=clamp((.56-t)*2.6)
+    ctx.save()
+    ctx.globalAlpha*=rFade
+    for(const phase of [0,Math.PI]){
+      ctx.beginPath()
+      for(let i=0;i<=26;i++){
+        const u=i/26
+        const py=-height+(height+16)*u
+        const amp=Math.sin(u*Math.PI)*36
+        const px=Math.sin(u*tau*2.4+phase-t*10)*amp
+        if(i===0)ctx.moveTo(px,py)
+        else ctx.lineTo(px,py)
+      }
+      stroke('#ff78dc',5.5*rFade+1)
+      stroke('#fff4fd',2*rFade+.5)
+    }
+    ctx.restore()
+  }
+  // Ground perspective sakura blossom crest & expanding shockwave rings.
+  const gr=(major?92:38)*ease(t*(major?2.0:2.2))
+  ctx.save()
+  ctx.translate(0,20)
+  ctx.scale(1,.42)
+  glow(0,0,major?108*(1-t*.35):48*(1-t*.4),'#f17bff')
+  if(major){
+    arc(0,0,gr*1.12,gr*1.12,0,tau,'#d868ff',6*(1-t)+1)
+    arc(0,0,gr*.94,gr*.94,t*2.6,tau,'#ffd2ff',3.2*(1-t)+.6)
+    drawSakuraBlossom(0,0,gr,t*.7,'#ff66d4','#fff3fc','#ffdbfa','#ffe692')
+    drawSakuraBlossom(0,0,gr*.56,-t*1.1,'#c668ff','#fff9fe','#ffe8fc','#fff2ad')
+  }else{
+    arc(0,0,gr*1.12,gr*1.12,0,tau,'#ffb8f2',3*(1-t)+.6)
+    drawSakuraBlossom(0,0,gr,t*1.2,'#ff8be6','#fff5fc','#ffe0fb','#ffe692')
+  }
+  ctx.restore()
+  // Rising 5-petal sakura energy crown erupting from the major impact.
+  if(major&&t<.46){
+    const cp=ease(clamp(t/.46)),ca=Math.sin(clamp(t/.46)*Math.PI)
+    ctx.save()
+    ctx.globalAlpha*=ca*.92
+    for(let i=0;i<5;i++){
+      const a=i*tau/5-.35+t*.6
+      const px=Math.cos(a)*(18+52*cp)
+      const py=12-72*cp+Math.sin(a)*14
+      drawSakuraPetal(px,py,24*(.7+.4*cp),Math.cos(a)*.55,'#ff96e8cc','#fff7fd')
+    }
+    ctx.restore()
+  }
+  // Tumbling notched sakura petals + golden stamen sparks (18 blizzard / 7 scatter).
+  const petalCount=major?18:7
+  for(let i=0;i<petalCount;i++){
+    const a=i*2.399963+t*(major?2.2:1.6)
+    const dist=(.18+.88*ease(t))*(major?48+(i%5)*19:26+(i%3)*12)
+    const px=Math.cos(a)*dist
+    const py=12+Math.sin(a)*dist*.42-t*(major?94+(i%4)*16:42+(i%2)*14)
+    const sz=(major?9+(i%5)*1.8:6.5+(i%3)*1.4)*(1-t*.35)
+    const col=i%4===0?'#fff7fd':i%4===1?'#ffe3f7':i%4===2?'#ff8fdc':'#e66bff'
+    drawSakuraPetal(px,py,sz,a+t*(major?5.2:3.8),col,'#fff5fc')
+    if(major&&i%4===0)star(px*1.08,py-6,3.4*(1-t*.4),'#ffe796')
+  }
+  if(major)burst(t,92,'#f27dff',14)
+  else burst(t,42,'#ff9ff0',5)
   ctx.restore()
 }
 function fireworkExplosion(t){
-  // Multi-layered Japanese hanabi chrysanthemum burst
-  const r=82*ease(t*1.5)
-  glow(0,0,r*.85*(1-t*.5),'#ff8f2e')
-  arc(0,0,r,r*.78,0,tau,'#ffe78a',6*(1-t))
-  arc(0,0,r*.66,r*.52,t*3,tau,'#ff5e3a',4*(1-t))
-  const petalsCount=14
+  // Compact, delicate mini-hanabi bursting right on the monster.
+  const r=36*ease(t*1.9)
+  const fade=clamp((1-t)*2.3)
+  ctx.save()
+  ctx.translate(0,-8)
+  ctx.globalAlpha*=fade
+  glow(0,0,r*.9*(1-t*.35),'#ff8f2e')
+  arc(0,0,r,r*.86,0,tau,'#ffe78a',1.8*(1-t)+.4)
+  arc(0,0,r*.60,r*.52,t*3,tau,'#ff7ca8cc',1.2*(1-t)+.3)
+  const petalsCount=12
   for(let i=0;i<petalsCount;i++){
-    const a=i*tau/petalsCount+.15
-    const dist=(.18+.88*ease(t*1.3))*r*(i%2?1:.72)
-    const px=Math.cos(a)*dist,py=Math.sin(a)*dist*.82+24*t*t
-    const tail=(1-t)*(i%2?30:20)
-    ray(px,py,a+Math.PI,tail,(1-t)*4.5,i%3===0?'#fff39c':i%3===1?'#ff7834':'#ff5a8b')
-    star(px,py,(i%2?11:8)*(1-t*.85),i%2?'#fffbe0':'#ffd04d')
+    const a=i*tau/petalsCount+.12
+    const dist=(.18+.88*ease(t*1.5))*(i%2?r:r*.62)
+    const px=Math.cos(a)*dist
+    const py=Math.sin(a)*dist*.88+14*t*t
+    const tail=(1-t)*(i%2?12:8)
+    const col=i%3===0?'#ffe77a':i%3===1?'#ff732c':'#ff7ca8'
+    ray(px,py,a+Math.PI,tail,(1-t)*2.2+.4,col)
+    star(px,py,(i%2?4.5:3.2)*(1-t*.7),i%2?'#fffbe0':'#ffd04d')
   }
-  if(t<.35)star(0,0,34*(1-t/.35),'#ffffff')
+  if(t<.30)star(0,0,16*(1-t/.30),'#ffffff')
+  ctx.restore()
 }
 function frostFlake(x,y,size,angle){
   ctx.save()
@@ -2136,6 +3846,52 @@ function snowstorm(s,clock,front){
   }
   ctx.restore()
 }
+// The same gold thumb marks the field and the recipients.
+function approvalThumb(x,y,size){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(size/32,size/32)
+  ctx.lineJoin='round'
+  oval(0,0,16,16,'#a63913')
+  oval(0,0,14.5,14.5,'#ff9e24')
+  oval(0,0,12,12,'#f56219')
+  polygon([-6,-2,-2,-6,0,-12,3,-12,4,-10,3,-4,9,-4,11,-2,9,7,6,9,-1,9,-6,7],'#fff5bc','#b7470b',1.3)
+  box(-11,-3,5,12,1.5,'#fffbe4','#b7470b',1)
+  ctx.restore()
+}
+function mapleLeaf(x,y,size,angle,color){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(size/12,size/12)
+  polygon([0,12,-1,5,-8,6,-6,3,-12,-2,-7,-2,-8,-8,-3,-5,0,-13,3,-5,8,-8,7,-2,12,-2,6,3,8,6,1,5],color,'#ffe8a6',.8)
+  ray(0,6,-Math.PI/2,13,.9,'#fff2bb')
+  ctx.restore()
+}
+function mapleWind(f){
+  const {t,data}=f,rising=f.type==='mapleRise',color=elements[data.element].color
+  const radius=rising?1-ease(t)*.77:ease(t)
+  const sweep=rising?1:-1
+  if(rising)ctx.globalAlpha=1
+  for(let i=0;i<3;i++){
+    const a=t*8*sweep+i*tau/3
+    arc(0,25,cw*1.45*radius,ch*1.28*radius,a,1.66,i?'#76ffe0':color,4)
+    arc(0,25,cw*1.32*radius,ch*1.19*radius,a+.4,1.1,'#effffb',1.8)
+  }
+  seal(0,31,47+radius*15,color,t*5)
+  for(let i=0;i<12;i++){
+    const a=i*tau/12+sweep*t*5
+    const d=radius*(i%3*.21+.55)
+    mapleLeaf(Math.cos(a)*cw*1.45*d,18+Math.sin(a)*ch*1.38*d-t*18,7+i%4,a,i%3===0?color:i%2?'#c83417':'#ff9027')
+  }
+  if(rising){
+    ctx.translate(0,-112*4*t*(1-t))
+    lastPose(f,t<.62?'跃起':'下落斩')
+  }else{
+    lastPose(f,'下落斩',clamp((1-t)*2))
+    star(30,34,26*(1-t),color)
+  }
+}
 function paintEffects(){
   const cut=Musou.active()
   for(const f of fx){
@@ -2146,12 +3902,21 @@ function paintEffects(){
     ctx.translate(x,y-7)
     ctx.globalAlpha=clamp((1-t)*3)
     switch(type){
+      case 'approval':
+        for(const side of [-1,1]){
+          ray(side*40,31,side===1?0:Math.PI,(cw-40)*ease(t*2),3*(1-t),'#ffd560')
+          star(side*cw*ease(t*2),31,13*(1-t),'#fff8bb')
+        }
+        approvalThumb(0,-66-13*t,42*ease(t*5))
+        break
+      case 'mapleRise':case 'mapleLand':mapleWind(f);break
       case 'fontaineAttack':
         // The camera flash consumes Charlotte in the same simulation step.
         if(kind==='charlotte')lastPose(f,f.action,1-t)
         break
       case 'natlanStrike':NatlanFX.enemyStrike(f);break
       case 'natlan':NatlanFX.paint(f);break
+      case 'soother':spiritSoother(t,data.range);break
       case 'flame':case 'plant':case 'impact':{
         const color=type==='plant'?'#efb0ff':'#ff9153'
         const [sx,sy]=f.action?castPoint(kind,f.action):[0,0]
@@ -2217,6 +3982,7 @@ function paintEffects(){
       case 'restore':petals(t,50,'#a3ff86');break
       case 'flare':ray(0,0,0,data*cw,39*(1-t),'#ff7c36');break
       case 'firework':fireworkExplosion(t);break
+      case 'lyneyTrick':lyneyMagicTrick(t,f.variant??0);break
       case 'cancel':case 'parry':
         burst(t,38,'#ffe2a7',6)
         label(type==='cancel'?'打断':'格挡',0,-53-t*24,20,'#ffdd97')
@@ -2274,6 +4040,18 @@ function paintEffects(){
         burst(t,35,data?'#8afbff':'#ffae5a',7)
         break
       case 'shoot':
+        if(kind==='xingqiu'){
+          ctx.translate(6,-61)
+          const r=10+18*ease(t)
+          arc(0,0,r,r*.38,0,tau,'#4ac4ff',2.4*(1-t))
+          arc(0,0,r*.65,r*.25,0,tau,'#b8f8ff',1.6*(1-t))
+          star(0,0,16*(1-t),'#eaffff')
+          for(let i=0;i<4;i++){
+            const a=i*tau/4+.5+t*.8
+            oval(Math.cos(a)*(8+16*ease(t)),Math.sin(a)*(4+8*ease(t)),2.6*(1-t),2*(1-t),'#c8faff')
+          }
+          break
+        }
         ctx.translate(...castPoint(kind,f.action))
         star(0,0,21*(1-t),'#fff')
         burst(t,31,heroes[kind].color,5)
@@ -2289,7 +4067,7 @@ function paintEffects(){
         break
       }
       case 'bloom':
-        iceFlower(t,38)
+        frostflakeBloom(t)
         break
       case 'slash':
         swordSweep(t,kind,data)
@@ -2324,17 +4102,19 @@ function paintEffects(){
         petals(t,48,'#5be9c8')
         break
       case 'windDrop':
-        windDropBurst(t)
+        windDropBurst(t,data)
         break
       case 'xiaoDash':
         xiaoPlunge(t,data,y)
         break
       case 'heal':
-        healTrail(t,data.source,x,y)
+        healTrail(t,data.source,x,y,data.origin)
         break
       case 'refresh':
-      case 'jade':
         shards(t,58,'#ffcb4e',8)
+        break
+      case 'jade':
+        jadeApplyBurst(t)
         break
       case 'income':
         ctx.translate(...castPoint(kind,f.action))
@@ -2395,17 +4175,18 @@ function paintLabels(){
       else if(reaction)label(reaction.name,0,-23,21,color)
       else if(data.crit)label('★ 暴击',0,-23,21,'#ffe978')
       const suffix=f.count>1?' ×'+f.count:''
-      label((data.immune?'免疫':Number(data.damage.toFixed(1)))+suffix,0,0,data.crit?26:reaction?25:20,data.crit?'#fff07a':reaction?'#fff7d6':color)
+      label((data.immune?'免疫':roundDisplay(data.damage))+suffix,0,0,data.crit?26:reaction?25:20,data.crit?'#fff07a':reaction?'#fff7d6':color)
     }else{
       const height=y-39-ease(t)*34
       if(type==='wardHit'){
         const text=data.spent?'−'+Number(data.spent.toFixed(2)):'免疫'
         label(text,x-59,y+17-30*t,19,elements[data.shield].color)
       }
-      if(type==='rifle')label('−'+enemies[kind].rifle.damage,X(data.x),height,21,'#ffb57a')
+      if(type==='rifle')label('−'+roundDisplay(enemies[kind].rifle.damage),X(data.x),height,21,'#ffb57a')
+      if(type==='selfLoss')label('−'+roundDisplay(data.loss),x,y-38-t*22,16,'#ff9696')
       if(type==='income')label('+'+data+(data>heroes[kind].yield?'!':''),x,height-12,24,'#fff0a3')
-      if(type==='heal'&&data.restored)label('+'+Math.ceil(data.restored),x,height,19,'#adffbc')
-      if(type==='heal'&&data.shield)label('+'+data.shield,x,height,19,'#80faff')
+      if(type==='heal'&&data.restored)label('+'+roundDisplay(data.restored),x,height,19,'#adffbc')
+      if(type==='heal'&&data.shield)label('+'+roundDisplay(data.shield),x,height,19,'#80faff')
       if(type==='break'&&kind==='brute')label('狂暴',x,y+24-16*t,20,'#ffca75')
       if(type==='breach')label('−1 ♥',x,y-40*t,32,'#ff8984')
     }
@@ -2416,14 +4197,30 @@ function paintLabels(){
 // Threats are drawn under the actors. The reticle stays on the marked tile.
 function jellyArea(center,t){
   const x=X(center.x),y=Y(center.row)
+  const rx=1.5*cw,ry=1.5*ch
   ctx.save()
   ctx.beginPath()
   ctx.rect(left,topY,cw*stage.cols,ch*stage.rows)
   ctx.clip()
-  box(x-1.5*cw,y-1.5*ch,3*cw,3*ch,17,'#43dafa35','#a6f6ffbb',2)
+  const wash=ctx.createRadialGradient(x,y,0,x,y,rx)
+  wash.addColorStop(0,'#5ef2ff18')
+  wash.addColorStop(.68,'#43dafa2e')
+  wash.addColorStop(1,'#35c8f84d')
+  ctx.beginPath()
+  ctx.ellipse(x,y,rx,ry,0,0,tau)
+  ctx.fillStyle=wash
+  ctx.fill()
+  ctx.strokeStyle='#a6f6ffbb'
+  ctx.lineWidth=2.2
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(x,y,rx*.92,ry*.92,0,0,tau)
+  ctx.strokeStyle='#e5fbff66'
+  ctx.lineWidth=1.2
+  ctx.stroke()
   if(t>0){
     const r=ease(t)
-    arc(x,y,1.5*cw*r,1.5*ch*r,0,tau,'#b3fbff',4*(1-t))
+    arc(x,y,rx*r,ry*r,0,tau,'#b3fbff',4*(1-t))
     for(let i=0;i<16;i++){
       const a=i*tau/16
       const px=x+1.34*cw*r*Math.cos(a),py=y+1.34*ch*r*Math.sin(a)-16*t
@@ -2538,6 +4335,183 @@ function sumeruIntent(m,c,clock){
   arc(x,y+18,41,16,-Math.PI/2,tau*clamp(1-c.left/e.cast),color,4)
 }
 
+function tighnariSpiralPos(f,s){
+  const ox=X(f.x),oy=Y(f.row)-10
+  const fanX=((f.index||0)-1.5)*3.5
+  const sc=.96+(f.index||0)*.05
+  let lx,ly
+  if(s<=.28){
+    const u=s/.28,w=1-u
+    lx=3*w*u*u*4+u*u*u*18
+    ly=3*w*w*u*(-22)+3*w*u*u*(-44)+u*u*u*(-49)
+  }else{
+    const u=(s-.28)/.72
+    const theta=1.16-u*4.58
+    lx=5+33*Math.cos(theta)
+    ly=-76+30*Math.sin(theta)
+  }
+  return [ox+fanX+lx*sc,oy+ly*sc]
+}
+function drawWindTetrahedron(cx,cy,r,rotY,rotX,alpha=1){
+  if(r<=1||alpha<=.01)return
+  const raw=[
+    [0,-1.05,0],
+    [0,.48,1],
+    [-.866,.48,-.5],
+    [.866,.48,-.5]
+  ]
+  const cy0=Math.cos(rotY),sy0=Math.sin(rotY)
+  const cx0=Math.cos(rotX),sx0=Math.sin(rotX)
+  const pts=raw.map(([vx,vy,vz])=>{
+    const x1=vx*cy0+vz*sy0,z1=-vx*sy0+vz*cy0
+    const y2=vy*cx0-z1*sx0,z2=vy*sx0+z1*cx0
+    return [cx+x1*r,cy+y2*r,z2]
+  })
+  const faces=[[0,1,2],[0,2,3],[0,3,1],[1,3,2]].map(idx=>{
+    const avgZ=(pts[idx[0]][2]+pts[idx[1]][2]+pts[idx[2]][2])/3
+    return {idx,avgZ}
+  }).sort((a,b)=>a.avgZ-b.avgZ)
+  ctx.save()
+  ctx.globalAlpha*=alpha
+  const palette=['rgba(28,176,154,0.44)','rgba(64,224,196,0.48)','rgba(118,248,224,0.52)','rgba(18,136,126,0.38)']
+  faces.forEach((f,i)=>{
+    const [a,b,c]=f.idx.map(k=>pts[k])
+    ctx.beginPath()
+    ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath()
+    ctx.fillStyle=palette[i]
+    ctx.fill()
+    ctx.strokeStyle='#dcfff8'
+    ctx.lineWidth=1.8
+    ctx.lineJoin='round'
+    ctx.stroke()
+  })
+  glow(cx,cy,r*.58,'#7cfce0')
+  star(cx,cy,r*.32,'#f4fffd')
+  ctx.restore()
+}
+function lyneyMagicTrick(t,variant=0){
+  const baseScale=.64
+  const pop=(t<.18?ease(t/.18)*1.16:1.16-.16*ease((t-.18)/.16))*baseScale
+  const lift=-12-ease(t)*20
+  const fade=clamp((1-t)*2.1)
+  ctx.save()
+  ctx.translate(0,lift)
+  ctx.globalAlpha*=fade
+  // Shared rose-gold theatrical puff & sparkle burst.
+  glow(0,0,30*(1-t*.45),'#ff6686')
+  if(t<.32){
+    const pt=t/.32
+    for(let i=0;i<6;i++){
+      const a=i*tau/6+.3
+      const d=(7+pt*22)
+      oval(Math.cos(a)*d,Math.sin(a)*d*.7,6*(1-pt),4.5*(1-pt),'#ffeaf0cc')
+    }
+  }
+  // Swirling crimson ribbon ring.
+  arc(0,3,20+t*17,7+t*6.5,t*3.2,2.1,'#e8385a',2.0*(1-t)+.5)
+  arc(0,3,17+t*14,6+t*5,t*3.2+Math.PI,1.9,'#ffd478',1.4*(1-t)+.35)
+  ctx.scale(pop,pop)
+  if(variant===0){
+    // 魔术牌: 4 fanning Fontaine playing cards.
+    const cards=[
+      [-22,6,-.58,'#d92b4c','♥'],
+      [-8,-4,-.22,'#262038','♠'],
+      [8,-4,.20,'#e03c5a','♦'],
+      [22,6,.56,'#c88a28','✦']
+    ]
+    for(const [cx,cy,ang,col,suit] of cards){
+      const sp=1+t*.32
+      ctx.save()
+      ctx.translate(cx*sp,cy-t*8)
+      ctx.rotate(ang+t*.28*(ang<0?-1:1))
+      ctx.beginPath()
+      ctx.roundRect(-11,-16,22,32,3.5)
+      ctx.fillStyle='#fff9f2'
+      ctx.fill()
+      ctx.strokeStyle='#d69a42'
+      ctx.lineWidth=1.5
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.roundRect(-8.5,-13.5,17,27,2)
+      ctx.strokeStyle=col+'88'
+      ctx.lineWidth=.9
+      ctx.stroke()
+      ctx.fillStyle=col
+      ctx.font='bold 14px sans-serif'
+      ctx.textAlign='center'
+      ctx.textBaseline='middle'
+      ctx.fillText(suit,0,1)
+      ctx.restore()
+    }
+  }else if(variant===1){
+    // 魔术猫猫: Lyney's playful Grin-Malkin cat with mini top hat.
+    ctx.save()
+    ctx.translate(0,4-t*6)
+    ctx.rotate(Math.sin(t*14)*.08)
+    // Ears
+    polygon([-18,-8,-23,-29,-6,-16],'#361c38','#ff7d99',1.4)
+    polygon([18,-8,23,-29,6,-16],'#361c38','#ff7d99',1.4)
+    polygon([-17,-11,-20,-24,-9,-16],'#f57d99')
+    polygon([17,-11,20,-24,9,-16],'#f57d99')
+    // Head
+    oval(0,-1,22,18,'#3a1f3e')
+    arc(0,-1,22,18,0,tau,'#d84468',1.6)
+    // Winking eye (left) + golden cat eye (right)
+    ctx.beginPath();ctx.moveTo(-12,-3);ctx.quadraticCurveTo(-7,-8,-3,-3)
+    stroke('#ffe594',2.2)
+    oval(9,-3,5.5,6.2,'#ffdf6b')
+    oval(9.5,-3,2.2,4.8,'#2c142e')
+    oval(7.8,-5.2,1.6,1.6,'#ffffff')
+    // Cheeky :3 grin
+    polygon([0,2,-2.8,-0.5,2.8,-0.5],'#ff8ca6')
+    ctx.beginPath();ctx.moveTo(-6,5);ctx.quadraticCurveTo(-3,9.5,0,5);ctx.quadraticCurveTo(3,9.5,6,5)
+    stroke('#ffe5b4',1.8)
+    // Whiskers
+    for(const s of [-1,1]){
+      ctx.beginPath();ctx.moveTo(s*14,1);ctx.lineTo(s*27,-2);stroke('#ffd882',1.2)
+      ctx.beginPath();ctx.moveTo(s*14,5);ctx.lineTo(s*26,7);stroke('#ffd882',1.2)
+    }
+    // Red bowtie
+    polygon([0,17,-11,12,-11,22],'#e83656','#ffd07a',1)
+    polygon([0,17,11,12,11,22],'#e83656','#ffd07a',1)
+    oval(0,17,3.2,3.2,'#ffe075')
+    // Tilted mini magician hat
+    ctx.save();ctx.translate(6,-18);ctx.rotate(.24)
+    polygon([-12,0,12,0,9,-16,-9,-16],'#2f1a36','#e83e5e',1.2)
+    polygon([-11,-1,11,-1,10.2,-5,-10.2,-5],'#e83656')
+    oval(0,0,16,3.4,'#2f1a36')
+    arc(0,0,16,3.4,0,tau,'#ffd875',1)
+    ctx.restore()
+    ctx.restore()
+  }else{
+    // 魔术礼帽: tilted velvet top hat bursting stars & red ribbons.
+    ctx.save()
+    ctx.translate(0,8-t*6)
+    ctx.rotate(-.16)
+    // Hat body & band
+    polygon([-18,0,18,0,15,-34,-15,-34],'#2b1834','#ff829e',1.6)
+    polygon([-17,-2,17,-2,16.2,-10,-16.2,-10],'#dc2e52')
+    diamond(0,-6,4.2,'#ffe07a')
+    // Rim
+    oval(0,0,28,7,'#381f44')
+    arc(0,0,28,7,0,tau,'#f0b858',1.6)
+    // Bursting stars and tiny diamonds shooting out from rim/crown
+    for(let i=0;i<5;i++){
+      const a=-Math.PI/2+(i-2)*.38
+      const d=26+t*26+(i%2)*8
+      const sx=Math.cos(a)*d,sy=-22+Math.sin(a)*d*.85
+      if(i%2===0)star(sx,sy,7.5*(1-t*.35),i===2?'#fff6cc':'#ff9ab0')
+      else diamond(sx,sy,4.6*(1-t*.3),'#ffe075')
+    }
+    ctx.restore()
+  }
+  for(let i=0;i<4;i++){
+    const a=i*tau/4+t*2.4+.5
+    const r=26+t*22
+    star(Math.cos(a)*r,Math.sin(a)*r*.75,5.5*(1-t*.5),i%2?'#ffe68a':'#ffaec2')
+  }
+  ctx.restore()
+}
 function sumeruEffects(g){
   for(const u of g.units){
     if(u.maxHp>heroes[u.kind].hp)diamond(X(u.x)+25,Y(u.row)-25,6,'#ffb461')
@@ -2550,17 +4524,78 @@ function sumeruEffects(g){
     // Offset coincident cores on screen only. Damage always uses the original drop point.
     const pile=g.cores.filter(q=>q.row===p.row&&Math.abs(q.x-p.x)<.15)
     const slot=pile.indexOf(p)-(pile.length-1)*.5
-    const x=X(p.x)+slot*29,y=Y(p.row)+26+Math.sin(g.time*5+p.x)*3
+    const x=X(p.x)+slot*34,y=Y(p.row)+22+Math.sin(g.time*5+p.x)*3.2
     if(p.bountiful){
-      SumeruFX.bountifulCore(x,y,p.expires-g.time)
+      SumeruFX.bountifulCore(x,y,p.expires-g.time,g.time)
       continue
     }
-    glow(x,y,24,'#abff41')
-    diamond(x,y,13,'#35612e');diamond(x,y,10,'#efff83')
-    leaf(x+2,y-8,-.6,9,'#91ed59')
-    arc(x,y,16,16,-Math.PI/2,tau*clamp((p.expires-g.time)/5),'#fff7b5',2)
+    SumeruFX.dendroCore(x,y,p.expires-g.time,g.time)
   }
   for(const f of g.flights){
+    if(f.tighnari){
+      if(g.time<f.start)continue
+      const style=bowArrowStyles.tighnari
+      if(f.phase==='spiral'){
+        const s=clamp((g.time-f.start)/f.spiral)
+        const [px,py]=tighnariSpiralPos(f,s)
+        const [nx,ny]=tighnariSpiralPos(f,Math.min(1,s+.035))
+        const [bx,by]=tighnariSpiralPos(f,Math.max(0,s-.035))
+        const pitch=Math.atan2(ny-by,nx-bx)
+        for(let k=1;k<=24;k++){
+          const u=s-k*.036
+          if(u<0)break
+          const v=s-(k-1)*.036
+          const [ux,uy]=tighnariSpiralPos(f,u)
+          const [vx,vy]=tighnariSpiralPos(f,v)
+          const aFade=1-k/26
+          ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(vx,vy)
+          ctx.strokeStyle=`rgba(16,86,36,${(0.58*aFade).toFixed(3)})`
+          ctx.lineWidth=5.2*aFade+.8
+          ctx.lineCap='round'
+          ctx.stroke()
+          ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(vx,vy)
+          ctx.strokeStyle=k<7?'#f4ffba':'#8cff4c'
+          ctx.lineWidth=2.6*aFade+.5
+          ctx.lineCap='round'
+          ctx.stroke()
+        }
+        drawSlimArrow(px,py,pitch,style,.82,g.time)
+        if(s>.85)star(px,py,8.5*clamp((s-.85)/.15),'#f2ffbe')
+      }else{
+        const s=clamp((g.time-f.homingStart)/f.duration)
+        const [sx,sy]=tighnariSpiralPos(f,1)
+        const tracking=f.target&&!f.target.dead&&f.target.hp>0
+        const tx=tracking?X(f.target.x):sx+cw
+        const ty=tracking?Y(f.target.row)-8:sy-40
+        const cx=(sx+tx)*.5-14
+        const cy=(sy+ty)*.5+12
+        const qpt=u=>{const w=1-u;return [w*w*sx+2*w*u*cx+u*u*tx,w*w*sy+2*w*u*cy+u*u*ty]}
+        const [px,py]=qpt(s)
+        const [nx,ny]=qpt(Math.min(1,s+.045))
+        const [bx,by]=qpt(Math.max(0,s-.045))
+        const pitch=Math.atan2(ny-by,nx-bx)
+        for(let k=1;k<=10;k++){
+          const u=s-k*.048
+          if(u<0)break
+          const v=s-(k-1)*.048
+          const [ux,uy]=qpt(u)
+          const [vx,vy]=qpt(v)
+          const aFade=1-k/11
+          ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(vx,vy)
+          ctx.strokeStyle=`rgba(16,86,36,${(0.45*aFade).toFixed(3)})`
+          ctx.lineWidth=4.4*aFade+.6
+          ctx.lineCap='round'
+          ctx.stroke()
+          ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(vx,vy)
+          ctx.strokeStyle=k<4?style.trailNear:style.trailFar
+          ctx.lineWidth=2.5*aFade+.35
+          ctx.lineCap='round'
+          ctx.stroke()
+        }
+        drawSlimArrow(px,py,pitch,style,.82,g.time)
+      }
+      continue
+    }
     const t=clamp((g.time-f.start)/f.duration)
     const tracking=f.target&&!f.target.dead&&f.target.hp>0
     const dx=tracking?X(f.target.x)-X(f.x):cw,dy=tracking?Y(f.target.row)-Y(f.row):-Y(f.row)-50
@@ -2583,11 +4618,60 @@ function sumeruEffects(g){
     if(k==='domain'||k==='mirror'){
       SumeruFX.fieldClip(X(f.x),Y(f.row))
       if(k==='domain')SumeruFX.domain(t)
-      else SumeruFX.reflection(f.step,t)
+      else SumeruFX.reflection(f.step,t,f.start)
     }else if(k==='seedBurst'){
       seal(0,0,12+40*r,'#eaff8a',t*5,.88)
       burst(t,51,'#b7ff53',12)
       for(let i=0;i<4;i++){ctx.rotate(tau/4);leaf(8+41*r,0,t+.6,15*(1-t),'#ccff76')}
+    }else if(k==='tetraCharge'){
+      // Overwrite outer fade so the hovering tetrahedron stays crisp until detonation.
+      ctx.globalAlpha=clamp(t*6)
+      const pulse=t>.78?1+.22*Math.sin((t-.78)*45):1
+      const spin=t*3.2+t*t*8.5
+      // Ground geometric triangle seal & countdown ring.
+      seal(0,32,36+t*14,'#5cf0d0',spin*.4,.32)
+      ctx.save()
+      ctx.translate(0,32);ctx.scale(1,.32)
+      arc(0,0,46,46,-Math.PI/2,tau*t,'#d8fff6',3.2)
+      ctx.restore()
+      const hoverY=-24+Math.sin(t*tau*2.4)*5
+      const size=(22+t*5)*pulse*(t>.92?1-(t-.92)*3.5:1)
+      drawWindTetrahedron(0,hoverY,size,spin,.32+Math.sin(t*8)*.16,.95)
+    }else if(k==='tetraBurst'){
+      const rx=cw*1.5*ease(clamp(t*1.55))
+      const ry=ch*1.5*ease(clamp(t*1.55))
+      ctx.globalAlpha=clamp((1-t)*2.1)
+      // Expanding 3×3 geometric Anemo shockwave & wind arcs.
+      ctx.save()
+      ctx.translate(0,6)
+      oval(0,0,rx,ry,'#52ebc822')
+      arc(0,0,rx,ry,0,tau,'#7cfce0',3.6*(1-t)+.6)
+      arc(0,0,rx*.74,ry*.74,t*4,1.9,'#eafffa',2.8*(1-t)+.4)
+      arc(0,0,rx*.74,ry*.74,t*4+Math.PI,1.9,'#40d4ba',2.8*(1-t)+.4)
+      // Inner triangle pulse
+      const tr=rx*.62
+      ctx.beginPath()
+      for(let i=0;i<3;i++){
+        const a=i*tau/3-Math.PI/2+t*1.4
+        const px=Math.cos(a)*tr,py=Math.sin(a)*tr*(ch/cw)
+        if(!i)ctx.moveTo(px,py);else ctx.lineTo(px,py)
+      }
+      ctx.closePath();stroke('#c8fff2',2.2*(1-t)+.4)
+      ctx.restore()
+      // 8 shattered triangular crystal facets spinning outward.
+      for(let i=0;i<8;i++){
+        const a=i*tau/8+.25+t*.6
+        const dist=16+ease(t)*(cw*.95+i%3*22)
+        const fx=Math.cos(a)*dist,fy=-18+Math.sin(a)*dist*(ch/cw)*.82-t*14+24*t*t
+        ctx.save()
+        ctx.translate(fx,fy)
+        ctx.rotate(a+t*7*(i%2?1:-1))
+        const fs=(11+i%3*4)*(1-t*.45)
+        polygon([0,-fs,fs*.85,fs*.65,-fs*.85,fs*.65],i%2?'#6af4d4cc':'#e6fffbcc','#dcfff8',1.1)
+        ctx.restore()
+      }
+      if(t<.36)star(0,-16,44*(1-t/.36),'#ffffff')
+      glow(0,-16,58*(1-t*.55),'#68f0d2')
     }else if(k==='leaf'){
       seal(0,0,34,'#dcff82',t*3,1)
       for(let i=0;i<4;i++){ctx.rotate(tau/4);leaf(9,0,.6,16,'#c7ff70')}

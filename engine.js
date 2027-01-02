@@ -112,9 +112,11 @@
       }
     }
     if(reaction?.effect==='freeze'){
-      const until=now+reaction.duration*(target.wasFrozen ? .5 : 1)
+      const count=target.freezeCount||0
+      const duration=Math.max(reaction.minDuration,reaction.duration-count*reaction.decay)
+      const until=now+duration
       target.frozenUntil=Math.max(target.frozenUntil||0,until)
-      target.wasFrozen=true
+      target.freezeCount=count+1
     }
     if(reaction?.effect==='shock'){
       target.shocks??=[]
@@ -134,7 +136,7 @@
     return {damage:absorbed+direct,reaction,extraReaction,aura}
   }
   function isRanged(h){
-    return h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'||h.type==='bubble'||h.type==='judge'
+    return h.ranged===true||h.type==='shot'||h.type==='lightning'||h.type==='crane'||h.type==='shrine'||h.type==='bubble'||h.type==='judge'
   }
   // Count both previous hits and pending flights when distributing a volley.
   function craneTarget(mobs,from,volley){
@@ -149,19 +151,97 @@
     if(best)volley.assigned.set(best,load+1)
     return best
   }
-  function healWeakest(g,u,lane,amount){
+  function healWeakest(g,u,lane,amount,extra){
     const ratio=a=>a.hp/(a.maxHp??heroes[a.kind].hp)
     const injured=lane.filter(a=>a.kind!=='arlecchino'&&a.hp<(a.maxHp??heroes[a.kind].hp)-epsilon)
     const target=injured.sort((a,b)=>ratio(a)-ratio(b)||b.col-a.col)[0]
     if(!target)return false
-    const restored=Math.min(amount,(target.maxHp??heroes[target.kind].hp)-target.hp)
+    const restored=Math.min(amount*ft.healScale(g,target),(target.maxHp??heroes[target.kind].hp)-target.hp)
     target.hp+=restored
     if(restored>epsilon)ft.onHeroHpChange(g,target,restored)
-    g.emit('heal',target,{restored,shield:0,source:u})
+    g.emit('heal',target,{restored,shield:0,source:u,...(extra||{})})
     return true
+  }
+  function hutaoBonus(u,h){
+    const maxHp=u.maxHp??h.hp
+    return (Math.max(0,(maxHp-u.hp)/maxHp)/h.lossStep)*h.lossDamage
+  }
+  function checkHutaoSoother(g,u){
+    if(u.kind!=='hutao'||u.sootherUsed||u.hp<epsilon)return
+    const h=heroes.hutao
+    const maxHp=u.maxHp??h.hp
+    if(u.hp/maxHp>h.burstThreshold+epsilon)return
+    u.sootherUsed=true
+    const dmg=(h.burstDamage+hutaoBonus(u,h))*ft.buffScale(g,u,h.element)
+    const targets=g.mobs.filter(m=>g.inRange(m,u,h))
+    g.emit('soother',u,{range:h.range,element:h.element})
+    sm.touch(g,h.element,p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
+    for(const m of targets)g.hit(m,{damage:dmg,element:h.element,amount:h.burstAmount,areaHit:true,weapon:h.weapon})
+    if(u.hp>=epsilon){
+      const restored=Math.min(maxHp*h.burstHeal,maxHp-u.hp)
+      if(restored>epsilon){
+        u.hp+=restored
+        ft.onHeroHpChange(g,u,restored)
+        g.emit('heal',u,{restored,shield:0,source:u})
+      }
+    }
   }
   const actions={
     ...iz.actions,...sm.actions,...ft.actions,...nt.actions,
+    approval(g,u,h){
+      if(g.time+epsilon<u.next)return
+      u.next=g.time+h.period
+      const until=g.time+h.buffDuration
+      for(const ally of g.units){
+        if(ally.hp<=0||ally.row!==u.row||Math.abs(ally.col-u.col)>1)continue
+        if(ally!==u)ally.approvedUntil=until
+        // One shared cadence per recipient, including overlapping casts.
+        if(!ally.approvalHeal||ally.approvalHeal.until<g.time-epsilon){
+          ally.approvalHeal={source:u,next:g.time+h.pulse,until}
+        }else Object.assign(ally.approvalHeal,{source:u,until})
+      }
+      g.emit('approval',u)
+    },
+    mapleDive(g,u,h){
+      if(g.time+epsilon<u.next)return
+      const targets=g.area(u)
+      const nearest=targets.filter(m=>reactions.wind[m.aura]).sort((a,b)=>
+        Math.hypot(a.row-u.row,a.x-u.x)-Math.hypot(b.row-u.row,b.x-u.x))[0]
+      const element=nearest?.aura||'wind'
+      // Snapshot shields and colour before any swirl can change another target.
+      const pulled=targets.filter(m=>!m.rooted&&!(m.armor>0||m.ward>0))
+      const landing=g.time+h.flight
+      for(const m of pulled){
+        g.move(m,u.x,u.row,h.flight)
+        m.heldUntil=Math.max(m.heldUntil,landing)
+      }
+      for(const m of targets)g.hit(m,{...h,areaHit:true,allowUnentered:true})
+      g.emit('mapleRise',u,{element})
+      u.hp=0
+      g.delayed.push({maple:true,next:landing,interval:0,remaining:1,apply:()=>{
+        const damage=heroes.kazuha.damage*ft.buffScale(g,u,element)
+        g.touchCores(element,p=>Math.abs(p.row-u.row)<=1&&Math.abs(p.x-u.x)<=1.5)
+        for(const m of g.area(u))g.hit(m,{...h,damage,element,amount:0,areaHit:true,allowUnentered:true})
+        g.emit('mapleLand',u,{element})
+      }})
+    },
+    iceShard(g,u,h,targets){
+      if(!targets.length){u.charge=null;return}
+      if(g.time+epsilon<u.next-h.windup)return
+      u.charge??=g.time
+      if(g.time+epsilon<u.charge+h.windup)return
+      u.charge=null
+      u.lastAttack=g.time
+      u.next=g.time+h.period
+      const main=targets.reduce((a,b)=>a.x<=b.x?a:b)
+      const aimX=main.x
+      for(const m of g.mobs){
+        if(m.dead||m.row!==u.row||!g.entered(m)||!iz.canHit(m,h)||Math.abs(m.x-aimX)>h.radius+epsilon)continue
+        const damage=m===main?h.damage:h.damage*h.splashDamage/heroes.escoffier.damage
+        g.hit(m,{...h,damage,areaHit:true})
+      }
+      g.emit('slash',u,{element:h.element,range:aimX-u.x})
+    },
     heal(g,u,h){
       if(g.time+epsilon<u.next)return
       const lane=g.units.filter(a=>a.row===u.row&&a.hp>0)
@@ -179,7 +259,7 @@
     },
     meteor(g,u,h){
       if(g.time+epsilon<u.next)return
-      u.next=Infinity
+      u.next=h.jadePeriod?g.time+h.jadePeriod:Infinity
       for(let row=0;row<g.stage.rows;row++){
         const front=g.units.filter(a=>a.row===row&&a.hp>0)
           .sort((a,b)=>b.col-a.col)[0]
@@ -226,6 +306,20 @@
       g.emit('income',u,amount)
     },
     shot(g,u,h,targets){
+      if(u.kind==='venti'){
+        if(!targets.length||g.time+epsilon<u.next)return
+        const step=u.shotStep||0
+        const empowered=step===3
+        u.shotStep=(step+1)%4
+        u.next=g.time+(empowered?(h.period-3*h.shotGap):h.shotGap)
+        const scale=(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
+        const damage=(empowered?h.empoweredDamage:h.damage)*scale
+        const amount=(step===0||empowered)?h.amount:0
+        const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
+        g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX:aim.x,row:u.row,kind:'venti',source:u,damage,amount,empowered,pierceRow:empowered,hitIds:empowered?new Set():null,scale:1})
+        g.emit('shoot',u,{step,empowered})
+        return
+      }
       if(!targets.length){u.charge=null;return}
       if(u.charge==null){
         if(g.time+epsilon<u.next-h.windup)return
@@ -243,18 +337,56 @@
       }
       const double=windBlade&&u.step===3
       const amount=h.icd?(shotIndex%h.icd===0?h.amount:0):h.amount
+      const aim=targets.reduce((p,q)=>p.x<=q.x?p:q)
       const scale=u.kind==='lyney'?ft.lyneyShot(g,u,h):(1+(u.windBuff||0))*ft.buffScale(g,u,h.element)
-      g.arrows.push({id:++g.id,x:u.x,origin:u.x,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
+      const moving=u.kind==='xingqiu'&&aim.speed&&!aim.biting&&(aim.frozenUntil||0)<=g.time&&(aim.stoneUntil||0)<=g.time&&(aim.rootUntil||0)<=g.time&&(aim.heldUntil||0)<=g.time?aim.speed:0
+      const aimX=u.kind==='xingqiu'?u.x+Math.max(.2,aim.x-u.x)*h.speed/(h.speed+moving):aim.x
+      g.arrows.push({id:++g.id,x:u.x,origin:u.x,aimX,row:u.row,kind:u.kind,source:u,amount,pierce:double,scale})
       g.emit('shoot',u)
     },
     cleave(g,u,h,targets){
       if(!targets.length||g.time+epsilon<u.next)return
+      if(u.kind==='hutao'){
+        const base=heroes.hutao
+        u.lastAttack=g.time
+        u.next=g.time+base.period
+        const loss=u.hp*base.selfLoss
+        if(loss>epsilon){
+          u.hp-=loss
+          ft.onHeroHpChange(g,u,-loss)
+          g.emit('selfLoss',u,{loss})
+        }
+        const hit={...base,damage:(base.damage+hutaoBonus(u,base))*ft.buffScale(g,u,base.element),areaHit:true}
+        sm.touch(g,'fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+base.range)
+        for(const m of targets)g.hit(m,hit)
+        g.emit('slash',u,{range:base.range,element:hit.element})
+        checkHutaoSoother(g,u)
+        return
+      }
       const charged=h.rest!=null&&g.rested(u)
       const hit=h.rest!=null
         ?(charged?{...h,damage:h.skillDamage??h.damage}:{damage:h.damage,amount:0,weapon:h.weapon})
         :h
       u.lastAttack=g.time
       u.next=g.time+h.period
+      if(u.kind==='jean'&&charged){
+        const pullX=u.x+h.pullTo
+        const pulled=targets.slice()
+        for(const m of pulled){
+          if(m.dead||m.rooted)continue
+          g.move(m,pullX,u.row,h.pullDuration)
+          m.heldUntil=Math.max(m.heldUntil,g.time+h.pullDuration)
+        }
+        g.emit('slash',u,{range:h.range,element:hit.element,gale:true,pullDuration:h.pullDuration,pullTo:h.pullTo})
+        g.delayed.push({next:g.time+h.pullDuration,interval:0,remaining:1,apply:()=>{
+          for(const m of pulled){
+            if(m.dead)continue
+            g.hit(m,hit)
+            if(!m.dead)g.knockback(m,h.push,{launch:true})
+          }
+        }})
+        return
+      }
       if(hit.element==='fire')sm.touch(g,'fire',p=>p.row===u.row&&p.x>=u.x&&p.x<=u.x+h.range)
       for(const m of targets)g.hit(m,hit)
       if(charged)for(const m of targets)g.knockback(m,h.push)
@@ -280,18 +412,28 @@
         u.stored++
         u.next+=h.period
       }
-      if(!u.stored||!targets.length)return
-      const volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set()}
-      const picked=[]
-      for(let i=0;i<u.stored;i++){
-        const m=craneTarget(targets,u,volley)
-        picked.push(m)
-        g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot:i,vx:m.x-u.x,vy:m.row-u.row})
+      if(!targets.length||!u.stored){u.volley=null;return}
+      const gap=h.releaseGap||0
+      let volley=u.volley
+      if(volley){
+        if(g.time+epsilon<volley.nextAt)return
+      }else{
+        if(g.time+epsilon<(u.releaseAt||0))return
+        // A full bank pauses generation until launch begins. Partial banks keep their current progress.
+        if(u.stored===h.capacity)u.next=g.time+h.period
+        volley={row:u.row,size:u.stored,assigned:new Map(),hits:new Set(),left:u.stored,nextSlot:0,nextAt:g.time}
       }
-      // A full bank pauses generation. Partial banks keep their current progress.
-      if(u.stored===h.capacity)u.next=g.time+h.period
-      u.stored=0
-      g.emit('crane',u,picked)
+      const slot=volley.nextSlot++
+      const m=craneTarget(targets,u,volley)
+      u.stored--
+      volley.left--
+      u.releaseAt=g.time+gap
+      g.cranes.push({id:++g.id,kind:u.kind,x:u.x,row:u.row,scale:(1+(u.windBuff||0))*ft.buffScale(g,u,h.element),target:m,volley,slot,vx:m.x-u.x,vy:m.row-u.row})
+      if(volley.left>0&&u.stored>0){
+        volley.nextAt=g.time+gap
+        u.volley=volley
+      }else u.volley=null
+      g.emit('crane',u,[m])
     },
     bomb(g,u,h){
       if(g.time+epsilon<u.next)return
@@ -313,7 +455,7 @@
       this.money=level.budget
       this.incomeAt=level.incomePeriod
       this.units=[];this.mobs=[];this.arrows=[];this.cranes=[];this.cool={}
-      this.vortices=[];this.snow=[];this.fires=[]
+      this.vortices=[];this.snow=[];this.tenko=[];this.fires=[]
       this.cores=[];this.flights=[];this.delayed=[];this.signals=[];this.sand={}
       ft.init(this)
       this.pool=level.roster.slice()
@@ -342,17 +484,30 @@
       const unit={id:++this.id,kind,row,col,x:col+.5,hp:h.hp,jade:0,shield:h.shield??0,firstAt,cycle:h.first,next:firstAt,lastAttack:this.time,charge:null}
       if(kind==='skirk')Object.assign(unit,{rifts:[],absorbAt:this.time+h.absorbPeriod,iceBonus:0,iceUntil:0})
       if(kind==='nahida')Object.assign(unit,{shrineStart:this.time,shrineUntil:this.time+h.shrineDuration})
-      if(h.type==='crane')unit.stored=0
+      if(h.type==='crane')Object.assign(unit,{stored:0,volley:null,releaseAt:0})
       this.units.push(unit)
       sm.buffs(this)
       ft.onAdd(this,unit)
       if(h.type==='flame')actions.flame(this,unit,h)
     }
     burst(u){return iz.burst(this,u)}
+    healWeakest(source,allies,amount,extra){return healWeakest(this,source,allies,amount,extra)}
     reduceCooldown(kind,seconds){
       if(this.cool[kind]>this.time)this.cool[kind]=Math.max(this.time,this.cool[kind]-seconds)
     }
+    launchVentiUlt(u){
+      const h=heroes.venti
+      const scale=(1+(u.windBuff||0))*ft.buffScale(this,u,h.element)
+      const stopX=Math.max(u.x,this.stage.cols-h.ultStopOffset)
+      this.arrows.push({id:++this.id,x:u.x,origin:u.x,row:u.row,kind:'venti',source:u,ultimate:true,stopX,speed:h.ultSpeed,scale})
+      this.emit('shoot',u,{ultimate:true})
+    }
     exitSkill(u){
+      if(u.kind==='venti'&&this.state==='running'&&!u.bursted){
+        u.bursted=true
+        this.launchVentiUlt(u)
+        return true
+      }
       if(u.kind==='skirk'&&this.state==='running'&&!u.bursted){
         u.bursted=true
         nt.starfall(this,u)
@@ -405,6 +560,7 @@
       if(error)return error
       const existing=(isFin||h.recast)?this.units.find(a=>a.kind===kind&&a.hp>0):null
       if(kind==='mavuika'&&existing&&u!==existing)return '玛薇卡只能在原格强化'
+      if(kind==='furina'&&existing&&u!==existing)return '芙宁娜只能在原格切换形态'
       if(u&&u!==existing)return '此处已有角色'
       if(kind==='thoma'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名托马'
       if(kind==='nilou'&&this.units.some(a=>a.kind===kind&&a.row===row))return '每路限 1 名妮露'
@@ -416,9 +572,11 @@
         return
       }
       if(existing&&h.recast){
-        ft.returningTide(this,existing,h)
+        if(kind==='furina')ft.toggleFurinaForm(this,existing,h)
+        else ft.returningTide(this,existing,h)
         return
       }
+      const sameCellUlt=kind==='venti'&&existing&&u===existing&&this.state==='running'
       if(existing){
         existing.hp=0
         iz.detach(existing)
@@ -428,6 +586,7 @@
       this.add(kind,row,col)
       const placed=this.units.at(-1)
       this.emit('deploy',placed)
+      if(sameCellUlt)this.launchVentiUlt(placed)
       if(kind==='iansan'&&this.state==='running'){
         nt.actions.iansan(this,placed,h)
         this.units.pop()
@@ -551,6 +710,7 @@
       }
       else{
         ft.onHeroDamaged(this,u,hpLoss)
+        checkHutaoSoother(this,u)
         if(!continuous)this.emit('hurt',u)
       }
     }
@@ -630,9 +790,9 @@
     area(center,width=3){
       return this.mobs.filter(m=>!m.dead && Math.abs(m.row-center.row)<=1 && Math.abs(m.x-center.x)<=width/2+epsilon)
     }
-    move(m,x,row,duration){
+    move(m,x,row,duration,jump=0){
       if(m.cast&&enemies[m.kind].natlan)iz.interrupt(this,m)
-      m.motion={x:m.x,row:m.row,start:this.time,duration}
+      m.motion={x:m.x,row:m.row,start:this.time,duration,jump}
       m.x=x
       m.row=row
       m.biting=false
@@ -715,15 +875,44 @@
       }
       return true
     }
-    vortex(center,h){
-      const targets=this.area(center,h.width).filter(m=>this.entered(m))
-      const {row,x}=center
-      for(const m of targets){
-        if(m.rooted||m.kind==='geo'&&m.armor)continue
-        this.move(m,x,row,.32)
-        m.heldUntil=this.time+h.duration
+    inEllipse(m,center,radius=2){
+      const dx=(m.x-center.x)/radius,dy=(m.row-center.row)/radius
+      return dx*dx+dy*dy<=1+epsilon
+    }
+    pullVortex(v){
+      for(const m of this.mobs){
+        if(m.dead||!(this.entered(m)||v.h.allowUnentered)||!this.inEllipse(m,v,v.h.radius))continue
+        if(m.rooted||(m.armor||0)>epsilon||(m.ward||0)>epsilon||(m.vortexKnockUntil||0)>this.time+epsilon)continue
+        if(Math.abs(m.x-v.x)>epsilon||m.row!==v.row)this.move(m,v.x,v.row,.32)
+        m.heldUntil=Math.max(m.heldUntil,v.start+v.h.duration)
       }
-      this.vortices.push({row,x,targets,h,start:this.time,pulses:0})
+    }
+    vortex(center,h){
+      const vh={
+        ...h,
+        damage:(h.ultDamage??h.damage)*(h.ultScale??1),
+        amount:h.ultAmount??h.amount??1,
+        icd:h.ultIcd??3,
+        pulses:h.ultPulses??h.pulses??12,
+        interval:h.interval??.4,
+        duration:h.ultDuration??h.duration??4.8,
+        radius:h.ultRadius??2,
+        knockback:h.ultKnockback??.5,
+        element:h.element??'wind',
+        weapon:h.weapon??'bow',
+        antiAir:true,
+        allowUnentered:true
+      }
+      const {row,x}=center
+      for(const m of this.mobs){
+        if(!m.dead&&m.row===row&&Math.abs(m.x-x)<=.5+epsilon){
+          this.knockback(m,vh.knockback)
+          m.vortexKnockUntil=this.time+.24
+        }
+      }
+      const v={row,x,h:vh,start:this.time,pulses:0,ellipse2:true}
+      this.vortices.push(v)
+      this.pullVortex(v)
     }
     rested(u){
       return this.time+epsilon>=u.lastAttack+heroes[u.kind].rest
@@ -731,8 +920,10 @@
     knockback(m,distance,impact){
       if(m.dead||m.rooted)return
       if(m.kind==='jintou'&&m.cast)iz.interrupt(this,m)
-      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,.24)
-      m.heldUntil=Math.max(m.heldUntil,this.time+.24)
+      const dur=impact?.launch?.42:.24
+      const jump=impact?.launch?84:0
+      this.move(m,Math.min(this.stage.cols+.5,m.x+distance),m.row,dur,jump)
+      m.heldUntil=Math.max(m.heldUntil,this.time+dur)
       this.emit('push',m,impact)
     }
     triggerGuard(row,trigger){
@@ -776,18 +967,55 @@
     updateProjectiles(dt){
       if(this.snow.length)iz.advanceSnow(this,dt)
       this.arrows=this.arrows.filter(a=>{
-        const h=heroes[a.kind],end=a.x+h.speed*dt
+        const h=heroes[a.kind]
+        if(a.ultimate){
+          const speed=a.speed||h.ultSpeed||h.speed
+          const end=a.x+speed*dt
+          const m=this.mobs.filter(m=>!m.dead&&iz.canHit(m,{weapon:'bow',antiAir:true})&&m.row===a.row&&m.x>=a.x-.22&&m.x<=Math.min(end+.2,a.stopX+.2)).sort((p,q)=>p.x-q.x)[0]
+          a.x=end
+          if(m){
+            this.vortex({row:a.row,x:m.x},{...h,ultScale:a.scale})
+            return false
+          }
+          if(end>=a.stopX-epsilon){
+            this.vortex({row:a.row,x:a.stopX},{...h,ultScale:a.scale})
+            return false
+          }
+          return true
+        }
+        const end=a.x+h.speed*dt
+        if(a.pierceRow){
+          const list=this.mobs.filter(m=>!m.dead&&!a.hitIds.has(m.id)&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)
+          for(const m of list){
+            a.hitIds.add(m.id)
+            this.hit(m,{...h,damage:a.damage,amount:a.amount,areaHit:true})
+          }
+          a.x=end
+          return end<this.stage.cols
+        }
         const m=this.mobs.filter(m=>!m.dead&&m!==a.passed&&iz.canHit(m,h)&&this.entered(m)&&m.row===a.row&&m.x>=a.x-.22&&m.x<=end+.2).sort((p,q)=>p.x-q.x)[0]
         if(h.element==='fire')sm.touch(this,'fire',p=>p.row===a.row&&p.x>=a.x-.2&&p.x<=end+.2)
         a.x=end
         if(m){
-          const hit={...h,amount:a.amount??h.amount,damage:h.damage*(a.scale||1)}
+          const hit={...h,amount:a.amount??h.amount,damage:a.damage??h.damage*(a.scale||1)}
           if(h.duration)this.vortex({row:m.row,x:Math.min(this.stage.cols,m.x+(h.behind||0))},hit)
           else if(h.splash){
-            this.emit('bloom',m)
-            for(const target of this.near(m,h.splash))this.hit(target,hit)
+            const origin={x:m.x,row:m.row}
+            this.hit(m,hit)
+            this.emit('bloom',origin)
+            if(h.bloomDamage!=null&&h.bloomDelay>0){
+              const bloomHit={...h,damage:h.bloomDamage*(a.scale||1),amount:a.amount??h.amount,areaHit:true}
+              this.delayed.push({next:this.time+h.bloomDelay,interval:0,remaining:1,apply:()=>{
+                for(const target of this.near(origin,h.splash))this.hit(target,bloomHit)
+              }})
+            }else{
+              for(const target of this.near(origin,h.splash))this.hit(target,hit)
+            }
+          }else if(a.kind==='faruzan'){
+            sm.collapse(this,m,a.scale||1)
           }else{
             const landed=this.hit(m,hit)
+            if(a.kind==='lyney')this.emit('lyneyTrick',m)
             if(a.pierce&&!m.dead)this.hit(m,hit)
             if(a.kind==='tighnari')sm.split(this,m)
             if(a.pierce&&!a.passed){a.passed=m;return true}
@@ -815,7 +1043,7 @@
         if(dist<=step+.12){
           const damage=volley.hits.has(m)?h.damage/2:h.damage
           volley.hits.add(m)
-          this.emit('windDrop',m,{x:m.x,row:m.row})
+          this.emit('windDrop',m,{x:m.x,row:m.row,vx:c.vx,vy:c.vy,slot:c.slot})
           this.hit(m,{...h,damage:damage*(c.scale||1),amount:c.slot===0?h.amount:0})
           return false
         }
@@ -824,15 +1052,24 @@
         return true
       })
       this.vortices=this.vortices.filter(v=>{
-        const {h,targets}=v
+        const {h}=v
         const elapsed=this.time-v.start
         const maxPulses=h.pulses??Math.ceil(h.duration/h.interval)
+        if(elapsed+epsilon<h.duration)this.pullVortex(v)
         while(v.pulses<maxPulses && elapsed+epsilon>=v.pulses*h.interval){
-          const hit={...h,amount:v.pulses===0?h.amount:0}
-          for(const m of targets)this.hit(m,hit)
+          const icd=h.icd||3
+          const hit={...h,amount:v.pulses%icd===0?h.amount:0,areaHit:true}
+          for(const m of this.mobs){
+            if(m.dead||!(this.entered(m)||h.allowUnentered)||!iz.canHit(m,hit)||!this.inEllipse(m,v,h.radius))continue
+            this.hit(m,hit)
+          }
           v.pulses++
         }
-        return elapsed+epsilon<h.duration
+        if(elapsed+epsilon<h.duration){
+          this.pullVortex(v)
+          return true
+        }
+        return false
       })
     }
     tick(dt){
@@ -864,8 +1101,21 @@
         else if(m.aura)setAura(m,m.aura,m.stacks-level.decay*dt)
       }
       if(this.fires.length)iz.burn(this)
+      if(this.tenko.length)iz.advanceTenko(this)
+      // Resolve support before attacks regardless of deployment order.
+      if(this.team.includes('bennett'))for(const u of this.units){
+        if(u.hp<=0)continue
+        const heal=u.approvalHeal
+        if(heal&&this.time+epsilon>=heal.next&&heal.next<=heal.until+epsilon){
+          healWeakest(this,heal.source,[u],heroes.bennett.restore)
+          heal.next+=heroes.bennett.pulse
+        }
+        if(heal&&this.time+epsilon>=heal.until)delete u.approvalHeal
+        if(u.kind==='bennett'&&!(u.locks&&iz.sealed(this,u)))actions.approval(this,u,heroes.bennett)
+      }
       for(const u of this.units.slice()){
         if(u.hp>0&&u.opal)nt.pulse(this,u)
+        if(u.kind==='bennett')continue
         if(u.hp<=0||u.locks&&iz.sealed(this,u))continue
         const h=heroes[u.kind]
         if(h.jelly)iz.tide(this,u,h)
@@ -911,7 +1161,7 @@
       this.mobs=this.mobs.filter(m=>!m.dead)
       if(this.wave&&this.spawned===wave.length){
         if(this.wave===level.waves.length){
-          if(!this.mobs.length)this.state='won'
+          if(!this.mobs.length&&!this.delayed.some(f=>f.maple))this.state='won'
         }else this.scheduleWave()
       }
     }

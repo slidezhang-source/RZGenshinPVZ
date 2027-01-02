@@ -202,3 +202,27 @@ test('草元素相关反应超量消耗后，后手元素不残留且不进入�
     assert.deepEqual(pools(o2),[element,1,0])
   }
 })
+test('冻结首次 3 秒，同一单位重复触发每次减 0.5 秒至 0.5 秒，且不同单位独立计数',()=>{
+  const a=target()
+  let now=0
+  for(const expected of [3,2.5,2,1.5,1,.5,.5]){
+    resolve(a,Object.assign(hit('water',1),{ignoreAuraCooldown:true}),now)
+    const r=resolve(a,Object.assign(hit('ice',1),{ignoreAuraCooldown:true}),now)
+    assert.equal(r.reaction.name,'冻结')
+    assert.equal(a.frozenUntil,now+expected)
+    now+=expected+.1
+  }
+  // 不同单位独立计数，首次冻结仍为 3 秒
+  const b=target()
+  resolve(b,Object.assign(hit('water',1),{ignoreAuraCooldown:true}),10)
+  assert.equal(resolve(b,Object.assign(hit('ice',1),{ignoreAuraCooldown:true}),10).reaction.name,'冻结')
+  assert.equal(b.frozenUntil,13)
+  // 冻结未结束时再次触发不缩短现有截止时间，但累计冻结次数
+  resolve(b,Object.assign(hit('water',1),{ignoreAuraCooldown:true}),10.1)
+  assert.equal(resolve(b,Object.assign(hit('ice',1),{ignoreAuraCooldown:true}),10.1).reaction.name,'冻结')
+  assert.equal(b.frozenUntil,13)
+  assert.equal(b.freezeCount,2)
+  resolve(b,Object.assign(hit('water',1),{ignoreAuraCooldown:true}),13.1)
+  resolve(b,Object.assign(hit('ice',1),{ignoreAuraCooldown:true}),13.1)
+  assert.equal(b.frozenUntil,15.1)
+})

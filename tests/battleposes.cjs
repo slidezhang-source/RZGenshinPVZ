@@ -33,7 +33,7 @@ module.exports=function checkBattlePoses(only){
   const level=Rules.levels.at(-1)
   const gameFor=(id,guard=null)=>{
     fx.length=0
-    const stage=['candace','kachina'].includes(id)?{...level,roster:[...level.roster,id]}:level
+    const stage=Rules.trial.roster.includes(id)?Rules.trial:['candace','kachina'].includes(id)?{...level,roster:[...level.roster,id]}:level
     const g=new Engine.Game(effect,()=>.5,stage)
     const team=[...new Set([id,...g.pool])].slice(0,g.stage.teamSize)
     const error=g.chooseTeam(team,guard)
@@ -83,6 +83,14 @@ module.exports=function checkBattlePoses(only){
         if(id==='xianyun'&&frame===120)m.row=0
         if(id==='xianyun'&&frame===390)m.row=2
         if(id==='furina'&&frame===150)for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.7)
+        if(id==='hutao'&&frame===200)g.damageHero(u,heroes.hutao.hp*.7)
+        if(id==='furina'&&frame===540){
+          g.cool.furina=g.time
+          g.money+=heroes.furina.price
+          g.place('furina',u.row,u.col)
+          for(const ally of g.units.slice(1))g.damageHero(ally,heroes[ally.kind].hp*.2)
+          u.fanfare=heroes.furina.fanfareCap
+        }
         if(id==='navia'&&(frame===60||frame===105))g.damageHero(u,heroes.navia.lossStep*(frame===60?.8:.2))
         if(id==='itto'&&frame===136)g.damageHero(u,300)
         if(id==='zhongli'&&frame===120)g.place('remove',2,2)
@@ -97,6 +105,11 @@ module.exports=function checkBattlePoses(only){
         if(frame===33&&!['klee','zhongli','ayaka'].includes(id))g.damageHero(u,1)
         advance(g)
         if(!g.units.length){
+          if(id==='kazuha'){
+            paintEffects()
+            advance(g,42)
+            paintEffects()
+          }
           if(id==='zhongli')advance(g,59)
           sumeruEffects(g)
           paintEffects()

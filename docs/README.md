@@ -6,7 +6,7 @@
 - [现行角色与怪物汇总](catalog/风起地-角色汇总.html) · [现行动作预览](catalog/角色动作预览.html)
 - [历史须弥战斗图鉴](../archive/design/sumeru/须弥战斗图鉴.html) · [历史枫丹战斗图鉴](../archive/design/fontaine/枫丹战斗图鉴.html)
 - [统一立绘图集](../assets/runtime/units/portraits.webp) · [卡面对照](media/screenshots/portrait-comparison.webp) · [来源与重建](art/prompts.md#portraits)
-- 现行技能演示（离线版战斗画布录制，按文件路径从 Git 恢复） · [神里绫华-雪暴](media/screenshots/ayaka-fx.gif) · [玛薇卡-坠日斩痕](media/screenshots/mavuika-fx.gif) · [雷电影-纵斩](media/screenshots/raiden-fx.gif) · [刻晴-空间斩](media/screenshots/keqing-fx.gif) · [芙宁娜-万众狂欢](media/screenshots/furina-fx.gif) · [阿蕾奇诺-赤月](media/screenshots/arlecchino-fx.gif)
+- 现行技能演示（离线版战斗画布录制，按文件路径从 Git 恢复） · [神里绫华-雪暴](media/screenshots/ayaka-fx.gif) · [玛薇卡-坠日斩痕](media/screenshots/mavuika-fx.gif) · [雷电影-纵斩](media/screenshots/raiden-fx.gif) · [刻晴-空间斩](media/screenshots/keqing-fx.gif) · [芙宁娜-万众狂欢](media/screenshots/furina-fx.gif) · [阿蕾奇诺-赤月](media/screenshots/arlecchino-fx.gif) · [八重神子-三连落雷](media/screenshots/yae-fx.gif) · [神里绫人-瞬水剑](media/screenshots/ayato-fx.gif) · [珊瑚宫心海-游鱼与化海月](media/screenshots/kokomi-fx.gif)
 - [六章资源索引 CSV](资源索引.csv)（可直接用表格软件按中文名、别名、ID 筛选）
 - [T6 外部资料台账](external/README.md)（仓库外 46 项，独立计数，不纳入主线或发布包）
 
@@ -15,10 +15,10 @@
 | 项目 | 当前值 | 说明 |
 | --- | ---: | --- |
 | 章节 / 可玩关卡 | 6 / 54 | 六章各 9 关，按关卡逐步开放角色 |
-| 现行解锁角色 | 54 | 49 名部署、5 名守护；按 `levels[].unlocks` 去重 |
+| 现行解锁角色 | 57 | 52 名部署、5 名守护；按 `levels[].unlocks` 去重 |
 | 留档角色 | 2 | 坎蒂丝（`candace`，原 4-8 设计留档）、卡齐娜（`kachina`，原 6-2 设计留档），现行不可部署 |
 | 怪物定义 | 74 | 关卡编队 73 种、召唤 1 种；按稳定 ID 唯一 |
-| 动作清单 | 56 ID / 296 帧 | 含 坎蒂丝、卡齐娜留档；现行 54 人与留档各按 ID 关联 |
+| 动作清单 | 59 ID / 309 帧 | 含 坎蒂丝、卡齐娜留档；现行 57 人与留档各按 ID 关联 |
 
 状态约定：**现行**指能从当前选关/选人入口使用；**留档**指保留资料但不参与当前部署；**历史设计稿**冻结在归档页；**退役**需有证据、替代项与恢复路径。
 - 同内容设计别名：**60** 对已按 blob 核对并合并，旧路径与恢复命令见[归档索引](../archive/README.md#aliases)。
@@ -50,6 +50,7 @@
 | [凯亚](#hero-frost) | — | `frost` | 部署 | 现行 | 1-3 |
 | [丽莎](#hero-lisa) | — | `lisa` | 部署 | 现行 | 1-4 |
 | [可莉](#hero-klee) | — | `klee` | 部署 | 现行 | 1-5 |
+| [班尼特](#hero-bennett) | — | `bennett` | 部署 | 现行 | 1-5 |
 | [迪卢克](#hero-diluc) | — | `diluc` | 守护 | 现行 | 1-6 |
 | [诺艾尔](#hero-noelle) | — | `noelle` | 部署 | 现行 | 1-7 |
 | [琴](#hero-jean) | — | `jean` | 部署 | 现行 | 1-8 |
@@ -68,6 +69,7 @@
 | [神里绫华](#hero-ayaka) | — | `ayaka` | 部署 | 现行 | 3-3 |
 | [神里绫人](#hero-ayato) | — | `ayato` | 部署 | 现行 | 3-4 |
 | [八重神子](#hero-yae) | — | `yae` | 部署 | 现行 | 3-5 |
+| [枫原万叶](#hero-kazuha) | — | `kazuha` | 部署 | 现行 | 3-5 |
 | [荒泷一斗](#hero-itto) | — | `itto` | 部署 | 现行 | 3-6 |
 | [九条裟罗](#hero-sara) | — | `sara` | 守护 | 现行 | 3-7 |
 | [雷电影](#hero-raiden) | — | `raiden` | 部署 | 现行 | 3-8 |
@@ -84,6 +86,7 @@
 | [夏洛蒂](#hero-charlotte) | — | `charlotte` | 部署 | 现行 | 5-1 |
 | [林尼](#hero-lyney) | — | `lyney` | 部署 | 现行 | 5-2 |
 | [芙宁娜](#hero-furina) | — | `furina` | 部署 | 现行 | 5-3 |
+| [爱可菲](#hero-escoffier) | — | `escoffier` | 部署 | 现行 | 5-3 |
 | [娜维娅](#hero-navia) | — | `navia` | 部署 | 现行 | 5-4 |
 | [夏沃蕾](#hero-chevreuse) | — | `chevreuse` | 部署 | 现行 | 5-5 |
 | [阿蕾奇诺](#hero-arlecchino) | — | `arlecchino` | 部署 | 现行 | 5-6 |
@@ -189,6 +192,7 @@
 | <a id="hero-frost"></a>**凯亚** | `frost` | 部署 | 1-3 | 6 | [动作预览](catalog/角色动作预览.html#frost) · [原画目录](../assets/source/poses/凯亚/) |
 | <a id="hero-lisa"></a>**丽莎** | `lisa` | 部署 | 1-4 | 6 | [动作预览](catalog/角色动作预览.html#lisa) · [原画目录](../assets/source/poses/丽莎/) |
 | <a id="hero-klee"></a>**可莉** | `klee` | 部署 | 1-5 | 6 | [动作预览](catalog/角色动作预览.html#klee) · [原画目录](../assets/source/poses/可莉/) |
+| <a id="hero-bennett"></a>**班尼特** | `bennett` | 部署 | 1-5 | 3 | [动作预览](catalog/角色动作预览.html#bennett) · [原画目录](../assets/source/poses/班尼特/) |
 | <a id="hero-diluc"></a>**迪卢克** | `diluc` | 守护 | 1-6 | 6 | [动作预览](catalog/角色动作预览.html#diluc) · [原画目录](../assets/source/poses/迪卢克/) |
 | <a id="hero-noelle"></a>**诺艾尔** | `noelle` | 部署 | 1-7 | 6 | [动作预览](catalog/角色动作预览.html#noelle) · [原画目录](../assets/source/poses/诺艾尔/) |
 | <a id="hero-jean"></a>**琴** | `jean` | 部署 | 1-8 | 9 | [动作预览](catalog/角色动作预览.html#jean) · [原画目录](../assets/source/poses/琴/) |
@@ -219,7 +223,7 @@
 | <a id="hero-baizhu"></a>**白术** | `baizhu` | 部署 | 2-4 | 6 | [动作预览](catalog/角色动作预览.html#baizhu) · [原画目录](../assets/source/poses/白术/) |
 | <a id="hero-keqing"></a>**刻晴** | `keqing` | 部署 | 2-5 | 9 | [动作预览](catalog/角色动作预览.html#keqing) · [原画目录](../assets/source/poses/刻晴/) |
 | <a id="hero-xiao"></a>**魈** | `xiao` | 守护 | 2-6 | 6 | [动作预览](catalog/角色动作预览.html#xiao) · [原画目录](../assets/source/poses/魈/) |
-| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 9 | [动作预览](catalog/角色动作预览.html#hutao) · [原画目录](../assets/source/poses/胡桃/) |
+| <a id="hero-hutao"></a>**胡桃** | `hutao` | 部署 | 2-7 | 10 | [动作预览](catalog/角色动作预览.html#hutao) · [原画目录](../assets/source/poses/胡桃/) |
 | <a id="hero-xianyun"></a>**闲云** | `xianyun` | 部署 | 2-8 | 9 | [动作预览](catalog/角色动作预览.html#xianyun) · [原画目录](../assets/source/poses/闲云/) |
 | <a id="hero-zhongli"></a>**钟离** | `zhongli` | 部署 | 2-9 | 6 | [动作预览](catalog/角色动作预览.html#zhongli) · [原画目录](../assets/source/poses/钟离/) |
 
@@ -248,6 +252,7 @@
 | <a id="hero-ayaka"></a>**神里绫华** | `ayaka` | 部署 | 3-3 | 6 | [动作预览](catalog/角色动作预览.html#ayaka) · [原画目录](../assets/source/poses/神里绫华/) |
 | <a id="hero-ayato"></a>**神里绫人** | `ayato` | 部署 | 3-4 | 9 | [动作预览](catalog/角色动作预览.html#ayato) · [原画目录](../assets/source/poses/神里绫人/) |
 | <a id="hero-yae"></a>**八重神子** | `yae` | 部署 | 3-5 | 6 | [动作预览](catalog/角色动作预览.html#yae) · [原画目录](../assets/source/poses/八重神子/) |
+| <a id="hero-kazuha"></a>**枫原万叶** | `kazuha` | 部署 | 3-5 | 3 | [动作预览](catalog/角色动作预览.html#kazuha) · [原画目录](../assets/source/poses/枫原万叶/) |
 | <a id="hero-itto"></a>**荒泷一斗** | `itto` | 部署 | 3-6 | 9 | [动作预览](catalog/角色动作预览.html#itto) · [原画目录](../assets/source/poses/荒泷一斗/) |
 | <a id="hero-sara"></a>**九条裟罗** | `sara` | 守护 | 3-7 | 6 | [动作预览](catalog/角色动作预览.html#sara) · [原画目录](../assets/source/poses/九条裟罗/) |
 | <a id="hero-raiden"></a>**雷电影** | `raiden` | 部署 | 3-8 | 10 | [动作预览](catalog/角色动作预览.html#raiden) · [原画目录](../assets/source/poses/雷电影/) |
@@ -330,7 +335,8 @@
 | --- | --- | --- | --- | ---: | --- |
 | <a id="hero-charlotte"></a>**夏洛蒂** | `charlotte` | 部署 | 5-1 | 3 | [动作预览](catalog/角色动作预览.html#charlotte) · [原画目录](../assets/source/poses/夏洛蒂/) |
 | <a id="hero-lyney"></a>**林尼** | `lyney` | 部署 | 5-2 | 3 | [动作预览](catalog/角色动作预览.html#lyney) · [原画目录](../assets/source/poses/林尼/) |
-| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 3 | [动作预览](catalog/角色动作预览.html#furina) · [原画目录](../assets/source/poses/芙宁娜/) |
+| <a id="hero-furina"></a>**芙宁娜** | `furina` | 部署 | 5-3 | 6 | [动作预览](catalog/角色动作预览.html#furina) · [原画目录](../assets/source/poses/芙宁娜/) |
+| <a id="hero-escoffier"></a>**爱可菲** | `escoffier` | 部署 | 5-3 | 3 | [动作预览](catalog/角色动作预览.html#escoffier) · [原画目录](../assets/source/poses/爱可菲/) |
 | <a id="hero-navia"></a>**娜维娅** | `navia` | 部署 | 5-4 | 3 | [动作预览](catalog/角色动作预览.html#navia) · [原画目录](../assets/source/poses/娜维娅/) |
 | <a id="hero-chevreuse"></a>**夏沃蕾** | `chevreuse` | 部署 | 5-5 | 3 | [动作预览](catalog/角色动作预览.html#chevreuse) · [原画目录](../assets/source/poses/夏沃蕾/) |
 | <a id="hero-arlecchino"></a>**阿蕾奇诺** | `arlecchino` | 部署 | 5-6 | 6 | [动作预览](catalog/角色动作预览.html#arlecchino) · [原画目录](../assets/source/poses/阿蕾奇诺/) |
@@ -418,6 +424,8 @@
 | <a id="hero-skirk"></a>**丝柯克** | `skirk` | 部署 | 6-9 | 4 | [动作预览](catalog/角色动作预览.html#skirk) · [原画目录](../assets/source/poses/丝柯克/) |
 
 <a id="candace"></a><a id="kachina"></a>
+
+测试关「枫火霜宴」可提前试用班尼特、枫原万叶与爱可菲。[立绘来源与动作设计](art/prompts.md#trio)
 
 ## 留档角色
 
